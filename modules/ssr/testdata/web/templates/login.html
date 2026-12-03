@@ -1,0 +1,3 @@
+{{template "base" .}}
+{{define "title"}}Log in{{end}}
+{{define "content"}}<form method="post">{{.CSRFField}}<input name="username" value="{{.Data.Username}}">{{with .Data.Errors.Get "username"}}<span class="error">{{.}}</span>{{end}}</form>{{end}}

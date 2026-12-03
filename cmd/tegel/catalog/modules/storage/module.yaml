@@ -1,0 +1,13 @@
+id: storage
+title: Local storage
+description: Managed data directories with atomic writes, confinement and age-based cleanup.
+path: modules/storage
+order: 23
+imports:
+  - github.com/iszla/tegel/modules/storage
+wire: |
+  store := storage.New(app)
+  _ = store // uploads := store.Dir("uploads")
+config: |
+  # storage:
+  #   root: data

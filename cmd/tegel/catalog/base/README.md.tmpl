@@ -1,0 +1,35 @@
+# {{.Name}}
+
+Built with [tegel](https://github.com/iszla/tegel){{with .Modules}}: {{range $i, $m := .}}{{if $i}}, {{end}}{{$m.Title}}{{end}}{{end}}.
+
+## Develop
+
+Requires Go {{.Versions.Go}}+, [Task](https://taskfile.dev){{if .Has "spa"}}, Node 24+{{end}}{{if .Has "postgres"}} and Docker{{end}}.
+
+```sh
+{{- if .Has "postgres"}}
+docker compose -f compose.dev.yaml up -d db   # PostgreSQL on :5432
+{{- end}}
+{{- if .Has "spa"}}
+task web:build   # once, so there's a frontend to embed
+{{- end}}
+task run         # http://localhost:8080{{if .Has "openapi"}} (API docs at /docs){{end}}
+task test
+```
+
+After `git init`, run `task hooks` once. Every push then runs `task verify`, which builds the way a clean clone does: without a `go.work` and without local `replace` directives, so a missing `require` or unreleased tegel code fails before it leaves your machine.
+
+Health: `curl localhost:9090/health/ready`.
+{{- if .Has "telemetry"}}
+Metrics: `curl localhost:9090/metrics`.
+
+To see traces and metrics in Grafana (http://localhost:3000):
+
+```sh
+docker compose -f compose.dev.yaml -f compose.observability.yaml up
+```
+{{- end}}
+
+## Deploy
+
+`DOMAIN=example.com docker compose up -d --build` on a VPS runs the app behind Caddy with automatic HTTPS.

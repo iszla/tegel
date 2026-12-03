@@ -1,0 +1,15 @@
+id: openapi
+title: OpenAPI (Huma)
+description: Typed HTTP API with an OpenAPI 3.1 spec at /openapi.json and docs at /docs.
+path: modules/openapi
+order: 30
+imports:
+  - github.com/iszla/tegel/modules/openapi
+  - "{{.Module}}/internal/hello"
+wire: |
+  api := openapi.New(app)
+  hello.Register(api)
+config: |
+  openapi:
+    title: {{.Name}} API
+    version: 0.1.0

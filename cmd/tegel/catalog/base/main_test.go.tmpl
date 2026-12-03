@@ -1,0 +1,82 @@
+package main
+
+import (
+	"net/http"
+{{- if .Has "sqlite"}}
+	"path/filepath"
+{{- end}}
+{{- if or (.Has "openapi") (.Has "ssr")}}
+	"strings"
+{{- end}}
+	"testing"
+{{- if .Has "spa"}}
+	"testing/fstest"
+{{- end}}
+
+	"github.com/iszla/tegel/tegeltest"
+{{- if .Has "postgres"}}
+	"github.com/iszla/tegel/tegeltest/containers"
+{{- end}}
+)
+{{- if .Has "keyring"}}
+
+// testKey is a fixed keyring key for tests only.
+const testKey = "dGVnZWwgdGVzdCBrZXksIG5vdCBmb3IgcHJvZCB1c2U"
+{{- end}}
+
+// start runs the whole service in-process on random ports.
+func start(t *testing.T) *tegeltest.Server {
+	t.Helper()
+{{- if .Has "keyring"}}
+	app := tegeltest.New(t, tegeltest.WithEnv(
+		"TEGEL_KEYRING_KEYS=test="+testKey,
+{{- if .Has "sqlite"}}
+		"TEGEL_DB_PATH="+filepath.Join(t.TempDir(), "test.db"),
+{{- else if .Has "postgres"}}
+		"TEGEL_DB_URL="+containers.Postgres(t), // needs Docker
+{{- end}}
+	))
+{{- else if .Has "sqlite"}}
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_PATH="+filepath.Join(t.TempDir(), "test.db")))
+{{- else if .Has "postgres"}}
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_URL="+containers.Postgres(t))) // needs Docker
+{{- else}}
+	app := tegeltest.New(t)
+{{- end}}
+{{- if .Has "spa"}}
+	wire(app, fstest.MapFS{"index.html": {Data: []byte("<div id=root></div>")}})
+{{- else}}
+	wire(app)
+{{- end}}
+	return tegeltest.Start(t, app)
+}
+
+func TestServiceIsReady(t *testing.T) {
+	srv := start(t)
+	if res := srv.GetManagement("/health/ready"); res.Status != http.StatusOK {
+		t.Fatalf("ready: %d %s", res.Status, res.Body)
+	}
+}
+{{- if .Has "openapi"}}
+
+func TestHello(t *testing.T) {
+	srv := start(t)
+	var body struct{ Message string }
+	if res := srv.GetJSON("/api/hello/tegel", &body); res.Status != http.StatusOK || body.Message != "Hello, tegel!" {
+		t.Fatalf("%d %+v", res.Status, body)
+	}
+	if res := srv.Get("/api/hello/" + strings.Repeat("x", 51)); res.Status != http.StatusUnprocessableEntity {
+		t.Fatalf("validation: %d", res.Status)
+	}
+}
+{{- end}}
+{{- if .Has "ssr"}}
+
+func TestWelcomePage(t *testing.T) {
+	srv := start(t)
+	res := srv.Get("/welcome")
+	if res.Status != http.StatusOK || !strings.Contains(res.Body, "Welcome to {{.Name}}") || res.Header.Get("Content-Security-Policy") == "" {
+		t.Fatalf("%d %s", res.Status, res.Body)
+	}
+}
+{{- end}}

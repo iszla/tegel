@@ -1,0 +1,18 @@
+id: session
+title: Sessions
+description: Server-side sessions with a secure HttpOnly cookie, plus CSRF protection.
+path: modules/session
+order: 25
+imports:
+  - github.com/iszla/tegel/modules/session
+wire: |
+  {{- if or (.Has "sqlite") (.Has "postgres")}}
+  {{if .Has "auth"}}sm := {{end}}session.New(app, session.WithStore(session.NewSQLStore(db)))
+  {{- else}}
+  {{if .Has "auth"}}sm := {{end}}session.New(app)
+  {{- end}}
+config: |
+  # session:
+  #   idle_timeout: 168h
+  #   csrf:
+  #     trusted_origins: [https://admin.example.com]

@@ -1,0 +1,265 @@
+package local_test
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/go-chi/chi/v5"
+	"golang.org/x/crypto/bcrypt"
+
+	"github.com/iszla/tegel/core"
+	"github.com/iszla/tegel/modules/auth"
+	"github.com/iszla/tegel/modules/auth/local"
+	"github.com/iszla/tegel/modules/db"
+	"github.com/iszla/tegel/modules/db/sqlite"
+	"github.com/iszla/tegel/modules/session"
+	"github.com/iszla/tegel/tegeltest"
+)
+
+func setup(t *testing.T, env ...string) (*core.App, *db.DB, *local.Users) {
+	t.Helper()
+	app := tegeltest.New(t, tegeltest.WithEnv(env...))
+	database := sqlite.New(app, sqlite.WithPath(t.TempDir()+"/app.db"))
+	return app, database, local.New(app, database)
+}
+
+var ctx = context.Background()
+
+func TestCreateVerifyAndManage(t *testing.T) {
+	app, _, users := setup(t)
+	tegeltest.Start(t, app)
+
+	u, err := users.Create(ctx, local.NewUser{Username: "Anna", Name: "Anna A", Password: "correct horse", Roles: []string{"admin"}})
+	if err != nil || u.ID == "" || u.Username != "anna" {
+		t.Fatalf("create: %+v %v", u, err)
+	}
+	if _, err := users.Create(ctx, local.NewUser{Username: "ANNA", Password: "another long one"}); !errors.Is(err, local.ErrUsernameTaken) {
+		t.Fatalf("duplicate: %v", err)
+	}
+	if _, err := users.Create(ctx, local.NewUser{Username: "bert", Password: "short"}); !errors.Is(err, local.ErrWeakPassword) {
+		t.Fatalf("weak: %v", err)
+	}
+	if _, err := users.Create(ctx, local.NewUser{Username: "bad name!", Password: "long enough pw"}); !errors.Is(err, local.ErrInvalidUsername) {
+		t.Fatalf("username: %v", err)
+	}
+
+	p, err := users.Verify(ctx, "anna", "correct horse")
+	if err != nil || p.Subject != u.ID || p.Name != "anna" || !p.HasRole("admin") {
+		t.Fatalf("verify: %+v %v", p, err)
+	}
+	for _, c := range [][2]string{{"anna", "wrong"}, {"nobody", "correct horse"}} {
+		if _, err := users.Verify(ctx, c[0], c[1]); !errors.Is(err, auth.ErrInvalidCredentials) {
+			t.Fatalf("%v: %v", c, err)
+		}
+	}
+
+	if err := users.SetPassword(ctx, u.ID, "battery staple"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := users.Verify(ctx, "anna", "battery staple"); err != nil {
+		t.Fatal("new password rejected")
+	}
+	if err := users.SetRoles(ctx, u.ID, []string{"reader"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := users.SetDisabled(ctx, u.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := users.Verify(ctx, "anna", "battery staple"); !errors.Is(err, auth.ErrInvalidCredentials) {
+		t.Fatal("disabled user verified")
+	}
+	got, err := users.Get(ctx, u.ID)
+	if err != nil || !got.Disabled || !slices.Equal(got.Roles, []string{"reader"}) || got.Name != "Anna A" {
+		t.Fatalf("get: %+v %v", got, err)
+	}
+	list, _ := users.List(ctx)
+	if n, _ := users.Count(ctx); n != 1 || len(list) != 1 {
+		t.Fatalf("count %d list %d", n, len(list))
+	}
+	if err := users.Delete(ctx, u.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := users.Get(ctx, u.ID); !errors.Is(err, local.ErrNotFound) {
+		t.Fatalf("after delete: %v", err)
+	}
+}
+
+func TestBcryptHashesAreUpgradedOnLogin(t *testing.T) {
+	app, database, users := setup(t)
+	tegeltest.Start(t, app)
+	u, _ := users.Create(ctx, local.NewUser{Username: "old", Password: "imported pw"})
+	legacy, _ := bcrypt.GenerateFromPassword([]byte("legacy password"), bcrypt.MinCost)
+	if err := users.SetPasswordHash(ctx, u.ID, string(legacy)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := users.Verify(ctx, "old", "legacy password"); err != nil {
+		t.Fatalf("bcrypt verify: %v", err)
+	}
+	var hash string
+	if err := database.QueryRowContext(ctx, "SELECT password_hash FROM tegel_users WHERE id = ?", u.ID).Scan(&hash); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(hash, "$argon2id$") {
+		t.Fatalf("not rehashed: %s", hash)
+	}
+	if _, err := users.Verify(ctx, "old", "legacy password"); err != nil {
+		t.Fatal("rehashed password rejected")
+	}
+}
+
+func TestSetupOnlyOnce(t *testing.T) {
+	app, _, users := setup(t)
+	tegeltest.Start(t, app)
+	if done, _ := users.SetupDone(ctx); done {
+		t.Fatal("fresh db reports setup done")
+	}
+	var wg sync.WaitGroup
+	var oks, refused int
+	var mu sync.Mutex
+	for i := range 5 {
+		wg.Go(func() {
+			_, err := users.Setup(ctx, local.NewUser{Username: "admin" + string(rune('a'+i)), Password: "first admin pw"})
+			mu.Lock()
+			defer mu.Unlock()
+			switch {
+			case err == nil:
+				oks++
+			case errors.Is(err, local.ErrSetupDone):
+				refused++
+			default:
+				t.Error(err)
+			}
+		})
+	}
+	wg.Wait()
+	if oks != 1 || refused != 4 {
+		t.Fatalf("oks %d refused %d", oks, refused)
+	}
+	list, _ := users.List(ctx)
+	if !slices.Contains(list[0].Roles, "admin") {
+		t.Fatalf("setup user is not admin: %+v", list[0])
+	}
+}
+
+func TestBootstrapAdminFromConfig(t *testing.T) {
+	app, _, users := setup(t, "TEGEL_AUTH_LOCAL_BOOTSTRAP_USERNAME=root", "TEGEL_AUTH_LOCAL_BOOTSTRAP_PASSWORD=bootstrap secret")
+	tegeltest.Start(t, app)
+	p, err := users.Verify(ctx, "root", "bootstrap secret")
+	if err != nil || !p.HasRole("admin") {
+		t.Fatalf("%+v %v", p, err)
+	}
+}
+
+func TestBasicAuthAndThrottling(t *testing.T) {
+	app, _, users := setup(t, "TEGEL_RATELIMIT_LOGIN_LIMIT=3")
+	a := auth.New(app, users.Basic("dav"))
+	app.Routes(func(r chi.Router) {
+		r.With(a.Require()).Get("/feed", func(w http.ResponseWriter, r *http.Request) {
+			p, _ := auth.From(r.Context())
+			_, _ = w.Write([]byte(p.Name))
+		})
+	})
+	srv := tegeltest.Start(t, app)
+	if _, err := users.Create(ctx, local.NewUser{Username: "kim", Password: "reading is fun"}); err != nil {
+		t.Fatal(err)
+	}
+	get := func(user, pw string) tegeltest.Response {
+		req := srv.NewRequest(http.MethodGet, "/feed", nil)
+		req.SetBasicAuth(user, pw)
+		return srv.Do(req)
+	}
+	if res := get("kim", "reading is fun"); res.Status != http.StatusOK || res.Body != "kim" {
+		t.Fatalf("basic: %+v", res)
+	}
+	if res := get("kim", "nope"); res.Status != http.StatusUnauthorized || !strings.Contains(res.Header.Get("WWW-Authenticate"), `realm="dav"`) {
+		t.Fatalf("wrong pw: %+v", res)
+	}
+	get("kim", "nope")
+	get("kim", "nope")
+	// over the limit: even the right password is refused for now
+	if res := get("kim", "reading is fun"); res.Status != http.StatusUnauthorized {
+		t.Fatalf("throttled: %+v", res)
+	}
+}
+
+func TestSessionLoginRoutes(t *testing.T) {
+	app := tegeltest.New(t)
+	database := sqlite.New(app, sqlite.WithPath(t.TempDir()+"/app.db"))
+	sm := session.New(app)
+	users := local.New(app, database, local.WithSessionRoutes())
+	a := auth.New(app, auth.Session(sm))
+	app.Routes(func(r chi.Router) {
+		r.With(a.Require()).Get("/me", func(w http.ResponseWriter, r *http.Request) {
+			p, _ := auth.From(r.Context())
+			_, _ = w.Write([]byte(p.Name))
+		})
+	})
+	srv := tegeltest.Start(t, app)
+	if _, err := users.Create(ctx, local.NewUser{Username: "lee", Password: "session password"}); err != nil {
+		t.Fatal(err)
+	}
+	post := func(path, body string, cookie *http.Cookie) tegeltest.Response {
+		req := srv.NewRequest(http.MethodPost, path, bytes.NewBufferString(body))
+		req.Header.Set("Content-Type", "application/json")
+		if cookie != nil {
+			req.AddCookie(cookie)
+		}
+		return srv.Do(req)
+	}
+	if res := post("/auth/login", `{"username":"lee","password":"bad"}`, nil); res.Status != http.StatusUnauthorized || !strings.Contains(res.Header.Get("Content-Type"), "problem") {
+		t.Fatalf("bad login: %+v", res)
+	}
+	res := post("/auth/login", `{"username":"LEE","password":"session password"}`, nil)
+	var me local.Me
+	if res.Status != http.StatusOK || json.Unmarshal([]byte(res.Body), &me) != nil || me.Username != "lee" {
+		t.Fatalf("login: %+v", res)
+	}
+	cookies := (&http.Response{Header: res.Header}).Cookies()
+	if len(cookies) != 1 {
+		t.Fatalf("cookies %v", cookies)
+	}
+	req := srv.NewRequest(http.MethodGet, "/me", nil)
+	req.AddCookie(cookies[0])
+	if res := srv.Do(req); res.Body != "lee" {
+		t.Fatalf("me: %+v", res)
+	}
+	if res := post("/auth/logout", "", cookies[0]); res.Status != http.StatusNoContent {
+		t.Fatalf("logout: %+v", res)
+	}
+	req = srv.NewRequest(http.MethodGet, "/me", nil)
+	req.AddCookie(cookies[0])
+	if res := srv.Do(req); res.Status != http.StatusUnauthorized {
+		t.Fatalf("after logout: %+v", res)
+	}
+}
+
+func TestUsersCommand(t *testing.T) {
+	dir := t.TempDir()
+	run := func(stdin string, args ...string) (string, error) {
+		var out bytes.Buffer
+		app := tegeltest.New(t, tegeltest.WithCoreOptions(core.WithArgs(args), core.WithStdout(&out), core.WithStdin(strings.NewReader(stdin))))
+		local.New(app, sqlite.New(app, sqlite.WithPath(dir+"/app.db")))
+		err := app.RunContext(ctx)
+		return out.String(), err
+	}
+	if _, err := run("cli password\n", "users", "create", "sam", "--role", "admin"); err != nil {
+		t.Fatal(err)
+	}
+	out, err := run("", "users", "list")
+	if err != nil || !strings.Contains(out, "sam") || !strings.Contains(out, "admin") {
+		t.Fatalf("list: %q %v", out, err)
+	}
+	if _, err := run("new cli password\n", "users", "passwd", "sam"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := run("x\n", "users", "passwd", "nobody"); err == nil {
+		t.Fatal("unknown user must fail")
+	}
+}

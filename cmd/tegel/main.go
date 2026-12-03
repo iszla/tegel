@@ -1,0 +1,169 @@
+// Command tegel scaffolds tegel services: `tegel new shop --with openapi,sqlite`.
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime/debug"
+	"strings"
+	"text/tabwriter"
+
+	"golang.org/x/term"
+
+	"github.com/iszla/tegel/cmd/tegel/catalog"
+	"github.com/iszla/tegel/cmd/tegel/scaffold"
+)
+
+const usage = `tegel scaffolds backend services from tegel modules.
+
+Usage:
+  tegel new <dir> [flags]   create a service (prompts for anything not given as a flag)
+  tegel modules             list the modules
+  tegel version
+
+Flags for new:
+  --module <path>     Go module path, e.g. github.com/acme/shop (required)
+  --name <name>       service name (default: directory name)
+  --with <ids>        comma-separated modules, e.g. openapi,sqlite,migrate,spa
+  --local <dir>       build against a local tegel checkout (replace directives)
+  --skip-install      only write files: no go mod tidy, no npm
+`
+
+func main() {
+	tty := console{
+		interactive: term.IsTerminal(int(os.Stdin.Fd())), //nolint:gosec // fd fits in int
+		// Line-based prompts for screen readers (huh's accessible mode).
+		accessible: os.Getenv("ACCESSIBLE") != "",
+	}
+	if err := run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr, tty); err != nil {
+		fmt.Fprintln(os.Stderr, "tegel:", err)
+		os.Exit(1)
+	}
+}
+
+// console describes the terminal tegel runs in.
+type console struct {
+	interactive bool // stdin is a terminal: prompt for missing values
+	accessible  bool // plain line-based prompts
+}
+
+func run(args []string, stdin io.Reader, stdout, stderr io.Writer, tty console) error {
+	c, err := catalog.Load()
+	if err != nil {
+		return err
+	}
+	if len(args) == 0 {
+		_, err := fmt.Fprint(stdout, usage)
+		return err
+	}
+	switch args[0] {
+	case "help", "-h", "--help":
+		_, err := fmt.Fprint(stdout, usage)
+		return err
+	case "version":
+		v := "devel"
+		if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" {
+			v = bi.Main.Version
+		}
+		_, err := fmt.Fprintln(stdout, "tegel", v)
+		return err
+	case "modules":
+		tw := tabwriter.NewWriter(stdout, 0, 4, 2, ' ', 0)
+		for _, m := range c.Modules {
+			fmt.Fprintf(tw, "%s\t%s\t%s\n", m.ID, m.Title, m.Description)
+		}
+		return tw.Flush()
+	case "new":
+		return runNew(c, args[1:], stdin, stdout, stderr, tty)
+	default:
+		return fmt.Errorf("unknown command %q\n\n%s", args[0], usage)
+	}
+}
+
+func runNew(c *catalog.Catalog, args []string, stdin io.Reader, stdout, stderr io.Writer, tty console) error {
+	fs := flag.NewFlagSet("new", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	var o scaffold.Options
+	var with string
+	var skipInstall bool
+	fs.StringVar(&o.Module, "module", "", "Go module path")
+	fs.StringVar(&o.Name, "name", "", "service name")
+	fs.StringVar(&with, "with", "", "comma-separated module ids")
+	fs.StringVar(&o.Local, "local", "", "local tegel checkout")
+	fs.BoolVar(&skipInstall, "skip-install", false, "only write files")
+
+	// Allow the directory before or after the flags.
+	var dir string
+	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
+		dir, args = args[0], args[1:]
+	}
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if dir == "" && fs.NArg() > 0 {
+		dir = fs.Arg(0)
+	}
+	withSet := false
+	fs.Visit(func(f *flag.Flag) { withSet = withSet || f.Name == "with" })
+	if with != "" {
+		o.Modules = strings.Split(with, ",")
+	}
+
+	if tty.interactive && (dir == "" || o.Module == "" || !withSet) {
+		if err := prompt(c, &dir, &o, withSet, stdin, stdout, tty.accessible); err != nil {
+			return err
+		}
+	}
+	if dir == "" {
+		return errors.New("missing directory: tegel new <dir> --module <path>")
+	}
+	if o.Name == "" {
+		o.Name = filepath.Base(dir)
+	}
+	if o.Module == "" {
+		return errors.New("--module is required (e.g. --module github.com/acme/" + o.Name + ")")
+	}
+	if o.Local != "" {
+		abs, err := filepath.Abs(o.Local)
+		if err != nil {
+			return err
+		}
+		o.Local = abs
+		if o.LocalModules, err = scaffold.LocalModules(abs); err != nil {
+			return err
+		}
+	}
+
+	files, err := scaffold.Render(c, o)
+	if err != nil {
+		return err
+	}
+	mods, _ := c.Resolve(o.Modules) // validated by Render
+	if err := scaffold.Write(dir, files); err != nil {
+		return err
+	}
+	if !skipInstall {
+		_, npmErr := exec.LookPath("npm")
+		err := scaffold.Finalize(context.Background(), dir, c, o, scaffold.FinalizeOptions{NPM: npmErr == nil, Stdout: stdout, Stderr: stderr})
+		if err != nil {
+			return fmt.Errorf("files are written to %s, but setup failed: %w", dir, err)
+		}
+	}
+
+	ids := make([]string, len(mods))
+	for i, m := range mods {
+		ids[i] = m.ID
+	}
+	modList := "core only"
+	if len(ids) > 0 {
+		modList = strings.Join(ids, ", ")
+	}
+	_, err = fmt.Fprintf(stdout, "\nCreated %s in %s (%s).\n\nNext:\n  cd %s\n  task run\n", o.Name, dir, modList, dir)
+	return err
+}

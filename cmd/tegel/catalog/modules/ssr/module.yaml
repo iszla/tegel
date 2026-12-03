@@ -1,0 +1,14 @@
+id: ssr
+title: Server-rendered pages
+description: html/template pages in views/ with a strict CSP, CSRF protection, forms and flash messages.
+path: modules/ssr
+order: 38
+imports:
+  - github.com/iszla/tegel/modules/ssr
+  - "{{.Module}}/views"
+wire: |
+  pages := ssr.New(app, views.FS)
+  views.Register(app, pages)
+config: |
+  # ssr:                     # `task dev` reloads views/ from disk
+  #   dev_dir: views

@@ -1,0 +1,28 @@
+# messaging/nats
+
+NATS JetStream backend for [messaging](../README.md).
+
+```go
+bus := messaging.New(app, nats.New(app))
+```
+
+## Zero-config behaviour
+
+- Connects to `nats://127.0.0.1:4222` at start and reconnects forever after that. Start fails if the server can't be reached within `connect_timeout`.
+- **Topics are streams.** The first publish or subscribe creates a JetStream stream for the topic. The stream name is the topic with `.`, `*`, `>` and spaces replaced by `_`, so `orders.created` is stored in stream `orders_created` with subject `orders.created`. Messages survive broker and app restarts.
+- **Consumer groups are durable queue consumers** named `<group>_<topic>`. Every handler gets every message, replicas share the work, and a restarted app resumes where it left off.
+- Messages are acked explicitly. Without an ack within `ack_wait`, they are redelivered. Message IDs are tracked, so republishing the same message UUID is deduplicated within the stream's duplicate window.
+- Readiness check `nats` fails while the connection is down.
+
+## Configuration (`nats` section)
+
+| Key | Default |
+|---|---|
+| `url` | `nats://127.0.0.1:4222` (comma-separate several servers) |
+| `connect_timeout` | `5s` |
+| `stream_prefix` | | prefix for stream names, to share a server between services |
+| `ack_wait` | `30s` |
+| `subscribers` | `1` (concurrent consumers per handler) |
+| `close_timeout` | `30s` |
+
+Credentials and TLS: put them in the URL (`nats://user:pass@host:4222`, or `tls://…`).

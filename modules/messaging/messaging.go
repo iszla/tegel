@@ -1,0 +1,339 @@
+// Package messaging publishes and consumes messages through Watermill, with
+// retries, a poison topic, trace propagation and lifecycle handled by the
+// app. Backends (nats, sql, gcp, aws, or NewInMemory) provide the Broker.
+package messaging
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"sync"
+	"time"
+
+	"github.com/ThreeDotsLabs/watermill"
+	"github.com/ThreeDotsLabs/watermill/message"
+	"github.com/ThreeDotsLabs/watermill/message/router/middleware"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/trace"
+
+	"github.com/iszla/tegel/core"
+	"github.com/iszla/tegel/core/health"
+	"github.com/iszla/tegel/core/requestid"
+)
+
+const scope = "github.com/iszla/tegel/modules/messaging"
+
+// Broker is a messaging backend. Its publisher and subscribers are usable
+// once the app has started the backend (backends are constructed before the
+// Bus, so they start first).
+type Broker interface {
+	// Publisher returns the shared publisher.
+	Publisher() (message.Publisher, error)
+	// Subscriber returns a subscriber for a consumer group: every group
+	// receives every message on a topic, and replicas sharing a group split
+	// the messages between them.
+	Subscriber(group string) (message.Subscriber, error)
+}
+
+// Config is the messaging config section.
+type Config struct {
+	Retry          RetryConfig   `koanf:"retry"`
+	PoisonTopic    string        `koanf:"poison_topic"`
+	HandlerTimeout time.Duration `koanf:"handler_timeout"`
+	CloseTimeout   time.Duration `koanf:"close_timeout"`
+}
+
+// RetryConfig controls in-process retries before a message is nacked or
+// sent to the poison topic.
+type RetryConfig struct {
+	MaxRetries      int           `koanf:"max_retries"`
+	InitialInterval time.Duration `koanf:"initial_interval"`
+	MaxInterval     time.Duration `koanf:"max_interval"`
+	Multiplier      float64       `koanf:"multiplier"`
+}
+
+// DefaultConfig returns the defaults.
+func DefaultConfig() Config {
+	return Config{
+		Retry:          RetryConfig{MaxRetries: 3, InitialInterval: 100 * time.Millisecond, MaxInterval: 10 * time.Second, Multiplier: 2},
+		HandlerTimeout: 30 * time.Second,
+		CloseTimeout:   30 * time.Second,
+	}
+}
+
+// Validate checks the config.
+func (c Config) Validate() error {
+	var errs []error
+	if c.Retry.MaxRetries < 0 {
+		errs = append(errs, errors.New("retry.max_retries must not be negative"))
+	}
+	if c.Retry.InitialInterval < 0 || c.Retry.MaxInterval < c.Retry.InitialInterval {
+		errs = append(errs, errors.New("retry intervals must satisfy 0 <= initial_interval <= max_interval"))
+	}
+	if c.Retry.Multiplier < 1 {
+		errs = append(errs, errors.New("retry.multiplier must be at least 1"))
+	}
+	if c.HandlerTimeout < 0 || c.CloseTimeout <= 0 {
+		errs = append(errs, errors.New("handler_timeout must not be negative and close_timeout must be positive"))
+	}
+	return errors.Join(errs...)
+}
+
+type permanent struct{ err error }
+
+func (p permanent) Error() string { return p.err.Error() }
+func (p permanent) Unwrap() error { return p.err }
+
+// Permanent marks err as not worth retrying (invalid input, for example).
+// The message goes to the poison topic, or is dropped with an error log
+// when there is none.
+func Permanent(err error) error { return permanent{err} }
+
+// IsPermanent reports whether err was marked with Permanent.
+func IsPermanent(err error) bool { return errors.As(err, new(permanent)) }
+
+type handler struct {
+	name, topic string
+	fn          message.NoPublishHandlerFunc
+}
+
+// Bus publishes messages and runs the handlers.
+type Bus struct {
+	app    *core.App
+	broker Broker
+	cfg    Config
+	log    *slog.Logger
+	wlog   watermill.LoggerAdapter
+
+	mu       sync.Mutex
+	handlers []handler
+	started  bool
+	pub      message.Publisher
+	router   *message.Router
+}
+
+// New creates the bus on broker. Register handlers before the app starts.
+func New(app *core.App, broker Broker) *Bus {
+	log := app.Logger("messaging")
+	b := &Bus{app: app, broker: broker, cfg: DefaultConfig(), log: log, wlog: watermill.NewSlogLogger(log)}
+	if err := app.Bind("messaging", &b.cfg); err != nil {
+		return b
+	}
+	app.Hook(core.Hook{Name: "messaging", Start: b.start, Stop: b.stop})
+	app.Health().Add(health.Check{Name: "messaging", Func: func(context.Context) error {
+		b.mu.Lock()
+		defer b.mu.Unlock()
+		if b.router != nil && !b.router.IsRunning() {
+			return errors.New("router is not running")
+		}
+		return nil
+	}})
+	return b
+}
+
+// Broker returns the backend the bus runs on.
+func (b *Bus) Broker() Broker { return b.broker }
+
+// Handle registers fn for messages on topic. name identifies the handler
+// in logs and traces and is its consumer group, so keep it stable.
+func (b *Bus) Handle(name, topic string, fn func(*message.Message) error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.started {
+		panic("messaging: handler " + name + " registered after the app started")
+	}
+	for _, h := range b.handlers {
+		if h.name == name {
+			b.app.AddError(fmt.Errorf("messaging: two handlers are named %q", name))
+		}
+	}
+	b.handlers = append(b.handlers, handler{name: name, topic: topic, fn: fn})
+}
+
+// HandleJSON registers fn for JSON messages on topic. A payload that isn't
+// valid JSON for T is a permanent error.
+func HandleJSON[T any](b *Bus, name, topic string, fn func(ctx context.Context, v T) error) {
+	b.Handle(name, topic, func(m *message.Message) error {
+		var v T
+		if err := json.Unmarshal(m.Payload, &v); err != nil {
+			return Permanent(fmt.Errorf("decoding %s message: %w", topic, err))
+		}
+		return fn(m.Context(), v)
+	})
+}
+
+// Publish sends messages to topic. ctx's trace and request ID travel along
+// in the metadata.
+func (b *Bus) Publish(ctx context.Context, topic string, msgs ...*message.Message) error {
+	b.mu.Lock()
+	pub := b.pub
+	b.mu.Unlock()
+	if pub == nil {
+		return errors.New("messaging: publish before the app started")
+	}
+	return b.PublishWith(ctx, pub, topic, msgs...)
+}
+
+// PublishWith sends messages through pub instead of the broker, with the
+// same trace and correlation metadata as Publish. messaging/sql's outbox
+// uses it to publish inside a database transaction.
+func (b *Bus) PublishWith(ctx context.Context, pub message.Publisher, topic string, msgs ...*message.Message) error {
+	ctx, span := otel.Tracer(scope).Start(ctx, "publish "+topic, trace.WithSpanKind(trace.SpanKindProducer),
+		trace.WithAttributes(attribute.String("messaging.destination.name", topic), attribute.Int("messaging.batch.message_count", len(msgs))))
+	defer span.End()
+	for _, m := range msgs {
+		otel.GetTextMapPropagator().Inject(ctx, metadataCarrier(m.Metadata))
+		if middleware.MessageCorrelationID(m) == "" {
+			id := requestid.From(ctx)
+			if id == "" {
+				id = watermill.NewUUID()
+			}
+			middleware.SetCorrelationID(id, m)
+		}
+	}
+	if err := pub.Publish(topic, msgs...); err != nil {
+		span.SetStatus(codes.Error, err.Error())
+		return fmt.Errorf("messaging: publishing to %s: %w", topic, err)
+	}
+	return nil
+}
+
+// PublishJSON publishes v as a JSON message with a new UUID.
+func (b *Bus) PublishJSON(ctx context.Context, topic string, v any) error {
+	payload, err := json.Marshal(v)
+	if err != nil {
+		return fmt.Errorf("messaging: encoding %s message: %w", topic, err)
+	}
+	return b.Publish(ctx, topic, message.NewMessage(watermill.NewUUID(), payload))
+}
+
+// NewMessage returns a message with a new UUID, for Publish.
+func NewMessage(payload []byte) *message.Message {
+	return message.NewMessage(watermill.NewUUID(), payload)
+}
+
+func (b *Bus) start(ctx context.Context) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.started = true
+	pub, err := b.broker.Publisher()
+	if err != nil {
+		return fmt.Errorf("messaging publisher: %w", err)
+	}
+	b.pub = pub
+	if len(b.handlers) == 0 {
+		return nil
+	}
+
+	router, err := message.NewRouter(message.RouterConfig{CloseTimeout: b.cfg.CloseTimeout}, b.wlog)
+	if err != nil {
+		return err
+	}
+	router.AddMiddleware(b.trace, middleware.CorrelationID)
+	if b.cfg.PoisonTopic != "" {
+		poison, err := middleware.PoisonQueue(pub, b.cfg.PoisonTopic)
+		if err != nil {
+			return err
+		}
+		router.AddMiddleware(poison)
+	} else {
+		router.AddMiddleware(b.dropPermanent)
+	}
+	router.AddMiddleware(middleware.Retry{
+		MaxRetries:      b.cfg.Retry.MaxRetries,
+		InitialInterval: b.cfg.Retry.InitialInterval,
+		MaxInterval:     b.cfg.Retry.MaxInterval,
+		Multiplier:      b.cfg.Retry.Multiplier,
+		ShouldRetry:     func(p middleware.RetryParams) bool { return !IsPermanent(p.Err) },
+		Logger:          b.wlog,
+	}.Middleware)
+	if b.cfg.HandlerTimeout > 0 {
+		router.AddMiddleware(middleware.Timeout(b.cfg.HandlerTimeout))
+	}
+	router.AddMiddleware(middleware.Recoverer)
+
+	group := b.app.Name()
+	for _, h := range b.handlers {
+		sub, err := b.broker.Subscriber(group + "_" + h.name)
+		if err != nil {
+			return fmt.Errorf("messaging subscriber for %s: %w", h.name, err)
+		}
+		router.AddConsumerHandler(h.name, h.topic, sub, h.fn)
+	}
+	b.router = router
+	runCtx := context.WithoutCancel(ctx)
+	failed := make(chan error, 1)
+	go func() {
+		if err := router.Run(runCtx); err != nil {
+			b.log.ErrorContext(runCtx, "messaging router stopped", "err", err)
+			failed <- err
+		}
+	}()
+	select {
+	case <-router.Running():
+		return nil
+	case err := <-failed:
+		return fmt.Errorf("messaging: starting handlers: %w", err)
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func (b *Bus) stop(context.Context) error {
+	b.mu.Lock()
+	router := b.router
+	b.mu.Unlock()
+	if router == nil {
+		return nil
+	}
+	return router.Close()
+}
+
+func (b *Bus) dropPermanent(h message.HandlerFunc) message.HandlerFunc {
+	return func(m *message.Message) ([]*message.Message, error) {
+		out, err := h(m)
+		if err != nil && IsPermanent(err) {
+			b.log.ErrorContext(m.Context(), "dropping message after a permanent error", "message_uuid", m.UUID, "err", err)
+			return nil, nil
+		}
+		return out, err
+	}
+}
+
+func (b *Bus) trace(h message.HandlerFunc) message.HandlerFunc {
+	return func(m *message.Message) ([]*message.Message, error) {
+		name := message.HandlerNameFromCtx(m.Context())
+		topic := message.SubscribeTopicFromCtx(m.Context())
+		ctx := otel.GetTextMapPropagator().Extract(m.Context(), metadataCarrier(m.Metadata))
+		ctx, span := otel.Tracer(scope).Start(ctx, "process "+topic, trace.WithSpanKind(trace.SpanKindConsumer),
+			trace.WithAttributes(attribute.String("messaging.destination.name", topic), attribute.String("messaging.consumer.group.name", name),
+				attribute.String("messaging.message.id", m.UUID)))
+		defer span.End()
+		if id := middleware.MessageCorrelationID(m); id != "" {
+			ctx = requestid.With(ctx, id)
+		}
+		m.SetContext(ctx)
+		out, err := h(m)
+		if err != nil {
+			span.SetStatus(codes.Error, err.Error())
+		}
+		return out, err
+	}
+}
+
+// metadataCarrier lets OTel propagators read and write message metadata.
+type metadataCarrier message.Metadata
+
+func (c metadataCarrier) Get(key string) string { return c[key] }
+func (c metadataCarrier) Set(key, value string) { c[key] = value }
+func (c metadataCarrier) Keys() []string {
+	keys := make([]string, 0, len(c))
+	for k := range c {
+		keys = append(keys, k)
+	}
+	return keys
+}

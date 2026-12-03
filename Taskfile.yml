@@ -1,0 +1,164 @@
+version: '3'
+
+env:
+  # Lets testcontainers' reaper reach the Docker socket on SELinux hosts.
+  # Socket access is root-equivalent anyway; this only skips labeling.
+  TESTCONTAINERS_RYUK_CONTAINER_PRIVILEGED: 'true'
+
+vars:
+  REPO: go run ./tools/repo
+  BIN: '{{.ROOT_DIR}}/.bin'
+  LINT: '{{.BIN}}/golangci-lint run --config {{.ROOT_DIR}}/.golangci.yml ./...' 
+  # Space-separated module dirs; defaults to every module in dependency order.
+  MODULES:
+    sh: go run ./tools/repo modules | paste -sd' '
+
+tasks:
+  bootstrap:
+    desc: Build the pinned tools (task, golangci-lint) into .bin/
+    cmds:
+      - ./scripts/bootstrap.sh
+    sources:
+      - tools/lint/go.mod
+      - tools/task/go.mod
+      - scripts/bootstrap.sh
+    generates:
+      - .bin/task
+      - .bin/golangci-lint
+
+  tools:sqlc:
+    desc: Install the pinned sqlc release binary into .bin/ (checksum-verified, no CGO)
+    cmds:
+      - BIN_DIR={{.BIN}} sh scripts/install-sqlc.sh
+
+  modules:
+    desc: List modules in dependency order
+    cmds:
+      - '{{.REPO}} modules {{.CLI_ARGS}}'
+
+  affected:
+    desc: List modules affected by changes since BASE (default origin/main)
+    cmds:
+      - '{{.REPO}} affected --base {{.BASE | default "origin/main"}}'
+
+  lint:
+    desc: Run golangci-lint in every module (override with MODULES="core modules/spa")
+    deps: [bootstrap]
+    cmds:
+      - for: { var: MODULES, split: ' ' }
+        cmd: cd {{.ITEM}} && {{.LINT}}
+
+  fmt:
+    desc: Format all modules
+    deps: [bootstrap]
+    cmds:
+      - for: { var: MODULES, split: ' ' }
+        cmd: cd {{.ITEM}} && {{.BIN}}/golangci-lint fmt --config {{.ROOT_DIR}}/.golangci.yml ./...
+
+  test:
+    desc: Run unit tests in every module (override with MODULES=...)
+    cmds:
+      - for: { var: MODULES, split: ' ' }
+        cmd: cd {{.ITEM}} && go test -race ./...
+
+  test-package:
+    desc: 'Test one module or package, e.g. task test-package -- ./modules/spa'
+    cmds:
+      - go test -race {{.CLI_ARGS}}/...
+
+  test-integration:
+    desc: Run slow integration tests (testcontainers) in every module
+    env:
+      # The reaper needs the Docker socket; on SELinux hosts only a
+      # privileged container gets it.
+      TESTCONTAINERS_RYUK_CONTAINER_PRIVILEGED: "true"
+    cmds:
+      - for: { var: MODULES, split: ' ' }
+        cmd: cd {{.ITEM}} && go test -race -tags integration ./...
+
+  tidy:
+    desc: go mod tidy every module (or MODULES="modules/x"); fails fast on a missing replace
+    env:
+      # tegel modules must come from local replace directives. GOVCS forbids
+      # fetching them at all, so a missing replace fails at once, naming the
+      # module, instead of hanging on git credentials.
+      GOPRIVATE: github.com/iszla/tegel
+      GOVCS: github.com/iszla/tegel:off,public:git|hg,private:all
+      GIT_TERMINAL_PROMPT: '0'
+    cmds:
+      - for: { var: MODULES, split: ' ' }
+        silent: true
+        cmd: |
+          echo "tidy {{.ITEM}}"
+          cd {{.ITEM}} && timeout 180 go mod tidy || {
+            echo "tidy failed in {{.ITEM}}. If a github.com/iszla/tegel module is named above, add a replace for it (replace isn't inherited)."
+            exit 1
+          }
+
+  work:sync:
+    desc: push the workspace's dependency versions into every module (go work sync); touches many go.mod files
+    cmds:
+      - go work sync
+
+  check:
+    desc: Lint and test everything
+    cmds:
+      - task: lint
+      - task: test
+
+  # --- CI -------------------------------------------------------------------
+  # The GitHub workflow only calls these tasks, so `scripts/ci.sh` locally runs
+  # exactly what the pipeline runs.
+
+  ci:modules:
+    desc: JSON list of modules CI checks (BASE set = only affected modules)
+    silent: true
+    cmds:
+      - '{{.REPO}} {{if .BASE}}affected --base {{.BASE}}{{else}}modules{{end}} --json'
+
+  ci:module:
+    desc: The CI job for one module, e.g. task ci:module MODULE=core
+    deps: [bootstrap]
+    requires:
+      vars: [MODULE]
+    dir: '{{.MODULE}}'
+    cmds:
+      - '{{.LINT}}'
+      - go test -race -tags integration ./...
+
+  ci:
+    desc: Run the whole CI pipeline locally (prefer scripts/ci.sh)
+    cmds:
+      - |
+        mods=$({{.REPO}} {{if .BASE}}affected --base {{.BASE}}{{else}}modules{{end}})
+        if [ -z "$mods" ]; then echo "ci: no modules affected"; exit 0; fi
+        for m in $mods; do
+          echo "== ci:module $m"
+          "{{.TASK_EXE}}" -d "{{.ROOT_DIR}}" ci:module MODULE="$m"
+        done
+
+  ci:act:
+    desc: Run the GitHub workflow itself in Docker via nektos/act (debug the YAML)
+    preconditions:
+      - sh: command -v act
+        msg: install act (https://github.com/nektos/act) to run workflows locally
+    cmds:
+      - act workflow_dispatch -W .github/workflows/ci.yml {{.CLI_ARGS}}
+
+  release:plan:
+    desc: Show the next release train without changing anything
+    cmds:
+      - '{{.REPO}} release plan {{.CLI_ARGS}}'
+
+  release:apply:
+    desc: Bump go.mod requires, write the BOM, commit and tag (does not push)
+    cmds:
+      - task: check
+      - '{{.REPO}} release apply {{.CLI_ARGS}}'
+
+  release:push:
+    desc: Push main and all release tags
+    prompt: Push main and tags to origin?
+    cmds:
+      - git push origin main
+      - git push origin --tags

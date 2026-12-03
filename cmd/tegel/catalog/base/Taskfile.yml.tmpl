@@ -1,0 +1,124 @@
+# https://taskfile.dev — `task --list` shows everything. CI runs `task ci`.
+version: "3"
+
+tasks:
+  default:
+    cmds: [task --list]
+    silent: true
+
+  run:
+    desc: Run the service (http://localhost:8080, management on :9090)
+    env: { TEGEL_LOG_FORMAT: pretty{{if .Has "keyring"}}, TEGEL_KEYRING_KEYS_FILE: keyring.key{{end}} }
+{{- if .Has "keyring"}}
+    deps: [keys]
+{{- end}}
+    cmds: [go run .]
+
+  dev:
+    desc: Run with live reload (air){{if .Has "spa"}}; run `task web:dev` alongside for the frontend{{end}}
+    env: { TEGEL_LOG_FORMAT: pretty{{if .Has "spa"}}, TEGEL_SPA_DEV_PROXY: "http://localhost:5173"{{end}}{{if .Has "keyring"}}, TEGEL_KEYRING_KEYS_FILE: keyring.key{{end}}{{if .Has "ssr"}}, TEGEL_SSR_DEV_DIR: views{{end}} }
+{{- if .Has "keyring"}}
+    deps: [keys]
+{{- end}}
+    cmds: [go run github.com/air-verse/air@{{.Versions.Air}}]
+
+{{- if .Has "keyring"}}
+
+  keys:
+    desc: Create a development keyring key in keyring.key (git-ignored; never use it in production)
+    status: [test -f keyring.key]
+    cmds: [go run . keyring generate > keyring.key]
+{{- end}}
+
+  test:
+    desc: Run the tests
+    cmds: [go test -race ./...]
+
+  lint:
+    desc: Lint
+    cmds: [go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@{{.Versions.Lint}} run ./...]
+
+  fmt:
+    desc: Format
+    cmds: [go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@{{.Versions.Lint}} fmt ./...]
+{{- if .Has "migrate"}}
+
+  sqlc:
+    desc: Generate typed Go from queries/*.sql (installs the pinned sqlc into .bin/)
+    cmds:
+      - sh scripts/install-sqlc.sh
+      - .bin/sqlc generate
+{{- end}}
+{{- if .Has "spa"}}
+
+  web:install:
+    dir: web
+    cmds: [npm ci]
+    sources: [package-lock.json]
+    generates: [node_modules/.package-lock.json]
+
+  web:dev:
+    desc: Vite dev server (use with `task dev`)
+    dir: web
+    deps: [web:install]
+    cmds: [npm run dev]
+
+  web:build:
+    desc: Build the frontend into web/dist (embedded by go:embed)
+    dir: web
+    deps: [web:install]
+    cmds: [npm run build]
+{{- if .Has "openapi"}}
+
+  web:api:
+    desc: Regenerate the typed API client from the Go handlers
+    dir: web
+    deps: [web:install]
+    cmds: [npm run api]
+{{- end}}
+{{- end}}
+
+  verify:
+    desc: Build as a clean clone does (no go.work, no local replace); the pre-push hook runs this
+    env: { GOWORK: "off" }
+    cmds:
+      - cmd: |
+          if grep -nE '=>[[:space:]]*(\.|/)' go.mod; then
+            echo "go.mod replaces a module with a local path: a clean clone can't build this" >&2
+            exit 1
+          fi
+      - go mod tidy -diff
+      - go build ./...
+      - go vet ./...
+
+  hooks:
+    desc: Install a git pre-push hook that runs task verify
+    status: ['grep -qs "task verify" "$(git rev-parse --git-path hooks/pre-push)"']
+    cmds:
+      - cmd: |
+          hook=$(git rev-parse --git-path hooks/pre-push)
+          if [ -e "$hook" ]; then
+            echo "$hook exists: add 'task verify' to it yourself" >&2
+            exit 1
+          fi
+          printf '#!/bin/sh\nexec task verify\n' > "$hook"
+          chmod +x "$hook"
+
+  build:
+    desc: Build bin/{{.Name}}
+{{- if .Has "spa"}}
+    deps: [web:build]
+{{- end}}
+    cmds: [CGO_ENABLED=0 go build -trimpath -o bin/{{.Name}} .]
+
+  up:
+    desc: Run the production setup locally (app + Caddy{{if .Has "postgres"}} + PostgreSQL{{end}})
+    cmds: [docker compose up --build]
+
+  ci:
+    desc: Everything CI runs
+    cmds:
+      - task: verify
+      - task: lint
+      - task: test
+      - task: build

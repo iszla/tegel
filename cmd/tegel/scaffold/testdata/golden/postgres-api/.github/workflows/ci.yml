@@ -1,0 +1,15 @@
+# Runs exactly what `task ci` runs locally. Manual only: run CI locally
+# with `task ci`; trigger this from the Actions tab if you ever need it.
+name: ci
+on:
+  workflow_dispatch:
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - run: go run github.com/go-task/task/v3/cmd/task@v3.49.1 ci

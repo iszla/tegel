@@ -1,0 +1,287 @@
+package messaging_test
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/ThreeDotsLabs/watermill/message"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/propagation"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
+	"go.opentelemetry.io/otel/trace"
+
+	"github.com/iszla/tegel/core"
+	"github.com/iszla/tegel/modules/messaging"
+	"github.com/iszla/tegel/modules/messaging/messagingtest"
+	"github.com/iszla/tegel/tegeltest"
+)
+
+type order struct {
+	ID    string `json:"id"`
+	Total int    `json:"total"`
+}
+
+var fastRetry = []string{
+	"TEGEL_MESSAGING_RETRY_MAX_RETRIES=2",
+	"TEGEL_MESSAGING_RETRY_INITIAL_INTERVAL=1ms",
+	"TEGEL_MESSAGING_RETRY_MAX_INTERVAL=2ms",
+}
+
+func TestInMemoryConformance(t *testing.T) {
+	messagingtest.Run(t, func(t *testing.T, env ...string) (*core.App, *messaging.Bus) {
+		app := tegeltest.New(t, tegeltest.WithEnv(env...))
+		return app, messaging.New(app, messaging.NewInMemory())
+	})
+}
+
+func newBus(t *testing.T, env ...string) (*messaging.Bus, func()) {
+	t.Helper()
+	app := tegeltest.New(t, tegeltest.WithEnv(env...))
+	bus := messaging.New(app, messaging.NewInMemory())
+	return bus, func() { tegeltest.Start(t, app) }
+}
+
+func wait[T any](t *testing.T, ch <-chan T) T {
+	t.Helper()
+	select {
+	case v := <-ch:
+		return v
+	case <-time.After(5 * time.Second):
+		t.Fatal("timed out")
+	}
+	var zero T
+	return zero
+}
+
+func eventually(t *testing.T, cond func() bool) {
+	t.Helper()
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
+		if cond() {
+			return
+		}
+	}
+	t.Fatal("condition not met in time")
+}
+
+func TestRetriesThenSucceeds(t *testing.T) {
+	bus, start := newBus(t, fastRetry...)
+	var attempts atomic.Int32
+	done := make(chan order, 1)
+	messaging.HandleJSON(bus, "flaky", "orders", func(_ context.Context, o order) error {
+		if attempts.Add(1) < 3 {
+			return errors.New("try again")
+		}
+		done <- o
+		return nil
+	})
+	start()
+	if err := bus.PublishJSON(context.Background(), "orders", order{ID: "o-1"}); err != nil {
+		t.Fatal(err)
+	}
+	if o := wait(t, done); o.ID != "o-1" || attempts.Load() != 3 {
+		t.Fatalf("order %+v after %d attempts", o, attempts.Load())
+	}
+}
+
+func TestExhaustedRetriesAndPanicsGoToPoisonTopic(t *testing.T) {
+	bus, start := newBus(t, append(fastRetry, "TEGEL_MESSAGING_POISON_TOPIC=poison")...)
+	var attempts atomic.Int32
+	messaging.HandleJSON(bus, "broken", "orders", func(_ context.Context, o order) error {
+		attempts.Add(1)
+		if o.ID == "panic" {
+			panic("boom")
+		}
+		return errors.New("always fails")
+	})
+	poisoned := make(chan *message.Message, 2)
+	bus.Handle("poison-watcher", "poison", func(m *message.Message) error {
+		poisoned <- m
+		return nil
+	})
+	start()
+	for _, id := range []string{"fail", "panic"} {
+		if err := bus.PublishJSON(context.Background(), "orders", order{ID: id}); err != nil {
+			t.Fatal(err)
+		}
+		m := wait(t, poisoned)
+		if !strings.Contains(string(m.Payload), id) || m.Metadata.Get("reason_poisoned") == "" {
+			t.Fatalf("poisoned %s %v", m.Payload, m.Metadata)
+		}
+	}
+	if n := attempts.Load(); n != 6 {
+		t.Fatalf("attempts %d, want 3 per message", n)
+	}
+}
+
+func TestPermanentErrorsAndBadJSONAreNotRetried(t *testing.T) {
+	bus, start := newBus(t, append(fastRetry, "TEGEL_MESSAGING_POISON_TOPIC=poison")...)
+	var attempts atomic.Int32
+	messaging.HandleJSON(bus, "strict", "orders", func(context.Context, order) error {
+		attempts.Add(1)
+		return messaging.Permanent(errors.New("order total must be positive"))
+	})
+	poisoned := make(chan *message.Message, 2)
+	bus.Handle("poison-watcher", "poison", func(m *message.Message) error {
+		poisoned <- m
+		return nil
+	})
+	start()
+	_ = bus.PublishJSON(context.Background(), "orders", order{ID: "x"})
+	wait(t, poisoned)
+	_ = bus.Publish(context.Background(), "orders", message.NewMessage("raw-1", []byte("{not json")))
+	if m := wait(t, poisoned); m.UUID != "raw-1" {
+		t.Fatalf("poisoned %s", m.UUID)
+	}
+	if attempts.Load() != 1 {
+		t.Fatalf("attempts %d", attempts.Load())
+	}
+}
+
+func TestPermanentErrorWithoutPoisonTopicIsDropped(t *testing.T) {
+	bus, start := newBus(t, fastRetry...)
+	var attempts atomic.Int32
+	next := make(chan struct{}, 1)
+	messaging.HandleJSON(bus, "strict", "orders", func(_ context.Context, o order) error {
+		attempts.Add(1)
+		if o.ID == "bad" {
+			return messaging.Permanent(errors.New("invalid"))
+		}
+		next <- struct{}{}
+		return nil
+	})
+	start()
+	_ = bus.PublishJSON(context.Background(), "orders", order{ID: "bad"})
+	_ = bus.PublishJSON(context.Background(), "orders", order{ID: "good"})
+	wait(t, next)
+	eventually(t, func() bool { return attempts.Load() == 2 })
+}
+
+func TestTraceContextFlowsFromPublisherToHandler(t *testing.T) {
+	exp := tracetest.NewInMemoryExporter()
+	tp := sdktrace.NewTracerProvider(sdktrace.WithSyncer(exp))
+	prevTP, prevProp := otel.GetTracerProvider(), otel.GetTextMapPropagator()
+	otel.SetTracerProvider(tp)
+	otel.SetTextMapPropagator(propagation.TraceContext{})
+	t.Cleanup(func() { otel.SetTracerProvider(prevTP); otel.SetTextMapPropagator(prevProp) })
+
+	bus, start := newBus(t)
+	got := make(chan trace.SpanContext, 1)
+	messaging.HandleJSON(bus, "traced", "orders", func(ctx context.Context, _ order) error {
+		got <- trace.SpanContextFromContext(ctx)
+		return nil
+	})
+	start()
+	ctx, span := tp.Tracer("test").Start(context.Background(), "http request")
+	if err := bus.PublishJSON(ctx, "orders", order{ID: "o"}); err != nil {
+		t.Fatal(err)
+	}
+	span.End()
+	if sc := wait(t, got); sc.TraceID() != span.SpanContext().TraceID() {
+		t.Fatalf("trace %s, want %s", sc.TraceID(), span.SpanContext().TraceID())
+	}
+	eventually(t, func() bool {
+		kinds := map[trace.SpanKind]bool{}
+		for _, s := range exp.GetSpans() {
+			kinds[s.SpanKind] = true
+		}
+		return kinds[trace.SpanKindProducer] && kinds[trace.SpanKindConsumer]
+	})
+}
+
+func TestPublishBeforeStartFails(t *testing.T) {
+	bus, _ := newBus(t)
+	if err := bus.PublishJSON(context.Background(), "orders", order{}); err == nil || !strings.Contains(err.Error(), "before the app started") {
+		t.Fatalf("err %v", err)
+	}
+}
+
+func TestHandlersAfterStartPanic(t *testing.T) {
+	bus, start := newBus(t)
+	start()
+	defer func() {
+		if r := recover(); r == nil {
+			t.Fatal("expected panic")
+		}
+	}()
+	bus.Handle("late", "x", func(*message.Message) error { return nil })
+}
+
+func TestDuplicateHandlerNamesAreAnError(t *testing.T) {
+	app := tegeltest.New(t)
+	bus := messaging.New(app, messaging.NewInMemory())
+	bus.Handle("h", "a", func(*message.Message) error { return nil })
+	bus.Handle("h", "b", func(*message.Message) error { return nil })
+	if err := app.Start(context.Background()); err == nil || !strings.Contains(err.Error(), `"h"`) {
+		t.Fatalf("err %v", err)
+	}
+}
+
+func TestInvalidConfig(t *testing.T) {
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_MESSAGING_RETRY_MAX_RETRIES=-1"))
+	messaging.New(app, messaging.NewInMemory())
+	if err := app.Start(context.Background()); err == nil || !strings.Contains(err.Error(), "max_retries") {
+		t.Fatalf("err %v", err)
+	}
+}
+
+func TestReadinessReportsRouter(t *testing.T) {
+	app := tegeltest.New(t)
+	bus := messaging.New(app, messaging.NewInMemory())
+	bus.Handle("h", "a", func(*message.Message) error { return nil })
+	srv := tegeltest.Start(t, app)
+	if res := srv.GetManagement("/health/ready"); res.Status != 200 || !strings.Contains(res.Body, "messaging") {
+		t.Fatalf("%+v", res)
+	}
+}
+
+type recordingPublisher struct{ got []*message.Message }
+
+func (r *recordingPublisher) Publish(_ string, msgs ...*message.Message) error {
+	r.got = append(r.got, msgs...)
+	return nil
+}
+
+func (r *recordingPublisher) Close() error { return nil }
+
+func TestPublishWithAddsMetadataAndWorksBeforeStart(t *testing.T) {
+	bus, _ := newBus(t)
+	rec := &recordingPublisher{}
+	if err := bus.PublishWith(context.Background(), rec, "orders", messaging.NewMessage([]byte("{}"))); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := bus.Broker().(*messaging.InMemory); !ok {
+		t.Fatal("Broker")
+	}
+	if len(rec.got) != 1 || rec.got[0].Metadata.Get("correlation_id") == "" {
+		t.Fatalf("got %+v", rec.got)
+	}
+}
+
+type failingBroker struct{ *messaging.InMemory }
+
+type failingSubscriber struct{ message.Subscriber }
+
+func (failingSubscriber) Subscribe(context.Context, string) (<-chan *message.Message, error) {
+	return nil, errors.New("topic not found")
+}
+
+func (f failingBroker) Subscriber(string) (message.Subscriber, error) {
+	return failingSubscriber{}, nil
+}
+
+func TestSubscribeFailureFailsStartInsteadOfHanging(t *testing.T) {
+	app := tegeltest.New(t)
+	bus := messaging.New(app, failingBroker{messaging.NewInMemory()})
+	bus.Handle("h", "a", func(*message.Message) error { return nil })
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	err := app.Start(ctx)
+	if err == nil || !strings.Contains(err.Error(), "topic not found") {
+		t.Fatalf("err %v", err)
+	}
+}

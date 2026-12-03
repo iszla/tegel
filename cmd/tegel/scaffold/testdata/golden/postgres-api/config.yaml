@@ -1,0 +1,26 @@
+# orders configuration. Precedence: defaults → this file → --config files →
+# env (TEGEL_<SECTION>_<KEY>, with _FILE to read secrets from files).
+# `go run . config print` shows every effective value and where it came from.
+app:
+  name: orders
+
+# log:
+#   level: info
+#   format: json            # json | text | pretty
+#   levels: { db: debug }
+
+db:
+  # local development (compose.dev.yaml); production sets TEGEL_DB_URL or TEGEL_DB_URL_FILE
+  url: postgres://app:app@localhost:5432/app?sslmode=disable
+
+# migrate:
+#   on_start: true
+
+# session:
+#   idle_timeout: 168h
+#   csrf:
+#     trusted_origins: [https://admin.example.com]
+
+openapi:
+  title: orders API
+  version: 0.1.0

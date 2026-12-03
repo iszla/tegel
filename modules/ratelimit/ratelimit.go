@@ -1,0 +1,245 @@
+// Package ratelimit limits how often a key (client IP, username, API token)
+// may do something: login attempts, expensive endpoints, outbound calls.
+package ratelimit
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"math"
+	"net"
+	"net/http"
+	"regexp"
+	"strconv"
+	"sync"
+	"time"
+
+	"golang.org/x/time/rate"
+
+	"github.com/iszla/tegel/core"
+	"github.com/iszla/tegel/core/problem"
+)
+
+// Rate allows Limit events per Period, refilled evenly, with bursts of up
+// to Limit.
+type Rate struct {
+	Limit  int           `koanf:"limit"`
+	Period time.Duration `koanf:"period"`
+}
+
+// Config is the ratelimit_<name> config section.
+type Config struct {
+	Rate
+	Enabled bool `koanf:"enabled"`
+	// MaxKeys bounds memory: beyond it, new keys share one bucket.
+	MaxKeys int `koanf:"max_keys"`
+}
+
+// Validate checks the config.
+func (c Config) Validate() error {
+	if c.Limit < 1 || c.Period <= 0 {
+		return errors.New("limit must be at least 1 and period positive")
+	}
+	if c.MaxKeys < 1 {
+		return errors.New("max_keys must be at least 1")
+	}
+	return nil
+}
+
+// Option configures a Limiter.
+type Option func(*Limiter)
+
+// Store keeps buckets shared by all replicas (e.g. redis.NewRateStore).
+type Store interface {
+	// Take takes one event from key's bucket (Limit per Period, bursts up
+	// to Limit) at now, or reports how long until one is available.
+	Take(ctx context.Context, key string, r Rate, now time.Time) (ok bool, retry time.Duration, err error)
+	Reset(ctx context.Context, key string) error
+}
+
+// WithStore shares buckets between replicas. When the store fails,
+// requests are allowed (fail open) and the error is logged.
+func WithStore(s Store) Option { return func(l *Limiter) { l.store = s } }
+
+// WithClock sets the time source (tests).
+func WithClock(now func() time.Time) Option { return func(l *Limiter) { l.now = now } }
+
+type entry struct {
+	lim  *rate.Limiter
+	seen time.Time
+}
+
+// Limiter is an in-memory token bucket per key. Each replica counts on its
+// own.
+type Limiter struct {
+	name  string
+	cfg   Config
+	now   func() time.Time
+	store Store
+	log   *slog.Logger
+
+	mu       sync.Mutex
+	keys     map[string]*entry
+	overflow *entry
+}
+
+var validName = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+
+// New creates a limiter whose settings live in section ratelimit_<name>,
+// with def as the default rate.
+func New(app *core.App, name string, def Rate, opts ...Option) *Limiter {
+	l := &Limiter{name: name, cfg: Config{Rate: def, Enabled: true, MaxKeys: 100_000}, now: time.Now, keys: map[string]*entry{}, log: app.Logger("ratelimit").With("limiter", name)}
+	for _, o := range opts {
+		o(l)
+	}
+	if !validName.MatchString(name) {
+		app.AddError(fmt.Errorf("ratelimit: name %q must be lowercase letters, digits and _", name))
+		return l
+	}
+	if err := app.Bind("ratelimit_"+name, &l.cfg); err != nil {
+		return l
+	}
+	if l.store != nil {
+		return l
+	}
+	stop := make(chan struct{})
+	app.Hook(core.Hook{
+		Name: "ratelimit_" + name,
+		Start: func(context.Context) error {
+			go l.sweeper(stop)
+			return nil
+		},
+		Stop: func(context.Context) error { close(stop); return nil },
+	})
+	return l
+}
+
+func (l *Limiter) sweeper(stop <-chan struct{}) {
+	t := time.NewTicker(max(l.cfg.Period, time.Minute))
+	defer t.Stop()
+	for {
+		select {
+		case <-stop:
+			return
+		case <-t.C:
+			l.Sweep()
+		}
+	}
+}
+
+func (l *Limiter) limit() rate.Limit {
+	return rate.Every(l.cfg.Period / time.Duration(l.cfg.Limit))
+}
+
+// Allow takes one event for key. When denied it returns how long until the
+// next event would be allowed.
+func (l *Limiter) Allow(ctx context.Context, key string) (bool, time.Duration) {
+	if !l.cfg.Enabled {
+		return true, 0
+	}
+	now := l.now()
+	if l.store != nil {
+		ok, retry, err := l.store.Take(ctx, "ratelimit:"+l.name+":"+key, l.cfg.Rate, now)
+		if err != nil {
+			l.log.WarnContext(ctx, "rate limit store failed; allowing", "err", err)
+			return true, 0
+		}
+		return ok, retry
+	}
+	l.mu.Lock()
+	e, ok := l.keys[key]
+	if !ok {
+		e = &entry{lim: rate.NewLimiter(l.limit(), l.cfg.Limit)}
+		if len(l.keys) >= l.cfg.MaxKeys {
+			if l.overflow == nil {
+				l.overflow = e
+			}
+			e = l.overflow
+		} else {
+			l.keys[key] = e
+		}
+	}
+	e.seen = now
+	l.mu.Unlock()
+
+	r := e.lim.ReserveN(now, 1)
+	if d := r.DelayFrom(now); d > 0 {
+		r.CancelAt(now)
+		return false, d
+	}
+	return true, 0
+}
+
+// Reset forgets key, e.g. after a successful login.
+func (l *Limiter) Reset(ctx context.Context, key string) {
+	if l.store != nil {
+		if err := l.store.Reset(ctx, "ratelimit:"+l.name+":"+key); err != nil {
+			l.log.WarnContext(ctx, "rate limit store reset", "err", err)
+		}
+		return
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	delete(l.keys, key)
+}
+
+// Len is the number of tracked keys.
+func (l *Limiter) Len() int {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return len(l.keys)
+}
+
+// Sweep forgets keys idle for a full period: their buckets are full again.
+// It runs periodically while the app runs.
+func (l *Limiter) Sweep() {
+	now := l.now()
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for k, e := range l.keys {
+		if now.Sub(e.seen) >= l.cfg.Period {
+			delete(l.keys, k)
+		}
+	}
+	l.overflow = nil
+}
+
+// KeyFunc derives the limiter key from a request. An empty key skips
+// limiting.
+type KeyFunc func(r *http.Request) string
+
+// ByIP keys by client IP. Behind a proxy, set server.trusted_proxies so
+// r.RemoteAddr is the client's.
+func ByIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
+}
+
+// Middleware answers 429 (problem+json, Retry-After) when the request's key
+// is over the limit.
+func (l *Limiter) Middleware(key KeyFunc) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			k := key(r)
+			if k == "" {
+				next.ServeHTTP(w, r)
+				return
+			}
+			if ok, retry := l.Allow(r.Context(), k); !ok {
+				TooMany(w, r, retry)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+// TooMany writes a 429 problem with Retry-After.
+func TooMany(w http.ResponseWriter, r *http.Request, retry time.Duration) {
+	w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(retry.Seconds()))))
+	problem.Write(w, r, problem.New(http.StatusTooManyRequests, "too many requests, retry in "+retry.Round(time.Second).String()))
+}

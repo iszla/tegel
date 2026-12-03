@@ -1,0 +1,253 @@
+// Package scaffold renders a new tegel service from the catalog.
+// Render is pure (golden-tested); Write puts the files on disk; Finalize
+// resolves dependencies and generates what needs the Go/Node toolchains.
+package scaffold
+
+import (
+	"errors"
+	"fmt"
+	"go/format"
+	"io/fs"
+	"os"
+	"path"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"text/template"
+
+	"golang.org/x/mod/module"
+
+	"github.com/iszla/tegel/cmd/tegel/catalog"
+)
+
+// Options describe the service to generate.
+type Options struct {
+	// Name is the service name: lowercase letters, digits and dashes.
+	Name string
+	// Module is the Go module path, e.g. github.com/acme/shop.
+	Module string
+	// Modules are catalog ids; required ones are added automatically.
+	Modules []string
+	// Local, when set, is a tegel checkout: go.mod gets replace directives
+	// for LocalModules (tegel module dirs) pointing into it.
+	Local        string
+	LocalModules []string
+}
+
+var nameRE = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
+
+// Validate checks Name and Module.
+func (o Options) Validate() error {
+	var errs []error
+	if !nameRE.MatchString(o.Name) {
+		errs = append(errs, fmt.Errorf("name %q: use lowercase letters, digits and dashes", o.Name))
+	}
+	if err := module.CheckPath(o.Module); err != nil {
+		errs = append(errs, fmt.Errorf("module %q: %w", o.Module, err))
+	}
+	return errors.Join(errs...)
+}
+
+// Versions pinned into generated files.
+type Versions struct {
+	Go, Lint, Air, Task string
+}
+
+// DefaultVersions are the tool versions this tegel release was tested with.
+func DefaultVersions() Versions {
+	return Versions{Go: "1.27", Lint: "v2.15.0", Air: "v1.67.4", Task: "v3.49.1"}
+}
+
+type data struct {
+	Options
+	// Requires are "path version" lines pinning tegel to the catalog's train.
+	Requires    []string
+	Modules     []catalog.Module
+	Versions    Versions
+	ImportBlock string
+	Wire        string
+	Configs     []string
+	has         map[string]bool
+}
+
+// Has reports whether module id is part of the service.
+func (d data) Has(id string) bool { return d.has[id] }
+
+// Render returns every file of the service, keyed by slash path.
+func Render(c *catalog.Catalog, o Options) (map[string][]byte, error) {
+	if err := o.Validate(); err != nil {
+		return nil, err
+	}
+	mods, err := c.Resolve(o.Modules)
+	if err != nil {
+		return nil, err
+	}
+	d := data{Options: o, Modules: mods, Versions: DefaultVersions(), has: map[string]bool{}}
+	for _, m := range mods {
+		d.has[m.ID] = true
+	}
+
+	tegel := []string{catalog.TegelRepo + "/core"}
+	var local, wire []string
+	for _, m := range mods {
+		for _, imp := range m.Imports {
+			imp, err := execString(m.ID+" import", imp, d)
+			if err != nil {
+				return nil, err
+			}
+			if strings.HasPrefix(imp, o.Module+"/") {
+				local = append(local, imp)
+			} else {
+				tegel = append(tegel, imp)
+			}
+		}
+		w, err := execString(m.ID+" wire", m.Wire, d)
+		if err != nil {
+			return nil, err
+		}
+		for line := range strings.SplitSeq(strings.TrimSpace(w), "\n") {
+			wire = append(wire, "\t"+strings.TrimSpace(line))
+		}
+		if m.Config != "" {
+			cfg, err := execString(m.ID+" config", m.Config, d)
+			if err != nil {
+				return nil, err
+			}
+			d.Configs = append(d.Configs, strings.TrimRight(cfg, "\n"))
+		}
+	}
+	var std []string
+	if d.Has("spa") {
+		std = append(std, "io/fs")
+	}
+	d.ImportBlock = importBlock(std, tegel, local)
+	if o.Local == "" {
+		d.Requires = pins(c.Train, mods)
+	}
+	d.Wire = strings.Join(wire, "\n")
+
+	files := map[string][]byte{}
+	trees := []fs.FS{c.Base()}
+	for _, m := range mods {
+		trees = append(trees, c.Files(m.ID))
+	}
+	for _, tree := range trees {
+		if err := renderTree(tree, d, files); err != nil {
+			return nil, err
+		}
+	}
+	return files, nil
+}
+
+// pins lists the train's versions of core, tegeltest and the selected
+// modules. Modules the train doesn't know are left to go mod tidy.
+func pins(train catalog.Train, mods []catalog.Module) []string {
+	paths := []string{"core", "tegeltest"}
+	for _, m := range mods {
+		paths = append(paths, m.Path)
+		if m.ID == "postgres" {
+			paths = append(paths, "tegeltest/containers")
+		}
+	}
+	var out []string
+	for _, p := range paths {
+		full := catalog.TegelRepo + "/" + p
+		if v := train.Modules[full]; v != "" {
+			out = append(out, full+" "+v)
+		}
+	}
+	return slices.Compact(slices.Sorted(slices.Values(out)))
+}
+
+func importBlock(groups ...[]string) string {
+	var parts []string
+	for _, g := range groups {
+		if len(g) == 0 {
+			continue
+		}
+		g = slices.Compact(slices.Sorted(slices.Values(g)))
+		lines := make([]string, len(g))
+		for i, imp := range g {
+			lines[i] = "\t" + `"` + imp + `"`
+		}
+		parts = append(parts, strings.Join(lines, "\n"))
+	}
+	return "import (\n" + strings.Join(parts, "\n\n") + "\n)"
+}
+
+func execString(name, text string, d data) (string, error) {
+	t, err := template.New(name).Option("missingkey=error").Parse(text)
+	if err != nil {
+		return "", err
+	}
+	var b strings.Builder
+	if err := t.Execute(&b, d); err != nil {
+		return "", err
+	}
+	return b.String(), nil
+}
+
+func renderTree(tree fs.FS, d data, files map[string][]byte) error {
+	return fs.WalkDir(tree, ".", func(p string, e fs.DirEntry, err error) error {
+		if errors.Is(err, fs.ErrNotExist) && p == "." {
+			return fs.SkipAll // module without extra files
+		}
+		if err != nil || e.IsDir() {
+			return err
+		}
+		b, err := fs.ReadFile(tree, p)
+		if err != nil {
+			return err
+		}
+		if name, ok := strings.CutSuffix(p, ".tmpl"); ok {
+			s, err := execString(p, string(b), d)
+			if err != nil {
+				return err
+			}
+			if strings.TrimSpace(s) == "" {
+				return nil // conditional file not needed for this selection
+			}
+			p, b = name, []byte(s)
+		}
+		if path.Ext(p) == ".go" {
+			formatted, err := format.Source(b)
+			if err != nil {
+				return fmt.Errorf("%s: %w\n%s", p, err, b)
+			}
+			b = formatted
+		}
+		if _, dup := files[p]; dup {
+			return fmt.Errorf("%s is generated twice", p)
+		}
+		files[p] = b
+		return nil
+	})
+}
+
+// Write creates dir (which must be missing or empty) and writes files.
+func Write(dir string, files map[string][]byte) error {
+	entries, err := os.ReadDir(dir)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	if len(entries) > 0 {
+		return fmt.Errorf("%s is not empty", dir)
+	}
+	for _, p := range slices.Sorted(func(yield func(string) bool) {
+		for p := range files {
+			if !yield(p) {
+				return
+			}
+		}
+	}) {
+		full := filepath.Join(dir, filepath.FromSlash(p))
+		if err := os.MkdirAll(filepath.Dir(full), 0o750); err != nil {
+			return err
+		}
+		if err := os.WriteFile(full, files[p], 0o600); err != nil {
+			return err
+		}
+	}
+	return nil
+}

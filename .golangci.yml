@@ -1,0 +1,60 @@
+version: "2"
+
+run:
+  tests: true
+  build-tags: [integration]
+
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - contextcheck
+    - copyloopvar
+    - errname
+    - errorlint
+    - forbidigo
+    - gochecknoglobals
+    - gochecknoinits
+    - gocritic
+    - gosec
+    - intrange
+    - misspell
+    - modernize
+    - nilerr
+    - noctx
+    - perfsprint
+    - sloglint
+    - unconvert
+    - unparam
+    - usestdlibvars
+  settings:
+    forbidigo:
+      forbid:
+        # ADR-0004: modules use named loggers from app, never the global logger.
+        - pattern: ^slog\.(Default|SetDefault|Debug|Info|Warn|Error|Log)$
+          msg: use a named logger from app.Logger(name)
+    sloglint:
+      kv-only: false
+      attr-only: false
+      no-global: all
+      context: scope
+  exclusions:
+    presets:
+      - comments
+      - std-error-handling
+    rules:
+      - path: _test\.go
+        linters: [gosec, gochecknoglobals, perfsprint, noctx]
+      # Repository tooling shells out to git and writes repo files by design.
+      - path: ^tools/
+        linters: [gosec]
+        text: "G(204|301|304|306|703)"
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/iszla/tegel

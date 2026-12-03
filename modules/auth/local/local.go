@@ -1,0 +1,601 @@
+// Package local stores users with passwords in the app's database and
+// authenticates them: HTTP Basic, session login routes, first-run setup
+// and a `users` command.
+package local
+
+import (
+	"bufio"
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"regexp"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+
+	"github.com/iszla/tegel/core"
+	"github.com/iszla/tegel/core/problem"
+	"github.com/iszla/tegel/modules/auth"
+	"github.com/iszla/tegel/modules/db"
+	"github.com/iszla/tegel/modules/ratelimit"
+)
+
+// Errors.
+var (
+	ErrNotFound        = errors.New("user not found")
+	ErrUsernameTaken   = errors.New("username is taken")
+	ErrInvalidUsername = errors.New("username must be 1-64 characters: letters, digits, . _ @ -")
+	ErrWeakPassword    = errors.New("password is too short")
+	ErrSetupDone       = errors.New("setup is already done")
+)
+
+// Config is the auth_local config section.
+type Config struct {
+	MinPasswordLength int `koanf:"min_password_length"`
+	// Bootstrap creates an admin at start when there are no users yet.
+	Bootstrap struct {
+		Username string   `koanf:"username"`
+		Password string   `koanf:"password"`
+		Roles    []string `koanf:"roles"`
+	} `koanf:"bootstrap"`
+	// SetupRoles are given to the user created by Setup.
+	SetupRoles []string `koanf:"setup_roles"`
+	LoginPath  string   `koanf:"login_path"`
+	LogoutPath string   `koanf:"logout_path"`
+	// CacheTTL keeps successful password checks in memory, so HTTP Basic
+	// clients don't pay for argon2 on every request.
+	CacheTTL time.Duration `koanf:"cache_ttl"`
+}
+
+// DefaultConfig returns the defaults.
+func DefaultConfig() Config {
+	c := Config{MinPasswordLength: 8, SetupRoles: []string{"admin"}, LoginPath: "/auth/login", LogoutPath: "/auth/logout", CacheTTL: 5 * time.Minute}
+	c.Bootstrap.Roles = []string{"admin"}
+	return c
+}
+
+// Validate checks the config.
+func (c Config) Validate() error {
+	var errs []error
+	if c.MinPasswordLength < 1 {
+		errs = append(errs, errors.New("min_password_length must be at least 1"))
+	}
+	if (c.Bootstrap.Username == "") != (c.Bootstrap.Password == "") {
+		errs = append(errs, errors.New("bootstrap.username and bootstrap.password must be set together"))
+	}
+	if c.CacheTTL < 0 {
+		errs = append(errs, errors.New("cache_ttl must not be negative"))
+	}
+	return errors.Join(errs...)
+}
+
+// User is a stored user. It never carries the password hash.
+type User struct {
+	ID       string    `json:"id"`
+	Username string    `json:"username"`
+	Name     string    `json:"name,omitempty"`
+	Roles    []string  `json:"roles"`
+	Disabled bool      `json:"disabled"`
+	Created  time.Time `json:"created"`
+}
+
+// NewUser is the input for Create and Setup.
+type NewUser struct {
+	Username string
+	Name     string
+	Password string
+	Roles    []string
+}
+
+// Option configures Users.
+type Option func(*Users)
+
+// WithTable sets the users table (default tegel_users).
+func WithTable(name string) Option { return func(u *Users) { u.table = name } }
+
+// WithSessionRoutes mounts POST login_path and logout_path, which sign in
+// and out through modules/session. The app needs session.New.
+func WithSessionRoutes() Option { return func(u *Users) { u.routes = true } }
+
+// WithClock replaces time.Now (tests).
+func WithClock(now func() time.Time) Option { return func(u *Users) { u.now = now } }
+
+type cached struct {
+	userID  string
+	hash    string
+	expires time.Time
+}
+
+// Users is the user store and authenticator.
+type Users struct {
+	app     *core.App
+	db      *db.DB
+	cfg     Config
+	log     *slog.Logger
+	table   string
+	routes  bool
+	now     func() time.Time
+	limiter *ratelimit.Limiter
+	dummy   func() string
+
+	mu    sync.Mutex
+	cache map[[32]byte]cached
+}
+
+var (
+	identifier  = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+	placeholder = regexp.MustCompile(`\$\d+`)
+	validName   = regexp.MustCompile(`^[a-z0-9][a-z0-9._@-]{0,63}$`)
+)
+
+// New stores users in database. Construct it after the database: its
+// tables are created at start. Failed logins are rate limited per username
+// (section ratelimit_login, default 10 per minute).
+func New(app *core.App, database *db.DB, opts ...Option) *Users {
+	u := &Users{
+		app: app, db: database, cfg: DefaultConfig(), log: app.Logger("auth.local"), table: "tegel_users", now: time.Now,
+		cache: map[[32]byte]cached{},
+		dummy: sync.OnceValue(func() string { h, _ := HashPassword("tegel dummy password"); return h }),
+	}
+	for _, o := range opts {
+		o(u)
+	}
+	u.limiter = ratelimit.New(app, "login", ratelimit.Rate{Limit: 10, Period: time.Minute}, ratelimit.WithClock(u.now))
+	if !identifier.MatchString(u.table) {
+		app.AddError(fmt.Errorf("auth/local: table %q is not a valid identifier", u.table))
+		return u
+	}
+	if err := app.Bind("auth_local", &u.cfg); err != nil {
+		return u
+	}
+	app.Hook(core.Hook{Name: "auth.local", Start: u.start})
+	if u.routes {
+		app.Routes(func(r chi.Router) {
+			r.Post(u.cfg.LoginPath, u.login)
+			r.Post(u.cfg.LogoutPath, u.logout)
+		})
+	}
+	app.Command(core.Command{Name: "users", Usage: "users list | create <name> [--role r]... | passwd <name>", WithHooks: true, Run: u.command})
+	return u
+}
+
+func (u *Users) q(query string) string {
+	query = strings.ReplaceAll(query, "{table}", u.table)
+	if u.db.Dialect() == db.Postgres {
+		return query
+	}
+	return placeholder.ReplaceAllString(query, "?")
+}
+
+func (u *Users) start(ctx context.Context) error {
+	for _, stmt := range []string{`CREATE TABLE IF NOT EXISTS {table} (
+	id            TEXT PRIMARY KEY,
+	username      TEXT NOT NULL UNIQUE,
+	name          TEXT NOT NULL,
+	password_hash TEXT NOT NULL,
+	roles         TEXT NOT NULL,
+	disabled      BOOLEAN NOT NULL DEFAULT FALSE,
+	created_ms    BIGINT NOT NULL
+)`, `CREATE TABLE IF NOT EXISTS {table}_setup (id INTEGER PRIMARY KEY)`} {
+		if _, err := u.db.ExecContext(ctx, u.q(stmt)); err != nil {
+			return fmt.Errorf("auth/local: creating tables: %w", err)
+		}
+	}
+	b := u.cfg.Bootstrap
+	if b.Username == "" {
+		return nil
+	}
+	_, err := u.Setup(ctx, NewUser{Username: b.Username, Password: b.Password, Roles: b.Roles})
+	switch {
+	case errors.Is(err, ErrSetupDone):
+		return nil
+	case err != nil:
+		return fmt.Errorf("auth/local: bootstrap user: %w", err)
+	}
+	u.log.InfoContext(ctx, "created bootstrap user", "username", b.Username)
+	return nil
+}
+
+func normalize(username string) string { return strings.ToLower(strings.TrimSpace(username)) }
+
+func (u *Users) prepare(nu NewUser) (NewUser, string, error) {
+	nu.Username = normalize(nu.Username)
+	if !validName.MatchString(nu.Username) {
+		return nu, "", ErrInvalidUsername
+	}
+	if len([]rune(nu.Password)) < u.cfg.MinPasswordLength {
+		return nu, "", fmt.Errorf("%w: at least %d characters", ErrWeakPassword, u.cfg.MinPasswordLength)
+	}
+	if nu.Roles == nil {
+		nu.Roles = []string{}
+	}
+	hash, err := HashPassword(nu.Password)
+	return nu, hash, err
+}
+
+type execer interface {
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+}
+
+func (u *Users) insert(ctx context.Context, ex execer, nu NewUser, hash string) (User, error) {
+	user := User{ID: "usr_" + strings.ToLower(rand.Text()[:16]), Username: nu.Username, Name: nu.Name, Roles: nu.Roles, Created: u.now().UTC().Truncate(time.Millisecond)}
+	roles, _ := json.Marshal(user.Roles)
+	res, err := ex.ExecContext(ctx, u.q(`INSERT INTO {table} (id, username, name, password_hash, roles, disabled, created_ms)
+VALUES ($1, $2, $3, $4, $5, FALSE, $6) ON CONFLICT (username) DO NOTHING`),
+		user.ID, user.Username, user.Name, hash, string(roles), user.Created.UnixMilli())
+	if err != nil {
+		return User{}, err
+	}
+	if n, err := res.RowsAffected(); err != nil || n == 0 {
+		return User{}, errors.Join(ErrUsernameTaken, err)
+	}
+	return user, nil
+}
+
+// Create adds a user.
+func (u *Users) Create(ctx context.Context, nu NewUser) (User, error) {
+	nu, hash, err := u.prepare(nu)
+	if err != nil {
+		return User{}, err
+	}
+	return u.insert(ctx, u.db, nu, hash)
+}
+
+// SetupDone reports whether any user exists.
+func (u *Users) SetupDone(ctx context.Context) (bool, error) {
+	n, err := u.Count(ctx)
+	return n > 0, err
+}
+
+// Setup creates the first user, with setup_roles added, and fails with
+// ErrSetupDone once any user exists. Concurrent calls create one user.
+func (u *Users) Setup(ctx context.Context, nu NewUser) (User, error) {
+	nu, hash, err := u.prepare(nu)
+	if err != nil {
+		return User{}, err
+	}
+	for _, r := range u.cfg.SetupRoles {
+		if !slices.Contains(nu.Roles, r) {
+			nu.Roles = append(nu.Roles, r)
+		}
+	}
+	var user User
+	err = u.db.Tx(ctx, func(tx *sql.Tx) error {
+		// The lock row serializes setups; it never outlives the transaction.
+		if _, err := tx.ExecContext(ctx, u.q(`INSERT INTO {table}_setup (id) VALUES (1)`)); err != nil {
+			return ErrSetupDone
+		}
+		var n int
+		if err := tx.QueryRowContext(ctx, u.q(`SELECT COUNT(*) FROM {table}`)).Scan(&n); err != nil {
+			return err
+		}
+		if n > 0 {
+			return ErrSetupDone
+		}
+		var err error
+		if user, err = u.insert(ctx, tx, nu, hash); err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, u.q(`DELETE FROM {table}_setup`))
+		return err
+	})
+	return user, err
+}
+
+const columns = `id, username, name, roles, disabled, created_ms`
+
+type scanner interface{ Scan(dest ...any) error }
+
+func scanUser(s scanner, extra ...any) (User, error) {
+	var user User
+	var roles string
+	var created int64
+	if err := s.Scan(append([]any{&user.ID, &user.Username, &user.Name, &roles, &user.Disabled, &created}, extra...)...); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return User{}, ErrNotFound
+		}
+		return User{}, err
+	}
+	if err := json.Unmarshal([]byte(roles), &user.Roles); err != nil {
+		return User{}, fmt.Errorf("user %s roles: %w", user.ID, err)
+	}
+	user.Created = time.UnixMilli(created).UTC()
+	return user, nil
+}
+
+// Get returns a user by ID.
+func (u *Users) Get(ctx context.Context, id string) (User, error) {
+	return scanUser(u.db.QueryRowContext(ctx, u.q(`SELECT `+columns+` FROM {table} WHERE id = $1`), id))
+}
+
+// GetByUsername returns a user by username (case-insensitive).
+func (u *Users) GetByUsername(ctx context.Context, username string) (User, error) {
+	return scanUser(u.db.QueryRowContext(ctx, u.q(`SELECT `+columns+` FROM {table} WHERE username = $1`), normalize(username)))
+}
+
+// List returns all users by username.
+func (u *Users) List(ctx context.Context) ([]User, error) {
+	rows, err := u.db.QueryContext(ctx, u.q(`SELECT `+columns+` FROM {table} ORDER BY username`))
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var out []User
+	for rows.Next() {
+		user, err := scanUser(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, user)
+	}
+	return out, rows.Err()
+}
+
+// Count returns the number of users.
+func (u *Users) Count(ctx context.Context) (int, error) {
+	var n int
+	err := u.db.QueryRowContext(ctx, u.q(`SELECT COUNT(*) FROM {table}`)).Scan(&n)
+	return n, err
+}
+
+func (u *Users) update(ctx context.Context, id, set string, arg any) error {
+	res, err := u.db.ExecContext(ctx, u.q(`UPDATE {table} SET `+set+` = $1 WHERE id = $2`), arg, id)
+	if err != nil {
+		return err
+	}
+	if n, err := res.RowsAffected(); err != nil || n == 0 {
+		return errors.Join(ErrNotFound, err)
+	}
+	u.forget(id)
+	return nil
+}
+
+// SetPassword replaces a user's password.
+func (u *Users) SetPassword(ctx context.Context, id, password string) error {
+	if len([]rune(password)) < u.cfg.MinPasswordLength {
+		return fmt.Errorf("%w: at least %d characters", ErrWeakPassword, u.cfg.MinPasswordLength)
+	}
+	hash, err := HashPassword(password)
+	if err != nil {
+		return err
+	}
+	return u.update(ctx, id, "password_hash", hash)
+}
+
+// SetPasswordHash stores an existing hash (argon2id PHC or bcrypt), for
+// importing users from another system. bcrypt hashes are upgraded to
+// argon2id at the user's next successful login.
+func (u *Users) SetPasswordHash(ctx context.Context, id, hash string) error {
+	if _, _, err := CheckPassword(hash, ""); errors.Is(err, errUnknownHash) {
+		return err
+	}
+	return u.update(ctx, id, "password_hash", hash)
+}
+
+// SetRoles replaces a user's roles.
+func (u *Users) SetRoles(ctx context.Context, id string, roles []string) error {
+	if roles == nil {
+		roles = []string{}
+	}
+	b, _ := json.Marshal(roles)
+	return u.update(ctx, id, "roles", string(b))
+}
+
+// SetDisabled blocks or unblocks a user's logins.
+func (u *Users) SetDisabled(ctx context.Context, id string, disabled bool) error {
+	return u.update(ctx, id, "disabled", disabled)
+}
+
+// Delete removes a user.
+func (u *Users) Delete(ctx context.Context, id string) error {
+	res, err := u.db.ExecContext(ctx, u.q(`DELETE FROM {table} WHERE id = $1`), id)
+	if err != nil {
+		return err
+	}
+	if n, err := res.RowsAffected(); err != nil || n == 0 {
+		return errors.Join(ErrNotFound, err)
+	}
+	u.forget(id)
+	return nil
+}
+
+func (u *Users) forget(id string) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	for k, c := range u.cache {
+		if c.userID == id {
+			delete(u.cache, k)
+		}
+	}
+}
+
+func principal(user User) *auth.Principal {
+	return &auth.Principal{Subject: user.ID, Name: user.Username, Roles: user.Roles}
+}
+
+// Verify checks a username and password. Wrong credentials, unknown or
+// disabled users and throttled usernames all return
+// auth.ErrInvalidCredentials.
+func (u *Users) Verify(ctx context.Context, username, password string) (*auth.Principal, error) {
+	username = normalize(username)
+	key := "user:" + username
+	if ok, _ := u.limiter.Allow(ctx, key); !ok {
+		u.log.WarnContext(ctx, "login throttled", "username", username)
+		return nil, auth.ErrInvalidCredentials
+	}
+	var hash string
+	user, err := scanUser(u.db.QueryRowContext(ctx, u.q(`SELECT `+columns+`, password_hash FROM {table} WHERE username = $1`), username), &hash)
+	switch {
+	case errors.Is(err, ErrNotFound):
+		_, _, _ = CheckPassword(u.dummy(), password)
+		return nil, auth.ErrInvalidCredentials
+	case err != nil:
+		return nil, fmt.Errorf("%w: %w", auth.ErrUnavailable, err)
+	}
+	if user.Disabled {
+		return nil, auth.ErrInvalidCredentials
+	}
+	cacheKey := sha256.Sum256([]byte(username + "\x00" + password))
+	u.mu.Lock()
+	c, hit := u.cache[cacheKey]
+	u.mu.Unlock()
+	if hit && c.hash == hash && c.userID == user.ID && u.now().Before(c.expires) {
+		return principal(user), nil
+	}
+	ok, rehash, err := CheckPassword(hash, password)
+	if err != nil {
+		u.log.ErrorContext(ctx, "checking password", "user", user.ID, "err", err)
+		return nil, auth.ErrInvalidCredentials
+	}
+	if !ok {
+		return nil, auth.ErrInvalidCredentials
+	}
+	u.limiter.Reset(ctx, key)
+	if rehash {
+		if newHash, err := HashPassword(password); err == nil {
+			if _, err := u.db.ExecContext(ctx, u.q(`UPDATE {table} SET password_hash = $1 WHERE id = $2 AND password_hash = $3`), newHash, user.ID, hash); err == nil {
+				hash = newHash
+			}
+		}
+	}
+	if u.cfg.CacheTTL > 0 {
+		u.mu.Lock()
+		u.cache[cacheKey] = cached{userID: user.ID, hash: hash, expires: u.now().Add(u.cfg.CacheTTL)}
+		u.mu.Unlock()
+	}
+	return principal(user), nil
+}
+
+// Basic is an HTTP Basic authenticator for these users; name is the realm
+// and the scheme name.
+func (u *Users) Basic(name string) auth.Authenticator {
+	return auth.Basic(name, u.Verify)
+}
+
+// Me is the login response.
+type Me struct {
+	ID       string   `json:"id"`
+	Username string   `json:"username"`
+	Roles    []string `json:"roles"`
+}
+
+type loginRequest struct {
+	Username string `json:"username"`
+	Password string `json:"password"`
+}
+
+func (u *Users) login(w http.ResponseWriter, r *http.Request) {
+	var in loginRequest
+	if strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
+		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+			problem.Write(w, r, problem.New(http.StatusBadRequest, "invalid JSON"))
+			return
+		}
+	} else {
+		in.Username, in.Password = r.PostFormValue("username"), r.PostFormValue("password")
+	}
+	p, err := u.Verify(r.Context(), in.Username, in.Password)
+	switch {
+	case errors.Is(err, auth.ErrInvalidCredentials):
+		problem.Write(w, r, problem.New(http.StatusUnauthorized, "wrong username or password"))
+		return
+	case err != nil:
+		u.log.ErrorContext(r.Context(), "login", "err", err)
+		problem.Write(w, r, problem.New(http.StatusServiceUnavailable, ""))
+		return
+	}
+	p.Scheme = "session"
+	if err := auth.Login(r.Context(), p); err != nil {
+		u.log.ErrorContext(r.Context(), "starting session", "err", err)
+		problem.Write(w, r, problem.New(http.StatusInternalServerError, ""))
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(Me{ID: p.Subject, Username: p.Name, Roles: p.Roles})
+}
+
+func (u *Users) logout(w http.ResponseWriter, r *http.Request) {
+	auth.Logout(r.Context())
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (u *Users) command(ctx context.Context, args []string) error {
+	out := u.app.Stdout()
+	usage := errors.New("usage: users list | create <name> [--role r]... | passwd <name>")
+	if len(args) == 0 {
+		return usage
+	}
+	readPassword := func() (string, error) {
+		_, _ = fmt.Fprint(out, "password: ")
+		line, err := bufio.NewReader(u.app.Stdin()).ReadString('\n')
+		line = strings.TrimRight(line, "\r\n")
+		if line == "" && err != nil {
+			return "", fmt.Errorf("reading password: %w", err)
+		}
+		return line, nil
+	}
+	switch args[0] {
+	case "list":
+		users, err := u.List(ctx)
+		if err != nil {
+			return err
+		}
+		for _, user := range users {
+			state := ""
+			if user.Disabled {
+				state = " (disabled)"
+			}
+			_, _ = fmt.Fprintf(out, "%-24s %-22s %s%s\n", user.Username, user.ID, strings.Join(user.Roles, ","), state)
+		}
+		return nil
+	case "create":
+		if len(args) < 2 {
+			return usage
+		}
+		var roles []string
+		for i := 2; i < len(args); i++ {
+			if args[i] != "--role" || i+1 >= len(args) {
+				return usage
+			}
+			roles = append(roles, args[i+1])
+			i++
+		}
+		pw, err := readPassword()
+		if err != nil {
+			return err
+		}
+		user, err := u.Create(ctx, NewUser{Username: args[1], Password: pw, Roles: roles})
+		if err != nil {
+			return err
+		}
+		_, _ = fmt.Fprintf(out, "\ncreated %s (%s)\n", user.Username, user.ID)
+		return nil
+	case "passwd":
+		if len(args) != 2 {
+			return usage
+		}
+		user, err := u.GetByUsername(ctx, args[1])
+		if err != nil {
+			return err
+		}
+		pw, err := readPassword()
+		if err != nil {
+			return err
+		}
+		if err := u.SetPassword(ctx, user.ID, pw); err != nil {
+			return err
+		}
+		_, _ = fmt.Fprintln(out, "\npassword changed")
+		return nil
+	}
+	return usage
+}

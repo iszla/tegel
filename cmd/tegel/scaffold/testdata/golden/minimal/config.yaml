@@ -1,0 +1,10 @@
+# minimal configuration. Precedence: defaults → this file → --config files →
+# env (TEGEL_<SECTION>_<KEY>, with _FILE to read secrets from files).
+# `go run . config print` shows every effective value and where it came from.
+app:
+  name: minimal
+
+# log:
+#   level: info
+#   format: json            # json | text | pretty
+#   levels: { db: debug }

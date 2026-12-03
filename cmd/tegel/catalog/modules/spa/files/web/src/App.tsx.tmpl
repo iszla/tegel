@@ -1,0 +1,29 @@
+{{- if .Has "openapi" -}}
+import { useEffect, useState } from "react";
+import { greet } from "./client";
+
+export function App() {
+  const [message, setMessage] = useState("…");
+
+  useEffect(() => {
+    void greet({ path: { name: "world" } }).then(({ data, error }) => setMessage(data?.message ?? error?.detail ?? "API error"));
+  }, []);
+
+  return (
+    <main>
+      <h1>{{.Name}}</h1>
+      <p>{message}</p>
+      <a href="/docs">API docs</a>
+    </main>
+  );
+}
+{{- else -}}
+export function App() {
+  return (
+    <main>
+      <h1>{{.Name}}</h1>
+      <p>Edit web/src/App.tsx; run `npm run dev` with TEGEL_SPA_DEV_PROXY for hot reload.</p>
+    </main>
+  );
+}
+{{- end}}

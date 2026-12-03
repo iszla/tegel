@@ -1,0 +1,17 @@
+id: sqlite
+title: SQLite
+description: Embedded SQL database in a file (pure Go, no CGO). Great on a single VPS.
+path: modules/db/sqlite
+group: database
+default: true
+order: 10
+imports:
+  - github.com/iszla/tegel/modules/db/sqlite
+wire: |
+  db := sqlite.New(app)
+  {{- if not (.Has "migrate")}}
+  _ = db // pass it to your sqlc stores: store.New(db)
+  {{- end}}
+config: |
+  # db:
+  #   path: data/app.db

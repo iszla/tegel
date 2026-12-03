@@ -1,0 +1,16 @@
+id: keyring
+title: Keyring
+description: Encrypts secrets at rest (AES-256-GCM) under master keys from config, with rotation.
+path: modules/keyring
+order: 21
+imports:
+  - github.com/iszla/tegel/modules/keyring
+wire: |
+  keys := keyring.New(app)
+  {{- if not (.Has "auth-totp")}}
+  _ = keys // keys.Seal(secret, []byte("purpose:"+id)), keys.Open(...)
+  {{- end}}
+config: |
+  # keyring:                 # `task keys` writes a dev key to keyring.key (git-ignored)
+  #   keys: {k1: <key>}      # production: TEGEL_KEYRING_KEYS_FILE=/run/secrets/keyring
+  #   primary: k1

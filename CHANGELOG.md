@@ -1,0 +1,50 @@
+# Changelog
+
+## v0.3.0 — 2026-12-03
+
+First public release, MIT licensed. Every module is at a new version; earlier versions are withdrawn.
+
+- `modules/jobs`: cron schedules without a zone run in UTC, as documented (they used the host's zone).
+- `tegel new`: `task verify` builds as a clean clone does (no `go.work`, no local `replace`, tidy `go.mod`), and `task hooks` installs a pre-push hook that runs it. `go.work` is git- and docker-ignored.
+- `modules/files`: the built-in content-type table covers documents, images and archives only.
+- Release train pinning: `release:apply` writes the train's BOM into `cmd/tegel/catalog/train.json`, and `tegel new` requires those versions of core, tegeltest and the selected modules (unless `--local`).
+- `tegel new`: catalog entries for keyring, audit, storage, auth, auth-local, auth-totp, jobs and ssr (with a `views/` package). Keyring services get a `task keys` dev key, a fixed test key and a compose secret.
+- `modules/ssr`: server-rendered pages with layouts/partials, per-response nonce CSP, `Protect` (cross-origin + double-submit form token), form decoding with field errors, flash messages, content-hashed static assets and dev reload from disk.
+- `modules/audit`: append-only audit log with automatic IP/user agent/request ID, filters (action prefix, actor, target, subject, time), cursor paging and retention.
+- `modules/auth/totp`: RFC 6238 second factor with keyring-sealed secrets, otpauth URI + QR, ±1 step window, replay protection, hashed recovery codes, per-user throttling and safe re-enrolment.
+- `modules/keyring`: AES-256-GCM encryption at rest under configured master keys, with associated data, key IDs, rotation (`Reseal`), HKDF `Derive`, and a `keyring generate` command.
+- `modules/telemetry`: OTel server spans named by route, HTTP + Go runtime metrics, trace IDs in logs, Prometheus `/metrics` on the management port, OTLP export (http/grpc), instrumented outbound transport. `tegel new --with telemetry` adds `compose.observability.yaml` (grafana/otel-lgtm).
+- core: `server.trusted_proxies` (client IP from X-Forwarded-For), `middleware.MaxBody` per-route body limits; `BodyLimit` now fails on read instead of answering 413 itself.
+- `modules/redis`: shared go-redis client with key prefix and health check; `tegeltest/containers`: Redis, Mailpit, RabbitMQ, S3 via LocalStack.
+- Redis backends: `redis.NewCacheStore`, `NewRateStore` (GCRA Lua), `NewSessionStore` (with owner index). `cache` and `ratelimit` gained `Store` interfaces, conformance suites, and context-taking methods.
+- `modules/session`: session owners and `DestroyOwner` (log out everywhere / other devices) on memory and SQL stores; `sessiontest` conformance suite. `auth.Login` sets the owner.
+- `modules/cache`: generic in-memory TTL + LRU cache with single-flight `GetOrLoad` and stats.
+- `modules/storage`: managed local directories with atomic writes, os.Root confinement, age-based expiry and a writability health check.
+- `modules/files`: ServeFile/ServeFS/Stream with Range, ETag, Content-Disposition and a built-in content-type table; streaming multipart and raw uploads with size/type limits, SHA-256, safe names, MoveTo. core: `middleware.SetMaxBody`.
+- `modules/httpclient`: named outbound clients with timeout, user agent, default headers, idempotency-aware retries with jittered backoff and Retry-After, per-host rate limits.
+- `modules/auth/local`: users in SQLite/Postgres, argon2id (bcrypt import + upgrade), HTTP Basic with verification cache, session login routes, race-safe first-run setup and bootstrap admin, per-username throttling, `users` command. core: `WithStdin`/`Stdin`.
+- `modules/ratelimit`: per-key token buckets, 429 middleware, `ByIP`.
+- `modules/connect`: ConnectRPC/gRPC/gRPC-Web serving with OTel interceptors, panic recovery, error logging, gRPC health from app readiness, server reflection.
+- `modules/jobs`: interval and cron schedules, typed on-demand tasks with status, progress and overlap guard, replica-safe via SQL leases (SQLite/Postgres), `jobs run` command, management endpoint.
+- `modules/messaging`: Watermill bus (JSON helpers, per-handler consumer groups, retries, permanent errors, poison topic, OTel propagation, correlation IDs, readiness), in-memory broker and a shared conformance suite. Backends: `nats` (JetStream, durable consumers), `sql` (Postgres + transactional outbox for any broker), `gcp` (Pub/Sub), `aws` (SNS→SQS). `tegeltest/containers`: Pub/Sub emulator and LocalStack.
+- `modules/auth/oidc`: JWT bearer validation via discovery/JWKS, BFF login flow (code + PKCE, state, nonce) with RP-initiated logout, roles from a claim path; unreachable provider → 503 instead of failed startup.
+- `modules/auth`: authenticator chain (session, API tokens, bearer, Basic), `Require` with roles/schemes/challenges, `ErrUnavailable` → 503, revocable hashed API tokens on SQL, `humaauth` for Huma security schemes and guards.
+- `modules/session`: server-side sessions (memory / SQL store, hashed keys), `__Host-` cookie, idle + absolute expiry with throttled sliding, CSRF via `http.CrossOriginProtection`. In the `tegel new` catalog.
+- `core`: `app.Wrap` installs middleware outside the defaults.
+- Architecture decided: ADRs 0001–0010.
+- Repo skeleton: go.work, Taskfile, golangci-lint v2 config, GitHub Actions CI on affected modules.
+- `tools/repo`: module discovery, affected-module detection, release-train planning/apply with BOM.
+- CI disabled on GitHub (workflow_dispatch only); identical local pipeline via `scripts/ci.sh` / `task ci:*`; pinned tool versions.
+- README with project overview and developer setup.
+- `core`: App with explicit module wiring, lifecycle hooks, collected startup errors, layered config (`config print` with sources), central slog with hierarchical runtime levels, chi server with h2c and default middleware, RFC 9457 problems, health registry, management port (health, info, loggers, pprof), CLI commands.
+- `tegeltest`: in-process app harness; `tegeltest/containers`: Postgres (fresh DB per test) and NATS testcontainers helpers.
+- `modules/openapi`: Huma v2 on the core router, OpenAPI 3.1 spec, Scalar docs.
+- `modules/spa`: embedded SPA serving with index fallback, caching, ETags, API exclusion, Vite dev proxy.
+- `modules/db` (+ `db/sqlite`, `db/postgres`): database/sql handle usable as sqlc DBTX, transactions, pool config, connect retry, readiness check.
+- `modules/migrate`: Flyway-style versioned/repeatable migrations with checksums, baseline, out-of-order guard, Postgres advisory lock, CLI subcommands.
+- `core`: embedded config structs are flattened; URL passwords are redacted in `config print`; `App.CommandName()`, `App.Stdout()`.
+- `examples/todo`: SQLite + migrate + sqlc + Huma DTOs + embedded React SPA with a hey-api client (TypeScript 7); e2e tests over real HTTP; spec drift test.
+- `openapi`: `openapi [json|yaml]` command prints the spec.
+- `core`: commands other than `serve` send stdout logs to stderr so their output is pipeable.
+- sqlc v1.31.1 is installed from its release binary by `scripts/install-sqlc.sh` (checksum-pinned, no CGO; `task tools:sqlc`). Generated services get the same script.
+- `cmd/tegel`: `tegel new <dir> --module <path> [--with ids] [--local tegel-checkout]` scaffolds a service from an embedded catalog (sqlite, postgres, migrate, openapi, spa), with huh prompts for anything missing; `tegel modules`, `tegel version`. Golden tests plus an integration test that builds, lints and tests every generated variant.

@@ -1,0 +1,46 @@
+# messaging/sql
+
+PostgreSQL backend for [messaging](../README.md), plus a **transactional outbox** that works with any backend.
+
+## Broker
+
+```go
+pg := postgres.New(app)
+bus := messaging.New(app, msgsql.New(app, pg))
+```
+
+- Each topic is a table (`watermill_<topic>`), created on first use. Consumer groups track their offsets in `watermill_offsets_<topic>`.
+- Subscribers poll every `poll_interval`. Expect up to a second of latency by default, plus some load on the database. Good when you already run Postgres and don't want another piece of infrastructure.
+- Postgres only. SQLite isn't supported, and startup fails with a clear error. Use `messaging.NewInMemory()` or NATS with SQLite.
+
+## Outbox
+
+Saving state and publishing an event must not get out of step. The outbox writes messages in the same transaction as your data, and a forwarder moves them to the real broker once the transaction commits:
+
+```go
+bus := messaging.New(app, nats.New(app)) // any broker
+outbox := msgsql.NewOutbox(app, pg, bus)
+
+err := pg.Tx(ctx, func(tx *sql.Tx) error {
+    if _, err := store.New(tx).CreateOrder(ctx, params); err != nil {
+        return err
+    }
+    return outbox.PublishJSON(ctx, tx, "orders.created", OrderCreated{ID: id})
+})
+```
+
+- Messages reach the broker **only if the transaction commits**, at least once. Consumers should be idempotent: the message UUID is stable across redeliveries.
+- Trace context and correlation ID are captured when `Publish` is called, so the consumer's span links to the request that wrote the data.
+- The forwarder runs on every replica as one consumer group, so each message is forwarded once.
+- Construct the outbox after the bus, so on shutdown the forwarder stops before the broker.
+
+## Configuration
+
+`messaging_sql` (broker) and `messaging_outbox` (forwarder) accept the same keys. The outbox also has `topic`.
+
+| Key | Default |
+|---|---|
+| `poll_interval` | `1s` |
+| `retry_interval` | `1s` |
+| `ack_deadline` | `30s` |
+| `topic` (outbox only) | `tegel_outbox` |

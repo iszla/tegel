@@ -1,0 +1,81 @@
+# auth
+
+Works out who is calling (the `Principal`) and guards routes by role. You pick the ways a caller can authenticate by passing *authenticators*:
+
+| Authenticator | Credential | Typical client |
+|---|---|---|
+| `auth.Session(sm)` | session cookie, set by `auth.Login` | your SPA (BFF pattern) |
+| `auth.NewTokens(app, db)` | `Authorization: Bearer tok_…`, revocable, stored hashed | devices, scripts, integrations |
+| `auth.Bearer(name, verify)` | `Authorization: Bearer …` checked by your function | custom tokens; `auth/oidc` uses it for JWTs |
+| `auth.Basic(name, verify)` | HTTP Basic | clients that can't do better (WebDAV clients), over HTTPS only |
+
+```go
+sm := session.New(app, session.WithStore(session.NewSQLStore(db)))
+tokens := auth.NewTokens(app, db, auth.WithTokenPrefix("shop_"))
+a := auth.New(app, auth.Session(sm), tokens)
+
+app.Routes(func(r chi.Router) {
+    r.Post("/login", func(w http.ResponseWriter, r *http.Request) {
+        // check the password, then:
+        _ = auth.Login(r.Context(), &auth.Principal{Subject: "42", Name: "anna", Roles: []string{"admin"}})
+    })
+    r.With(a.Require(auth.Roles("admin"))).Get("/admin/stats", stats)
+})
+
+// in any handler
+p, ok := auth.From(ctx)
+```
+
+## Zero-config behaviour
+
+- Every request runs through the authenticators in order. The first one that accepts it sets the principal, and `Principal.Scheme` records which one. Requests without credentials stay anonymous and reach public routes.
+- Credentials that are **present but wrong** get `401` on every route, public ones included, unless a later authenticator accepts them. A bad token is never silently treated as anonymous.
+- An authenticator failure (for example a database outage) is a `500` problem, logged with the scheme name. Details are never leaked to the client.
+- `Require(...)` answers anonymous requests with `401` and a `WWW-Authenticate` challenge for each scheme. A principal the rules reject gets `403`. Both are `application/problem+json`.
+- Session cookies don't send a challenge, so browsers never pop up a login dialog for the SPA.
+
+## Rules
+
+| Rule | Meaning |
+|---|---|
+| `auth.Roles("admin", "editor")` | at least one of these roles |
+| `auth.Schemes("dav")` | authenticated by one of these schemes (e.g. device-only sync routes: `auth.Schemes("token")`) |
+| `auth.Challenge("bearer")` | send only these challenges with 401. Use it to avoid Basic login dialogs on API routes. Defaults to `Schemes`, else all |
+
+## API tokens
+
+```go
+tok, info, err := tokens.Issue(ctx, auth.TokenSpec{
+    Principal: auth.Principal{Subject: user.ID, Name: "Backup agent", Roles: []string{"device"}},
+    Label:     "Backup agent",
+    Expires:   time.Time{}, // never
+})
+// show tok once; store info.ID to manage it
+tokens.List(ctx, user.ID)      // label, roles, created, expires, last used
+tokens.Revoke(ctx, info.ID)
+tokens.RevokeAll(ctx, user.ID)  // e.g. on password change
+```
+
+- Tokens are `<prefix>` followed by 32 random bytes, base64url-encoded. Only their SHA-256 hash is stored.
+- `last_used` is updated at most once a minute.
+- Bearer tokens without the prefix are left to the other authenticators, so `Tokens` and an OIDC bearer authenticator can sit side by side.
+- The table (`tegel_api_tokens`, `WithTokenTable`) is created at start. Construct `NewTokens` after the database.
+
+## Huma
+
+```go
+api := openapi.New(app)
+sec := humaauth.Install(api, a) // before registering operations
+huma.Register(api, sec.Protect(huma.Operation{Method: http.MethodGet, Path: "/api/admin/stats"}, auth.Roles("admin")), stats)
+```
+
+`Install` adds the schemes to `components.securitySchemes`. `Protect` sets the operation's `security`, documents `401`/`403` and the required roles, and enforces the rules.
+
+## Testing
+
+`auth.WithPrincipal(ctx, p)` puts a principal on a context, for handler unit tests and for background jobs that act on behalf of a user.
+
+## Not here (yet)
+
+- Password users, hashing and first-run admin bootstrap: `auth/local`.
+- OIDC: `auth/oidc`.

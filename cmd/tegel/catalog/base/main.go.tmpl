@@ -1,0 +1,22 @@
+// Command {{.Name}} is a tegel service.
+package main
+
+{{.ImportBlock}}
+
+func main() {
+	app := core.New()
+	wire(app{{if .Has "spa"}}, web.Dist(){{end}})
+	app.Run()
+}
+
+// wire registers the modules. Construction order is start order, and stop
+// runs in reverse. Constructors never do I/O: they read config and register
+// hooks, so a misconfiguration is reported for every module at once.
+func wire(app *core.App{{if .Has "spa"}}, frontend fs.FS{{end}}) {
+{{- if .Wire}}
+{{.Wire}}
+{{- else}}
+	// Add modules here, e.g. db := sqlite.New(app); openapi.New(app).
+	_ = app
+{{- end}}
+}

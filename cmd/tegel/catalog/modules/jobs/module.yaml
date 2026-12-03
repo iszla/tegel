@@ -1,0 +1,17 @@
+id: jobs
+title: Jobs
+description: Scheduled jobs (interval, cron) and background tasks, leased so one instance runs each.
+path: modules/jobs
+order: 35
+imports:
+  - github.com/iszla/tegel/modules/jobs
+wire: |
+  {{- if or (.Has "sqlite") (.Has "postgres")}}
+  j := jobs.New(app, jobs.WithStore(jobs.NewSQLStore(db)))
+  {{- else}}
+  j := jobs.New(app)
+  {{- end}}
+  _ = j // j.Every("cleanup", time.Hour, fn), j.Cron("report", "0 3 * * *", fn)
+config: |
+  # jobs:
+  #   schedules: {cleanup: 30m}

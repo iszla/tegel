@@ -1,0 +1,13 @@
+id: spa
+title: Web frontend (SPA)
+description: Vite + React + TypeScript app in web/, embedded in the binary.
+path: modules/spa
+order: 40
+imports:
+  - github.com/iszla/tegel/modules/spa
+  - "{{.Module}}/web"
+wire: |
+  spa.New(app, frontend)
+config: |
+  # spa:
+  #   dev_proxy: http://localhost:5173   # during development: proxy to `npm run dev`

@@ -1,0 +1,16 @@
+id: auth-local
+title: Local users
+description: Password users (argon2id) in your database, login throttling and a `users` command.
+path: modules/auth/local
+requires: ["group:database", "auth"]
+order: 26
+imports:
+  - github.com/iszla/tegel/modules/auth/local
+wire: |
+  users := local.New(app, db{{if .Has "spa"}}, local.WithSessionRoutes(){{end}})
+  {{- if not (.Has "auth-totp")}}
+  _ = users // users.Create(ctx, local.NewUser{...}), users.Verify(ctx, name, password)
+  {{- end}}
+config: |
+  # auth_local:
+  #   bootstrap: {username: admin, roles: [admin]}   # password: TEGEL_AUTH_LOCAL_BOOTSTRAP_PASSWORD_FILE

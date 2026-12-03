@@ -1,0 +1,27 @@
+# shop configuration. Precedence: defaults → this file → --config files →
+# env (TEGEL_<SECTION>_<KEY>, with _FILE to read secrets from files).
+# `go run . config print` shows every effective value and where it came from.
+app:
+  name: shop
+
+# log:
+#   level: info
+#   format: json            # json | text | pretty
+#   levels: { db: debug }
+
+# telemetry:
+#   otlp:
+#     endpoint: http://localhost:4318   # export to an OpenTelemetry collector
+
+# db:
+#   path: data/app.db
+
+# migrate:
+#   on_start: true
+
+openapi:
+  title: shop API
+  version: 0.1.0
+
+# spa:
+#   dev_proxy: http://localhost:5173   # during development: proxy to `npm run dev`

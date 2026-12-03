@@ -1,0 +1,13 @@
+/bin/
+/.bin/
+/tmp/
+/data/
+.env*
+go.work
+go.work.sum
+*.pem
+*.key
+/secrets/
+web/node_modules/
+web/dist/*
+!web/dist/.gitkeep

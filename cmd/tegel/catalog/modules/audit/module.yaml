@@ -1,0 +1,14 @@
+id: audit
+title: Audit log
+description: Append-only record of logins, credential changes and admin actions, with retention.
+path: modules/audit
+requires: ["group:database"]
+order: 22
+imports:
+  - github.com/iszla/tegel/modules/audit
+wire: |
+  auditLog := audit.New(app, db)
+  _ = auditLog // auditLog.Record(ctx, audit.Event{Action: "user.created", Target: id})
+config: |
+  # audit:
+  #   retention: 8760h

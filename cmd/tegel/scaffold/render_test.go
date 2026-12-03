@@ -1,0 +1,233 @@
+package scaffold_test
+
+import (
+	"bytes"
+	"flag"
+	"go/format"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/iszla/tegel/cmd/tegel/catalog"
+	"github.com/iszla/tegel/cmd/tegel/scaffold"
+)
+
+var update = flag.Bool("update", false, "rewrite golden files")
+
+// cases are the golden scaffolds; testdata/golden/<name> holds the expected tree.
+func cases() map[string]scaffold.Options {
+	return map[string]scaffold.Options{
+		"minimal":      {Name: "minimal", Module: "example.com/minimal"},
+		"sqlite-full":  {Name: "shop", Module: "github.com/acme/shop", Modules: []string{"openapi", "spa", "migrate", "telemetry"}},
+		"postgres-api": {Name: "orders", Module: "github.com/acme/orders", Modules: []string{"openapi", "postgres", "migrate", "session"}},
+		"identity":     {Name: "gate", Module: "github.com/acme/gate", Modules: []string{"openapi", "spa", "migrate", "auth-totp", "audit", "storage", "jobs", "ssr"}},
+	}
+}
+
+func render(t *testing.T, o scaffold.Options) map[string][]byte {
+	t.Helper()
+	c := cat(t)
+	c.Train = catalog.Train{} // goldens must not change with every release; pins are tested below
+	files, err := scaffold.Render(c, o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return files
+}
+
+func TestGolden(t *testing.T) {
+	for name, o := range cases() {
+		t.Run(name, func(t *testing.T) {
+			files := render(t, o)
+			dir := filepath.Join("testdata", "golden", name)
+			if *update {
+				if err := os.RemoveAll(dir); err != nil {
+					t.Fatal(err)
+				}
+				if err := scaffold.Write(dir, files); err != nil {
+					t.Fatal(err)
+				}
+				return
+			}
+			want := map[string][]byte{}
+			err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+				if err != nil || d.IsDir() {
+					return err
+				}
+				b, err := os.ReadFile(p)
+				rel, _ := filepath.Rel(dir, p)
+				want[filepath.ToSlash(rel)] = b
+				return err
+			})
+			if err != nil {
+				t.Fatalf("%v (run: go test ./scaffold -update)", err)
+			}
+			for p, b := range files {
+				if w, ok := want[p]; !ok {
+					t.Errorf("unexpected file %s", p)
+				} else if !bytes.Equal(w, b) {
+					t.Errorf("%s differs from golden (run: go test ./scaffold -update)\n--- got\n%s", p, b)
+				}
+			}
+			for p := range want {
+				if _, ok := files[p]; !ok {
+					t.Errorf("missing file %s", p)
+				}
+			}
+		})
+	}
+}
+
+func TestGoFilesAreGofmtClean(t *testing.T) {
+	for name, o := range cases() {
+		for p, b := range render(t, o) {
+			if !strings.HasSuffix(p, ".go") {
+				continue
+			}
+			if f, err := format.Source(b); err != nil || !bytes.Equal(f, b) {
+				t.Errorf("%s/%s: not gofmt-clean (%v)\n%s", name, p, err, b)
+			}
+		}
+	}
+}
+
+func keys(m map[string][]byte) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	slices.Sort(out)
+	return out
+}
+
+func TestModuleFilesOnlyWhenSelected(t *testing.T) {
+	minimal := keys(render(t, cases()["minimal"]))
+	full := keys(render(t, cases()["sqlite-full"]))
+	for _, p := range []string{"web/package.json", "web/web.go", "web/dist/.gitkeep", "migrations/V1__init.sql", "migrations/migrations.go", "sqlc.yaml", "scripts/install-sqlc.sh", "internal/hello/hello.go"} {
+		if slices.Contains(minimal, p) {
+			t.Errorf("minimal has %s", p)
+		}
+		if !slices.Contains(full, p) {
+			t.Errorf("full lacks %s", p)
+		}
+	}
+	for _, p := range []string{"main.go", "main_test.go", "go.mod", "config.yaml", "Taskfile.yml", "Dockerfile", "compose.yaml", "Caddyfile", "compose.dev.yaml", ".air.toml", ".github/workflows/ci.yml", "renovate.json", ".gitignore", ".gitattributes", "CLAUDE.md", "STATUS.md", "README.md", ".dockerignore"} {
+		if !slices.Contains(minimal, p) {
+			t.Errorf("minimal lacks %s", p)
+		}
+	}
+	pg := render(t, cases()["postgres-api"])
+	if !bytes.Contains(pg["compose.yaml"], []byte("postgres:18")) || bytes.Contains(render(t, cases()["sqlite-full"])["compose.yaml"], []byte("postgres:18")) {
+		t.Error("compose.yaml should have a postgres service only with postgres")
+	}
+	if !bytes.Contains(pg["sqlc.yaml"], []byte("engine: postgresql")) {
+		t.Errorf("sqlc engine: %s", pg["sqlc.yaml"])
+	}
+}
+
+func TestLocalReplacesEveryTegelModule(t *testing.T) {
+	o := cases()["minimal"]
+	o.Local = "/src/tegel"
+	o.LocalModules = []string{"core", "modules/db", "tegeltest"}
+	gomod := string(render(t, o)["go.mod"])
+	for _, want := range []string{
+		"replace github.com/iszla/tegel/core => /src/tegel/core",
+		"replace github.com/iszla/tegel/modules/db => /src/tegel/modules/db",
+		"replace github.com/iszla/tegel/tegeltest => /src/tegel/tegeltest",
+	} {
+		if !strings.Contains(gomod, want) {
+			t.Errorf("go.mod lacks %q:\n%s", want, gomod)
+		}
+	}
+	if strings.Contains(string(render(t, cases()["minimal"])["go.mod"]), "replace") {
+		t.Error("replace without Local")
+	}
+}
+
+func TestWriteRefusesNonEmptyDir(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "x"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := scaffold.Write(dir, map[string][]byte{"a": nil}); err == nil {
+		t.Fatal("expected error")
+	}
+}
+
+// Generated services install sqlc with the same pinned, checksum-verified
+// script as this repo; keep the copies identical.
+func TestSqlcInstallerMatchesRepoScript(t *testing.T) {
+	repo, err := os.ReadFile("../../../scripts/install-sqlc.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := render(t, cases()["sqlite-full"])["scripts/install-sqlc.sh"]; !bytes.Equal(got, repo) {
+		t.Fatal("catalog/modules/migrate/files/scripts/install-sqlc.sh differs from scripts/install-sqlc.sh")
+	}
+}
+
+func TestGoModPinsTheReleaseTrain(t *testing.T) {
+	c := cat(t)
+	c.Train = catalog.Train{Train: "v0.3.0", Modules: map[string]string{
+		catalog.TegelRepo + "/core":              "v0.3.0",
+		catalog.TegelRepo + "/tegeltest":         "v0.3.1",
+		catalog.TegelRepo + "/modules/session":   "v0.2.1",
+		catalog.TegelRepo + "/modules/db/sqlite": "v0.3.0",
+	}}
+	o := scaffold.Options{Name: "svc", Module: "example.com/svc", Modules: []string{"session", "sqlite", "openapi"}}
+	files, err := scaffold.Render(c, o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gomod := string(files["go.mod"])
+	for _, want := range []string{
+		"\tgithub.com/iszla/tegel/core v0.3.0\n",
+		"\tgithub.com/iszla/tegel/tegeltest v0.3.1\n",
+		"\tgithub.com/iszla/tegel/modules/session v0.2.1\n",
+		"\tgithub.com/iszla/tegel/modules/db/sqlite v0.3.0\n",
+	} {
+		if !strings.Contains(gomod, want) {
+			t.Errorf("go.mod lacks %q:\n%s", want, gomod)
+		}
+	}
+	if strings.Contains(gomod, "modules/openapi") {
+		t.Errorf("module missing from the train must be left to go mod tidy:\n%s", gomod)
+	}
+	o.Local, o.LocalModules = "/src/tegel", []string{"core"}
+	files, _ = scaffold.Render(c, o)
+	if strings.Contains(string(files["go.mod"]), "v0.3.0") {
+		t.Errorf("local builds must not pin the train:\n%s", files["go.mod"])
+	}
+}
+
+// A local go.work or a local replace hides what a clean clone lacks (a
+// missing require, unreleased tegel code). task verify builds as a clean
+// clone does; the pre-push hook runs it.
+func TestVerifyBuildsAsACleanClone(t *testing.T) {
+	files := render(t, cases()["minimal"])
+	task := string(files["Taskfile.yml"])
+	for _, want := range []string{
+		"  verify:\n",
+		"GOWORK: \"off\"",
+		"go mod tidy -diff",
+		"go vet ./...",
+		"=>[[:space:]]*(\\.|/)",
+		"      - task: verify\n",
+		"  hooks:\n",
+		"git rev-parse --git-path hooks/pre-push",
+	} {
+		if !strings.Contains(task, want) {
+			t.Errorf("Taskfile.yml lacks %q", want)
+		}
+	}
+	for _, f := range []string{".gitignore", ".dockerignore"} {
+		for _, want := range []string{"go.work\n", "go.work.sum\n"} {
+			if !bytes.Contains(files[f], []byte(want)) {
+				t.Errorf("%s lacks %q", f, want)
+			}
+		}
+	}
+}

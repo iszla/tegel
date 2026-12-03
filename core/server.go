@@ -1,0 +1,218 @@
+package core
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/http"
+	"slices"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+
+	"github.com/iszla/tegel/core/middleware"
+	"github.com/iszla/tegel/core/problem"
+)
+
+type runState struct {
+	hooks   []Hook // started hooks, in start order
+	servers []*runningServer
+}
+
+type runningServer struct {
+	name string
+	srv  *http.Server
+	ln   net.Listener
+	done chan struct{}
+}
+
+// Handler returns the main HTTP handler: default middleware, module
+// middleware and routes, plus management routes when they share the port.
+func (a *App) Handler() http.Handler {
+	a.build()
+	return a.mainHandler
+}
+
+func (a *App) build() {
+	a.buildOnce.Do(func() {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+
+		r := chi.NewRouter()
+		clientIP, _ := middleware.ClientIP(a.server.TrustedProxies) // validated by Bind
+		r.Use(clientIP)
+		r.Use(a.wrappers...)
+		r.Use(
+			middleware.RequestID,
+			middleware.Recover(a.Logger("http")),
+			middleware.AccessLog(a.Logger("http.access")),
+			middleware.SecurityHeaders(a.server.HSTSMaxAge),
+			middleware.CORS(a.server.CORS),
+			middleware.BodyLimit(a.server.MaxBodyBytes),
+		)
+		r.Use(a.middlewares...)
+		r.NotFound(func(w http.ResponseWriter, r *http.Request) {
+			problem.Write(w, r, problem.New(http.StatusNotFound, ""))
+		})
+		r.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) {
+			problem.Write(w, r, problem.New(http.StatusMethodNotAllowed, ""))
+		})
+		for _, f := range a.routes {
+			f(r)
+		}
+
+		if a.mgmt.Enabled {
+			a.mgmtHandler = a.managementRouter()
+			if a.mgmt.Addr == "" {
+				r.Mount(a.mgmt.BasePath, a.mgmtHandler)
+			}
+		}
+		a.mainHandler = r
+	})
+}
+
+// Start starts module hooks in order, then the servers, then reports ready.
+// It returns every construction error first, without starting anything.
+func (a *App) Start(ctx context.Context) error {
+	if err := a.Err(); err != nil {
+		return err
+	}
+	a.build()
+	a.running = &runState{}
+	if err := a.startHooks(ctx); err != nil {
+		return err
+	}
+
+	if err := a.listen(ctx, "http", a.server.Addr, a.mainHandler, a.server.TLS); err != nil {
+		_ = a.Stop(ctx)
+		return err
+	}
+	if a.mgmt.Enabled && a.mgmt.Addr != "" {
+		if err := a.listen(ctx, "management", a.mgmt.Addr, a.mgmtHandler, TLSConfig{}); err != nil {
+			_ = a.Stop(ctx)
+			return err
+		}
+	}
+	a.health.SetReady(true)
+	a.log.InfoContext(ctx, "started", "app", a.Name(), "addr", a.Addr(), "management_addr", a.ManagementAddr())
+	return nil
+}
+
+func (a *App) startHooks(ctx context.Context) error {
+	a.mu.Lock()
+	hooks := append([]Hook(nil), a.hooks...)
+	a.mu.Unlock()
+	for _, h := range hooks {
+		if h.Start != nil {
+			if err := h.Start(ctx); err != nil {
+				return errors.Join(fmt.Errorf("start %s: %w", h.Name, err), a.stopHooks(ctx))
+			}
+		}
+		a.running.hooks = append(a.running.hooks, h)
+	}
+	return nil
+}
+
+func (a *App) stopHooks(ctx context.Context) error {
+	var errs []error
+	for _, h := range slices.Backward(a.running.hooks) {
+		if h.Stop != nil {
+			if err := h.Stop(ctx); err != nil {
+				errs = append(errs, fmt.Errorf("stop %s: %w", h.Name, err))
+			}
+		}
+	}
+	a.running.hooks = nil
+	return errors.Join(errs...)
+}
+
+func (a *App) listen(ctx context.Context, name, addr string, h http.Handler, tlsCfg TLSConfig) error {
+	var lc net.ListenConfig
+	ln, err := lc.Listen(ctx, "tcp", addr)
+	if err != nil {
+		return fmt.Errorf("%s server: %w", name, err)
+	}
+	var protocols http.Protocols
+	protocols.SetHTTP1(true)
+	if tlsCfg.CertFile != "" {
+		protocols.SetHTTP2(true)
+	} else {
+		protocols.SetUnencryptedHTTP2(true) // h2c: gRPC/Connect without TLS behind a proxy
+	}
+	srv := &http.Server{
+		Handler:           h,
+		Protocols:         &protocols,
+		ReadHeaderTimeout: a.server.ReadHeaderTimeout,
+		ReadTimeout:       a.server.ReadTimeout,
+		WriteTimeout:      a.server.WriteTimeout,
+		IdleTimeout:       a.server.IdleTimeout,
+		ErrorLog:          slog.NewLogLogger(a.Logger("http.server").Handler(), slog.LevelWarn),
+	}
+	rs := &runningServer{name: name, srv: srv, ln: ln, done: make(chan struct{})}
+	go func() {
+		defer close(rs.done)
+		var err error
+		if tlsCfg.CertFile != "" {
+			err = srv.ServeTLS(ln, tlsCfg.CertFile, tlsCfg.KeyFile)
+		} else {
+			err = srv.Serve(ln)
+		}
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			a.log.ErrorContext(context.WithoutCancel(ctx), "server stopped unexpectedly", "server", name, "error", err)
+		}
+	}()
+	a.running.servers = append(a.running.servers, rs)
+	return nil
+}
+
+// Stop turns readiness off, waits the drain delay, shuts the servers down
+// gracefully and stops module hooks in reverse order. It is safe to call
+// more than once.
+func (a *App) Stop(ctx context.Context) error {
+	if a.running == nil {
+		return nil
+	}
+	a.health.SetReady(false)
+	if a.server.DrainDelay > 0 && len(a.running.servers) > 0 {
+		select {
+		case <-time.After(a.server.DrainDelay):
+		case <-ctx.Done():
+		}
+	}
+	ctx, cancel := context.WithTimeout(ctx, a.server.ShutdownTimeout)
+	defer cancel()
+
+	var errs []error
+	for _, rs := range a.running.servers {
+		if err := rs.srv.Shutdown(ctx); err != nil {
+			errs = append(errs, fmt.Errorf("shutdown %s server: %w", rs.name, err))
+		}
+		<-rs.done
+	}
+	a.running.servers = nil
+	errs = append(errs, a.stopHooks(ctx))
+	a.running = nil
+	a.log.InfoContext(ctx, "stopped")
+	return errors.Join(errs...)
+}
+
+// Addr is the main server's listen address once started, else "".
+func (a *App) Addr() string { return a.addrOf("http") }
+
+// ManagementAddr is the management listener's address once started, or ""
+// if it is disabled or shares the main port.
+func (a *App) ManagementAddr() string { return a.addrOf("management") }
+
+func (a *App) addrOf(name string) string {
+	if a.running == nil {
+		return ""
+	}
+	for _, rs := range a.running.servers {
+		if rs.name == name {
+			return rs.ln.Addr().String()
+		}
+	}
+	return ""
+}

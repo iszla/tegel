@@ -1,0 +1,176 @@
+// Package openapi adds a Huma v2 API to a tegel app: typed, validated
+// handlers that generate an OpenAPI 3.1 spec, served with a docs UI.
+//
+//	api := openapi.New(app, openapi.WithTitle("Shop API"))
+//	huma.Get(api, "/api/todos", listTodos)
+package openapi
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"sync"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2/adapters/humachi"
+	"github.com/go-chi/chi/v5"
+
+	"github.com/iszla/tegel/core"
+)
+
+// Config is the "openapi" config section.
+type Config struct {
+	Title       string `koanf:"title"`
+	Version     string `koanf:"version"`
+	Description string `koanf:"description"`
+	// SpecPath serves the spec at SpecPath.json and SpecPath.yaml.
+	SpecPath string `koanf:"spec_path"`
+	// DocsPath serves the docs UI; empty disables it.
+	DocsPath string `koanf:"docs_path"`
+	// DocsRenderer is scalar, stoplight or swagger-ui.
+	DocsRenderer string `koanf:"docs_renderer"`
+	// SchemasPath serves JSON schemas at SchemasPath/{name}; empty disables it.
+	SchemasPath string `koanf:"schemas_path"`
+}
+
+// Validate checks the docs renderer.
+func (c Config) Validate() error {
+	switch c.DocsRenderer {
+	case huma.DocsRendererScalar, huma.DocsRendererStoplightElements, huma.DocsRendererSwaggerUI:
+		return nil
+	default:
+		return fmt.Errorf("docs_renderer %q is not scalar, stoplight or swagger-ui", c.DocsRenderer)
+	}
+}
+
+// Option sets a code default; config still overrides it.
+type Option func(*Config)
+
+// WithTitle sets the API title (default: the app name).
+func WithTitle(title string) Option { return func(c *Config) { c.Title = title } }
+
+// WithVersion sets the API version.
+func WithVersion(version string) Option { return func(c *Config) { c.Version = version } }
+
+// WithDescription sets the API description (Markdown).
+func WithDescription(d string) Option { return func(c *Config) { c.Description = d } }
+
+// WithDocsPath sets the docs UI path; empty disables it.
+func WithDocsPath(path string) Option { return func(c *Config) { c.DocsPath = path } }
+
+// WithDocsRenderer picks scalar, stoplight or swagger-ui.
+func WithDocsRenderer(r string) Option { return func(c *Config) { c.DocsRenderer = r } }
+
+// API is a huma.API registered on the app's main router. Pass it to
+// huma.Get, huma.Post, huma.Register and friends.
+type API struct {
+	huma.API
+}
+
+// New creates the API. Register operations before the app starts;
+// registering later panics.
+func New(app *core.App, opts ...Option) *API {
+	cfg := Config{
+		Title:        app.Name(),
+		Version:      "0.1.0",
+		SpecPath:     "/openapi",
+		DocsPath:     "/docs",
+		DocsRenderer: huma.DocsRendererScalar,
+		SchemasPath:  "/schemas",
+	}
+	for _, o := range opts {
+		o(&cfg)
+	}
+	_ = app.Bind("openapi", &cfg) // errors are reported by app.Start
+
+	hc := huma.DefaultConfig(cfg.Title, cfg.Version)
+	hc.Info.Description = cfg.Description
+	hc.OpenAPIPath = cfg.SpecPath
+	hc.DocsPath = cfg.DocsPath
+	hc.DocsRenderer = cfg.DocsRenderer
+	if cfg.Validate() != nil {
+		hc.DocsRenderer = huma.DocsRendererScalar // huma panics on unknown renderers; the error is already recorded
+	}
+	hc.SchemasPath = cfg.SchemasPath
+	hc.CreateHooks = nil // no "$schema" fields or Link headers in responses: DTOs stay exactly as declared
+
+	adapter := &deferredAdapter{}
+	app.Routes(adapter.attach)
+	api := &API{API: huma.NewAPI(hc, adapter)}
+	app.Command(core.Command{
+		Name:  "openapi",
+		Usage: "print the OpenAPI spec (json, or: openapi yaml)",
+		Run: func(_ context.Context, args []string) error {
+			return api.write(app.Stdout(), args)
+		},
+	})
+	return api
+}
+
+func (a *API) write(w io.Writer, args []string) error {
+	var (
+		b   []byte
+		err error
+	)
+	switch {
+	case len(args) == 0 || (len(args) == 1 && args[0] == "json"):
+		b, err = json.MarshalIndent(a.OpenAPI(), "", "  ")
+	case len(args) == 1 && args[0] == "yaml":
+		b, err = a.OpenAPI().YAML()
+	default:
+		return errors.New("usage: openapi [json|yaml]")
+	}
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Fprintln(w, string(b))
+	return err
+}
+
+// deferredAdapter records operations and registers them on the main router
+// when core builds it at start, so registration order relative to other
+// modules and middleware does not matter.
+type deferredAdapter struct {
+	mu     sync.Mutex
+	ops    []deferredOp
+	target huma.Adapter
+}
+
+type deferredOp struct {
+	op      *huma.Operation
+	handler func(huma.Context)
+}
+
+func (d *deferredAdapter) Handle(op *huma.Operation, handler func(huma.Context)) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.target != nil {
+		// The router is already serving; adding routes now would race.
+		panic(fmt.Sprintf("openapi: operation %s %s registered after the app started", op.Method, op.Path))
+	}
+	d.ops = append(d.ops, deferredOp{op: op, handler: handler})
+}
+
+func (d *deferredAdapter) attach(r chi.Router) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.target = humachi.NewAdapter(r)
+	for _, o := range d.ops {
+		d.target.Handle(o.op, o.handler)
+	}
+	d.ops = nil
+}
+
+func (d *deferredAdapter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	d.mu.Lock()
+	target := d.target
+	d.mu.Unlock()
+	if target == nil {
+		http.Error(w, "openapi: app not started", http.StatusServiceUnavailable)
+		return
+	}
+	target.ServeHTTP(w, r)
+}

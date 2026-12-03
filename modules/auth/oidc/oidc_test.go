@@ -1,0 +1,256 @@
+package oidc_test
+
+import (
+	"context"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	jose "github.com/go-jose/go-jose/v4"
+
+	"github.com/iszla/tegel/modules/auth"
+	"github.com/iszla/tegel/modules/auth/oidc"
+	"github.com/iszla/tegel/modules/session"
+	"github.com/iszla/tegel/tegeltest"
+)
+
+func whoami(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	_, _ = w.Write([]byte(p.Name + " via " + p.Scheme + " roles=" + strings.Join(p.Roles, ",") + " email=" + p.Attrs["email"]))
+}
+
+type app struct {
+	srv *tegeltest.Server
+	idp *idp
+	jar map[string]string
+}
+
+func setup(t *testing.T, env ...string) *app {
+	t.Helper()
+	return setupWith(t, newIDP(t), env...)
+}
+
+func setupWith(t *testing.T, p *idp, env ...string) *app {
+	t.Helper()
+	a := tegeltest.New(t, tegeltest.WithEnv(append([]string{
+		"TEGEL_OIDC_ISSUER=" + p.URL,
+		"TEGEL_OIDC_CLIENT_ID=shop",
+		"TEGEL_OIDC_CLIENT_SECRET=s3cret",
+		"TEGEL_OIDC_AUDIENCE=shop-api",
+		"TEGEL_OIDC_ROLES_CLAIM=realm_access.roles",
+	}, env...)...))
+	sm := session.New(a)
+	o := oidc.New(a, oidc.WithSession(sm))
+	au := auth.New(a, auth.Session(sm), o.Bearer())
+	a.Routes(func(r chi.Router) {
+		r.With(au.Require()).Get("/me", whoami)
+		r.With(au.Require(auth.Roles("admin"))).Get("/admin", whoami)
+	})
+	return &app{srv: tegeltest.Start(t, a), idp: p, jar: map[string]string{}}
+}
+
+var noRedirect = &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+
+// do sends a request without following redirects, carrying the app's
+// cookies (set manually: they are Secure and the test server is plain HTTP).
+type response struct {
+	StatusCode int
+	Header     http.Header
+}
+
+func (a *app) do(t *testing.T, method, target string, header ...string) (response, string) {
+	t.Helper()
+	if strings.HasPrefix(target, "/") {
+		target = a.srv.URL + target
+	}
+	req, _ := http.NewRequestWithContext(context.Background(), method, target, nil)
+	for i := 0; i+1 < len(header); i += 2 {
+		req.Header.Set(header[i], header[i+1])
+	}
+	if strings.HasPrefix(target, a.srv.URL) {
+		for k, v := range a.jar {
+			req.AddCookie(&http.Cookie{Name: k, Value: v})
+		}
+	}
+	res, err := noRedirect.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	body, _ := io.ReadAll(res.Body)
+	if strings.HasPrefix(target, a.srv.URL) {
+		for _, c := range res.Cookies() {
+			if c.MaxAge < 0 {
+				delete(a.jar, c.Name)
+			} else {
+				a.jar[c.Name] = c.Value
+			}
+		}
+	}
+	return response{StatusCode: res.StatusCode, Header: res.Header}, string(body)
+}
+
+// login runs the whole browser flow and returns where the app sent the
+// user afterwards.
+func (a *app) login(t *testing.T, loginPath string) string {
+	t.Helper()
+	res, _ := a.do(t, http.MethodGet, loginPath)
+	if res.StatusCode != http.StatusFound || !strings.HasPrefix(res.Header.Get("Location"), a.idp.URL+"/authorize?") {
+		t.Fatalf("login: %d %s", res.StatusCode, res.Header.Get("Location"))
+	}
+	res, body := a.do(t, http.MethodGet, res.Header.Get("Location"))
+	if res.StatusCode != http.StatusFound {
+		t.Fatalf("authorize: %d %s", res.StatusCode, body)
+	}
+	cb := res.Header.Get("Location")
+	if !strings.HasPrefix(cb, a.srv.URL+"/auth/callback?") {
+		t.Fatalf("callback url %s", cb)
+	}
+	res, body = a.do(t, http.MethodGet, cb)
+	if res.StatusCode != http.StatusFound {
+		t.Fatalf("callback: %d %s", res.StatusCode, body)
+	}
+	return res.Header.Get("Location")
+}
+
+func TestBrowserLoginFlow(t *testing.T) {
+	a := setup(t)
+	if res, _ := a.do(t, http.MethodGet, "/me"); res.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("anonymous: %d", res.StatusCode)
+	}
+	if dest := a.login(t, "/auth/login?return_to=/orders/7"); dest != "/orders/7" {
+		t.Fatalf("redirected to %q", dest)
+	}
+	res, body := a.do(t, http.MethodGet, "/admin")
+	if res.StatusCode != http.StatusOK || body != "Anna Andersson via session roles=admin email=anna@example.com" {
+		t.Fatalf("admin: %d %s", res.StatusCode, body)
+	}
+	got := a.idp.lastToken
+	if got.Get("code_verifier") == "" || got.Get("grant_type") != "authorization_code" {
+		t.Fatalf("token request %v", got)
+	}
+}
+
+func TestReturnToMustBeLocal(t *testing.T) {
+	for _, evil := range []string{"https://evil.example", "//evil.example", "/\\evil.example"} {
+		a := setup(t)
+		if dest := a.login(t, "/auth/login?return_to="+url.QueryEscape(evil)); dest != "/" {
+			t.Errorf("%s: redirected to %q", evil, dest)
+		}
+	}
+}
+
+func TestCallbackRejectsForgedState(t *testing.T) {
+	a := setup(t)
+	a.do(t, http.MethodGet, "/auth/login")
+	res, body := a.do(t, http.MethodGet, "/auth/callback?code=code-1&state=forged")
+	if res.StatusCode != http.StatusBadRequest || res.Header.Get("Content-Type") != "application/problem+json" {
+		t.Fatalf("%d %s", res.StatusCode, body)
+	}
+	if res, _ := a.do(t, http.MethodGet, "/auth/callback?code=code-1&state=x"); res.StatusCode != http.StatusBadRequest {
+		t.Fatalf("callback without a flow: %d", res.StatusCode)
+	}
+}
+
+func TestCallbackReportsProviderErrors(t *testing.T) {
+	a := setup(t)
+	a.do(t, http.MethodGet, "/auth/login")
+	res, body := a.do(t, http.MethodGet, "/auth/callback?error=access_denied&error_description=nope&state=x")
+	if res.StatusCode != http.StatusUnauthorized || !strings.Contains(body, "access_denied") {
+		t.Fatalf("%d %s", res.StatusCode, body)
+	}
+}
+
+func TestLogoutEndsBothSessions(t *testing.T) {
+	a := setup(t, "TEGEL_OIDC_POST_LOGOUT_REDIRECT_URL=https://shop.example/bye")
+	a.login(t, "/auth/login")
+	res, _ := a.do(t, http.MethodPost, "/auth/logout")
+	loc, _ := url.Parse(res.Header.Get("Location"))
+	if res.StatusCode != http.StatusSeeOther || !strings.HasPrefix(loc.String(), a.idp.URL+"/logout?") {
+		t.Fatalf("logout: %d %s", res.StatusCode, loc)
+	}
+	if loc.Query().Get("id_token_hint") == "" || loc.Query().Get("post_logout_redirect_uri") != "https://shop.example/bye" || loc.Query().Get("client_id") != "shop" {
+		t.Fatalf("logout query %v", loc.Query())
+	}
+	if res, _ := a.do(t, http.MethodGet, "/me"); res.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("still logged in: %d", res.StatusCode)
+	}
+}
+
+func TestBearerJWT(t *testing.T) {
+	a := setup(t)
+	call := func(token string) (int, string) {
+		res, body := a.do(t, http.MethodGet, "/me", "Authorization", "Bearer "+token)
+		return res.StatusCode, body
+	}
+	good := a.idp.sign(map[string]any{"aud": "shop-api", "sub": "svc-1", "preferred_username": "billing", "realm_access": map[string]any{"roles": []string{"admin"}}})
+	if status, body := call(good); status != 200 || body != "billing via oidc roles=admin email=" {
+		t.Fatalf("good: %d %s", status, body)
+	}
+	if status, _ := call(a.idp.sign(map[string]any{"aud": "other", "sub": "x"})); status != http.StatusUnauthorized {
+		t.Fatalf("wrong audience: %d", status)
+	}
+	if status, _ := call(a.idp.sign(map[string]any{"aud": "shop-api", "sub": "x", "exp": time.Now().Add(-time.Minute).Unix()})); status != http.StatusUnauthorized {
+		t.Fatalf("expired: %d", status)
+	}
+	if status, _ := call("tok_not-a-jwt"); status != http.StatusUnauthorized {
+		t.Fatalf("opaque token: %d", status)
+	}
+}
+
+// go-oidc only trusts the algorithms it knows from discovery; ML-DSA
+// needs signing_algs.
+func TestSigningAlgs(t *testing.T) {
+	p := newIDP(t, jose.MLDSA65)
+	plain := setupWith(t, p)
+	res, _ := plain.do(t, http.MethodGet, "/auth/login")
+	res, _ = plain.do(t, http.MethodGet, res.Header.Get("Location"))
+	if res, _ = plain.do(t, http.MethodGet, res.Header.Get("Location")); res.StatusCode == http.StatusFound {
+		t.Fatal("ML-DSA accepted without signing_algs")
+	}
+	a := setupWith(t, p, "TEGEL_OIDC_SIGNING_ALGS=ML-DSA-65")
+	if dest := a.login(t, "/auth/login?return_to=/me"); dest != "/me" {
+		t.Fatalf("login with signing_algs: %q", dest)
+	}
+	good := p.sign(map[string]any{"aud": "shop-api", "sub": "svc-1", "preferred_username": "billing"})
+	if res, body := a.do(t, http.MethodGet, "/me", "Authorization", "Bearer "+good); res.StatusCode != http.StatusOK {
+		t.Fatalf("bearer: %d %s", res.StatusCode, body)
+	}
+}
+
+func TestUnreachableIssuerDoesNotBlockStartup(t *testing.T) {
+	a := tegeltest.New(t, tegeltest.WithEnv("TEGEL_OIDC_ISSUER=http://127.0.0.1:1", "TEGEL_OIDC_AUDIENCE=api"))
+	o := oidc.New(a)
+	au := auth.New(a, o.Bearer())
+	a.Routes(func(r chi.Router) { r.With(au.Require()).Get("/me", whoami) })
+	srv := tegeltest.Start(t, a)
+	req := srv.NewRequest(http.MethodGet, "/me", nil)
+	req.Header.Set("Authorization", "Bearer a.b.c")
+	if res := srv.Do(req); res.Status != http.StatusServiceUnavailable {
+		t.Fatalf("status %d", res.Status)
+	}
+}
+
+func TestConfigValidation(t *testing.T) {
+	cases := map[string][]string{
+		"issuer":    {"TEGEL_OIDC_CLIENT_ID=x"},
+		"client_id": {"TEGEL_OIDC_ISSUER=https://idp.example"},
+	}
+	for want, env := range cases {
+		a := tegeltest.New(t, tegeltest.WithEnv(env...))
+		oidc.New(a, oidc.WithSession(session.New(a)))
+		if err := a.Start(context.Background()); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%v: err = %v", env, err)
+		}
+	}
+	// Bearer-only needs an audience instead of a client.
+	a := tegeltest.New(t, tegeltest.WithEnv("TEGEL_OIDC_ISSUER=https://idp.example"))
+	oidc.New(a)
+	if err := a.Start(context.Background()); err == nil || !strings.Contains(err.Error(), "audience") {
+		t.Errorf("bearer-only: err = %v", err)
+	}
+}

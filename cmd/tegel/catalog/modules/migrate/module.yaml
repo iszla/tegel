@@ -1,0 +1,14 @@
+id: migrate
+title: Migrations
+description: Flyway-style SQL migrations (V1__name.sql), applied on start.
+path: modules/migrate
+requires: ["group:database"]
+order: 20
+imports:
+  - github.com/iszla/tegel/modules/migrate
+  - "{{.Module}}/migrations"
+wire: |
+  migrate.New(app, db, migrations.FS)
+config: |
+  # migrate:
+  #   on_start: true

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "postUpdateOptions": ["gomodTidy"],
+  "packageRules": [
+    {
+      "description": "Upgrade tegel modules together, as one release train",
+      "matchPackageNames": ["github.com/iszla/tegel/**"],
+      "groupName": "tegel"
+    }
+  ]
+}

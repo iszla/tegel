@@ -1,0 +1,20 @@
+.env*
+!.env.example
+*.pem
+*.key
+node_modules/
+dist/
+!examples/*/web/dist/
+!cmd/tegel/catalog/modules/spa/files/web/dist/
+!cmd/tegel/scaffold/testdata/golden/*/web/dist/
+bin/
+coverage.out
+.idea/
+.vscode/
+.bin/
+.task/
+
+# Local working notes
+_planning/
+STATUS.md
+BACKLOG.md

@@ -1,0 +1,47 @@
+# Production-style setup for a VPS: `DOMAIN=example.com docker compose up -d`.
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      TEGEL_LOG_FORMAT: json
+      # Caddy reaches the app over the compose network; the app port is not published.
+      TEGEL_SERVER_TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+      TEGEL_DB_URL: postgres://app:${POSTGRES_PASSWORD:-app}@db:5432/app?sslmode=disable
+    depends_on:
+      db:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [app]
+
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app}
+      POSTGRES_DB: app
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 2s
+      retries: 30
+
+volumes:
+  caddy_data:
+  caddy_config:
+  pgdata:

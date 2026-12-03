@@ -1,0 +1,17 @@
+/bin/
+/.bin/
+/tmp/
+/data/
+.env*
+go.work
+go.work.sum
+*.pem
+*.key
+{{- if .Has "keyring"}}
+/secrets/
+{{- end}}
+{{- if .Has "spa"}}
+web/node_modules/
+web/dist/*
+!web/dist/.gitkeep
+{{- end}}

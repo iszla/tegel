@@ -1,0 +1,11 @@
+id: auth
+title: Authentication
+description: Principals, role checks and session login, with OpenAPI security schemes.
+path: modules/auth
+requires: ["session"]
+order: 28
+imports:
+  - github.com/iszla/tegel/modules/auth
+wire: |
+  authn := auth.New(app, auth.Session(sm))
+  _ = authn // r.With(authn.Require(auth.Roles("admin"))).Get(...)

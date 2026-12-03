@@ -1,0 +1,13 @@
+# Live reload for `task dev` (https://github.com/air-verse/air).
+root = "."
+tmp_dir = "tmp"
+
+[build]
+  cmd = "go build -o ./tmp/app ."
+  entrypoint = ["./tmp/app"]
+  include_ext = ["go", "sql", "yaml"]
+  exclude_dir = ["tmp", "bin", "data", "web/node_modules", "web/src"]
+  delay = 200
+
+[misc]
+  clean_on_exit = true

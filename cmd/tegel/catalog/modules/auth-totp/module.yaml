@@ -1,0 +1,14 @@
+id: auth-totp
+title: TOTP second factor
+description: Authenticator-app codes with recovery codes; secrets sealed with the keyring.
+path: modules/auth/totp
+requires: ["auth-local", "keyring"]
+order: 27
+imports:
+  - github.com/iszla/tegel/modules/auth/totp
+wire: |
+  second := totp.New(app, db, keys)
+  _, _ = users, second // after users.Verify: second.Verify(ctx, user.ID, code)
+config: |
+  # auth_totp:
+  #   issuer: {{.Name}}

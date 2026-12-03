@@ -1,0 +1,32 @@
+# auth/totp
+
+Authenticator-app codes (RFC 6238) as a second factor: Google Authenticator, Aegis, 1Password and similar apps. Secrets are sealed with [`keyring`](../../keyring) and recovery codes are stored hashed.
+
+```go
+keys := keyring.New(app)
+second := totp.New(app, database, keys)
+
+e, _ := second.Begin(ctx, user.ID, user.Username) // show e.QR() or e.Secret
+codes, err := second.Confirm(ctx, user.ID, code)  // activates it; show the recovery codes once
+
+res, err := second.Verify(ctx, user.ID, code)     // a TOTP code or a recovery code
+```
+
+- **Window:** codes from one 30-second step before or after now are accepted (`skew`).
+- **Replay:** each step is accepted once, and never one older than the last accepted step. The step used to confirm can't be used to log in.
+- **Re-enrolment:** `Begin` on an enrolled user keeps the old secret working until `Confirm` replaces it.
+- **Recovery codes:** they look like `k3x9a-7mzq2` and are accepted with or without the dash, in any case. `Verify` reports `Recovery` and `RecoveryLeft`, so the app can warn when few are left. `RegenerateRecoveryCodes` replaces them all.
+- **Throttling:** after 5 failed codes per minute per user, `Verify` returns `ErrThrottled`, even for a correct code. It's a ratelimit instance named `totp`, configured under `ratelimit_totp`.
+- `Disable` removes the secret and recovery codes, for a lost device or an admin reset.
+
+SHA-1, 6 digits and a 30-second period are fixed: they're the only settings every authenticator app supports.
+
+Tables `tegel_totp` and `tegel_totp_recovery` (change with `WithTable`) are created at start, on SQLite or Postgres.
+
+## Config (`auth_totp`)
+
+| Key | Default | |
+|---|---|---|
+| `issuer` | app name | label shown in the authenticator app |
+| `skew` | `1` | steps accepted before/after now (0-2) |
+| `recovery_codes` | `10` | codes created by `Confirm` / `RegenerateRecoveryCodes` |

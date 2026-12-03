@@ -1,0 +1,51 @@
+# Development in containers with live reload: `docker compose -f compose.dev.yaml up`.
+services:
+  app:
+    image: golang:{{.Versions.Go}}
+    working_dir: /src
+    command: go run github.com/air-verse/air@{{.Versions.Air}}
+    environment:
+      TEGEL_LOG_FORMAT: pretty
+{{- if .Has "keyring"}}
+      TEGEL_KEYRING_KEYS_FILE: keyring.key # `task keys` creates it
+{{- end}}
+{{- if .Has "ssr"}}
+      TEGEL_SSR_DEV_DIR: views
+{{- end}}
+{{- if .Has "postgres"}}
+      TEGEL_DB_URL: postgres://app:app@db:5432/app?sslmode=disable
+{{- end}}
+    ports:
+      - "8080:8080"
+      - "9090:9090"
+    volumes:
+      - .:/src
+      - gomod:/go/pkg/mod
+      - gocache:/root/.cache/go-build
+{{- if .Has "postgres"}}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 2s
+      retries: 30
+{{- end}}
+
+volumes:
+  gomod:
+  gocache:
+{{- if .Has "postgres"}}
+  pgdata:
+{{- end}}

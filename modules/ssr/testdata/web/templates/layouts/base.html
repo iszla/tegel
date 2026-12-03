@@ -1,0 +1,5 @@
+{{define "base"}}<!doctype html>
+<html><head><title>{{block "title" .}}Site{{end}}</title>
+<link rel="stylesheet" href="{{asset "css/app.css"}}">
+<script nonce="{{.Nonce}}">/* inline */</script>
+</head><body>{{template "flashes" .}}{{block "content" .}}{{end}}</body></html>{{end}}

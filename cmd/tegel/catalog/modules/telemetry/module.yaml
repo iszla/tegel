@@ -1,0 +1,13 @@
+id: telemetry
+title: Telemetry (OpenTelemetry)
+description: Traces and metrics for every request, trace IDs in logs, Prometheus /metrics on the management port, optional OTLP export.
+path: modules/telemetry
+order: 1
+imports:
+  - github.com/iszla/tegel/modules/telemetry
+wire: |
+  telemetry.New(app)
+config: |
+  # telemetry:
+  #   otlp:
+  #     endpoint: http://localhost:4318   # export to an OpenTelemetry collector

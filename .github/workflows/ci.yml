@@ -1,0 +1,58 @@
+name: ci
+
+# CI is disabled: there are no push/pull_request triggers, only manual runs.
+# Every step calls a `task ci:*` target, so `scripts/ci.sh` runs exactly the
+# same thing locally. To enable, add:
+#   pull_request:
+#   push:
+#     branches: [main]
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Base ref for affected modules (empty = all modules)
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  modules:
+    name: Find modules
+    runs-on: ubuntu-latest
+    outputs:
+      modules: ${{ steps.find.outputs.modules }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.work
+      - run: scripts/bootstrap.sh
+      - id: find
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || inputs.base }}
+        run: echo "modules=$(.bin/task ci:modules BASE="$BASE")" >> "$GITHUB_OUTPUT"
+
+  check:
+    name: ${{ matrix.module }}
+    needs: modules
+    if: needs.modules.outputs.modules != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        module: ${{ fromJSON(needs.modules.outputs.modules) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.work
+      - run: scripts/bootstrap.sh
+      - run: .bin/task ci:module MODULE="${{ matrix.module }}"

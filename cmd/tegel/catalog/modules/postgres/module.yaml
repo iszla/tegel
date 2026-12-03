@@ -1,0 +1,17 @@
+id: postgres
+title: PostgreSQL
+description: PostgreSQL via pgx; compose files get a postgres service.
+path: modules/db/postgres
+group: database
+order: 11
+imports:
+  - github.com/iszla/tegel/modules/db/postgres
+wire: |
+  db := postgres.New(app)
+  {{- if not (.Has "migrate")}}
+  _ = db // pass it to your sqlc stores: store.New(db)
+  {{- end}}
+config: |
+  db:
+    # local development (compose.dev.yaml); production sets TEGEL_DB_URL or TEGEL_DB_URL_FILE
+    url: postgres://app:app@localhost:5432/app?sslmode=disable

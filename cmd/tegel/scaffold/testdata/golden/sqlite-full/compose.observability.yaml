@@ -1,0 +1,18 @@
+# Grafana, Tempo, Prometheus and Loki in one container (grafana/otel-lgtm).
+# Add it to the dev setup:
+#   docker compose -f compose.dev.yaml -f compose.observability.yaml up
+# Grafana: http://localhost:3000 (admin / admin)
+services:
+  app:
+    environment:
+      TEGEL_TELEMETRY_OTLP_ENDPOINT: http://lgtm:4318
+    depends_on:
+      lgtm:
+        condition: service_started
+
+  lgtm:
+    image: grafana/otel-lgtm:0.41.2
+    ports:
+      - "3000:3000"
+      - "4317:4317"
+      - "4318:4318"

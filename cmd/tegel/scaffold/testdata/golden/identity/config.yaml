@@ -1,0 +1,50 @@
+# gate configuration. Precedence: defaults → this file → --config files →
+# env (TEGEL_<SECTION>_<KEY>, with _FILE to read secrets from files).
+# `go run . config print` shows every effective value and where it came from.
+app:
+  name: gate
+
+# log:
+#   level: info
+#   format: json            # json | text | pretty
+#   levels: { db: debug }
+
+# db:
+#   path: data/app.db
+
+# migrate:
+#   on_start: true
+
+# keyring:                 # `task keys` writes a dev key to keyring.key (git-ignored)
+#   keys: {k1: <key>}      # production: TEGEL_KEYRING_KEYS_FILE=/run/secrets/keyring
+#   primary: k1
+
+# audit:
+#   retention: 8760h
+
+# storage:
+#   root: data
+
+# session:
+#   idle_timeout: 168h
+#   csrf:
+#     trusted_origins: [https://admin.example.com]
+
+# auth_local:
+#   bootstrap: {username: admin, roles: [admin]}   # password: TEGEL_AUTH_LOCAL_BOOTSTRAP_PASSWORD_FILE
+
+# auth_totp:
+#   issuer: gate
+
+openapi:
+  title: gate API
+  version: 0.1.0
+
+# jobs:
+#   schedules: {cleanup: 30m}
+
+# ssr:                     # `task dev` reloads views/ from disk
+#   dev_dir: views
+
+# spa:
+#   dev_proxy: http://localhost:5173   # during development: proxy to `npm run dev`

@@ -1,0 +1,375 @@
+// Package oidc signs users in with an OpenID Connect provider (Keycloak,
+// Entra ID, Auth0, Zitadel, Google, …). It offers two things:
+//
+//   - Bearer: validates JWT access tokens for API clients.
+//   - The BFF login flow for browser apps (enabled with WithSession). The
+//     server runs the authorization code flow with PKCE and keeps the tokens.
+//     The browser only gets the session cookie.
+package oidc
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"strings"
+	"sync"
+	"time"
+
+	gooidc "github.com/coreos/go-oidc/v3/oidc"
+	"github.com/go-chi/chi/v5"
+	"golang.org/x/oauth2"
+
+	"github.com/iszla/tegel/core"
+	"github.com/iszla/tegel/core/problem"
+	"github.com/iszla/tegel/modules/auth"
+	"github.com/iszla/tegel/modules/session"
+)
+
+// Config is the oidc config section.
+type Config struct {
+	Issuer       string   `koanf:"issuer"`
+	ClientID     string   `koanf:"client_id"`
+	ClientSecret string   `koanf:"client_secret"`
+	Scopes       []string `koanf:"scopes"`
+	// RedirectURL is the callback URL registered at the provider. Empty
+	// derives it from the request (scheme, host, CallbackPath).
+	RedirectURL string `koanf:"redirect_url"`
+	// Audience is the aud bearer tokens must carry (default: ClientID).
+	Audience string `koanf:"audience"`
+	// RolesClaim is a dot path to the roles array, e.g. realm_access.roles.
+	RolesClaim            string `koanf:"roles_claim"`
+	LoginPath             string `koanf:"login_path"`
+	CallbackPath          string `koanf:"callback_path"`
+	LogoutPath            string `koanf:"logout_path"`
+	PostLogoutRedirectURL string `koanf:"post_logout_redirect_url"`
+	// SigningAlgs are the token signature algorithms to accept. Empty uses
+	// the provider's discovery list, minus the algorithms go-oidc doesn't
+	// know, such as ML-DSA-65: list those here to accept them.
+	SigningAlgs []string `koanf:"signing_algs"`
+}
+
+// DefaultConfig returns the defaults.
+func DefaultConfig() Config {
+	return Config{
+		Scopes:       []string{gooidc.ScopeOpenID, "profile", "email"},
+		RolesClaim:   "roles",
+		LoginPath:    "/auth/login",
+		CallbackPath: "/auth/callback",
+		LogoutPath:   "/auth/logout",
+	}
+}
+
+// Option changes the defaults in code; config still overrides them.
+type Option func(*OIDC)
+
+// WithSession enables the browser login flow, keeping state and tokens in
+// the session.
+func WithSession(sm *session.Manager) Option { return func(o *OIDC) { o.sessions = sm } }
+
+// WithHTTPClient sets the client used to talk to the provider.
+func WithHTTPClient(c *http.Client) Option { return func(o *OIDC) { o.client = c } }
+
+// WithRolesClaim sets the dot path of the roles claim.
+func WithRolesClaim(path string) Option { return func(o *OIDC) { o.cfg.RolesClaim = path } }
+
+// OIDC talks to one OpenID provider.
+type OIDC struct {
+	cfg      Config
+	sessions *session.Manager
+	client   *http.Client
+	log      *slog.Logger
+
+	mu       sync.Mutex
+	provider *gooidc.Provider
+	issuer   string
+	keys     *keySet // nil unless SigningAlgs is set
+	endSess  string
+}
+
+const (
+	flowKey    = "tegel.oidc.flow"
+	idTokenKey = "tegel.oidc.id_token" //nolint:gosec // a session key name, not a credential
+)
+
+// New configures the provider. Discovery happens on first use (and is
+// attempted at start), so an unreachable provider doesn't stop the app from
+// starting; requests needing it get 503 until it is back.
+func New(app *core.App, opts ...Option) *OIDC {
+	o := &OIDC{cfg: DefaultConfig(), client: &http.Client{Timeout: 10 * time.Second}, log: app.Logger("auth.oidc")}
+	for _, opt := range opts {
+		opt(o)
+	}
+	if err := app.Bind("oidc", &o.cfg); err != nil {
+		return o
+	}
+	if o.cfg.Audience == "" {
+		o.cfg.Audience = o.cfg.ClientID
+	}
+	if err := o.validate(); err != nil {
+		app.AddError(fmt.Errorf("oidc: %w", err))
+		return o
+	}
+	app.Hook(core.Hook{Name: "oidc", Start: func(ctx context.Context) error {
+		if _, err := o.discover(ctx); err != nil {
+			o.log.WarnContext(ctx, "OpenID provider not reachable yet; retrying on first use", "issuer", o.cfg.Issuer, "err", err)
+		}
+		return nil
+	}})
+	if o.sessions != nil {
+		app.Routes(func(r chi.Router) {
+			r.Get(o.cfg.LoginPath, o.login)
+			r.Get(o.cfg.CallbackPath, o.callback)
+			r.Post(o.cfg.LogoutPath, o.logout)
+		})
+	}
+	return o
+}
+
+func (o *OIDC) validate() error {
+	var errs []error
+	if o.cfg.Issuer == "" {
+		errs = append(errs, errors.New("issuer is required"))
+	}
+	if o.sessions != nil && o.cfg.ClientID == "" {
+		errs = append(errs, errors.New("client_id is required for the login flow"))
+	}
+	if o.sessions == nil && o.cfg.Audience == "" {
+		errs = append(errs, errors.New("audience (or client_id) is required to validate bearer tokens"))
+	}
+	if o.cfg.RedirectURL != "" {
+		if u, err := url.Parse(o.cfg.RedirectURL); err != nil || !u.IsAbs() {
+			errs = append(errs, fmt.Errorf("redirect_url %q must be an absolute URL", o.cfg.RedirectURL))
+		}
+	}
+	return errors.Join(errs...)
+}
+
+// discover fetches the provider metadata once it succeeds.
+func (o *OIDC) discover(ctx context.Context) (*gooidc.Provider, error) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if o.provider != nil {
+		return o.provider, nil
+	}
+	// The provider keeps this context to fetch rotated signing keys later,
+	// so it must outlive the request.
+	pctx := gooidc.ClientContext(context.WithoutCancel(ctx), o.client)
+	p, err := gooidc.NewProvider(pctx, o.cfg.Issuer)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", auth.ErrUnavailable, err)
+	}
+	var meta struct {
+		Issuer     string `json:"issuer"`
+		JWKS       string `json:"jwks_uri"`
+		EndSession string `json:"end_session_endpoint"`
+	}
+	_ = p.Claims(&meta)
+	o.provider, o.issuer, o.endSess = p, meta.Issuer, meta.EndSession
+	if len(o.cfg.SigningAlgs) > 0 {
+		o.keys = newKeySet(meta.JWKS, o.client, o.cfg.SigningAlgs)
+	}
+	return p, nil
+}
+
+// verifier checks tokens for clientID (the aud they must carry).
+func (o *OIDC) verifier(ctx context.Context, p *gooidc.Provider, clientID string) *gooidc.IDTokenVerifier {
+	cfg := &gooidc.Config{ClientID: clientID, SupportedSigningAlgs: o.cfg.SigningAlgs}
+	if o.keys != nil {
+		return gooidc.NewVerifier(o.issuer, o.keys, cfg)
+	}
+	return p.VerifierContext(ctx, cfg)
+}
+
+// Bearer returns an authenticator for JWT access tokens issued by the
+// provider for Audience. Bearer tokens that aren't JWTs are left to other
+// authenticators.
+func (o *OIDC) Bearer() auth.Authenticator {
+	return auth.Bearer("oidc", func(ctx context.Context, token string) (*auth.Principal, error) {
+		if strings.Count(token, ".") != 2 {
+			return nil, nil
+		}
+		p, err := o.discover(ctx)
+		if err != nil {
+			return nil, err
+		}
+		tok, err := o.verifier(gooidc.ClientContext(ctx, o.client), p, o.cfg.Audience).Verify(ctx, token)
+		if err != nil {
+			return nil, fmt.Errorf("%w: %w", auth.ErrInvalidCredentials, err)
+		}
+		return o.principal(tok)
+	})
+}
+
+func (o *OIDC) principal(tok *gooidc.IDToken) (*auth.Principal, error) {
+	var claims map[string]any
+	if err := tok.Claims(&claims); err != nil {
+		return nil, err
+	}
+	str := func(k string) string { s, _ := claims[k].(string); return s }
+	p := &auth.Principal{Subject: tok.Subject, Roles: stringsAt(claims, o.cfg.RolesClaim)}
+	for _, k := range []string{"name", "preferred_username", "email"} {
+		if p.Name = str(k); p.Name != "" {
+			break
+		}
+	}
+	if email := str("email"); email != "" {
+		p.Attrs = map[string]string{"email": email}
+	}
+	return p, nil
+}
+
+// stringsAt reads a string array at a dot path in claims.
+func stringsAt(claims map[string]any, path string) []string {
+	var cur any = claims
+	for part := range strings.SplitSeq(path, ".") {
+		m, ok := cur.(map[string]any)
+		if !ok {
+			return nil
+		}
+		cur = m[part]
+	}
+	list, _ := cur.([]any)
+	out := make([]string, 0, len(list))
+	for _, v := range list {
+		if s, ok := v.(string); ok {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+type flow struct {
+	State    string `json:"state"`
+	Nonce    string `json:"nonce"`
+	Verifier string `json:"verifier"`
+	ReturnTo string `json:"return_to"`
+}
+
+func randomString() string {
+	b := make([]byte, 24)
+	_, _ = rand.Read(b)
+	return base64.RawURLEncoding.EncodeToString(b)
+}
+
+// localPath accepts only same-site paths, so the login can't be used as an
+// open redirect.
+func localPath(p string) string {
+	if !strings.HasPrefix(p, "/") || strings.HasPrefix(p, "//") || strings.HasPrefix(p, "/\\") {
+		return "/"
+	}
+	return p
+}
+
+func (o *OIDC) oauth(r *http.Request, p *gooidc.Provider) *oauth2.Config {
+	redirect := o.cfg.RedirectURL
+	if redirect == "" {
+		scheme := "http"
+		if r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https" {
+			scheme = "https"
+		}
+		redirect = scheme + "://" + r.Host + o.cfg.CallbackPath
+	}
+	return &oauth2.Config{
+		ClientID: o.cfg.ClientID, ClientSecret: o.cfg.ClientSecret,
+		Endpoint: p.Endpoint(), RedirectURL: redirect, Scopes: o.cfg.Scopes,
+	}
+}
+
+func (o *OIDC) fail(w http.ResponseWriter, r *http.Request, err error, status int, detail string) {
+	if errors.Is(err, auth.ErrUnavailable) {
+		status, detail = http.StatusServiceUnavailable, ""
+	}
+	o.log.WarnContext(r.Context(), "login failed", "err", err)
+	problem.Write(w, r, problem.New(status, detail))
+}
+
+func (o *OIDC) login(w http.ResponseWriter, r *http.Request) {
+	p, err := o.discover(r.Context())
+	if err != nil {
+		o.fail(w, r, err, http.StatusServiceUnavailable, "")
+		return
+	}
+	f := flow{State: randomString(), Nonce: randomString(), Verifier: oauth2.GenerateVerifier(), ReturnTo: localPath(r.URL.Query().Get("return_to"))}
+	if err := session.From(r.Context()).Set(flowKey, f); err != nil {
+		o.fail(w, r, err, http.StatusInternalServerError, "")
+		return
+	}
+	target := o.oauth(r, p).AuthCodeURL(f.State, gooidc.Nonce(f.Nonce), oauth2.S256ChallengeOption(f.Verifier))
+	//nolint:gosec // the target is the provider's discovered authorization endpoint
+	http.Redirect(w, r, target, http.StatusFound)
+}
+
+func (o *OIDC) callback(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	s := session.From(ctx)
+	f, ok := session.Get[flow](s, flowKey)
+	q := r.URL.Query()
+	if e := q.Get("error"); e != "" {
+		s.Delete(flowKey)
+		o.fail(w, r, errors.New(e), http.StatusUnauthorized, "login was not completed: "+e)
+		return
+	}
+	if !ok || q.Get("state") != f.State {
+		o.fail(w, r, errors.New("state mismatch"), http.StatusBadRequest, "invalid or expired login attempt; start again")
+		return
+	}
+	s.Delete(flowKey)
+	p, err := o.discover(ctx)
+	if err != nil {
+		o.fail(w, r, err, http.StatusServiceUnavailable, "")
+		return
+	}
+	cctx := gooidc.ClientContext(ctx, o.client)
+	tok, err := o.oauth(r, p).Exchange(cctx, q.Get("code"), oauth2.VerifierOption(f.Verifier))
+	if err != nil {
+		o.fail(w, r, err, http.StatusUnauthorized, "the provider rejected the login")
+		return
+	}
+	raw, _ := tok.Extra("id_token").(string)
+	id, err := o.verifier(cctx, p, o.cfg.ClientID).Verify(ctx, raw)
+	if err != nil || id.Nonce != f.Nonce {
+		o.fail(w, r, fmt.Errorf("id token: %w", errors.Join(err, errors.New("or nonce mismatch"))), http.StatusUnauthorized, "invalid ID token")
+		return
+	}
+	principal, err := o.principal(id)
+	if err != nil {
+		o.fail(w, r, err, http.StatusUnauthorized, "invalid ID token")
+		return
+	}
+	if err := auth.Login(ctx, principal); err != nil {
+		o.fail(w, r, err, http.StatusInternalServerError, "")
+		return
+	}
+	if err := s.Set(idTokenKey, raw); err != nil {
+		o.fail(w, r, err, http.StatusInternalServerError, "")
+		return
+	}
+	//nolint:gosec // localPath allows only same-site paths
+	http.Redirect(w, r, localPath(f.ReturnTo), http.StatusFound)
+}
+
+func (o *OIDC) logout(w http.ResponseWriter, r *http.Request) {
+	s := session.From(r.Context())
+	idToken, _ := session.Get[string](s, idTokenKey)
+	auth.Logout(r.Context())
+	target := o.cfg.PostLogoutRedirectURL
+	if target == "" {
+		target = "/"
+	}
+	if p, err := o.discover(r.Context()); err == nil && o.endSess != "" && p != nil {
+		v := url.Values{"client_id": {o.cfg.ClientID}}
+		if idToken != "" {
+			v.Set("id_token_hint", idToken)
+		}
+		if o.cfg.PostLogoutRedirectURL != "" {
+			v.Set("post_logout_redirect_uri", o.cfg.PostLogoutRedirectURL)
+		}
+		target = o.endSess + "?" + v.Encode()
+	}
+	http.Redirect(w, r, target, http.StatusSeeOther)
+}

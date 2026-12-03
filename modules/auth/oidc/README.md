@@ -1,0 +1,66 @@
+# auth/oidc
+
+Sign-in with an OpenID Connect provider (Keycloak, Entra ID, Auth0, Zitadel, Google, …).
+
+```go
+sm := session.New(app, session.WithStore(session.NewSQLStore(db)))
+o := oidc.New(app, oidc.WithSession(sm))         // browser login (BFF)
+a := auth.New(app, auth.Session(sm), o.Bearer()) // cookies for the SPA, JWTs for API clients
+```
+
+```yaml
+oidc:
+  issuer: https://login.example.com/realms/shop
+  client_id: shop
+  client_secret: ...            # better: TEGEL_OIDC_CLIENT_SECRET_FILE=/run/secrets/oidc
+  roles_claim: realm_access.roles
+```
+
+## Browser login (BFF)
+
+With `WithSession`, the module serves:
+
+| Route | |
+|---|---|
+| `GET /auth/login?return_to=/orders/7` | Starts the authorization code flow with PKCE (S256), `state` and `nonce`, kept in the session. |
+| `GET /auth/callback` | Checks `state`, exchanges the code on the server, verifies the ID token and its nonce, calls `auth.Login`, then redirects to `return_to`. |
+| `POST /auth/logout` | Destroys the session and redirects to the provider's `end_session_endpoint` (RP-initiated logout) with `id_token_hint`, or to `post_logout_redirect_url`. |
+
+Tokens never reach the browser; it only holds the HttpOnly session cookie. This is the backend-for-frontend pattern from the IETF *OAuth 2.0 for Browser-Based Applications* draft.
+
+- `return_to` must be a local path; anything else falls back to `/`.
+- Provider errors (`?error=access_denied`) and forged or expired `state` give a problem response and never sign anyone in.
+- Logout is a `POST`, so it is protected by session's CSRF check. A link on another site can't log users out.
+
+## Bearer tokens
+
+`o.Bearer()` validates JWT access tokens against the provider's signing keys (JWKS, refreshed on key rotation): issuer, audience (`audience`, default `client_id`), expiry and signature. Bearer tokens that aren't JWTs are left to other authenticators, such as `auth.NewTokens`. For bearer-only APIs, leave out `WithSession` and set `issuer` and `audience`.
+
+## Principal mapping
+
+| Principal | Claim |
+|---|---|
+| `Subject` | `sub` |
+| `Name` | `name`, else `preferred_username`, else `email` |
+| `Roles` | the array at `roles_claim` (a dot path: `roles`, `groups`, `realm_access.roles`, …) |
+| `Attrs["email"]` | `email` |
+
+## Provider availability
+
+Discovery runs at start. If the provider is unreachable, the app still starts with a warning and discovery is retried on first use. Until then, logins and bearer checks answer `503`.
+
+## Configuration (`oidc` section)
+
+| Key | Default | Notes |
+|---|---|---|
+| `issuer` | | required |
+| `client_id`, `client_secret` | | `client_id` is required for the login flow |
+| `scopes` | `openid profile email` | |
+| `redirect_url` | derived from the request | must match the provider's registered redirect URI. Behind a proxy, `X-Forwarded-Proto: https` is honoured |
+| `audience` | `client_id` | `aud` required in bearer tokens |
+| `roles_claim` | `roles` | `WithRolesClaim` |
+| `login_path`, `callback_path`, `logout_path` | `/auth/login`, `/auth/callback`, `/auth/logout` | |
+| `post_logout_redirect_url` | | sent as `post_logout_redirect_uri`; must be registered at the provider |
+| `signing_algs` | provider's discovery list | signature algorithms to accept, e.g. `[ML-DSA-65]`. go-oidc ignores algorithms it doesn't know, ML-DSA-65 among them; listing them here verifies tokens against the JWKS directly |
+
+Code-only: `WithHTTPClient` (for example with `telemetry.Transport`).

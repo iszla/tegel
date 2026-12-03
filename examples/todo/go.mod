@@ -1,0 +1,44 @@
+module github.com/iszla/tegel/examples/todo
+
+go 1.27
+
+require (
+	github.com/danielgtaylor/huma/v2 v2.41.0
+	github.com/iszla/tegel/core v0.2.0
+	github.com/iszla/tegel/modules/db/sqlite v0.3.0
+	github.com/iszla/tegel/modules/migrate v0.2.0
+	github.com/iszla/tegel/modules/openapi v0.2.0
+	github.com/iszla/tegel/modules/spa v0.2.0
+	github.com/iszla/tegel/tegeltest v0.2.0
+)
+
+require (
+	github.com/dustin/go-humanize v1.1.0 // indirect
+	github.com/go-chi/chi/v5 v5.5.0 // indirect
+	github.com/go-chi/cors v1.2.2 // indirect
+	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
+	github.com/google/uuid v1.6.0 // indirect
+	github.com/iszla/tegel/modules/db v0.2.0 // indirect
+	github.com/lmittmann/tint v1.2.1 // indirect
+	github.com/mattn/go-isatty v0.0.24 // indirect
+	github.com/ncruces/go-strftime v1.1.0 // indirect
+	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
+	go.yaml.in/yaml/v3 v3.0.6 // indirect
+	golang.org/x/sys v0.50.0 // indirect
+	modernc.org/libc v1.80.1 // indirect
+	modernc.org/mathutil v1.7.1 // indirect
+	modernc.org/memory v1.12.1 // indirect
+	modernc.org/sqlite v1.64.0 // indirect
+)
+
+replace (
+	github.com/iszla/tegel/core => ../../core
+	github.com/iszla/tegel/modules/db => ../../modules/db
+	github.com/iszla/tegel/modules/db/postgres => ../../modules/db/postgres
+	github.com/iszla/tegel/modules/db/sqlite => ../../modules/db/sqlite
+	github.com/iszla/tegel/modules/migrate => ../../modules/migrate
+	github.com/iszla/tegel/modules/openapi => ../../modules/openapi
+	github.com/iszla/tegel/modules/spa => ../../modules/spa
+	github.com/iszla/tegel/tegeltest => ../../tegeltest
+	github.com/iszla/tegel/tegeltest/containers => ../../tegeltest/containers
+)

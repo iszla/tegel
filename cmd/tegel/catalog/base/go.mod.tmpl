@@ -1,0 +1,15 @@
+module {{.Module}}
+
+go {{.Versions.Go}}
+{{- if .Requires}}
+
+require (
+{{- range .Requires}}
+	{{.}}
+{{- end}}
+)
+{{- end}}
+{{- range .LocalModules}}
+
+replace github.com/iszla/tegel/{{.}} => {{$.Local}}/{{.}}
+{{- end}}
