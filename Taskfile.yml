@@ -145,6 +145,13 @@ tasks:
     cmds:
       - act workflow_dispatch -W .github/workflows/ci.yml {{.CLI_ARGS}}
 
+  kits:sync:
+    desc: Export kits/ into the CLI's embedded copy (cmd/tegel/_kits)
+    dir: cmd/tegel
+    cmds:
+      - mkdir -p ../../kits
+      - go run ./internal/kitsync ../../kits _kits
+
   release:plan:
     desc: Show the next release train without changing anything
     cmds:

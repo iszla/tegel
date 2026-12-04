@@ -17,7 +17,7 @@ import (
 )
 
 // LocalModules lists the library modules of a tegel checkout at root (from
-// its go.work), skipping tools/, examples/ and cmd/.
+// its go.work), skipping tools/, examples/, kits/ and cmd/.
 func LocalModules(root string) ([]string, error) {
 	b, err := os.ReadFile(filepath.Join(root, "go.work")) //nolint:gosec // reading the checkout the user named is the point
 	if err != nil {
@@ -31,7 +31,7 @@ func LocalModules(root string) ([]string, error) {
 	for _, u := range wf.Use {
 		dir := strings.TrimPrefix(filepath.ToSlash(u.Path), "./")
 		top, _, _ := strings.Cut(dir, "/")
-		if top == "tools" || top == "examples" || top == "cmd" {
+		if top == "tools" || top == "examples" || top == "kits" || top == "cmd" {
 			continue
 		}
 		out = append(out, dir)
@@ -43,9 +43,13 @@ func LocalModules(root string) ([]string, error) {
 // FinalizeOptions controls the steps that need external toolchains.
 type FinalizeOptions struct {
 	// NPM installs and builds web/ (and generates the typed API client).
-	NPM    bool
-	Stdout io.Writer
-	Stderr io.Writer
+	NPM bool
+	// GoGet and NPMPackages are extra dependencies (path@version) the
+	// service's kits need.
+	GoGet       []string
+	NPMPackages []string
+	Stdout      io.Writer
+	Stderr      io.Writer
 }
 
 // Finalize runs in a freshly written service: go mod tidy (resolving tegel
@@ -61,6 +65,11 @@ func Finalize(ctx context.Context, dir string, c *catalog.Catalog, o Options, f 
 	}
 	sh := shell{ctx: ctx, dir: dir, stdout: f.Stdout, stderr: f.Stderr}
 
+	if len(f.GoGet) > 0 {
+		if err := sh.run("", "go", append([]string{"get"}, f.GoGet...)...); err != nil {
+			return fmt.Errorf("go get: %w", err)
+		}
+	}
 	if err := sh.run("", "go", "mod", "tidy"); err != nil {
 		hint := ""
 		if o.Local == "" {
@@ -78,7 +87,7 @@ func Finalize(ctx context.Context, dir string, c *catalog.Catalog, o Options, f 
 		}
 	}
 	if has["spa"] && f.NPM {
-		steps := [][]string{{"npm", "install"}}
+		steps := [][]string{append([]string{"npm", "install"}, f.NPMPackages...)}
 		if has["openapi"] {
 			steps = append(steps, []string{"npm", "run", "api"})
 		}
@@ -87,6 +96,26 @@ func Finalize(ctx context.Context, dir string, c *catalog.Catalog, o Options, f 
 			if err := sh.run("web", s[0], s[1:]...); err != nil {
 				return fmt.Errorf("%s: %w", strings.Join(s, " "), err)
 			}
+		}
+	}
+	return nil
+}
+
+// AddDependencies installs a kit's dependencies in an existing service:
+// go get, go mod tidy, and npm install in web/ when it has npm packages.
+func AddDependencies(ctx context.Context, dir string, goGet, npmPackages []string, stdout, stderr io.Writer) error {
+	sh := shell{ctx: ctx, dir: dir, stdout: stdout, stderr: stderr}
+	if len(goGet) > 0 {
+		if err := sh.run("", "go", append([]string{"get"}, goGet...)...); err != nil {
+			return fmt.Errorf("go get: %w", err)
+		}
+	}
+	if err := sh.run("", "go", "mod", "tidy"); err != nil {
+		return fmt.Errorf("go mod tidy: %w", err)
+	}
+	if len(npmPackages) > 0 {
+		if err := sh.run("web", "npm", append([]string{"install"}, npmPackages...)...); err != nil {
+			return fmt.Errorf("npm install: %w", err)
 		}
 	}
 	return nil

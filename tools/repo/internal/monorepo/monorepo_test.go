@@ -99,6 +99,13 @@ func TestReleasableExcludesExamplesAndTools(t *testing.T) {
 	equal(t, dirs(repo.Releasable()), []string{"core", "modules/db", "modules/db/postgres", "modules/spa"})
 }
 
+func TestKitsAreNotReleased(t *testing.T) {
+	// Kits are copied into services as source (ADR-0012), never required.
+	if (monorepo.Module{Dir: "kits/blog"}).Releasable() {
+		t.Fatal("kits/blog must not be released")
+	}
+}
+
 func TestTopoOrderPutsDependenciesFirst(t *testing.T) {
 	repo := discover(t)
 	order, err := repo.TopoOrder()

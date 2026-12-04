@@ -115,23 +115,36 @@ func (c *Catalog) IDs() []string {
 }
 
 // Resolve validates the selection (ids are trimmed and case-insensitive),
-// adds required modules and returns the result in wiring order.
+// adds required modules and returns the result in wiring order. An id of
+// "group:<name>" asks for any module of that group, its default unless one
+// is picked.
 func (c *Catalog) Resolve(ids []string) ([]Module, error) {
 	selected := map[string]bool{}
-	var errs []error
+	var errs, wantGroups []string
 	for _, id := range ids {
 		id = strings.ToLower(strings.TrimSpace(id))
 		if id == "" {
 			continue
 		}
+		if strings.HasPrefix(id, "group:") {
+			wantGroups = append(wantGroups, id)
+			continue
+		}
 		if _, ok := c.Get(id); !ok {
-			errs = append(errs, fmt.Errorf("unknown module %q (available: %s)", id, strings.Join(c.IDs(), ", ")))
+			errs = append(errs, fmt.Sprintf("unknown module %q (available: %s)", id, strings.Join(c.IDs(), ", ")))
 			continue
 		}
 		selected[id] = true
 	}
 	if len(errs) > 0 {
-		return nil, errors.Join(errs...)
+		return nil, errors.New(strings.Join(errs, "\n"))
+	}
+	for _, g := range wantGroups {
+		id, err := c.satisfy(g, selected)
+		if err != nil {
+			return nil, err
+		}
+		selected[id] = true
 	}
 
 	for changed := true; changed; {

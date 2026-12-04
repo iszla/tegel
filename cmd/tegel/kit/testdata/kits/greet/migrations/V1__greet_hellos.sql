@@ -1,0 +1,1 @@
+CREATE TABLE greet_hellos (id INTEGER PRIMARY KEY, said_at TEXT NOT NULL);

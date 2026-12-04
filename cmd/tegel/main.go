@@ -7,16 +7,19 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"text/tabwriter"
 
 	"golang.org/x/term"
 
 	"github.com/iszla/tegel/cmd/tegel/catalog"
+	"github.com/iszla/tegel/cmd/tegel/kit"
 	"github.com/iszla/tegel/cmd/tegel/scaffold"
 )
 
@@ -24,13 +27,16 @@ const usage = `tegel scaffolds backend services from tegel modules.
 
 Usage:
   tegel new <dir> [flags]   create a service (prompts for anything not given as a flag)
+  tegel add kit <ids>       copy kits into an existing service (--dir, default .)
   tegel modules             list the modules
+  tegel kits                list the kits: feature areas copied in as source
   tegel version
 
 Flags for new:
   --module <path>     Go module path, e.g. github.com/acme/shop (required)
   --name <name>       service name (default: directory name)
   --with <ids>        comma-separated modules, e.g. openapi,sqlite,migrate,spa
+  --kit <ids>         comma-separated kits; the modules they need are added
   --local <dir>       build against a local tegel checkout (replace directives)
   --skip-install      only write files: no go mod tidy, no npm
 `
@@ -51,6 +57,7 @@ func main() {
 type console struct {
 	interactive bool // stdin is a terminal: prompt for missing values
 	accessible  bool // plain line-based prompts
+	kits        fs.FS
 }
 
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer, tty console) error {
@@ -79,8 +86,24 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer, tty console) 
 			fmt.Fprintf(tw, "%s\t%s\t%s\n", m.ID, m.Title, m.Description)
 		}
 		return tw.Flush()
+	case "kits":
+		ks, err := loadKits(tty)
+		if err != nil {
+			return err
+		}
+		tw := tabwriter.NewWriter(stdout, 0, 4, 2, ' ', 0)
+		for _, id := range ks.IDs() {
+			k, _ := ks.Get(id)
+			fmt.Fprintf(tw, "%s\t%s\t%s\n", k.ID, k.Title, k.Description)
+		}
+		return tw.Flush()
 	case "new":
 		return runNew(c, args[1:], stdin, stdout, stderr, tty)
+	case "add":
+		if len(args) < 2 || args[1] != "kit" {
+			return errors.New("usage: tegel add kit <ids> [--dir <service>] [--skip-install]")
+		}
+		return runAddKit(c, args[2:], stdout, stderr, tty)
 	default:
 		return fmt.Errorf("unknown command %q\n\n%s", args[0], usage)
 	}
@@ -90,11 +113,12 @@ func runNew(c *catalog.Catalog, args []string, stdin io.Reader, stdout, stderr i
 	fs := flag.NewFlagSet("new", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	var o scaffold.Options
-	var with string
+	var with, kitIDs string
 	var skipInstall bool
 	fs.StringVar(&o.Module, "module", "", "Go module path")
 	fs.StringVar(&o.Name, "name", "", "service name")
 	fs.StringVar(&with, "with", "", "comma-separated module ids")
+	fs.StringVar(&kitIDs, "kit", "", "comma-separated kit ids")
 	fs.StringVar(&o.Local, "local", "", "local tegel checkout")
 	fs.BoolVar(&skipInstall, "skip-install", false, "only write files")
 
@@ -140,6 +164,29 @@ func runNew(c *catalog.Catalog, args []string, stdin io.Reader, stdout, stderr i
 		}
 	}
 
+	var kits []*kit.Kit
+	if kitIDs != "" {
+		ks, err := loadKits(tty)
+		if err != nil {
+			return err
+		}
+		if kits, err = ks.Resolve(strings.Split(kitIDs, ",")); err != nil {
+			return err
+		}
+		for _, k := range kits {
+			o.Modules = append(o.Modules, k.Requires.Modules...)
+			imports, err := k.RenderImports(o.Module)
+			if err != nil {
+				return err
+			}
+			wire, err := k.RenderWire(o.Module)
+			if err != nil {
+				return err
+			}
+			o.Kits = append(o.Kits, scaffold.KitWire{Imports: imports, Wire: wire})
+		}
+	}
+
 	files, err := scaffold.Render(c, o)
 	if err != nil {
 		return err
@@ -148,9 +195,24 @@ func runNew(c *catalog.Catalog, args []string, stdin io.Reader, stdout, stderr i
 	if err := scaffold.Write(dir, files); err != nil {
 		return err
 	}
+	var goGet, npmPkgs []string
+	if len(kits) > 0 {
+		tg, err := kit.Open(dir)
+		if err != nil {
+			return err
+		}
+		for _, k := range kits {
+			if err := tg.Add(k, trainName(c)); err != nil {
+				return err
+			}
+			goGet, npmPkgs = append(goGet, k.GoGet()...), append(npmPkgs, k.NPM...)
+		}
+	}
 	if !skipInstall {
 		_, npmErr := exec.LookPath("npm")
-		err := scaffold.Finalize(context.Background(), dir, c, o, scaffold.FinalizeOptions{NPM: npmErr == nil, Stdout: stdout, Stderr: stderr})
+		err := scaffold.Finalize(context.Background(), dir, c, o, scaffold.FinalizeOptions{
+			NPM: npmErr == nil, GoGet: goGet, NPMPackages: npmPkgs, Stdout: stdout, Stderr: stderr,
+		})
 		if err != nil {
 			return fmt.Errorf("files are written to %s, but setup failed: %w", dir, err)
 		}
@@ -164,6 +226,92 @@ func runNew(c *catalog.Catalog, args []string, stdin io.Reader, stdout, stderr i
 	if len(ids) > 0 {
 		modList = strings.Join(ids, ", ")
 	}
+	for _, k := range kits {
+		ids = append(ids, "kit "+k.ID)
+	}
+	if len(kits) > 0 {
+		modList = strings.Join(ids, ", ")
+	}
 	_, err = fmt.Fprintf(stdout, "\nCreated %s in %s (%s).\n\nNext:\n  cd %s\n  task run\n", o.Name, dir, modList, dir)
 	return err
+}
+
+func loadKits(tty console) (*kit.Set, error) {
+	fsys := tty.kits
+	if fsys == nil {
+		fsys = kitsFS()
+	}
+	return kit.Load(fsys)
+}
+
+func trainName(c *catalog.Catalog) string {
+	if c.Train.Train == "" {
+		return "unreleased"
+	}
+	return c.Train.Train
+}
+
+func runAddKit(c *catalog.Catalog, args []string, stdout, stderr io.Writer, tty console) error {
+	fs := flag.NewFlagSet("add kit", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	dir := fs.String("dir", ".", "the service directory")
+	skipInstall := fs.Bool("skip-install", false, "only copy files: no go get, go mod tidy or npm")
+	var ids []string
+	for len(args) > 0 && !strings.HasPrefix(args[0], "-") {
+		ids, args = append(ids, strings.Split(args[0], ",")...), args[1:]
+	}
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	ids = append(ids, fs.Args()...)
+	if len(ids) == 0 {
+		return errors.New("usage: tegel add kit <ids> [--dir <service>]")
+	}
+	ks, err := loadKits(tty)
+	if err != nil {
+		return err
+	}
+	resolved, err := ks.Resolve(ids)
+	if err != nil {
+		return err
+	}
+	tg, err := kit.Open(*dir)
+	if err != nil {
+		return err
+	}
+	var todo []*kit.Kit
+	var errs []error
+	for _, k := range resolved {
+		if tg.Has(k.ID) && !slices.Contains(ids, k.ID) {
+			continue // a required kit the service already has
+		}
+		if err := tg.Check(k, c); err != nil {
+			errs = append(errs, err)
+		}
+		todo = append(todo, k)
+	}
+	if err := errors.Join(errs...); err != nil {
+		return err
+	}
+	var goGet, npmPkgs []string
+	for _, k := range todo {
+		if err := tg.Add(k, trainName(c)); err != nil {
+			return err
+		}
+		goGet, npmPkgs = append(goGet, k.GoGet()...), append(npmPkgs, k.NPM...)
+		fmt.Fprintf(stdout, "Copied kit %s into %s (recorded in %s).\n", k.ID, *dir, kit.RecordPath)
+	}
+	if !*skipInstall {
+		if err := scaffold.AddDependencies(context.Background(), *dir, goGet, npmPkgs, stdout, stderr); err != nil {
+			return fmt.Errorf("the kit files are copied, but installing dependencies failed: %w", err)
+		}
+	}
+	for _, k := range todo {
+		w, err := k.Wiring(tg.Module)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(stdout, "\n%s", w)
+	}
+	return nil
 }

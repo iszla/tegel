@@ -33,6 +33,14 @@ type Options struct {
 	// for LocalModules (tegel module dirs) pointing into it.
 	Local        string
 	LocalModules []string
+	// Kits are wired into main.go after the modules.
+	Kits []KitWire
+}
+
+// KitWire is a kit's main.go wiring, already rendered for the service.
+type KitWire struct {
+	Imports []string
+	Wire    string
 }
 
 var nameRE = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
@@ -115,6 +123,18 @@ func Render(c *catalog.Catalog, o Options) (map[string][]byte, error) {
 				return nil, err
 			}
 			d.Configs = append(d.Configs, strings.TrimRight(cfg, "\n"))
+		}
+	}
+	for _, k := range o.Kits {
+		for _, imp := range k.Imports {
+			if strings.HasPrefix(imp, o.Module+"/") {
+				local = append(local, imp)
+			} else {
+				tegel = append(tegel, imp)
+			}
+		}
+		for line := range strings.SplitSeq(strings.TrimSpace(k.Wire), "\n") {
+			wire = append(wire, "\t"+strings.TrimSpace(line))
 		}
 	}
 	var std []string

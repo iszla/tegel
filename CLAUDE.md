@@ -32,6 +32,7 @@ modules/<name>/        # one go.mod per module; nested modules allowed (modules/
 cmd/tegel/             # CLI: `tegel new`, later `tegel add`, `tegel upgrade`
 cmd/tegel/catalog/     # per-module templates: deps, main.go lines, files, config snippet
 examples/              # runnable apps, also the e2e tests
+kits/<id>/             # kits (ADR-0012): runnable services + kit.yaml, copied into services as source; not released. `task kits:sync` after changing one
 tools/repo/            # go.mod (not released) — module discovery, affected modules, release train
 release/trains/        # BOM per train (vX.Y.Z.json), written by release:apply
 docs/adr/              # architecture decision records

@@ -8,6 +8,9 @@ go install github.com/iszla/tegel/cmd/tegel@latest
 tegel new shop --module github.com/acme/shop --with openapi,sqlite,migrate,spa
 tegel new shop                 # in a terminal: prompts for anything not given as a flag
 tegel modules                  # list modules
+tegel kits                     # list kits
+tegel new shop --module github.com/acme/shop --kit blog
+tegel add kit blog --dir shop  # into an existing service
 ```
 
 | Flag | |
@@ -15,6 +18,7 @@ tegel modules                  # list modules
 | `--module` | Go module path (required) |
 | `--name` | service name (default: directory name) |
 | `--with` | comma-separated module ids. Required modules are added automatically (`migrate` brings `sqlite` unless `postgres` is chosen). |
+| `--kit` | comma-separated kits; the modules and kits they need are added |
 | `--local <dir>` | build against a local tegel checkout (`replace` directives for every tegel module) |
 | `--skip-install` | only write files: no `go mod tidy`, no npm |
 
@@ -39,6 +43,17 @@ Modules add their own files:
 | `migrate` | `migrations/`, `sqlc.yaml`, `queries/`, `scripts/install-sqlc.sh` (pinned sqlc release binary, no CGO) |
 | `openapi` | `internal/hello` (an example Huma operation with DTOs) |
 | `spa` | `web/`: Vite, React, TypeScript 7, and with `openapi` a typed hey-api client generated from the Go handlers (`task web:api`) |
+
+## Kits
+
+A kit is a feature area (a blog, later CRM or social) copied into the service as source that the service then owns (ADR-0012). It has no version and gets no updates; fixes that must reach every service live in modules.
+
+- The kit's files land in the service's own layout (`internal/<kit>/`, `views/templates/<kit>/`, `web/src/<kit>/`), with Go imports rewritten to the service's module.
+- Its migrations are renumbered after the service's highest version, so there is one migration history.
+- `.tegel/kits.json` records each kit's train and the hash of every file copied, for a later diff against tegel's copy.
+- `tegel new --kit` wires the kit into `main.go`. `tegel add kit` never edits your code: it copies the files, runs `go get`/`go mod tidy`/`npm install`, and prints the wiring. It stops, copying nothing, when the service lacks a module the kit needs, has tegel modules older than the train, already has the kit, or has a file the kit would overwrite.
+
+Kits live in the repo's `kits/<id>/`: each is a runnable service plus a `kit.yaml` (`requires`, `copy`, `imports`, `wire`, `web`, `npm`). `task kits:sync` exports them into `cmd/tegel/_kits/`, which the CLI embeds; a test fails when the two differ. `kit/testdata/kits/greet` is a tiny kit for the CLI's own tests.
 
 ## Catalog
 

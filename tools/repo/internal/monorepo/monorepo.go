@@ -24,9 +24,15 @@ type Module struct {
 }
 
 // Releasable reports whether the module is published and tagged.
-// Examples and repository tooling are not.
+// Examples, kits (copied into services as source) and repository tooling
+// are not.
 func (m Module) Releasable() bool {
-	return !strings.HasPrefix(m.Dir, "examples/") && !strings.HasPrefix(m.Dir, "tools/")
+	for _, top := range []string{"examples/", "kits/", "tools/"} {
+		if strings.HasPrefix(m.Dir, top) {
+			return false
+		}
+	}
+	return true
 }
 
 // Repo is the set of modules in the repository, sorted by Dir.

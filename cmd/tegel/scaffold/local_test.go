@@ -11,7 +11,7 @@ import (
 
 func TestLocalModulesReadsGoWorkAndSkipsNonLibraries(t *testing.T) {
 	root := t.TempDir()
-	work := "go 1.27\n\nuse (\n\t./core\n\t./tegeltest\n\t./modules/db/sqlite\n\t./tools/repo\n\t./examples/todo\n\t./cmd/tegel\n)\n"
+	work := "go 1.27\n\nuse (\n\t./core\n\t./tegeltest\n\t./modules/db/sqlite\n\t./tools/repo\n\t./examples/todo\n\t./kits/blog\n\t./cmd/tegel\n)\n"
 	if err := os.WriteFile(filepath.Join(root, "go.work"), []byte(work), 0o600); err != nil {
 		t.Fatal(err)
 	}

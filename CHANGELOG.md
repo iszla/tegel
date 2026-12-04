@@ -5,6 +5,8 @@
 - ADR-0012: kits, feature areas the CLI copies into a service as source.
 - `modules/tenant`: the request's tenant (single by default, or by host or path from config), `tenant.Required`, `From`/`Lookup`/`With`/`Prefix`, `All` for jobs. `tenanttest` checks schemas (`tenant_id` NOT NULL and in every unique index) and isolation (probes as two tenants). `tegel new --with tenant`.
 - `modules/images`: JPEG and PNG uploads recognised by content, size and pixel limits checked before decoding, EXIF orientation applied, re-encoded without metadata; width variants (640/1280/1920, never upscaled). `tegel new --with images`.
+- `tegel kits`, `tegel new --kit`, `tegel add kit`: kits are copied in as source with imports rewritten and migrations renumbered after the service's, recorded in `.tegel/kits.json`; `add` checks required modules and tegel versions, never overwrites, and prints the wiring. Kits live in `kits/`, are embedded via `task kits:sync`, and are never released.
+- `catalog.Resolve` accepts `group:<name>` (the group's default unless one is picked).
 
 ## v0.3.0 — 2026-12-03
 

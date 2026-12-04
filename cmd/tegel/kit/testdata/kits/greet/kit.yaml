@@ -1,0 +1,9 @@
+id: greet
+title: Greeting
+description: A tiny kit for tests of the kit machinery.
+requires:
+  modules: [migrate, ssr]
+copy: [internal/greet, views/templates/greet]
+imports: ["{{.Module}}/internal/greet"]
+wire: |
+  greet.New(app, db, pages)

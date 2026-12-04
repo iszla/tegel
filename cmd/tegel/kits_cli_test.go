@@ -1,0 +1,101 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/iszla/tegel/cmd/tegel/kit"
+)
+
+func runWithKits(t *testing.T, args ...string) (string, error) {
+	t.Helper()
+	var out bytes.Buffer
+	err := run(args, strings.NewReader(""), &out, &out, console{kits: os.DirFS("kit/testdata/kits")})
+	return out.String(), err
+}
+
+func TestKitsLists(t *testing.T) {
+	out, err := runWithKits(t, "kits")
+	if err != nil || !strings.Contains(out, "greet") || !strings.Contains(out, "Greeting") {
+		t.Fatalf("%v\n%s", err, out)
+	}
+}
+
+func TestNewWithKitWiresAndRecordsIt(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "shop")
+	out, err := runWithKits(t, "new", dir, "--module", "github.com/acme/shop", "--kit", "greet", "--skip-install")
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	main, _ := os.ReadFile(filepath.Join(dir, "main.go"))
+	for _, want := range []string{`"github.com/acme/shop/internal/greet"`, "greet.New(app, db, pages)", "migrate.New(", "ssr.New("} {
+		if !bytes.Contains(main, []byte(want)) {
+			t.Errorf("main.go lacks %q (the kit and the modules it requires):\n%s", want, main)
+		}
+	}
+	for _, p := range []string{"internal/greet/greet.go", "views/templates/greet/hi.html", "migrations/V1__init.sql", "migrations/V2__greet_hellos.sql"} {
+		if _, err := os.Stat(filepath.Join(dir, p)); err != nil {
+			t.Errorf("%s: %v", p, err)
+		}
+	}
+	var rec kit.Record
+	b, _ := os.ReadFile(filepath.Join(dir, ".tegel", "kits.json"))
+	if err := json.Unmarshal(b, &rec); err != nil || len(rec.Kits) != 1 || rec.Kits[0].ID != "greet" {
+		t.Fatalf("kits.json: %v %s", err, b)
+	}
+	if !strings.Contains(out, "greet") {
+		t.Errorf("output should name the kit:\n%s", out)
+	}
+}
+
+func TestAddKitToExistingService(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "shop")
+	if out, err := runWithKits(t, "new", dir, "--module", "github.com/acme/shop", "--with", "migrate,ssr", "--skip-install"); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	before, _ := os.ReadFile(filepath.Join(dir, "main.go"))
+	out, err := runWithKits(t, "add", "kit", "greet", "--dir", dir, "--skip-install")
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	for _, want := range []string{`"github.com/acme/shop/internal/greet"`, "greet.New(app, db, pages)", "doesn't edit your code"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("wiring output lacks %q:\n%s", want, out)
+		}
+	}
+	after, _ := os.ReadFile(filepath.Join(dir, "main.go"))
+	if !bytes.Equal(before, after) {
+		t.Fatal("add kit must not edit main.go")
+	}
+	if _, err := os.Stat(filepath.Join(dir, "migrations", "V2__greet_hellos.sql")); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := runWithKits(t, "add", "kit", "greet", "--dir", dir, "--skip-install"); err == nil || !strings.Contains(err.Error(), "already") {
+		t.Fatalf("adding twice: %v\n%s", err, out)
+	}
+}
+
+func TestAddKitRefusesServiceWithoutItsModules(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "shop")
+	if out, err := runWithKits(t, "new", dir, "--module", "github.com/acme/shop", "--with", "openapi", "--skip-install"); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	_, err := runWithKits(t, "add", "kit", "greet", "--dir", dir, "--skip-install")
+	if err == nil || !strings.Contains(err.Error(), "migrate") || !strings.Contains(err.Error(), "ssr") {
+		t.Fatalf("want the missing modules named, got %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "internal", "greet")); err == nil {
+		t.Fatal("nothing may be copied when a check fails")
+	}
+}
+
+func TestUnknownKit(t *testing.T) {
+	_, err := runWithKits(t, "new", filepath.Join(t.TempDir(), "x"), "--module", "example.com/x", "--kit", "ghost", "--skip-install")
+	if err == nil || !strings.Contains(err.Error(), "greet") {
+		t.Fatalf("want the available kits listed, got %v", err)
+	}
+}

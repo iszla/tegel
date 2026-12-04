@@ -42,12 +42,14 @@ func TestCatalogListsModulesInWiringOrder(t *testing.T) {
 func TestResolvePullsInDependenciesAndOrders(t *testing.T) {
 	c := cat(t)
 	for in, want := range map[string]string{
-		"":                   "",
-		"spa,openapi":        "openapi,spa",
-		"migrate":            "sqlite,migrate", // a database is required; sqlite is the default
-		"migrate,postgres":   "postgres,migrate",
-		"OpenAPI, SQLite , ": "sqlite,openapi", //nolint:gocritic // the whitespace is what is tested
-		"auth-totp":          "sqlite,keyring,session,auth-local,auth-totp,auth",
+		"":                        "",
+		"spa,openapi":             "openapi,spa",
+		"migrate":                 "sqlite,migrate", // a database is required; sqlite is the default
+		"migrate,postgres":        "postgres,migrate",
+		"OpenAPI, SQLite , ":      "sqlite,openapi", //nolint:gocritic // the whitespace is what is tested
+		"auth-totp":               "sqlite,keyring,session,auth-local,auth-totp,auth",
+		"group:database":          "sqlite",   // a kit's requirement: the group's default
+		"postgres,group:database": "postgres", // or the module already picked
 	} {
 		got, err := c.Resolve(strings.Split(in, ","))
 		if err != nil {
