@@ -18,3 +18,8 @@ coverage.out
 _planning/
 STATUS.md
 BACKLOG.md
+
+# SQLite files from test runs
+*.db
+*.db-shm
+*.db-wal
