@@ -6,6 +6,7 @@
 - `modules/tenant`: the request's tenant (single by default, or by host or path from config), `tenant.Required`, `From`/`Lookup`/`With`/`Prefix`, `All` for jobs. `tenanttest` checks schemas (`tenant_id` NOT NULL and in every unique index) and isolation (probes as two tenants). `tegel new --with tenant`.
 - `modules/images`: JPEG and PNG uploads recognised by content, size and pixel limits checked before decoding, EXIF orientation applied, re-encoded without metadata; width variants (640/1280/1920, never upscaled). `tegel new --with images`.
 - `tegel kits`, `tegel new --kit`, `tegel add kit`: kits are copied in as source with imports rewritten and migrations renumbered after the service's, recorded in `.tegel/kits.json`; `add` checks required modules and tegel versions, never overwrites, and prints the wiring. Kits live in `kits/`, are embedded via `task kits:sync`, and are never released.
+- `kits/blog`, the first kit: posts written in TipTap and stored as JSON, rendered to HTML on publish from a fixed set of nodes (no browser HTML stored); drafts, scheduled publishing, unpublishing, signed 24-hour preview links; permalinks with 301s from old slugs; server-rendered feed, tag pages, `LIKE` search and RSS 2.0; JPEG/PNG uploads with width variants; writer and editor roles through an `Authors` interface (`LocalAuthors` for tegel's local users); tenant-aware throughout. `tegel new --kit blog`.
 - `catalog.Resolve` accepts `group:<name>` (the group's default unless one is picked).
 
 ## v0.3.0 — 2026-12-03
