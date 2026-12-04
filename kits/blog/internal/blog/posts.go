@@ -479,7 +479,7 @@ func (p *Posts) List(ctx context.Context, l ListQuery) ([]Post, error) {
 }
 
 func collect(rows *sql.Rows) ([]Post, error) {
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var out []Post
 	for rows.Next() {
 		x, err := scanPost(rows)
@@ -507,7 +507,7 @@ func (p *Posts) loadTags(ctx context.Context, posts []*Post) error {
 	if err != nil {
 		return err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var id, tag string
 		if err := rows.Scan(&id, &tag); err != nil {

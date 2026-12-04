@@ -132,12 +132,12 @@ func TestPublishScheduleAndFeed(t *testing.T) {
 	if got := titles(FeedQuery{}); got != "Later,Second,First" {
 		t.Fatalf("scheduled post appears on time: %s", got)
 	}
-	if tags := mustGet(t, p, ctx, first.ID).Tags; strings.Join(tags, ",") != "go,news" {
+	if tags := mustGet(ctx, t, p, first.ID).Tags; strings.Join(tags, ",") != "go,news" {
 		t.Fatalf("tags normalised and sorted: %v", tags)
 	}
 }
 
-func mustGet(t *testing.T, p *Posts, ctx context.Context, id string) Post {
+func mustGet(ctx context.Context, t *testing.T, p *Posts, id string) Post {
 	t.Helper()
 	x, err := p.Get(ctx, id)
 	if err != nil {

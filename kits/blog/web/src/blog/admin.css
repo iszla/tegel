@@ -1,0 +1,14 @@
+/* Blog kit editor. Restyle freely. */
+.blog-admin { max-width: 48rem; margin: 0 auto; padding: 1rem; font: 1rem/1.5 system-ui, sans-serif; }
+.blog-admin label { display: block; margin: 0.5rem 0; }
+.blog-admin input:not([type="file"]):not([type="datetime-local"]), .blog-admin textarea { display: block; width: 100%; font: inherit; padding: 0.25rem 0.5rem; box-sizing: border-box; }
+.blog-admin fieldset { border: 0; padding: 0; margin: 0; }
+.blog-admin .blog-publish { border: 1px solid #d1d9e0; padding: 0.5rem 1rem; margin: 1rem 0; }
+.blog-admin table { width: 100%; border-collapse: collapse; }
+.blog-admin th, .blog-admin td { text-align: left; padding: 0.25rem 0.5rem; border-bottom: 1px solid #d1d9e0; }
+.blog-admin button.link { background: none; border: 0; padding: 0; color: #0b57d0; text-decoration: underline; cursor: pointer; font: inherit; }
+.blog-admin button.danger { color: #b42318; }
+.blog-toolbar { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.5rem 0; }
+.blog-toolbar button[aria-pressed="true"] { font-weight: 700; outline: 2px solid currentColor; }
+.blog-body-editor .tiptap { min-height: 16rem; border: 1px solid #d1d9e0; padding: 0.5rem 1rem; }
+.blog-body-editor img { max-width: 100%; }

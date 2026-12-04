@@ -99,3 +99,25 @@ func TestUnknownKit(t *testing.T) {
 		t.Fatalf("want the available kits listed, got %v", err)
 	}
 }
+
+func TestEmbeddedBlogKitRenders(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "news")
+	out, err := runCLI(t, "new", dir, "--module", "github.com/acme/news", "--kit", "blog", "--skip-install")
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	main, _ := os.ReadFile(filepath.Join(dir, "main.go"))
+	for _, want := range []string{`"github.com/acme/news/internal/blog"`, "blog.New(app, blog.Deps{", "local.New(", "tenant.New(", "images.New("} {
+		if !bytes.Contains(main, []byte(want)) {
+			t.Errorf("main.go lacks %q", want)
+		}
+	}
+	for _, p := range []string{"internal/blog/posts.go", "migrations/V2__blog_init.sql", "views/templates/layouts/blog.html", "web/src/blog/Editor.tsx", "internal/blog/CLAUDE.md"} {
+		if _, err := os.Stat(filepath.Join(dir, p)); err != nil {
+			t.Errorf("%s: %v", p, err)
+		}
+	}
+	if !strings.Contains(out, "/admin/blog") {
+		t.Errorf("the App.tsx wiring should be printed:\n%s", out)
+	}
+}

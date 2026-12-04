@@ -16,6 +16,8 @@ require (
 	github.com/iszla/tegel/modules/keyring v0.0.0
 	github.com/iszla/tegel/modules/migrate v0.0.0
 	github.com/iszla/tegel/modules/openapi v0.2.0
+	github.com/iszla/tegel/modules/session v0.3.0
+	github.com/iszla/tegel/modules/spa v0.0.0
 	github.com/iszla/tegel/modules/ssr v0.0.0-00010101000000-000000000000
 	github.com/iszla/tegel/modules/storage v0.0.0
 	github.com/iszla/tegel/modules/tenant v0.0.0
@@ -29,7 +31,6 @@ require (
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/iszla/tegel/modules/ratelimit v0.2.0 // indirect
-	github.com/iszla/tegel/modules/session v0.3.0 // indirect
 	github.com/lmittmann/tint v1.2.1 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/ncruces/go-strftime v1.1.0 // indirect
@@ -81,3 +82,5 @@ replace github.com/iszla/tegel/modules/keyring => ../../modules/keyring
 replace github.com/iszla/tegel/modules/openapi => ../../modules/openapi
 
 replace github.com/iszla/tegel/modules/ssr => ../../modules/ssr
+
+replace github.com/iszla/tegel/modules/spa => ../../modules/spa

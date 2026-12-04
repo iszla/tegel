@@ -233,6 +233,11 @@ func runNew(c *catalog.Catalog, args []string, stdin io.Reader, stdout, stderr i
 		modList = strings.Join(ids, ", ")
 	}
 	_, err = fmt.Fprintf(stdout, "\nCreated %s in %s (%s).\n\nNext:\n  cd %s\n  task run\n", o.Name, dir, modList, dir)
+	for _, k := range kits {
+		if k.Web != "" && err == nil {
+			_, err = fmt.Fprintf(stdout, "\nThe %s kit's screens need wiring in web/src/App.tsx:\n%s", k.Title, k.Web)
+		}
+	}
 	return err
 }
 

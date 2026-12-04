@@ -1,0 +1,22 @@
+/* Blog kit: plain, readable defaults. Restyle freely. */
+.blog { margin: 0 auto; max-width: 42rem; padding: 1.5rem; font: 1.125rem/1.6 system-ui, sans-serif; color: #1f2328; background: #fff; }
+.blog a { color: #0b57d0; }
+.blog-header { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; margin-bottom: 2rem; }
+.blog-name { font-weight: 700; font-size: 1.25rem; text-decoration: none; color: inherit; }
+.blog-search input { font: inherit; padding: 0.25rem 0.5rem; }
+.blog-summary { margin-bottom: 2rem; }
+.blog-summary h2 { margin-bottom: 0.25rem; }
+.blog-meta { color: #59636e; font-size: 0.9rem; margin-top: 0; }
+.blog-body img { max-width: 100%; height: auto; }
+.blog-body pre { overflow-x: auto; padding: 1rem; background: #f6f8fa; }
+.blog-body blockquote { margin-left: 0; padding-left: 1rem; border-left: 4px solid #d1d9e0; color: #59636e; }
+.blog-tags { display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; padding: 0; }
+.blog-preview { padding: 0.5rem 1rem; background: #fff8c5; }
+.blog-footer { margin-top: 3rem; font-size: 0.9rem; }
+@media (prefers-color-scheme: dark) {
+  .blog { color: #e6edf3; background: #0d1117; }
+  .blog a { color: #4493f8; }
+  .blog-meta, .blog-body blockquote { color: #9198a1; }
+  .blog-body pre { background: #151b23; }
+  .blog-preview { background: #3a2f00; }
+}

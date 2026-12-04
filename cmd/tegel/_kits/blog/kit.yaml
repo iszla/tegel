@@ -1,0 +1,27 @@
+id: blog
+title: Blog
+description: Posts in a rich text editor, image uploads, previews, permalinks, a feed with tags and search, and RSS.
+requires:
+  modules: [migrate, ssr, spa, openapi, images, storage, jobs, keyring, tenant, auth-local]
+copy:
+  - internal/blog
+  - views/templates/blog
+  - views/templates/layouts/blog.html
+  - views/static/blog
+  - web/src/blog
+imports: ["{{.Module}}/internal/blog"]
+wire: |
+  blog.New(app, blog.Deps{DB: db, API: api, Pages: pages, Images: imgs, Storage: store, Jobs: j, Keys: keys, Tenants: tenants, Authors: blog.LocalAuthors(users)})
+web: |
+  // The editor at /admin/blog, loaded only there:
+  import { lazy, Suspense } from "react";
+  const BlogAdmin = lazy(() => import("./blog").then((m) => ({ default: m.BlogAdmin })));
+  // first thing in App():
+  if (window.location.pathname.startsWith("/admin/blog")) {
+    return <Suspense fallback={<p>Loading…</p>}><BlogAdmin /></Suspense>;
+  }
+npm:
+  - "@tiptap/extension-image@^3.35.1"
+  - "@tiptap/pm@^3.35.1"
+  - "@tiptap/react@^3.35.1"
+  - "@tiptap/starter-kit@^3.35.1"

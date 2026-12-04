@@ -104,7 +104,7 @@ func (im *Images) List(ctx context.Context) ([]Image, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var out []Image
 	for rows.Next() {
 		i, err := scanImage(rows)

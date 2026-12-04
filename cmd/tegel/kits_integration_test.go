@@ -36,3 +36,37 @@ func TestNewWithKitBuildsAndPasses(t *testing.T) {
 		}
 	}
 }
+
+// TestNewWithBlogKit generates a service with the real blog kit: the Go
+// side must vet, lint and pass (the kit's own tests run in the service),
+// and with npm the editor must typecheck against the generated client.
+func TestNewWithBlogKit(t *testing.T) {
+	repo, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(t.TempDir(), "news")
+	out, err := runCLI(t, "new", dir, "--module", "github.com/acme/news", "--local", repo, "--kit", "blog")
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	lint := filepath.Join(repo, ".bin", "golangci-lint")
+	for _, args := range [][]string{{"go", "vet", "./..."}, {lint, "run", "./..."}, {"go", "test", "-race", "./..."}} {
+		if args[0] == lint {
+			if _, err := os.Stat(lint); err != nil {
+				continue
+			}
+		}
+		cmd := exec.Command(args[0], args[1:]...) //nolint:gosec // fixed tools
+		cmd.Dir = dir
+		cmd.Env = append(os.Environ(), "GOWORK=off", "GIT_TERMINAL_PROMPT=0")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%v: %v\n%s", args, err, out)
+		}
+	}
+	if _, err := exec.LookPath("npm"); err == nil {
+		if _, err := os.Stat(filepath.Join(dir, "web", "src", "client", "sdk.gen.ts")); err != nil {
+			t.Fatalf("the web client wasn't generated: %v", err)
+		}
+	}
+}

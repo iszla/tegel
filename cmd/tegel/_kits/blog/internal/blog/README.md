@@ -1,0 +1,37 @@
+# blog (kit)
+
+A blog: posts written in a rich text editor, image uploads, preview links, permalinks, a main feed with tags and search, and RSS. It was copied into this service by `tegel add kit blog` (or `tegel new --kit blog`) and is this service's own code now. Change anything; there are no updates to merge.
+
+## Where things are
+
+| | |
+|---|---|
+| `internal/blog/` | Go: storage (`posts.go`, `images.go`), the TipTap renderer (`render.go`), public pages (`pages.go`), RSS (`feed.go`), the editor API (`api.go`), wiring (`blog.go`) |
+| `migrations/V<n>__blog_init.sql` | the tables, numbered after this service's migrations |
+| `views/templates/blog/`, `views/templates/layouts/blog.html`, `views/static/blog/` | the public pages and their CSS |
+| `web/src/blog/` | the editor (React + TipTap), mounted at `/admin/blog` in `web/src/App.tsx` |
+
+## What it does
+
+- **Public pages** (server-rendered, no JavaScript): `/blog` (newest first, paged, `?q=` searches titles and text with `LIKE`), `/blog/{slug}`, `/blog/tags/{tag}`, `/blog/rss.xml` and `/blog/tags/{tag}/rss.xml` (RSS 2.0, whole posts).
+- **Writing** at `/admin/blog`: writers create and edit their own posts until they are published; editors edit anything, publish now or at a set time, and unpublish. Preview links (`/blog/preview/{id}?t=…`) work for 24 hours for anyone who has one, and aren't indexed.
+- **Permalinks:** the slug comes from the title. Changing a published post's slug makes the old one answer `301` to the new one.
+- **Bodies** are stored as TipTap JSON and rendered to HTML by `render.go` when published, from a fixed set of nodes and marks: no HTML from the browser is ever stored or served. Links must be `http(s)`, `mailto` or site paths; images must be the blog's own. Anything else is left out and logged.
+- **Images** go through the `images` module (JPEG and PNG only, metadata stripped). Widths 640/1280/1920 are made by the `blog-image-variants` job each minute; until then the original is served.
+- **Tenants:** every row has `tenant_id`, and every query filters by it (see CLAUDE.md).
+
+## Who may write
+
+`blog.LocalAuthors(users)` maps tegel's local users: role `admin` or `blog-editor` is an editor, `blog-writer` a writer. Create one with `app users create anna --role blog-editor`. For another user system, implement `blog.Authors` (two methods) and pass it in `main.go`.
+
+## Configuration (`blog` section)
+
+| Key | Default | |
+|---|---|---|
+| `prefix` | `/blog` | where the public pages live |
+| `title`, `description` | `Blog`, empty | shown in pages and RSS |
+| `base_url` | the request's host | for absolute links in RSS, e.g. `https://example.com` |
+| `page_size` | `10` | posts per page |
+| `date_format` | `2 January 2006` | Go time layout |
+
+Previews need a keyring key (`keyring` section).

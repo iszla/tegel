@@ -43,7 +43,7 @@ func photo(t *testing.T, w, h int) []byte {
 	return b.Bytes()
 }
 
-func serve(im *Images, ctx context.Context, id, size string) *httptest.ResponseRecorder {
+func serve(ctx context.Context, im *Images, id, size string) *httptest.ResponseRecorder {
 	rec := httptest.NewRecorder()
 	im.Serve(rec, httptest.NewRequestWithContext(ctx, http.MethodGet, "/x", nil), id, size)
 	return rec
@@ -59,26 +59,26 @@ func TestUploadVariantsAndServe(t *testing.T) {
 	if img.Width != 1500 || img.ContentType != "image/jpeg" || img.URL("/blog") != "/blog/images/"+img.ID+"/1280" {
 		t.Fatalf("got %+v %s", img, img.URL("/blog"))
 	}
-	if rec := serve(im, ctx, img.ID, "640"); rec.Code != http.StatusOK || rec.Header().Get("Cache-Control") == "public, max-age=31536000, immutable" {
+	if rec := serve(ctx, im, img.ID, "640"); rec.Code != http.StatusOK || rec.Header().Get("Cache-Control") == "public, max-age=31536000, immutable" {
 		t.Fatalf("before variants: falls back to the original, not cached for good: %d %s", rec.Code, rec.Header().Get("Cache-Control"))
 	}
 	n, err := im.MakeVariants(ctx)
 	if err != nil || n != 1 {
 		t.Fatalf("variants: %d %v", n, err)
 	}
-	rec := serve(im, ctx, img.ID, "640")
+	rec := serve(ctx, im, img.ID, "640")
 	cfg, _, err := image.DecodeConfig(rec.Body)
 	if err != nil || cfg.Width != 640 || rec.Header().Get("Cache-Control") != "public, max-age=31536000, immutable" {
 		t.Fatalf("640: %v %d %s", err, cfg.Width, rec.Header().Get("Cache-Control"))
 	}
-	if rec := serve(im, ctx, img.ID, "orig"); rec.Code != http.StatusOK {
+	if rec := serve(ctx, im, img.ID, "orig"); rec.Code != http.StatusOK {
 		t.Fatalf("orig: %d", rec.Code)
 	}
-	if rec := serve(im, ctx, img.ID, "1920"); rec.Code != http.StatusOK {
+	if rec := serve(ctx, im, img.ID, "1920"); rec.Code != http.StatusOK {
 		t.Fatalf("a width at least the image's serves the original: %d", rec.Code)
 	}
 	for _, size := range []string{"999", "../x", ""} {
-		if rec := serve(im, ctx, img.ID, size); rec.Code != http.StatusNotFound {
+		if rec := serve(ctx, im, img.ID, size); rec.Code != http.StatusNotFound {
 			t.Errorf("size %s: %d", size, rec.Code)
 		}
 	}
@@ -102,7 +102,7 @@ func TestImagesStayInTheirTenant(t *testing.T) {
 		id = img.ID
 		return err
 	}, map[string]tenanttest.Probe{
-		"serve": func(ctx context.Context) (bool, error) { return serve(im, ctx, id, "orig").Code == http.StatusOK, nil },
+		"serve": func(ctx context.Context) (bool, error) { return serve(ctx, im, id, "orig").Code == http.StatusOK, nil },
 		"list":  func(ctx context.Context) (bool, error) { l, err := im.List(ctx); return len(l) > 0, err },
 	})
 }
