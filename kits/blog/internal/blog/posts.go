@@ -290,7 +290,7 @@ func (p *Posts) Update(ctx context.Context, id string, d Draft) (Post, error) {
 }
 
 func (p *Posts) render(ctx context.Context, id string, body []byte) rendered {
-	r, _ := render(body, p.imagePrefix) // checked when stored
+	r, _ := render(body, tenant.Prefix(ctx)+p.imagePrefix) // checked when stored
 	if len(r.Dropped) > 0 && p.log != nil {
 		p.log.WarnContext(ctx, "post body has content the renderer leaves out", "post", id, "dropped", r.Dropped)
 	}

@@ -1,0 +1,25 @@
+{{define "blog-base"}}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{block "blog-title" .}}{{.Data.Site.Title}}{{end}}</title>
+  {{- block "blog-meta" .}}{{end}}
+  <link rel="alternate" type="application/rss+xml" title="{{.Data.Site.Title}}" href="{{.Data.Site.RSS}}">
+  <link rel="stylesheet" href="{{asset "blog/blog.css"}}">
+</head>
+<body class="blog">
+  <header class="blog-header">
+    <a class="blog-name" href="{{.Data.Site.Home}}">{{.Data.Site.Title}}</a>
+    <form class="blog-search" action="{{.Data.Site.Home}}" method="get" role="search">
+      <label>Search <input type="search" name="q" value="{{block "blog-q" .}}{{end}}"></label>
+    </form>
+  </header>
+  <main class="blog-main">{{block "blog-content" .}}{{end}}</main>
+  <footer class="blog-footer"><a href="{{.Data.Site.RSS}}">RSS</a></footer>
+</body>
+</html>{{end}}
+
+{{define "blog-byline"}}<p class="blog-meta"><time datetime="{{.DateISO}}">{{.Date}}</time>{{with .Author.Name}} · {{.}}{{end}}</p>{{end}}
+
+{{define "blog-tags"}}{{with .Tags}}<ul class="blog-tags">{{range .}}<li><a href="{{.URL}}">#{{.Name}}</a></li>{{end}}</ul>{{end}}{{end}}

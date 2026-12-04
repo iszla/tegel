@@ -1,0 +1,17 @@
+{{template "blog-base" .}}
+{{define "blog-q"}}{{.Data.Query}}{{end}}
+{{define "blog-content"}}
+{{- with .Data.Tag}}<h1>Posts tagged #{{.}}</h1>{{end}}
+{{- with .Data.Query}}<h1>Search: {{.}}</h1>{{end}}
+{{- range .Data.Posts}}
+<article class="blog-summary">
+  <h2><a href="{{.URL}}">{{.Title}}</a></h2>
+  {{template "blog-byline" .}}
+  {{with .Summary}}<p>{{.}}</p>{{end}}
+  {{template "blog-tags" .}}
+</article>
+{{- else}}
+<p>No posts yet.</p>
+{{- end}}
+{{with .Data.NextURL}}<nav class="blog-pages"><a rel="next" href="{{.}}">Older posts</a></nav>{{end}}
+{{end}}
