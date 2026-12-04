@@ -28,7 +28,7 @@ func ids(ms []catalog.Module) []string {
 
 func TestCatalogListsModulesInWiringOrder(t *testing.T) {
 	got := ids(cat(t).Modules)
-	want := []string{"telemetry", "sqlite", "postgres", "migrate", "keyring", "audit", "storage", "session", "auth-local", "auth-totp", "auth", "openapi", "jobs", "ssr", "spa"}
+	want := []string{"telemetry", "sqlite", "postgres", "migrate", "keyring", "audit", "storage", "tenant", "session", "auth-local", "auth-totp", "auth", "openapi", "jobs", "ssr", "spa"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("got %v want %v", got, want)
 	}

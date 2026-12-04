@@ -18,6 +18,7 @@ import (
 	"github.com/iszla/tegel/modules/spa"
 	"github.com/iszla/tegel/modules/ssr"
 	"github.com/iszla/tegel/modules/storage"
+	"github.com/iszla/tegel/modules/tenant"
 
 	"github.com/acme/gate/internal/hello"
 	"github.com/acme/gate/migrations"
@@ -42,6 +43,8 @@ func wire(app *core.App, frontend fs.FS) {
 	_ = auditLog // auditLog.Record(ctx, audit.Event{Action: "user.created", Target: id})
 	store := storage.New(app)
 	_ = store // uploads := store.Dir("uploads")
+	tenants := tenant.New(app)
+	_ = tenants // routes: r.With(tenant.Required); queries: tenant.From(ctx)
 	sm := session.New(app, session.WithStore(session.NewSQLStore(db)))
 	users := local.New(app, db, local.WithSessionRoutes())
 	second := totp.New(app, db, keys)

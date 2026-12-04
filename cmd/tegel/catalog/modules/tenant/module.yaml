@@ -1,0 +1,13 @@
+id: tenant
+title: Tenants
+description: Resolves each request's tenant (single by default, or by host or path) for data stored per tenant.
+path: modules/tenant
+order: 24
+imports:
+  - github.com/iszla/tegel/modules/tenant
+wire: |
+  tenants := tenant.New(app)
+  _ = tenants // routes: r.With(tenant.Required); queries: tenant.From(ctx)
+config: |
+  # tenant:
+  #   mode: single           # or host (hosts: {blog.acme.com: acme}) or path (tenants: [acme])

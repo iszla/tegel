@@ -32,6 +32,7 @@ use (
 	./modules/ssr
 	./modules/storage
 	./modules/telemetry
+	./modules/tenant
 	./tegeltest
 	./tegeltest/containers
 	./tools/repo

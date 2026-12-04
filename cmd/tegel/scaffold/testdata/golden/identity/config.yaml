@@ -25,6 +25,9 @@ app:
 # storage:
 #   root: data
 
+# tenant:
+#   mode: single           # or host (hosts: {blog.acme.com: acme}) or path (tenants: [acme])
+
 # session:
 #   idle_timeout: 168h
 #   csrf:
