@@ -1,0 +1,14 @@
+id: images
+title: Images
+description: Checks uploaded JPEG/PNG images, strips their metadata and makes width variants.
+path: modules/images
+order: 19
+imports:
+  - github.com/iszla/tegel/modules/images
+wire: |
+  imgs := images.New(app)
+  _ = imgs // imgs.Process(upload), imgs.Variants(img)
+config: |
+  # images:
+  #   max_bytes: 20971520
+  #   widths: [640, 1280, 1920]

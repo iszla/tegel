@@ -10,6 +10,7 @@ import (
 	"github.com/iszla/tegel/modules/auth/local"
 	"github.com/iszla/tegel/modules/auth/totp"
 	"github.com/iszla/tegel/modules/db/sqlite"
+	"github.com/iszla/tegel/modules/images"
 	"github.com/iszla/tegel/modules/jobs"
 	"github.com/iszla/tegel/modules/keyring"
 	"github.com/iszla/tegel/modules/migrate"
@@ -37,6 +38,8 @@ func main() {
 // hooks, so a misconfiguration is reported for every module at once.
 func wire(app *core.App, frontend fs.FS) {
 	db := sqlite.New(app)
+	imgs := images.New(app)
+	_ = imgs // imgs.Process(upload), imgs.Variants(img)
 	migrate.New(app, db, migrations.FS)
 	keys := keyring.New(app)
 	auditLog := audit.New(app, db)

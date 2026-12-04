@@ -1,6 +1,6 @@
 # gate
 
-Built with [tegel](https://github.com/iszla/tegel): SQLite, Migrations, Keyring, Audit log, Local storage, Tenants, Sessions, Local users, TOTP second factor, Authentication, OpenAPI (Huma), Jobs, Server-rendered pages, Web frontend (SPA).
+Built with [tegel](https://github.com/iszla/tegel): SQLite, Images, Migrations, Keyring, Audit log, Local storage, Tenants, Sessions, Local users, TOTP second factor, Authentication, OpenAPI (Huma), Jobs, Server-rendered pages, Web frontend (SPA).
 
 ## Develop
 

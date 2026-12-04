@@ -12,6 +12,10 @@ app:
 # db:
 #   path: data/app.db
 
+# images:
+#   max_bytes: 20971520
+#   widths: [640, 1280, 1920]
+
 # migrate:
 #   on_start: true
 

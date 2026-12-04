@@ -16,6 +16,7 @@ use (
 	./modules/db/sqlite
 	./modules/files
 	./modules/httpclient
+	./modules/images
 	./modules/jobs
 	./modules/keyring
 	./modules/messaging
