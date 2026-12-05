@@ -14,7 +14,7 @@ import { projectColour } from "./Shell";
 import { StatusLabel, statusIcon } from "./Status";
 import { PeriodRail, usePeriods } from "./Planning";
 import { LoggedRail } from "./Week";
-import { TaskLinks } from "./TaskLinks";
+import { RemoteLinks, TaskLinks } from "./TaskLinks";
 import { Attachments } from "./Attachments";
 import { MarkdownInput } from "./MarkdownInput";
 
@@ -164,6 +164,7 @@ export function TaskDetail({ taskKey, mode = "page" }: { taskKey: string; mode?:
           {editable && <AddChild task={task} onAdded={load} />}
 
           <TaskLinks task={task} editable={editable} />
+          <RemoteLinks task={task} editable={editable} />
           <Attachments task={task} editable={editable} version={history.length} />
 
           <Activity

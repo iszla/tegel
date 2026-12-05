@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { TrackerAddCommentData, TrackerAddCommentErrors, TrackerAddCommentResponses, TrackerAddMemberData, TrackerAddMemberErrors, TrackerAddMemberResponses, TrackerArchiveFieldData, TrackerArchiveFieldErrors, TrackerArchiveFieldResponses, TrackerArchiveProjectData, TrackerArchiveProjectErrors, TrackerArchiveProjectResponses, TrackerArchiveTaskData, TrackerArchiveTaskErrors, TrackerArchiveTaskResponses, TrackerAttachmentsData, TrackerAttachmentsErrors, TrackerAttachmentsResponses, TrackerBoardData, TrackerBoardErrors, TrackerBoardResponses, TrackerBoardsData, TrackerBoardsErrors, TrackerBoardsResponses, TrackerBoardViewData, TrackerBoardViewErrors, TrackerBoardViewResponses, TrackerCommentsData, TrackerCommentsErrors, TrackerCommentsResponses, TrackerCreateBoardData, TrackerCreateBoardErrors, TrackerCreateBoardResponses, TrackerCreateFieldData, TrackerCreateFieldErrors, TrackerCreateFieldGroupData, TrackerCreateFieldGroupErrors, TrackerCreateFieldGroupResponses, TrackerCreateFieldResponses, TrackerCreatePeriodData, TrackerCreatePeriodErrors, TrackerCreatePeriodResponses, TrackerCreateProjectData, TrackerCreateProjectErrors, TrackerCreateProjectResponses, TrackerCreateTaskData, TrackerCreateTaskErrors, TrackerCreateTaskResponses, TrackerDeleteAttachmentData, TrackerDeleteAttachmentErrors, TrackerDeleteAttachmentResponses, TrackerDeleteBoardData, TrackerDeleteBoardErrors, TrackerDeleteBoardResponses, TrackerDeleteCommentData, TrackerDeleteCommentErrors, TrackerDeleteCommentResponses, TrackerDeleteFieldGroupData, TrackerDeleteFieldGroupErrors, TrackerDeleteFieldGroupResponses, TrackerDeletePeriodData, TrackerDeletePeriodErrors, TrackerDeletePeriodResponses, TrackerDeleteSizeData, TrackerDeleteSizeErrors, TrackerDeleteSizeResponses, TrackerDeleteStatusData, TrackerDeleteStatusErrors, TrackerDeleteStatusResponses, TrackerDeleteViewData, TrackerDeleteViewErrors, TrackerDeleteViewResponses, TrackerEditCommentData, TrackerEditCommentErrors, TrackerEditCommentResponses, TrackerFieldGroupAccessData, TrackerFieldGroupAccessErrors, TrackerFieldGroupAccessResponses, TrackerFieldGroupsData, TrackerFieldGroupsErrors, TrackerFieldGroupsResponses, TrackerFieldsData, TrackerFieldsErrors, TrackerFieldsResponses, TrackerInboxData, TrackerInboxErrors, TrackerInboxPrefsData, TrackerInboxPrefsErrors, TrackerInboxPrefsResponses, TrackerInboxReadAllData, TrackerInboxReadAllErrors, TrackerInboxReadAllResponses, TrackerInboxReadData, TrackerInboxReadErrors, TrackerInboxReadResponses, TrackerInboxResponses, TrackerInboxUnreadData, TrackerInboxUnreadErrors, TrackerInboxUnreadResponses, TrackerLabelsData, TrackerLabelsErrors, TrackerLabelsResponses, TrackerLinkTaskData, TrackerLinkTaskErrors, TrackerLinkTaskResponses, TrackerLogTimeData, TrackerLogTimeErrors, TrackerLogTimeResponses, TrackerMeData, TrackerMeErrors, TrackerMembersData, TrackerMembersErrors, TrackerMembersResponses, TrackerMeResponses, TrackerMyWorklogsData, TrackerMyWorklogsErrors, TrackerMyWorklogsResponses, TrackerPeopleData, TrackerPeopleErrors, TrackerPeopleResponses, TrackerPeriodsData, TrackerPeriodsErrors, TrackerPeriodsResponses, TrackerPeriodStartData, TrackerPeriodStartErrors, TrackerPeriodStartResponses, TrackerPlanData, TrackerPlanErrors, TrackerPlanResponses, TrackerProjectAccessData, TrackerProjectAccessErrors, TrackerProjectAccessResponses, TrackerProjectData, TrackerProjectErrors, TrackerProjectResponses, TrackerProjectsData, TrackerProjectsErrors, TrackerProjectsResponses, TrackerProjectWorklogsData, TrackerProjectWorklogsErrors, TrackerProjectWorklogsResponses, TrackerPutSizeData, TrackerPutSizeErrors, TrackerPutSizeResponses, TrackerPutStatusData, TrackerPutStatusErrors, TrackerPutStatusResponses, TrackerQueryTasksData, TrackerQueryTasksErrors, TrackerQueryTasksResponses, TrackerRemoveMemberData, TrackerRemoveMemberErrors, TrackerRemoveMemberResponses, TrackerRenamePeriodData, TrackerRenamePeriodErrors, TrackerRenamePeriodResponses, TrackerRenameProjectKeyData, TrackerRenameProjectKeyErrors, TrackerRenameProjectKeyResponses, TrackerReportAgingData, TrackerReportAgingErrors, TrackerReportAgingResponses, TrackerReportCompletionsData, TrackerReportCompletionsErrors, TrackerReportCompletionsResponses, TrackerReportFlowData, TrackerReportFlowErrors, TrackerReportFlowResponses, TrackerReportPlannedData, TrackerReportPlannedErrors, TrackerReportPlannedResponses, TrackerSavedViewsData, TrackerSavedViewsErrors, TrackerSavedViewsResponses, TrackerSaveViewData, TrackerSaveViewErrors, TrackerSaveViewResponses, TrackerSetFieldGroupRoleData, TrackerSetFieldGroupRoleErrors, TrackerSetFieldGroupRoleResponses, TrackerSetInboxPrefData, TrackerSetInboxPrefErrors, TrackerSetInboxPrefResponses, TrackerSetLabelsData, TrackerSetLabelsErrors, TrackerSetLabelsResponses, TrackerSetProjectEstimatesData, TrackerSetProjectEstimatesErrors, TrackerSetProjectEstimatesResponses, TrackerSetProjectRoleData, TrackerSetProjectRoleErrors, TrackerSetProjectRoleResponses, TrackerSetProjectWorklogsData, TrackerSetProjectWorklogsErrors, TrackerSetProjectWorklogsResponses, TrackerSetViewPrefsData, TrackerSetViewPrefsErrors, TrackerSetViewPrefsResponses, TrackerSizesData, TrackerSizesErrors, TrackerSizesResponses, TrackerStatusesData, TrackerStatusesErrors, TrackerStatusesResponses, TrackerTaskData, TrackerTaskErrors, TrackerTaskHistoryData, TrackerTaskHistoryErrors, TrackerTaskHistoryResponses, TrackerTaskLinksData, TrackerTaskLinksErrors, TrackerTaskLinksResponses, TrackerTaskResponses, TrackerTypesData, TrackerTypesErrors, TrackerTypesResponses, TrackerUnlinkTaskData, TrackerUnlinkTaskErrors, TrackerUnlinkTaskResponses, TrackerUnwatchData, TrackerUnwatchErrors, TrackerUnwatchResponses, TrackerUpdateBoardData, TrackerUpdateBoardErrors, TrackerUpdateBoardResponses, TrackerUpdateFieldData, TrackerUpdateFieldErrors, TrackerUpdateFieldGroupData, TrackerUpdateFieldGroupErrors, TrackerUpdateFieldGroupResponses, TrackerUpdateFieldResponses, TrackerUpdateTaskData, TrackerUpdateTaskErrors, TrackerUpdateTaskResponses, TrackerViewPrefsData, TrackerViewPrefsErrors, TrackerViewPrefsResponses, TrackerWatchData, TrackerWatchErrors, TrackerWatchersData, TrackerWatchersErrors, TrackerWatchersResponses, TrackerWatchResponses, TrackerWorklogTotalData, TrackerWorklogTotalErrors, TrackerWorklogTotalResponses } from './types.gen';
+import type { TrackerAddCommentData, TrackerAddCommentErrors, TrackerAddCommentResponses, TrackerAddMemberData, TrackerAddMemberErrors, TrackerAddMemberResponses, TrackerAppAttemptsData, TrackerAppAttemptsErrors, TrackerAppAttemptsResponses, TrackerAppEventsData, TrackerAppEventsErrors, TrackerAppEventsResponses, TrackerAppsData, TrackerAppsErrors, TrackerAppsResponses, TrackerArchiveFieldData, TrackerArchiveFieldErrors, TrackerArchiveFieldResponses, TrackerArchiveProjectData, TrackerArchiveProjectErrors, TrackerArchiveProjectResponses, TrackerArchiveTaskData, TrackerArchiveTaskErrors, TrackerArchiveTaskResponses, TrackerAttachmentsData, TrackerAttachmentsErrors, TrackerAttachmentsResponses, TrackerBoardData, TrackerBoardErrors, TrackerBoardResponses, TrackerBoardsData, TrackerBoardsErrors, TrackerBoardsResponses, TrackerBoardViewData, TrackerBoardViewErrors, TrackerBoardViewResponses, TrackerCommentsData, TrackerCommentsErrors, TrackerCommentsResponses, TrackerCreateBoardData, TrackerCreateBoardErrors, TrackerCreateBoardResponses, TrackerCreateFieldData, TrackerCreateFieldErrors, TrackerCreateFieldGroupData, TrackerCreateFieldGroupErrors, TrackerCreateFieldGroupResponses, TrackerCreateFieldResponses, TrackerCreatePeriodData, TrackerCreatePeriodErrors, TrackerCreatePeriodResponses, TrackerCreateProjectData, TrackerCreateProjectErrors, TrackerCreateProjectResponses, TrackerCreateTaskData, TrackerCreateTaskErrors, TrackerCreateTaskResponses, TrackerDeleteAttachmentData, TrackerDeleteAttachmentErrors, TrackerDeleteAttachmentResponses, TrackerDeleteBoardData, TrackerDeleteBoardErrors, TrackerDeleteBoardResponses, TrackerDeleteCommentData, TrackerDeleteCommentErrors, TrackerDeleteCommentResponses, TrackerDeleteFieldGroupData, TrackerDeleteFieldGroupErrors, TrackerDeleteFieldGroupResponses, TrackerDeletePeriodData, TrackerDeletePeriodErrors, TrackerDeletePeriodResponses, TrackerDeleteRemoteLinkData, TrackerDeleteRemoteLinkErrors, TrackerDeleteRemoteLinkResponses, TrackerDeleteSizeData, TrackerDeleteSizeErrors, TrackerDeleteSizeResponses, TrackerDeleteStatusData, TrackerDeleteStatusErrors, TrackerDeleteStatusResponses, TrackerDeleteViewData, TrackerDeleteViewErrors, TrackerDeleteViewResponses, TrackerEditCommentData, TrackerEditCommentErrors, TrackerEditCommentResponses, TrackerEnableAppWebhookData, TrackerEnableAppWebhookErrors, TrackerEnableAppWebhookResponses, TrackerFieldGroupAccessData, TrackerFieldGroupAccessErrors, TrackerFieldGroupAccessResponses, TrackerFieldGroupsData, TrackerFieldGroupsErrors, TrackerFieldGroupsResponses, TrackerFieldsData, TrackerFieldsErrors, TrackerFieldsResponses, TrackerInboxData, TrackerInboxErrors, TrackerInboxPrefsData, TrackerInboxPrefsErrors, TrackerInboxPrefsResponses, TrackerInboxReadAllData, TrackerInboxReadAllErrors, TrackerInboxReadAllResponses, TrackerInboxReadData, TrackerInboxReadErrors, TrackerInboxReadResponses, TrackerInboxResponses, TrackerInboxUnreadData, TrackerInboxUnreadErrors, TrackerInboxUnreadResponses, TrackerInstallAppData, TrackerInstallAppErrors, TrackerInstallAppResponses, TrackerLabelsData, TrackerLabelsErrors, TrackerLabelsResponses, TrackerLinkTaskData, TrackerLinkTaskErrors, TrackerLinkTaskResponses, TrackerLogTimeData, TrackerLogTimeErrors, TrackerLogTimeResponses, TrackerMeData, TrackerMeErrors, TrackerMembersData, TrackerMembersErrors, TrackerMembersResponses, TrackerMeResponses, TrackerMyWorklogsData, TrackerMyWorklogsErrors, TrackerMyWorklogsResponses, TrackerPeopleData, TrackerPeopleErrors, TrackerPeopleResponses, TrackerPeriodsData, TrackerPeriodsErrors, TrackerPeriodsResponses, TrackerPeriodStartData, TrackerPeriodStartErrors, TrackerPeriodStartResponses, TrackerPlanData, TrackerPlanErrors, TrackerPlanResponses, TrackerProjectAccessData, TrackerProjectAccessErrors, TrackerProjectAccessResponses, TrackerProjectData, TrackerProjectErrors, TrackerProjectResponses, TrackerProjectsData, TrackerProjectsErrors, TrackerProjectsResponses, TrackerProjectWorklogsData, TrackerProjectWorklogsErrors, TrackerProjectWorklogsResponses, TrackerPutSizeData, TrackerPutSizeErrors, TrackerPutSizeResponses, TrackerPutStatusData, TrackerPutStatusErrors, TrackerPutStatusResponses, TrackerQueryTasksData, TrackerQueryTasksErrors, TrackerQueryTasksResponses, TrackerRedeliverAppData, TrackerRedeliverAppErrors, TrackerRedeliverAppResponses, TrackerRemoteLinksData, TrackerRemoteLinksErrors, TrackerRemoteLinksResponses, TrackerRemoveMemberData, TrackerRemoveMemberErrors, TrackerRemoveMemberResponses, TrackerRenamePeriodData, TrackerRenamePeriodErrors, TrackerRenamePeriodResponses, TrackerRenameProjectKeyData, TrackerRenameProjectKeyErrors, TrackerRenameProjectKeyResponses, TrackerReportAgingData, TrackerReportAgingErrors, TrackerReportAgingResponses, TrackerReportCompletionsData, TrackerReportCompletionsErrors, TrackerReportCompletionsResponses, TrackerReportFlowData, TrackerReportFlowErrors, TrackerReportFlowResponses, TrackerReportPlannedData, TrackerReportPlannedErrors, TrackerReportPlannedResponses, TrackerRotateAppSecretData, TrackerRotateAppSecretErrors, TrackerRotateAppSecretResponses, TrackerRotateAppTokenData, TrackerRotateAppTokenErrors, TrackerRotateAppTokenResponses, TrackerSavedViewsData, TrackerSavedViewsErrors, TrackerSavedViewsResponses, TrackerSaveViewData, TrackerSaveViewErrors, TrackerSaveViewResponses, TrackerSetFieldGroupRoleData, TrackerSetFieldGroupRoleErrors, TrackerSetFieldGroupRoleResponses, TrackerSetInboxPrefData, TrackerSetInboxPrefErrors, TrackerSetInboxPrefResponses, TrackerSetLabelsData, TrackerSetLabelsErrors, TrackerSetLabelsResponses, TrackerSetProjectEstimatesData, TrackerSetProjectEstimatesErrors, TrackerSetProjectEstimatesResponses, TrackerSetProjectRoleData, TrackerSetProjectRoleErrors, TrackerSetProjectRoleResponses, TrackerSetProjectWorklogsData, TrackerSetProjectWorklogsErrors, TrackerSetProjectWorklogsResponses, TrackerSetRemoteLinkData, TrackerSetRemoteLinkErrors, TrackerSetRemoteLinkResponses, TrackerSetViewPrefsData, TrackerSetViewPrefsErrors, TrackerSetViewPrefsResponses, TrackerSizesData, TrackerSizesErrors, TrackerSizesResponses, TrackerStatusesData, TrackerStatusesErrors, TrackerStatusesResponses, TrackerTaskData, TrackerTaskErrors, TrackerTaskHistoryData, TrackerTaskHistoryErrors, TrackerTaskHistoryResponses, TrackerTaskLinksData, TrackerTaskLinksErrors, TrackerTaskLinksResponses, TrackerTaskResponses, TrackerTypesData, TrackerTypesErrors, TrackerTypesResponses, TrackerUninstallAppData, TrackerUninstallAppErrors, TrackerUninstallAppResponses, TrackerUnlinkTaskData, TrackerUnlinkTaskErrors, TrackerUnlinkTaskResponses, TrackerUnwatchData, TrackerUnwatchErrors, TrackerUnwatchResponses, TrackerUpdateBoardData, TrackerUpdateBoardErrors, TrackerUpdateBoardResponses, TrackerUpdateFieldData, TrackerUpdateFieldErrors, TrackerUpdateFieldGroupData, TrackerUpdateFieldGroupErrors, TrackerUpdateFieldGroupResponses, TrackerUpdateFieldResponses, TrackerUpdateTaskData, TrackerUpdateTaskErrors, TrackerUpdateTaskResponses, TrackerViewPrefsData, TrackerViewPrefsErrors, TrackerViewPrefsResponses, TrackerWatchData, TrackerWatchErrors, TrackerWatchersData, TrackerWatchersErrors, TrackerWatchersResponses, TrackerWatchResponses, TrackerWorklogTotalData, TrackerWorklogTotalErrors, TrackerWorklogTotalResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
   /**
@@ -17,6 +17,58 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
    */
   meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
+
+/**
+ * Installed apps (admins)
+ */
+export const trackerApps = <ThrowOnError extends boolean = false>(options?: Options<TrackerAppsData, ThrowOnError>): RequestResult<TrackerAppsResponses, TrackerAppsErrors, ThrowOnError> => (options?.client ?? client).get<TrackerAppsResponses, TrackerAppsErrors, ThrowOnError>({ url: '/api/tracker/apps', ...options });
+
+/**
+ * Install an app (admins): returns its token and webhook secret, once
+ */
+export const trackerInstallApp = <ThrowOnError extends boolean = false>(options: Options<TrackerInstallAppData, ThrowOnError>): RequestResult<TrackerInstallAppResponses, TrackerInstallAppErrors, ThrowOnError> => (options.client ?? client).post<TrackerInstallAppResponses, TrackerInstallAppErrors, ThrowOnError>({
+  url: '/api/tracker/apps',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
+});
+
+/**
+ * Webhook events apps may subscribe to
+ */
+export const trackerAppEvents = <ThrowOnError extends boolean = false>(options?: Options<TrackerAppEventsData, ThrowOnError>): RequestResult<TrackerAppEventsResponses, TrackerAppEventsErrors, ThrowOnError> => (options?.client ?? client).get<TrackerAppEventsResponses, TrackerAppEventsErrors, ThrowOnError>({ url: '/api/tracker/apps/events', ...options });
+
+/**
+ * Uninstall an app: its token, grants, webhook and remote links go (admins)
+ */
+export const trackerUninstallApp = <ThrowOnError extends boolean = false>(options: Options<TrackerUninstallAppData, ThrowOnError>): RequestResult<TrackerUninstallAppResponses, TrackerUninstallAppErrors, ThrowOnError> => (options.client ?? client).delete<TrackerUninstallAppResponses, TrackerUninstallAppErrors, ThrowOnError>({ url: '/api/tracker/apps/{id}', ...options });
+
+/**
+ * The latest delivery attempts of an app's webhook (admins)
+ */
+export const trackerAppAttempts = <ThrowOnError extends boolean = false>(options: Options<TrackerAppAttemptsData, ThrowOnError>): RequestResult<TrackerAppAttemptsResponses, TrackerAppAttemptsErrors, ThrowOnError> => (options.client ?? client).get<TrackerAppAttemptsResponses, TrackerAppAttemptsErrors, ThrowOnError>({ url: '/api/tracker/apps/{id}/attempts', ...options });
+
+/**
+ * Send a delivery again (admins)
+ */
+export const trackerRedeliverApp = <ThrowOnError extends boolean = false>(options: Options<TrackerRedeliverAppData, ThrowOnError>): RequestResult<TrackerRedeliverAppResponses, TrackerRedeliverAppErrors, ThrowOnError> => (options.client ?? client).post<TrackerRedeliverAppResponses, TrackerRedeliverAppErrors, ThrowOnError>({ url: '/api/tracker/apps/{id}/deliveries/{delivery}/redeliver', ...options });
+
+/**
+ * Replace an app's webhook secret (admins)
+ */
+export const trackerRotateAppSecret = <ThrowOnError extends boolean = false>(options: Options<TrackerRotateAppSecretData, ThrowOnError>): RequestResult<TrackerRotateAppSecretResponses, TrackerRotateAppSecretErrors, ThrowOnError> => (options.client ?? client).post<TrackerRotateAppSecretResponses, TrackerRotateAppSecretErrors, ThrowOnError>({ url: '/api/tracker/apps/{id}/secret', ...options });
+
+/**
+ * Replace an app's token (admins)
+ */
+export const trackerRotateAppToken = <ThrowOnError extends boolean = false>(options: Options<TrackerRotateAppTokenData, ThrowOnError>): RequestResult<TrackerRotateAppTokenResponses, TrackerRotateAppTokenErrors, ThrowOnError> => (options.client ?? client).post<TrackerRotateAppTokenResponses, TrackerRotateAppTokenErrors, ThrowOnError>({ url: '/api/tracker/apps/{id}/token', ...options });
+
+/**
+ * Turn an app's webhook back on (admins)
+ */
+export const trackerEnableAppWebhook = <ThrowOnError extends boolean = false>(options: Options<TrackerEnableAppWebhookData, ThrowOnError>): RequestResult<TrackerEnableAppWebhookResponses, TrackerEnableAppWebhookErrors, ThrowOnError> => (options.client ?? client).post<TrackerEnableAppWebhookResponses, TrackerEnableAppWebhookErrors, ThrowOnError>({ url: '/api/tracker/apps/{id}/webhook/enable', ...options });
 
 /**
  * Delete your file (leads: any file)
@@ -397,6 +449,11 @@ export const trackerSetProjectWorklogs = <ThrowOnError extends boolean = false>(
 });
 
 /**
+ * Remove a remote link (its owner, or a lead)
+ */
+export const trackerDeleteRemoteLink = <ThrowOnError extends boolean = false>(options: Options<TrackerDeleteRemoteLinkData, ThrowOnError>): RequestResult<TrackerDeleteRemoteLinkResponses, TrackerDeleteRemoteLinkErrors, ThrowOnError> => (options.client ?? client).delete<TrackerDeleteRemoteLinkResponses, TrackerDeleteRemoteLinkErrors, ThrowOnError>({ url: '/api/tracker/remote-links/{id}', ...options });
+
+/**
  * Work in progress or blocked, oldest first
  */
 export const trackerReportAging = <ThrowOnError extends boolean = false>(options: Options<TrackerReportAgingData, ThrowOnError>): RequestResult<TrackerReportAgingResponses, TrackerReportAgingErrors, ThrowOnError> => (options.client ?? client).post<TrackerReportAgingResponses, TrackerReportAgingErrors, ThrowOnError>({
@@ -601,6 +658,23 @@ export const trackerLinkTask = <ThrowOnError extends boolean = false>(options: O
  * Remove a link (editors of the task)
  */
 export const trackerUnlinkTask = <ThrowOnError extends boolean = false>(options: Options<TrackerUnlinkTaskData, ThrowOnError>): RequestResult<TrackerUnlinkTaskResponses, TrackerUnlinkTaskErrors, ThrowOnError> => (options.client ?? client).delete<TrackerUnlinkTaskResponses, TrackerUnlinkTaskErrors, ThrowOnError>({ url: '/api/tracker/tasks/{ref}/links/{kind}/{other}', ...options });
+
+/**
+ * A task's remote links
+ */
+export const trackerRemoteLinks = <ThrowOnError extends boolean = false>(options: Options<TrackerRemoteLinksData, ThrowOnError>): RequestResult<TrackerRemoteLinksResponses, TrackerRemoteLinksErrors, ThrowOnError> => (options.client ?? client).get<TrackerRemoteLinksResponses, TrackerRemoteLinksErrors, ThrowOnError>({ url: '/api/tracker/tasks/{ref}/remote-links', ...options });
+
+/**
+ * Add or replace your remote link on a task
+ */
+export const trackerSetRemoteLink = <ThrowOnError extends boolean = false>(options: Options<TrackerSetRemoteLinkData, ThrowOnError>): RequestResult<TrackerSetRemoteLinkResponses, TrackerSetRemoteLinkErrors, ThrowOnError> => (options.client ?? client).put<TrackerSetRemoteLinkResponses, TrackerSetRemoteLinkErrors, ThrowOnError>({
+  url: '/api/tracker/tasks/{ref}/remote-links',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
+});
 
 /**
  * Stop watching a task

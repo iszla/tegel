@@ -27,10 +27,21 @@ import type {
   PeriodDto,
   PlanDto,
   WorklogDto,
+  AppDto,
+  AppManifestDto,
+  AttemptDto,
+  InstalledAppDto,
+  RemoteLinkDto,
+  RemoteLinkInDto,
 } from "../client";
 
 // Types from the generated client, so they follow the Go DTOs.
 export type Task = TaskDto;
+export type App = AppDto;
+export type AppManifest = AppManifestDto;
+export type Attempt = AttemptDto;
+export type InstalledApp = InstalledAppDto;
+export type RemoteLink = RemoteLinkDto;
 export type Project = ProjectDto;
 export type Size = SizeDto;
 export type EstimateScheme = ProjectDto["estimates"];
@@ -84,6 +95,19 @@ export const api = {
   sizes: () => unwrap(sdk.trackerSizes()),
   putSize: (id: string, value: number) => unwrap(sdk.trackerPutSize({ path: { id }, body: { value } })),
   deleteSize: (id: string) => unwrap(sdk.trackerDeleteSize({ path: { id } })),
+  renameProjectKey: (ref: string, key: string) => unwrap(sdk.trackerRenameProjectKey({ path: { ref }, body: { key } })),
+  apps: () => unwrap(sdk.trackerApps()).then((l) => l ?? []),
+  appEvents: () => unwrap(sdk.trackerAppEvents()).then((l) => l ?? []),
+  installApp: (body: AppManifest) => unwrap(sdk.trackerInstallApp({ body })),
+  uninstallApp: (id: string) => unwrap(sdk.trackerUninstallApp({ path: { id } })),
+  rotateAppToken: (id: string) => unwrap(sdk.trackerRotateAppToken({ path: { id } })).then((r) => r.value),
+  rotateAppSecret: (id: string) => unwrap(sdk.trackerRotateAppSecret({ path: { id } })).then((r) => r.value),
+  enableAppWebhook: (id: string) => unwrap(sdk.trackerEnableAppWebhook({ path: { id } })),
+  appAttempts: (id: string) => unwrap(sdk.trackerAppAttempts({ path: { id } })).then((l) => l ?? []),
+  redeliverApp: (id: string, delivery: string) => unwrap(sdk.trackerRedeliverApp({ path: { id, delivery } })),
+  remoteLinks: (ref: string) => unwrap(sdk.trackerRemoteLinks({ path: { ref } })).then((l) => l ?? []),
+  setRemoteLink: (ref: string, body: RemoteLinkInDto) => unwrap(sdk.trackerSetRemoteLink({ path: { ref }, body })),
+  deleteRemoteLink: (id: string) => unwrap(sdk.trackerDeleteRemoteLink({ path: { id } })),
   archiveProject: (ref: string, archived: boolean) => unwrap(sdk.trackerArchiveProject({ path: { ref }, body: { archived } })),
   access: (ref: string) => unwrap(sdk.trackerProjectAccess({ path: { ref } })),
   setRole: (ref: string, subject: string, role: string) => unwrap(sdk.trackerSetProjectRole({ path: { ref }, body: { subject, role } })),

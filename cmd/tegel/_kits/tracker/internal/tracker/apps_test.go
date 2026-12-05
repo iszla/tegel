@@ -215,6 +215,19 @@ func TestAppWebhooks(t *testing.T) {
 	if upd["task"].(map[string]any)["statusId"] != "in-progress" || len(upd["changes"].([]any)) != 2 {
 		t.Fatalf("updated %+v", upd)
 	}
+	attempts, err := w.tr.AppAttempts(w.as("olle"), "ci")
+	w.must(err)
+	if len(attempts) != 3 || attempts[0].Status == "" {
+		t.Fatalf("attempts %+v", attempts)
+	}
+	if _, err := w.tr.AppAttempts(w.as("anna"), "ci"); !errors.Is(err, tracker.ErrForbidden) {
+		t.Fatalf("member reads attempts: %v", err)
+	}
+	w.must(w.tr.RedeliverApp(w.as("olle"), "ci", attempts[0].DeliveryID))
+	recv.wait(t, 4)
+	if err := w.tr.RedeliverApp(w.as("olle"), "ci", "msg_nope"); !errors.Is(err, tracker.ErrNotFound) {
+		t.Fatalf("unknown delivery: %v", err)
+	}
 	c := byType["comment.created"]
 	if c["comment"].(map[string]any)["body"] != "Looks good" || c["task"].(map[string]any)["key"] != "BE-1" {
 		t.Fatalf("comment %+v", c)

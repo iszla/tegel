@@ -61,6 +61,17 @@ type (
 		OwnerName string    `json:"ownerName,omitempty"`
 		Updated   time.Time `json:"updated"`
 	}
+	// AttemptDTO is one try at delivering a webhook event.
+	AttemptDTO struct {
+		DeliveryID   string    `json:"deliveryId"`
+		Event        string    `json:"event"`
+		Attempt      int       `json:"attempt"`
+		Status       string    `json:"status" doc:"succeeded, failed, dropped"`
+		ResponseCode int       `json:"responseCode,omitempty"`
+		LatencyMs    int64     `json:"latencyMs"`
+		Error        string    `json:"error,omitempty"`
+		At           time.Time `json:"at"`
+	}
 	appIDIn struct {
 		ID string `path:"id"`
 	}
@@ -127,6 +138,26 @@ func (t *Tracker) registerAppAPI(api *openapi.API) {
 	huma.Register(api, noContent(op("trackerEnableAppWebhook", http.MethodPost, "/apps/{id}/webhook/enable", "Turn an app's webhook back on (admins)")),
 		handle(func(ctx context.Context, in *appIDIn) (*struct{}, error) { return nil, t.EnableAppWebhook(ctx, in.ID) }))
 
+	huma.Register(api, op("trackerAppAttempts", http.MethodGet, "/apps/{id}/attempts", "The latest delivery attempts of an app's webhook (admins)"),
+		handle(func(ctx context.Context, in *appIDIn) (*struct{ Body []AttemptDTO }, error) {
+			list, err := t.AppAttempts(ctx, in.ID)
+			out := &struct{ Body []AttemptDTO }{Body: []AttemptDTO{}}
+			for _, a := range list {
+				out.Body = append(out.Body, AttemptDTO{
+					DeliveryID: a.DeliveryID, Event: a.Event, Attempt: a.Attempt, Status: a.Status, ResponseCode: a.ResponseCode,
+					LatencyMs: a.Latency.Milliseconds(), Error: a.Error, At: a.At,
+				})
+			}
+			return out, err
+		}))
+	huma.Register(api, noContent(op("trackerRedeliverApp", http.MethodPost, "/apps/{id}/deliveries/{delivery}/redeliver", "Send a delivery again (admins)")),
+		handle(func(ctx context.Context, in *struct {
+			ID       string `path:"id"`
+			Delivery string `path:"delivery"`
+		},
+		) (*struct{}, error) {
+			return nil, t.RedeliverApp(ctx, in.ID, in.Delivery)
+		}))
 	huma.Register(api, op("trackerRemoteLinks", http.MethodGet, "/tasks/{ref}/remote-links", "A task's remote links"),
 		handle(func(ctx context.Context, in *struct {
 			Ref string `path:"ref"`

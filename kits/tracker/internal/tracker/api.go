@@ -683,6 +683,11 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 			out := &peopleOut{Body: []PersonDTO{}}
 			if len(in.IDs) > 0 {
 				found, err := t.people.Get(ctx, in.IDs)
+				if err != nil {
+					return nil, err
+				}
+				apps, err := t.appPeople(ctx, in.IDs)
+				maps.Copy(found, apps)
 				ids := slices.Sorted(maps.Keys(found))
 				for _, id := range ids {
 					out.Body = append(out.Body, PersonDTO(found[id]))

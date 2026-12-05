@@ -38,6 +38,10 @@ func TestAppAPI(t *testing.T) {
 	if s := a.do(http.MethodGet, "/api/tracker/tasks/BE-1/remote-links", "anna", nil, &links); s != 200 || len(links) != 1 || links[0].OwnerName != "CI" || links[0].Tone != "good" {
 		t.Fatalf("links %d %+v", s, links)
 	}
+	var people []tracker.PersonDTO
+	if s := a.do(http.MethodGet, "/api/tracker/people?ids=app:ci,olle", "anna", nil, &people); s != 200 || len(people) != 2 || people[0].ID != "app:ci" || people[0].Name != "CI" {
+		t.Fatalf("people %d %+v", s, people)
+	}
 	var apps []tracker.AppDTO
 	if s := a.do(http.MethodGet, "/api/tracker/apps", "olle", nil, &apps); s != 200 || len(apps) != 1 || apps[0].Webhook != nil {
 		t.Fatalf("apps %d %+v", s, apps)

@@ -61,6 +61,144 @@
         ],
         "type": "object"
       },
+      "AppDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "events": {
+            "description": "task.created, task.updated, comment.created, or prefixes ending in *",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "homepage": {
+            "type": "string"
+          },
+          "id": {
+            "description": "lowercase letters, digits and -, 2 to 32 characters; the app's subject is app:\u003cid\u003e",
+            "type": "string"
+          },
+          "installed": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "installedBy": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "projects": {
+            "description": "project ids or keys the role is limited to; empty: the whole tenant",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "role": {
+            "description": "the role granted to the app, such as tracker-viewer or tracker-member",
+            "type": "string"
+          },
+          "webhook": {
+            "$ref": "#/components/schemas/AppWebhookDTO"
+          },
+          "webhookUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "installedBy",
+          "installed",
+          "id",
+          "name",
+          "role"
+        ],
+        "type": "object"
+      },
+      "AppManifestDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "events": {
+            "description": "task.created, task.updated, comment.created, or prefixes ending in *",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "homepage": {
+            "type": "string"
+          },
+          "id": {
+            "description": "lowercase letters, digits and -, 2 to 32 characters; the app's subject is app:\u003cid\u003e",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "projects": {
+            "description": "project ids or keys the role is limited to; empty: the whole tenant",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "role": {
+            "description": "the role granted to the app, such as tracker-viewer or tracker-member",
+            "type": "string"
+          },
+          "webhookUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role"
+        ],
+        "type": "object"
+      },
+      "AppWebhookDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "disabledReason": {
+            "description": "manual or failing",
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "failingSince": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastSuccess": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "type": "object"
+      },
       "ArchiveInBody": {
         "additionalProperties": false,
         "properties": {
@@ -112,6 +250,49 @@
           "author",
           "created",
           "url"
+        ],
+        "type": "object"
+      },
+      "AttemptDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "attempt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "deliveryId": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "event": {
+            "type": "string"
+          },
+          "latencyMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "responseCode": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "status": {
+            "description": "succeeded, failed, dropped",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deliveryId",
+          "event",
+          "attempt",
+          "status",
+          "latencyMs",
+          "at"
         ],
         "type": "object"
       },
@@ -702,6 +883,27 @@
           "id",
           "name",
           "on"
+        ],
+        "type": "object"
+      },
+      "InstalledAppDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "app": {
+            "$ref": "#/components/schemas/AppDTO"
+          },
+          "secret": {
+            "description": "the webhook signing secret; shown only now",
+            "type": "string"
+          },
+          "token": {
+            "description": "the app's API token; shown only now",
+            "type": "string"
+          }
+        },
+        "required": [
+          "app",
+          "token"
         ],
         "type": "object"
       },
@@ -1338,6 +1540,80 @@
         },
         "type": "object"
       },
+      "RemoteLinkDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "owner": {
+            "description": "app:\u003cid\u003e or user:\u003cid\u003e",
+            "type": "string"
+          },
+          "ownerName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "tone": {
+            "type": "string"
+          },
+          "updated": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "taskId",
+          "url",
+          "title",
+          "owner",
+          "updated"
+        ],
+        "type": "object"
+      },
+      "RemoteLinkInDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "maxLength": 60,
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "tone": {
+            "enum": [
+              "neutral",
+              "good",
+              "warning",
+              "bad"
+            ],
+            "type": "string"
+          },
+          "url": {
+            "description": "http(s); setting the same URL again replaces your link",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "title"
+        ],
+        "type": "object"
+      },
       "ReportScopeDTO": {
         "additionalProperties": false,
         "properties": {
@@ -1401,6 +1677,19 @@
           "owner",
           "query",
           "created"
+        ],
+        "type": "object"
+      },
+      "SecretOutBody": {
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "description": "shown only now",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
         ],
         "type": "object"
       },
@@ -1888,6 +2177,358 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/tracker/apps": {
+      "get": {
+        "operationId": "trackerApps",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AppDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Installed apps (admins)",
+        "tags": [
+          "tracker"
+        ]
+      },
+      "post": {
+        "operationId": "trackerInstallApp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppManifestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstalledAppDTO"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Install an app (admins): returns its token and webhook secret, once",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/apps/events": {
+      "get": {
+        "operationId": "trackerAppEvents",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Webhook events apps may subscribe to",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/apps/{id}": {
+      "delete": {
+        "operationId": "trackerUninstallApp",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Uninstall an app: its token, grants, webhook and remote links go (admins)",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/apps/{id}/attempts": {
+      "get": {
+        "operationId": "trackerAppAttempts",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AttemptDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "The latest delivery attempts of an app's webhook (admins)",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/apps/{id}/deliveries/{delivery}/redeliver": {
+      "post": {
+        "operationId": "trackerRedeliverApp",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "delivery",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Send a delivery again (admins)",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/apps/{id}/secret": {
+      "post": {
+        "operationId": "trackerRotateAppSecret",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecretOutBody"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Replace an app's webhook secret (admins)",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/apps/{id}/token": {
+      "post": {
+        "operationId": "trackerRotateAppToken",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecretOutBody"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Replace an app's token (admins)",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/apps/{id}/webhook/enable": {
+      "post": {
+        "operationId": "trackerEnableAppWebhook",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Turn an app's webhook back on (admins)",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
     "/api/tracker/attachments/{id}": {
       "delete": {
         "operationId": "trackerDeleteAttachment",
@@ -3940,6 +4581,40 @@
         ]
       }
     },
+    "/api/tracker/remote-links/{id}": {
+      "delete": {
+        "operationId": "trackerDeleteRemoteLink",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Remove a remote link (its owner, or a lead)",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
     "/api/tracker/reports/aging": {
       "post": {
         "operationId": "trackerReportAging",
@@ -4957,6 +5632,102 @@
           }
         },
         "summary": "Remove a link (editors of the task)",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/tasks/{ref}/remote-links": {
+      "get": {
+        "operationId": "trackerRemoteLinks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RemoteLinkDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "A task's remote links",
+        "tags": [
+          "tracker"
+        ]
+      },
+      "put": {
+        "operationId": "trackerSetRemoteLink",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoteLinkInDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteLinkDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Add or replace your remote link on a task",
         "tags": [
           "tracker"
         ]

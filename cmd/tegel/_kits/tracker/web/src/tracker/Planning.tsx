@@ -371,7 +371,7 @@ function Backlog({ period, version, onAdd }: { period: Period; version: number; 
 
 // AddPeriod adds the next period, by default as long as the last one and
 // starting the day after it.
-function AddPeriod({ periods, onAdded, compact }: { periods: Period[]; onAdded: () => void; compact?: boolean }) {
+export function AddPeriod({ periods, onAdded, compact }: { periods: Period[]; onAdded: () => void; compact?: boolean }) {
   const last = periods.at(-1);
   const [first, setFirst] = useState(iso(Date.now()));
   const start = last ? iso(utc(last.end) + day) : first;
@@ -435,6 +435,11 @@ function AddPeriod({ periods, onAdded, compact }: { periods: Period[]; onAdded: 
 }
 
 let periodCache: Promise<Period[]> | null = null;
+
+// forgetPeriods drops the cached list after a change elsewhere.
+export function forgetPeriods() {
+  periodCache = null;
+}
 
 // usePeriods loads the periods once per page load, for pickers.
 export function usePeriods(): Period[] {

@@ -466,3 +466,57 @@ func (t *Tracker) resolveApps(ctx context.Context, refs []string) (map[string]in
 	}
 	return out, nil
 }
+
+// AppAttempts lists the latest delivery attempts of an app's webhook,
+// newest first (admins).
+func (t *Tracker) AppAttempts(ctx context.Context, id string) ([]webhooks.Attempt, error) {
+	if err := t.can(ctx, PermAdmin, authz.All); err != nil {
+		return nil, err
+	}
+	a, err := t.app(ctx, tenant.From(ctx), id)
+	if err != nil {
+		return nil, err
+	}
+	if a.Webhook == nil {
+		return []webhooks.Attempt{}, nil
+	}
+	return t.hooks.Attempts(ctx, webhooks.AttemptFilter{Subscription: a.Webhook.ID, Limit: 50})
+}
+
+// RedeliverApp sends one of an app's deliveries again (admins).
+func (t *Tracker) RedeliverApp(ctx context.Context, id, delivery string) error {
+	if err := t.can(ctx, PermAdmin, authz.All); err != nil {
+		return err
+	}
+	a, err := t.app(ctx, tenant.From(ctx), id)
+	if err != nil {
+		return err
+	}
+	d, err := t.hooks.Delivery(ctx, delivery)
+	if errors.Is(err, webhooks.ErrNotFound) || (err == nil && (a.Webhook == nil || d.SubscriptionID != a.Webhook.ID)) {
+		return fmt.Errorf("%w: no delivery %q for this app", ErrNotFound, delivery)
+	}
+	if err != nil {
+		return err
+	}
+	return t.hooks.Redeliver(ctx, delivery)
+}
+
+// appPeople names the "app:<id>" ids among ids as people, so the app
+// shows apps that report tasks or comment under their names.
+func (t *Tracker) appPeople(ctx context.Context, ids []string) (map[string]Person, error) {
+	out := map[string]Person{}
+	if !slices.ContainsFunc(ids, func(id string) bool { return strings.HasPrefix(id, "app:") }) {
+		return out, nil
+	}
+	names, err := t.appNames(ctx, t.db, tenant.From(ctx))
+	if err != nil {
+		return nil, err
+	}
+	for _, id := range ids {
+		if name, ok := names[id]; ok {
+			out[id] = Person{ID: id, Name: name}
+		}
+	}
+	return out, nil
+}

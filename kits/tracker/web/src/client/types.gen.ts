@@ -25,6 +25,65 @@ export type AgingDto = {
   title: string;
 };
 
+export type AppDto = {
+  description?: string;
+  /**
+   * task.created, task.updated, comment.created, or prefixes ending in *
+   */
+  events?: Array<string> | null;
+  homepage?: string;
+  /**
+   * lowercase letters, digits and -, 2 to 32 characters; the app's subject is app:<id>
+   */
+  id: string;
+  installed: string;
+  installedBy: string;
+  name: string;
+  /**
+   * project ids or keys the role is limited to; empty: the whole tenant
+   */
+  projects?: Array<string> | null;
+  /**
+   * the role granted to the app, such as tracker-viewer or tracker-member
+   */
+  role: string;
+  webhook?: AppWebhookDto;
+  webhookUrl?: string;
+};
+
+export type AppManifestDto = {
+  description?: string;
+  /**
+   * task.created, task.updated, comment.created, or prefixes ending in *
+   */
+  events?: Array<string> | null;
+  homepage?: string;
+  /**
+   * lowercase letters, digits and -, 2 to 32 characters; the app's subject is app:<id>
+   */
+  id: string;
+  name: string;
+  /**
+   * project ids or keys the role is limited to; empty: the whole tenant
+   */
+  projects?: Array<string> | null;
+  /**
+   * the role granted to the app, such as tracker-viewer or tracker-member
+   */
+  role: string;
+  webhookUrl?: string;
+};
+
+export type AppWebhookDto = {
+  /**
+   * manual or failing
+   */
+  disabledReason?: string;
+  enabled: boolean;
+  failingSince?: string;
+  lastSuccess?: string;
+};
+
 export type ArchiveInBody = {
   archived: boolean;
 };
@@ -38,6 +97,20 @@ export type AttachmentDto = {
   size: number;
   taskId: string;
   url: string;
+};
+
+export type AttemptDto = {
+  at: string;
+  attempt: number;
+  deliveryId: string;
+  error?: string;
+  event: string;
+  latencyMs: number;
+  responseCode?: number;
+  /**
+   * succeeded, failed, dropped
+   */
+  status: string;
 };
 
 export type BoardDto = {
@@ -249,6 +322,18 @@ export type InboxPrefDto = {
   id: string;
   name: string;
   on: boolean;
+};
+
+export type InstalledAppDto = {
+  app: AppDto;
+  /**
+   * the webhook signing secret; shown only now
+   */
+  secret?: string;
+  /**
+   * the app's API token; shown only now
+   */
+  token: string;
 };
 
 export type LabelCountDto = {
@@ -515,6 +600,31 @@ export type QueryDto = {
   offset?: number;
 };
 
+export type RemoteLinkDto = {
+  id: string;
+  /**
+   * app:<id> or user:<id>
+   */
+  owner: string;
+  ownerName?: string;
+  status?: string;
+  taskId: string;
+  title: string;
+  tone?: string;
+  updated: string;
+  url: string;
+};
+
+export type RemoteLinkInDto = {
+  status?: string;
+  title: string;
+  tone?: 'neutral' | 'good' | 'warning' | 'bad';
+  /**
+   * http(s); setting the same URL again replaces your link
+   */
+  url: string;
+};
+
 export type ReportScopeDto = {
   /**
    * the tasks; empty: all you can see
@@ -541,6 +651,13 @@ export type SavedViewDto = {
   projectId?: string;
   query: string;
   scope: 'personal' | 'project' | 'tenant';
+};
+
+export type SecretOutBody = {
+  /**
+   * shown only now
+   */
+  value: string;
 };
 
 export type SizeDto = {
@@ -812,6 +929,244 @@ export type WorklogDtoWritable = {
    */
   taskId?: string;
 };
+
+export type TrackerAppsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/tracker/apps';
+};
+
+export type TrackerAppsErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerAppsError = TrackerAppsErrors[keyof TrackerAppsErrors];
+
+export type TrackerAppsResponses = {
+  /**
+   * OK
+   */
+  200: Array<AppDto> | null;
+};
+
+export type TrackerAppsResponse = TrackerAppsResponses[keyof TrackerAppsResponses];
+
+export type TrackerInstallAppData = {
+  body: AppManifestDto;
+  path?: never;
+  query?: never;
+  url: '/api/tracker/apps';
+};
+
+export type TrackerInstallAppErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerInstallAppError = TrackerInstallAppErrors[keyof TrackerInstallAppErrors];
+
+export type TrackerInstallAppResponses = {
+  /**
+   * Created
+   */
+  201: InstalledAppDto;
+};
+
+export type TrackerInstallAppResponse = TrackerInstallAppResponses[keyof TrackerInstallAppResponses];
+
+export type TrackerAppEventsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/tracker/apps/events';
+};
+
+export type TrackerAppEventsErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerAppEventsError = TrackerAppEventsErrors[keyof TrackerAppEventsErrors];
+
+export type TrackerAppEventsResponses = {
+  /**
+   * OK
+   */
+  200: Array<string> | null;
+};
+
+export type TrackerAppEventsResponse = TrackerAppEventsResponses[keyof TrackerAppEventsResponses];
+
+export type TrackerUninstallAppData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/apps/{id}';
+};
+
+export type TrackerUninstallAppErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerUninstallAppError = TrackerUninstallAppErrors[keyof TrackerUninstallAppErrors];
+
+export type TrackerUninstallAppResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type TrackerUninstallAppResponse = TrackerUninstallAppResponses[keyof TrackerUninstallAppResponses];
+
+export type TrackerAppAttemptsData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/apps/{id}/attempts';
+};
+
+export type TrackerAppAttemptsErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerAppAttemptsError = TrackerAppAttemptsErrors[keyof TrackerAppAttemptsErrors];
+
+export type TrackerAppAttemptsResponses = {
+  /**
+   * OK
+   */
+  200: Array<AttemptDto> | null;
+};
+
+export type TrackerAppAttemptsResponse = TrackerAppAttemptsResponses[keyof TrackerAppAttemptsResponses];
+
+export type TrackerRedeliverAppData = {
+  body?: never;
+  path: {
+    id: string;
+    delivery: string;
+  };
+  query?: never;
+  url: '/api/tracker/apps/{id}/deliveries/{delivery}/redeliver';
+};
+
+export type TrackerRedeliverAppErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerRedeliverAppError = TrackerRedeliverAppErrors[keyof TrackerRedeliverAppErrors];
+
+export type TrackerRedeliverAppResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type TrackerRedeliverAppResponse = TrackerRedeliverAppResponses[keyof TrackerRedeliverAppResponses];
+
+export type TrackerRotateAppSecretData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/apps/{id}/secret';
+};
+
+export type TrackerRotateAppSecretErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerRotateAppSecretError = TrackerRotateAppSecretErrors[keyof TrackerRotateAppSecretErrors];
+
+export type TrackerRotateAppSecretResponses = {
+  /**
+   * Created
+   */
+  201: SecretOutBody;
+};
+
+export type TrackerRotateAppSecretResponse = TrackerRotateAppSecretResponses[keyof TrackerRotateAppSecretResponses];
+
+export type TrackerRotateAppTokenData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/apps/{id}/token';
+};
+
+export type TrackerRotateAppTokenErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerRotateAppTokenError = TrackerRotateAppTokenErrors[keyof TrackerRotateAppTokenErrors];
+
+export type TrackerRotateAppTokenResponses = {
+  /**
+   * Created
+   */
+  201: SecretOutBody;
+};
+
+export type TrackerRotateAppTokenResponse = TrackerRotateAppTokenResponses[keyof TrackerRotateAppTokenResponses];
+
+export type TrackerEnableAppWebhookData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/apps/{id}/webhook/enable';
+};
+
+export type TrackerEnableAppWebhookErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerEnableAppWebhookError = TrackerEnableAppWebhookErrors[keyof TrackerEnableAppWebhookErrors];
+
+export type TrackerEnableAppWebhookResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type TrackerEnableAppWebhookResponse = TrackerEnableAppWebhookResponses[keyof TrackerEnableAppWebhookResponses];
 
 export type TrackerDeleteAttachmentData = {
   body?: never;
@@ -2138,6 +2493,33 @@ export type TrackerSetProjectWorklogsResponses = {
 
 export type TrackerSetProjectWorklogsResponse = TrackerSetProjectWorklogsResponses[keyof TrackerSetProjectWorklogsResponses];
 
+export type TrackerDeleteRemoteLinkData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/remote-links/{id}';
+};
+
+export type TrackerDeleteRemoteLinkErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerDeleteRemoteLinkError = TrackerDeleteRemoteLinkErrors[keyof TrackerDeleteRemoteLinkErrors];
+
+export type TrackerDeleteRemoteLinkResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type TrackerDeleteRemoteLinkResponse = TrackerDeleteRemoteLinkResponses[keyof TrackerDeleteRemoteLinkResponses];
+
 export type TrackerReportAgingData = {
   body: ReportScopeDto;
   path?: never;
@@ -2762,6 +3144,60 @@ export type TrackerUnlinkTaskResponses = {
 };
 
 export type TrackerUnlinkTaskResponse = TrackerUnlinkTaskResponses[keyof TrackerUnlinkTaskResponses];
+
+export type TrackerRemoteLinksData = {
+  body?: never;
+  path: {
+    ref: string;
+  };
+  query?: never;
+  url: '/api/tracker/tasks/{ref}/remote-links';
+};
+
+export type TrackerRemoteLinksErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerRemoteLinksError = TrackerRemoteLinksErrors[keyof TrackerRemoteLinksErrors];
+
+export type TrackerRemoteLinksResponses = {
+  /**
+   * OK
+   */
+  200: Array<RemoteLinkDto> | null;
+};
+
+export type TrackerRemoteLinksResponse = TrackerRemoteLinksResponses[keyof TrackerRemoteLinksResponses];
+
+export type TrackerSetRemoteLinkData = {
+  body: RemoteLinkInDto;
+  path: {
+    ref: string;
+  };
+  query?: never;
+  url: '/api/tracker/tasks/{ref}/remote-links';
+};
+
+export type TrackerSetRemoteLinkErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerSetRemoteLinkError = TrackerSetRemoteLinkErrors[keyof TrackerSetRemoteLinkErrors];
+
+export type TrackerSetRemoteLinkResponses = {
+  /**
+   * OK
+   */
+  200: RemoteLinkDto;
+};
+
+export type TrackerSetRemoteLinkResponse = TrackerSetRemoteLinkResponses[keyof TrackerSetRemoteLinkResponses];
 
 export type TrackerUnwatchData = {
   body?: never;

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, leaf, type LinkKind, type Task } from "./api";
-import { Link2, X } from "lucide-react";
+import { api, leaf, type LinkKind, type RemoteLink, type Task } from "./api";
+import { ExternalLink, Link2, X } from "lucide-react";
 import { href } from "./nav";
 import { statusIcon } from "./Status";
 
@@ -110,6 +110,95 @@ export function TaskLinks({ task, editable }: { task: Task; editable: boolean })
             ))}
           </select>
           <input className="input" name="other" placeholder="Key, e.g. BE-12, then Enter" required aria-label="Other task" />
+        </form>
+      )}
+    </>
+  );
+}
+
+const tone: Record<string, string> = { good: "ok", bad: "bad", warning: "warn" };
+
+// RemoteLinks lists things outside the tracker linked to the task, such as
+// pull requests an app keeps up to date, and adds your own.
+export function RemoteLinks({ task, editable }: { task: Task; editable: boolean }) {
+  const [links, setLinks] = useState<RemoteLink[]>([]);
+  const [adding, setAdding] = useState(false);
+  const [error, setError] = useState("");
+  const load = useCallback(async () => {
+    try {
+      setLinks(await api.remoteLinks(task.id));
+      setError("");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }, [task.id]);
+  useEffect(() => {
+    void load();
+  }, [load, task.version]);
+  const run = async (fn: () => Promise<unknown>) => {
+    try {
+      await fn();
+      await load();
+      return true;
+    } catch (e) {
+      setError((e as Error).message);
+      return false;
+    }
+  };
+
+  if (!editable && links.length === 0) return null;
+  return (
+    <>
+      <div className="block-head">
+        <h3>Elsewhere</h3>
+        <span className="n">{links.length}</span>
+        {editable && !adding && (
+          <button type="button" className="btn btn-ghost" style={{ marginLeft: "auto" }} onClick={() => setAdding(true)}>
+            <ExternalLink className="ic" />
+            Add a web link
+          </button>
+        )}
+      </div>
+      {error && (
+        <p role="alert" className="form-error">
+          {error}
+        </p>
+      )}
+      {links.map((l) => (
+        <div key={l.id} className="remote">
+          <ExternalLink className="ic" aria-hidden="true" />
+          <a href={l.url} target="_blank" rel="noopener noreferrer">
+            {l.title}
+          </a>
+          {l.status && <span className={`badge ${tone[l.tone ?? ""] ?? ""}`}>{l.status}</span>}
+          <span className="muted" style={{ fontSize: 12 }}>
+            {l.ownerName || l.owner.replace(/^(user|app):/, "")}
+          </span>
+          {editable && (
+            <button type="button" className="tag-x" aria-label={`Remove ${l.title}`} onClick={() => run(() => api.deleteRemoteLink(l.id))}>
+              <X className="ic" />
+            </button>
+          )}
+        </div>
+      ))}
+      {adding && (
+        <form
+          className="quick"
+          style={{ marginTop: 8 }}
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            if (await run(() => api.setRemoteLink(task.id, { url: String(f.get("url")).trim(), title: String(f.get("title")).trim() }))) setAdding(false);
+          }}
+        >
+          <input className="input" name="url" type="url" required placeholder="https://…" aria-label="Link URL" autoFocus />
+          <input className="input" name="title" required placeholder="Title, e.g. Design doc" aria-label="Link title" />
+          <button type="submit" className="btn">
+            Add
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={() => setAdding(false)}>
+            Cancel
+          </button>
         </form>
       )}
     </>

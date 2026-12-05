@@ -9,7 +9,8 @@ export type Route =
   | { name: "task"; key: string }
   | { name: "boards" }
   | { name: "board"; id: string }
-  | { name: "admin" }
+  | { name: "admin"; section?: string }
+  | { name: "settings"; key: string; section?: string }
   | { name: "inbox" }
   | { name: "planning"; id?: string }
   | { name: "roadmap" }
@@ -23,7 +24,10 @@ export function parse(path: string): Route {
   const board = rest.match(/^\/boards\/([^/]+)$/);
   if (board) return { name: "board", id: decodeURIComponent(board[1]) };
   if (rest === "/boards") return { name: "boards" };
-  if (rest === "/admin") return { name: "admin" };
+  const admin = rest.match(/^\/admin(?:\/([a-z-]+))?$/);
+  if (admin) return { name: "admin", section: admin[1] };
+  const settings = rest.match(/^\/projects\/([^/]+)\/settings(?:\/([a-z-]+))?$/);
+  if (settings) return { name: "settings", key: decodeURIComponent(settings[1]).toUpperCase(), section: settings[2] };
   if (rest === "/inbox") return { name: "inbox" };
   if (rest === "/roadmap") return { name: "roadmap" };
   if (rest === "/week") return { name: "week" };
@@ -43,7 +47,9 @@ export function href(r: Route): string {
     case "board":
       return `${BASE}/boards/${encodeURIComponent(r.id)}`;
     case "admin":
-      return `${BASE}/admin`;
+      return `${BASE}/admin${r.section ? `/${r.section}` : ""}`;
+    case "settings":
+      return `${BASE}/projects/${encodeURIComponent(r.key)}/settings${r.section ? `/${r.section}` : ""}`;
     case "inbox":
       return `${BASE}/inbox`;
     case "roadmap":

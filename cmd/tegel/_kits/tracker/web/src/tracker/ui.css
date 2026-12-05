@@ -554,4 +554,17 @@
   .aging-bar { height: 8px; border-radius: 999px; background: var(--surface-3); position: relative; }
   .aging-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; }
   .aging-days { text-align: right; font-variant-numeric: tabular-nums; }
+  .input-quiet { border-color: transparent; background: transparent; padding: 0 6px; margin-left: -6px; }
+  .input-quiet:hover { border-color: var(--line); }
+  .input-quiet:focus { border-color: var(--line-strong); background: var(--surface); }
+  .btn.danger { color: var(--blocked); }
+  .btn.danger-solid { background: var(--blocked); border-color: var(--blocked); color: #fff; }
+  .callout { background: color-mix(in srgb, var(--live) 14%, var(--surface)); }
+  .set-section .proj { background: var(--accent); }
+  .set-section .empty { padding: 24px 16px; }
+  .remote { display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: 13px; }
+  .remote a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .remote .badge { flex: none; }
+  .remote .tag-x { margin-left: auto; opacity: 0; }
+  .remote:hover .tag-x, .remote .tag-x:focus-visible { opacity: 1; }
 }

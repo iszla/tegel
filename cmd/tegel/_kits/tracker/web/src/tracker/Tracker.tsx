@@ -3,7 +3,7 @@ import { api } from "./api";
 import { CatalogContext, useCatalog, type Catalog } from "./catalog";
 import { CommandPalette } from "./CommandPalette";
 import { CreateTask, Shortcuts } from "./CreateTask";
-import { Admin } from "./Admin";
+import { Admin, adminSectionName, ProjectSettings, projectSectionName } from "./Settings";
 import { Board } from "./Board";
 import { Boards } from "./Boards";
 import { invalidateFields } from "./fields";
@@ -118,7 +118,8 @@ export function Tracker() {
           {route.name === "task" && <TaskDetail key={route.key} taskKey={route.key} />}
           {route.name === "boards" && <Boards />}
           {route.name === "board" && <Board key={route.id} id={route.id} />}
-          {route.name === "admin" && <Admin />}
+          {route.name === "admin" && <Admin section={route.section} />}
+          {route.name === "settings" && <ProjectSettings key={route.key} projectKey={route.key} section={route.section} />}
           {route.name === "inbox" && <Inbox />}
           {route.name === "roadmap" && <Roadmap />}
           {route.name === "week" && <Week />}
@@ -168,7 +169,17 @@ function Crumbs({ route }: { route: Route }) {
         </>
       );
     case "admin":
-      return <b>Admin</b>;
+      return (
+        <>
+          <a href={href({ name: "admin" })}>Admin</a> <span aria-hidden="true">/</span> <b>{adminSectionName(route.section) ?? "Settings"}</b>
+        </>
+      );
+    case "settings":
+      return (
+        <>
+          <a href={href({ name: "admin", section: "projects" })}>{route.key}</a> <span aria-hidden="true">/</span> <b>{projectSectionName(route.section)}</b>
+        </>
+      );
     case "inbox":
       return <b>Inbox</b>;
     case "planning":
