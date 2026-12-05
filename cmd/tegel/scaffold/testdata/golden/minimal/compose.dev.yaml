@@ -6,6 +6,7 @@ services:
     command: go run github.com/air-verse/air@v1.67.4
     environment:
       TEGEL_LOG_FORMAT: pretty
+      TEGEL_MANAGEMENT_ADDR: ":9090" # published below for local use
     ports:
       - "8080:8080"
       - "9090:9090"

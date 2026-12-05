@@ -254,7 +254,6 @@ func TestManagementEndpoints(t *testing.T) {
 		"/health/ready": `"db":{"status":"up"}`,
 		"/info":         `"name":"shop"`,
 		"/metrics":      "m 1",
-		"/debug/pprof/": "goroutine",
 		"/loggers":      `"root":"INFO"`,
 	} {
 		res, body := get(t, base+path)
@@ -262,10 +261,39 @@ func TestManagementEndpoints(t *testing.T) {
 			t.Errorf("%s: status %d body %q", path, res.StatusCode, body)
 		}
 	}
+	if res, _ := get(t, base+"/debug/pprof/"); res.StatusCode != http.StatusNotFound {
+		t.Errorf("pprof is on by default: %d", res.StatusCode)
+	}
 
 	// Management endpoints are not on the main port.
 	if res, _ := get(t, "http://"+h.app.Addr()+"/health/ready"); res.StatusCode != http.StatusNotFound {
 		t.Errorf("main port serves health: %d", res.StatusCode)
+	}
+}
+
+func TestPprofWhenEnabled(t *testing.T) {
+	h := newApp(t, nil, "TEGEL_MANAGEMENT_PPROF=true")
+	start(t, h)
+	if res, body := get(t, "http://"+h.app.ManagementAddr()+"/debug/pprof/"); res.StatusCode != http.StatusOK || !strings.Contains(body, "goroutine") {
+		t.Fatalf("pprof: %d", res.StatusCode)
+	}
+}
+
+// The management port answers health, loggers (writable) and pprof, so it
+// listens on loopback unless an address is configured.
+func TestManagementListensOnLoopbackByDefault(t *testing.T) {
+	var out bytes.Buffer
+	app := core.New(core.WithArgs([]string{"config", "print"}), core.WithEnviron([]string{"TEGEL_LOG_OUTPUT=stderr"}), core.WithStdout(&out), core.WithStderr(io.Discard))
+	if err := app.RunContext(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	for line := range strings.SplitSeq(out.String(), "\n") {
+		if strings.HasPrefix(line, "management.addr") && !strings.Contains(line, "127.0.0.1:9090") {
+			t.Fatalf("default: %q", line)
+		}
+	}
+	if !strings.Contains(out.String(), "management.addr") {
+		t.Fatalf("no management.addr in:\n%s", out.String())
 	}
 }
 

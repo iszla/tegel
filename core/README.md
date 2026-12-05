@@ -31,14 +31,14 @@ func main() {
   5. CORS (off until origins are configured)
   6. 4 MiB body limit (413 problem+json)
 - 404 and 405 responses are `application/problem+json` and include `request_id`.
-- Management port `:9090`, internal only:
+- Management port `127.0.0.1:9090` (loopback; scaffolded Dockerfiles set `:9090` for the container network and don't publish it):
 
   | Endpoint | Purpose |
   |---|---|
   | `/health/live`, `/health/ready`, `/health` | probes (JSON; 200 or 503) |
   | `/info` | name, version, VCS revision, Go version, uptime |
   | `/loggers` (GET), `/loggers/{name}` (PUT `{"level":"debug"}`, DELETE) | runtime log levels; `root` is the root logger |
-  | `/debug/pprof/` | profiling |
+  | `/debug/pprof/` | profiling, only with `management.pprof: true` |
 
 - Readiness is down until every module has started, and goes down again as soon as shutdown begins.
 - JSON logs at `info` on stdout.
@@ -81,9 +81,9 @@ Unknown keys, unknown sections and invalid values all fail startup, and every er
 | `server.cors.max_age` | `5m` | |
 | `server.tls.cert_file`, `server.tls.key_file` | | both or neither; usually Caddy terminates TLS |
 | `management.enabled` | `true` | |
-| `management.addr` | `:9090` | empty = serve on the main port under `base_path` |
+| `management.addr` | `127.0.0.1:9090` | empty = serve on the main port under `base_path` |
 | `management.base_path` | `/manage` | |
-| `management.pprof` | `true` | |
+| `management.pprof` | `false` | serves `/debug/pprof/`; turn on while profiling |
 
 ## Writing a module
 

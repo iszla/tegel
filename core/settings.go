@@ -75,11 +75,14 @@ func defaultServerConfig() ServerConfig {
 // loggers, pprof and module endpoints such as metrics.
 type ManagementConfig struct {
 	Enabled bool `koanf:"enabled"`
-	// Addr is the internal management listener. Empty serves management
-	// endpoints on the main server under BasePath instead.
+	// Addr is the internal management listener, loopback by default: it
+	// can change log levels. In a container, set it to ":9090" so probes
+	// and scrapers on the container network reach it, and don't publish it.
+	// Empty serves management endpoints on the main server under BasePath.
 	Addr     string `koanf:"addr"`
 	BasePath string `koanf:"base_path"`
-	Pprof    bool   `koanf:"pprof"`
+	// Pprof serves /debug/pprof/ (off by default).
+	Pprof bool `koanf:"pprof"`
 }
 
 // Validate checks the base path, which is routed on the main server.
@@ -94,5 +97,5 @@ func (c ManagementConfig) Validate() error {
 }
 
 func defaultManagementConfig() ManagementConfig {
-	return ManagementConfig{Enabled: true, Addr: ":9090", BasePath: "/manage", Pprof: true}
+	return ManagementConfig{Enabled: true, Addr: "127.0.0.1:9090", BasePath: "/manage"}
 }
