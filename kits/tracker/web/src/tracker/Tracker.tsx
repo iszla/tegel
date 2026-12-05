@@ -25,7 +25,6 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import "./tokens.css";
 import "./ui.css";
-import "./tracker.css";
 
 // Tracker is the whole signed-in app, mounted at /tracker.
 export function Tracker() {

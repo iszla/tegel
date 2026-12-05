@@ -19,7 +19,7 @@ export function FieldValue({ field, values }: { field: Field; values?: string[] 
       return (
         <>
           {values.map((v) => (
-            <span key={v} className="tracker-chip">
+            <span key={v} className="tag" style={{ marginRight: 4 }}>
               {v}
             </span>
           ))}
@@ -37,7 +37,7 @@ export function FieldEditor({ field, values, onSave }: { field: Field; values: s
   switch (field.kind) {
     case "select":
       return (
-        <select value={one} onChange={(e) => onSave(e.target.value ? [e.target.value] : [])} aria-label={field.name}>
+        <select className="input" value={one} onChange={(e) => onSave(e.target.value ? [e.target.value] : [])} aria-label={field.name}>
           <option value="">—</option>
           {(field.options ?? []).map((o) => (
             <option key={o}>{o}</option>
@@ -46,9 +46,9 @@ export function FieldEditor({ field, values, onSave }: { field: Field; values: s
       );
     case "multi_select":
       return (
-        <span className="tracker-multi">
+        <span className="checks">
           {(field.options ?? []).map((o) => (
-            <label key={o} className="inline">
+            <label key={o} className="check">
               <input
                 type="checkbox"
                 checked={values.includes(o)}
@@ -65,6 +65,7 @@ export function FieldEditor({ field, values, onSave }: { field: Field; values: s
       const type = field.kind === "number" ? "number" : field.kind === "date" ? "date" : field.kind === "url" ? "url" : "text";
       return (
         <input
+          className="input"
           type={type}
           step={type === "number" ? "any" : undefined}
           defaultValue={one}
