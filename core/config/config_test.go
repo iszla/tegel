@@ -295,3 +295,22 @@ func TestExplainRedactsPasswordsInURLs(t *testing.T) {
 		t.Fatalf("got %q", e.Value)
 	}
 }
+
+type headersConfig struct {
+	Headers map[string]string `koanf:"headers"`
+}
+
+// Map values (OTLP headers and the like) carry secrets under their keys.
+func TestExplainRedactsSecretMapValues(t *testing.T) {
+	c := load(t, config.Options{EnvPrefix: "TEGEL", Environ: []string{
+		"TEGEL_X_HEADERS=Authorization=Bearer abc123,X-Api-Key=k3y,X-Tenant=acme",
+	}})
+	var h headersConfig
+	if err := c.Bind("x", &h); err != nil {
+		t.Fatal(err)
+	}
+	e := entry(t, c, "x.headers")
+	if strings.Contains(e.Value, "abc123") || strings.Contains(e.Value, "k3y") || !strings.Contains(e.Value, "X-Tenant=acme") {
+		t.Fatalf("headers: %q", e.Value)
+	}
+}

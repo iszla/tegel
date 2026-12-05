@@ -262,7 +262,7 @@ func redactURLPassword(v string) string {
 
 func isSecret(name string) bool {
 	name = strings.ToLower(name)
-	for _, s := range []string{"password", "secret", "token", "api_key", "apikey", "private_key"} {
+	for _, s := range []string{"password", "secret", "token", "api_key", "apikey", "api-key", "private_key", "authorization", "cookie", "credential"} {
 		if strings.Contains(name, s) {
 			return true
 		}
@@ -408,7 +408,11 @@ func format(v reflect.Value) string {
 		parts := make([]string, 0, v.Len())
 		iter := v.MapRange()
 		for iter.Next() {
-			parts = append(parts, fmt.Sprintf("%v=%v", iter.Key().Interface(), iter.Value().Interface()))
+			k, val := fmt.Sprint(iter.Key().Interface()), fmt.Sprint(iter.Value().Interface())
+			if isSecret(k) && val != "" {
+				val = "******"
+			}
+			parts = append(parts, k+"="+redactURLPassword(val))
 		}
 		slices.Sort(parts)
 		return strings.Join(parts, ",")
