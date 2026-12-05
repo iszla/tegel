@@ -424,4 +424,12 @@
   button.twist { border: 0; background: none; padding: 0; cursor: pointer; }
   button.cb { padding: 0; cursor: pointer; }
   .bulk-count { padding: 0 8px; font-size: 13px; font-weight: 600; }
+  /* Board page */
+  .board-page { min-height: calc(100vh - 52px - 68px); }
+  .card { color: var(--ink); cursor: grab; content-visibility: auto; contain-intrinsic-size: auto 84px; }
+  .card-title { display: block; }
+  .card-fields { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .cell.over { outline: 2px dashed var(--accent); outline-offset: -2px; }
+  .cell.fallback { background: var(--surface-2); }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 30; width: min(440px, 100vw); background: var(--surface); border-left: 1px solid var(--line); box-shadow: var(--shadow-pop); display: flex; flex-direction: column; }
 }

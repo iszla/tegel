@@ -1,27 +1,37 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type DragEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from "react";
+import { ChevronDown, ChevronRight, Settings2, SlidersHorizontal, X } from "lucide-react";
 import { and, api, leaf, type Board as BoardT, type BoardView, type Task } from "./api";
+import { Avatar, Progress, TypeIcon } from "./bits";
+import { BoardSettings } from "./BoardSettings";
 import { byId, useCatalog } from "./catalog";
 import { FieldValue } from "./FieldValue";
 import { useFields } from "./fields";
 import { useLive, type LiveEvent } from "./live";
-import { usePrefs } from "./prefs";
 import { href } from "./nav";
 import { useNames } from "./people";
-import { Progress } from "./bits";
-import { BoardSettings } from "./BoardSettings";
+import { usePrefs } from "./prefs";
+import { statusIcon } from "./Status";
 
 type ViewColumn = BoardView["columns"] extends (infer C)[] | null ? C : never;
+type Rows = "" | "parent" | "assignee" | "type";
+const rowLabels: Record<Rows, string> = { "": "No rows", parent: "By parent", assignee: "By assignee", type: "By type" };
 
-// Board shows a board's columns of cards. Cards move by drag and drop
-// (optimistically), and every change anyone makes arrives over live.
+// Board shows a board's columns of cards. The headers show once at the
+// top; with rows, each group is its own block of column boxes, and the last
+// block (or the only one) reaches the bottom of the screen. Cards move by
+// drag and drop (optimistically); changes by others arrive over live and
+// are highlighted for a moment.
 export function Board({ id }: { id: string }) {
-  const { statuses } = useCatalog();
+  const { statuses, types } = useCatalog();
   const [view, setView] = useState<BoardView | null>(null);
   const [error, setError] = useState("");
-  const [editing, setEditing] = useState(false);
+  const [settings, setSettings] = useState(false);
+  const [menu, setMenu] = useState(false);
   const [dragging, setDragging] = useState("");
-  const [prefs, setPrefs] = usePrefs(`board:${id}`, { cardFields: [] as string[] });
+  const [changed, setChanged] = useState<Set<string>>(new Set());
+  const [prefs, setPrefs] = usePrefs<{ cardFields: string[]; rows?: Rows; collapsed: string[] }>(`board:${id}`, { cardFields: [], collapsed: [] });
   const statusOf = useMemo(() => byId(statuses), [statuses]);
+  const typeOf = useMemo(() => byId(types), [types]);
 
   const load = useCallback(async () => {
     try {
@@ -36,6 +46,7 @@ export function Board({ id }: { id: string }) {
   }, [load]);
 
   const columns = useMemo(() => (view?.columns ?? []) as ViewColumn[], [view]);
+  const cards = useMemo(() => columns.flatMap((c) => c.cards ?? []), [columns]);
 
   // place puts a task into the column holding its status, or removes it.
   const place = useCallback(
@@ -57,177 +68,269 @@ export function Board({ id }: { id: string }) {
     [load],
   );
 
+  // Changes from others light up their card for a few seconds.
+  const timers = useRef(new Map<string, number>());
+  const flash = useCallback((taskId: string) => {
+    setChanged((s) => new Set(s).add(taskId));
+    window.clearTimeout(timers.current.get(taskId));
+    timers.current.set(
+      taskId,
+      window.setTimeout(
+        () =>
+          setChanged((s) => {
+            const n = new Set(s);
+            n.delete(taskId);
+            return n;
+          }),
+        6000,
+      ),
+    );
+  }, []);
+
   const refresh = useCallback(
     async (e: LiveEvent) => {
       if (e.topic !== "tasks") return void load(); // board settings or statuses changed
-      const have = columns.flatMap((c) => c.cards ?? []).find((t) => t.id === e.id);
+      const have = cards.find((t) => t.id === e.id);
       if (have && e.version !== undefined && have.version >= e.version) return; // our own change
       if (!view) return;
       try {
         const [found] = await api.query({ filter: and(view.board.filter, leaf("id", e.id)) });
         place(e.id, found ?? null);
+        if (found) flash(e.id);
       } catch {
         void load();
       }
     },
-    [columns, view, place, load],
+    [cards, view, place, load, flash],
   );
   useLive(["tasks", "statuses", `board:${id}`], refresh, load, view?.seq);
+
+  const rows: Rows = prefs.rows ?? ((view?.board.groupBy ?? "") as Rows);
+  const name = useNames(useMemo(() => [...new Set(cards.map((t) => t.assigneeId).filter(Boolean))], [cards]));
+  const parents = useParents(rows === "parent" ? cards : []);
+  const keyOf = useCallback((t: Task) => (rows === "assignee" ? t.assigneeId : rows === "parent" ? t.parentId : rows === "type" ? t.typeId : ""), [rows]);
+  const groups = useMemo(() => {
+    if (!rows) return [""];
+    const keys = [...new Set(cards.map(keyOf))];
+    return keys.sort((a, b) => (a === "" ? 1 : b === "" ? -1 : a.localeCompare(b)));
+  }, [cards, keyOf, rows]);
+  const groupLabel = (k: string) => {
+    if (rows === "assignee") return k ? name(k) : "Unassigned";
+    if (rows === "parent") return k ? (parents.get(k)?.title ?? "…") : "No parent";
+    if (rows === "type") return typeOf.get(k)?.name ?? k;
+    return "";
+  };
 
   if (error && !view) return <p role="alert">{error}</p>;
   if (!view) return <p className="muted">Loading…</p>;
 
-  const move = async (taskId: string, col: ViewColumn) => {
-    const card = columns.flatMap((c) => c.cards ?? []).find((t) => t.id === taskId);
+  // Dropping a card sets the column's first status, and in a row grouped by
+  // assignee or parent, that row's assignee or parent too.
+  const move = async (taskId: string, col: ViewColumn, group: string) => {
+    const card = cards.find((t) => t.id === taskId);
     const status = col.statuses?.[0];
-    if (!card || !status || col.statuses?.includes(card.statusId)) return;
-    const s = statusOf.get(status);
-    place(taskId, { ...card, statusId: status, category: s?.category ?? card.category });
+    if (!card || !status) return;
+    const patch: Parameters<typeof api.update>[1] = {};
+    if (!col.statuses?.includes(card.statusId)) patch.statusId = status;
+    if (rows === "assignee" && group !== card.assigneeId) patch.assigneeId = group;
+    if (rows === "parent" && group && group !== card.parentId) patch.parentId = group;
+    if (Object.keys(patch).length === 0) return;
+    const s = statusOf.get(patch.statusId ?? card.statusId);
+    place(taskId, { ...card, ...patch, category: s?.category ?? card.category });
     try {
-      const saved = await api.update(taskId, { statusId: status });
-      place(taskId, saved);
+      place(taskId, await api.update(taskId, patch));
     } catch (e) {
       setError((e as Error).message);
       void load();
     }
   };
+  const collapsed = new Set(prefs.collapsed);
+  const toggle = (g: string) => setPrefs({ ...prefs, collapsed: collapsed.has(g) ? prefs.collapsed.filter((x) => x !== g) : [...prefs.collapsed, g] });
 
+  // Grid rows: the headers, then per group a band (with rows) and its cells
+  // (unless collapsed). The last row stretches to the bottom.
+  const template: string[] = ["auto"];
+  for (const g of groups) {
+    if (rows) template.push("auto");
+    if (!collapsed.has(g) || !rows) template.push("auto");
+  }
+  template[template.length - 1] = "1fr";
+  let line = 1;
   const board = view.board;
+  const fieldProjects = [...new Set(cards.map((t) => t.projectId))];
+
   return (
-    <section className="tracker-board">
-      <header className="tracker-board-head">
-        <h1>{board.name}</h1>
-        <a href={href({ name: "boards" })}>All boards</a>
-        <button type="button" className="link" onClick={() => setEditing(!editing)}>
-          {editing ? "Close settings" : "Settings"}
-        </button>
-        <CardFields
-          projects={[...new Set(columns.flatMap((c) => (c.cards ?? []).map((t) => t.projectId)))]}
-          chosen={prefs.cardFields}
-          onChange={(cardFields) => setPrefs({ ...prefs, cardFields })}
-        />
-        {view.truncated && <span className="muted">Showing the first 2000 cards; narrow the filter to see the rest.</span>}
-      </header>
-      {error && <p role="alert">{error}</p>}
-      {editing && (
-        <BoardSettings
-          board={board as BoardT}
-          onSaved={async () => {
-            setEditing(false);
-            await load();
-          }}
-        />
+    <section className="board-page">
+      <div className="page-head">
+        <div>
+          <h1>{board.name}</h1>
+          <p className="sub">
+            {cards.length} {cards.length === 1 ? "card" : "cards"}
+            {board.doneDays ? ` · done tasks stay ${board.doneDays} days` : ""}
+            {view.truncated && " · showing the first 2,000; narrow the filter to see the rest"}
+          </p>
+        </div>
+        <div className="actions">
+          <div className="seg" role="group" aria-label="Rows">
+            {(["", "parent", "assignee"] as Rows[]).map((r) => (
+              <button key={r || "none"} type="button" className={rows === r ? "on" : ""} aria-pressed={rows === r} onClick={() => setPrefs({ ...prefs, rows: r })}>
+                {rowLabels[r]}
+              </button>
+            ))}
+          </div>
+          <span className="pick">
+            <button type="button" className="btn" onClick={() => setMenu(!menu)} aria-expanded={menu}>
+              <SlidersHorizontal className="ic" />
+              Card fields
+            </button>
+            {menu && <CardFields projects={fieldProjects} chosen={prefs.cardFields} onChange={(cardFields) => setPrefs({ ...prefs, cardFields })} onClose={() => setMenu(false)} />}
+          </span>
+          <button type="button" className="btn" onClick={() => setSettings(true)}>
+            <Settings2 className="ic" />
+            Board settings
+          </button>
+        </div>
+      </div>
+      {error && (
+        <p role="alert" className="form-error">
+          {error}
+        </p>
       )}
-      <CardFieldsContext.Provider value={prefs.cardFields}>
-        <Lanes view={view} columns={columns} dragging={dragging} setDragging={setDragging} onMove={move} />
-      </CardFieldsContext.Provider>
+      <div className="bgrid" style={{ "--cols": columns.length, gridTemplateRows: template.join(" ") } as CSSProperties}>
+        {columns.map((col) => {
+          const n = (col.cards ?? []).length;
+          const category = statusOf.get(col.statuses?.[0] ?? "")?.category ?? "todo";
+          return (
+            <div key={col.name} className="col-head">
+              <span className={`st ${statusIcon(category)}`} aria-hidden="true" />
+              {col.name}
+              <span className="n">{n}</span>
+              {col.fallback && <span className="muted" title="Tasks in statuses with no column of their own">(other)</span>}
+            </div>
+          );
+        })}
+        {groups.map((g) => {
+          const inGroup = cards.filter((t) => keyOf(t) === g);
+          const parts = [];
+          if (rows) {
+            line++;
+            parts.push(
+              <div key={`band-${g}`} className="band" style={{ gridRow: line }}>
+                <button type="button" className="twist" aria-expanded={!collapsed.has(g)} aria-label={collapsed.has(g) ? "Expand" : "Collapse"} onClick={() => toggle(g)}>
+                  {collapsed.has(g) ? <ChevronRight className="ic" /> : <ChevronDown className="ic" />}
+                </button>
+                {rows === "assignee" && <Avatar id={g} name={name(g)} />}
+                {rows === "parent" && parents.get(g) && <TypeIcon type={typeOf.get(parents.get(g)!.typeId)} />}
+                {rows === "parent" && parents.get(g) && <span className="key">{parents.get(g)!.key}</span>}
+                {groupLabel(g)}
+                <span className="muted" style={{ fontWeight: 500 }}>
+                  {inGroup.length} {inGroup.length === 1 ? "card" : "cards"}
+                </span>
+              </div>,
+            );
+          }
+          if (!rows || !collapsed.has(g)) {
+            line++;
+            const row = line;
+            columns.forEach((col) =>
+              parts.push(
+                <Cell
+                  key={`${g}-${col.name}`}
+                  row={row}
+                  col={col}
+                  cards={(col.cards ?? []).filter((t) => keyOf(t) === g)}
+                  changed={changed}
+                  dragging={dragging}
+                  setDragging={setDragging}
+                  cardFields={prefs.cardFields}
+                  onMove={(taskId) => void move(taskId, col, g)}
+                />,
+              ),
+            );
+          }
+          return parts;
+        })}
+      </div>
+      {settings && (
+        <aside className="drawer" aria-label="Board settings">
+          <div className="panel-top">
+            <b>Board settings</b>
+            <button type="button" className="btn btn-icon btn-ghost" style={{ marginLeft: "auto" }} aria-label="Close" onClick={() => setSettings(false)}>
+              <X className="ic" />
+            </button>
+          </div>
+          <div className="panel-body">
+            <BoardSettings
+              board={board as BoardT}
+              onSaved={async () => {
+                setSettings(false);
+                await load();
+              }}
+            />
+          </div>
+        </aside>
+      )}
     </section>
   );
 }
 
-// The fields the user shows on this board's cards.
-const CardFieldsContext = createContext<string[]>([]);
-
 // CardFields picks which custom fields show on cards: a per-user choice
 // for each board.
-function CardFields({ projects, chosen, onChange }: { projects: string[]; chosen: string[]; onChange: (ids: string[]) => void }) {
+function CardFields({ projects, chosen, onChange, onClose }: { projects: string[]; chosen: string[]; onChange: (ids: string[]) => void; onClose: () => void }) {
   const fields = useFields(projects);
   const { projects: all } = useCatalog();
-  if (fields.size === 0) return null;
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const away = (e: MouseEvent) => box.current && !box.current.contains(e.target as Node) && onClose();
+    document.addEventListener("mousedown", away);
+    return () => document.removeEventListener("mousedown", away);
+  }, [onClose]);
   const key = (id: string) => all.find((p) => p.id === id)?.key ?? "";
   return (
-    <details className="tracker-columns">
-      <summary>Fields on cards</summary>
-      {[...fields.values()].map((f) => (
-        <label key={f.id}>
-          <input type="checkbox" checked={chosen.includes(f.id)} onChange={() => onChange(chosen.includes(f.id) ? chosen.filter((x) => x !== f.id) : [...chosen, f.id])} />{" "}
-          {f.name} ({key(f.projectId)})
-        </label>
-      ))}
-    </details>
-  );
-}
-
-type LaneProps = {
-  view: BoardView;
-  columns: ViewColumn[];
-  dragging: string;
-  setDragging: (id: string) => void;
-  onMove: (taskId: string, col: ViewColumn) => void;
-};
-
-// Lanes groups the cards into rows (by assignee, parent or type), each a
-// row of the board's columns.
-function Lanes({ view, columns, dragging, setDragging, onMove }: LaneProps) {
-  const { types } = useCatalog();
-  const typeOf = useMemo(() => byId(types), [types]);
-  const groupBy = view.board.groupBy ?? "";
-  const cards = useMemo(() => columns.flatMap((c) => c.cards ?? []), [columns]);
-  const name = useNames(useMemo(() => [...new Set(cards.map((t) => t.assigneeId).filter(Boolean))], [cards]));
-  const parents = useParents(groupBy === "parent" ? cards : []);
-
-  const keyOf = useCallback(
-    (t: Task) => (groupBy === "assignee" ? t.assigneeId : groupBy === "parent" ? t.parentId : groupBy === "type" ? t.typeId : ""),
-    [groupBy],
-  );
-  const groups = useMemo(() => {
-    const keys = [...new Set(cards.map(keyOf))];
-    return keys.sort((a, b) => (a === "" ? 1 : b === "" ? -1 : a.localeCompare(b)));
-  }, [cards, keyOf]);
-  const label = (k: string) => {
-    if (groupBy === "assignee") return k ? name(k) : "Unassigned";
-    if (groupBy === "parent") return k ? (parents.get(k) ?? "…") : "No parent";
-    if (groupBy === "type") return typeOf.get(k)?.name ?? k;
-    return "";
-  };
-
-  return (
-    <div className="tracker-lanes">
-      {groups.map((g) => (
-        <div key={g || "-"} className="tracker-lane">
-          {groupBy && <h2>{label(g)}</h2>}
-          <div className="tracker-columns-row">
-            {columns.map((col) => (
-              <BoardColumn key={col.name} col={col} cards={(col.cards ?? []).filter((t) => keyOf(t) === g)} dragging={dragging} setDragging={setDragging} onMove={onMove} />
-            ))}
-          </div>
-        </div>
-      ))}
-      {groups.length === 0 && (
-        <div className="tracker-columns-row">
-          {columns.map((col) => (
-            <BoardColumn key={col.name} col={col} cards={[]} dragging={dragging} setDragging={setDragging} onMove={onMove} />
-          ))}
-        </div>
-      )}
+    <div className="menu" ref={box} style={{ left: "auto", right: 0 }} role="dialog" aria-label="Card fields">
+      <ul>
+        {[...fields.values()].map((f) => (
+          <li key={f.id} onMouseDown={(e) => (e.preventDefault(), onChange(chosen.includes(f.id) ? chosen.filter((x) => x !== f.id) : [...chosen, f.id]))}>
+            <span className={chosen.includes(f.id) ? "cb on" : "cb"} aria-hidden="true" />
+            <span className="menu-label">
+              {f.name} <span className="muted">({key(f.projectId)})</span>
+            </span>
+          </li>
+        ))}
+        {fields.size === 0 && <li className="muted">These projects have no custom fields.</li>}
+      </ul>
     </div>
   );
 }
 
-// useParents looks up the keys and titles of the cards' parents.
-function useParents(cards: Task[]): Map<string, string> {
-  const [names, setNames] = useState(new Map<string, string>());
+// useParents looks up the cards' parents (key, title, type).
+function useParents(cards: Task[]): Map<string, Task> {
+  const [found, setFound] = useState(new Map<string, Task>());
   const ids = [...new Set(cards.map((t) => t.parentId).filter(Boolean))].sort().join(",");
   useEffect(() => {
     if (!ids) return;
-    void api.query({ filter: leaf("id", ...ids.split(",")) }).then((found) => setNames(new Map(found.map((t) => [t.id, `${t.key} ${t.title}`]))));
+    void api.query({ filter: leaf("id", ...ids.split(",")) }).then((list) => setFound(new Map(list.map((t) => [t.id, t]))));
   }, [ids]);
-  return names;
+  return found;
 }
 
-type ColumnProps = {
+type CellProps = {
+  row: number;
   col: ViewColumn;
   cards: Task[];
+  changed: Set<string>;
   dragging: string;
   setDragging: (id: string) => void;
-  onMove: (taskId: string, col: ViewColumn) => void;
+  cardFields: string[];
+  onMove: (taskId: string) => void;
 };
 
-function BoardColumn({ col, cards, dragging, setDragging, onMove }: ColumnProps) {
+function Cell({ row, col, cards, changed, dragging, setDragging, cardFields, onMove }: CellProps) {
   const [over, setOver] = useState(false);
   return (
     <div
-      className={`tracker-col${col.fallback ? " fallback" : ""}${over ? " over" : ""}`}
+      className={`cell${over ? " over" : ""}${col.fallback ? " fallback" : ""}`}
+      style={{ gridRow: row }}
       onDragOver={(e: DragEvent) => {
         if (!dragging || col.fallback) return;
         e.preventDefault();
@@ -238,32 +341,27 @@ function BoardColumn({ col, cards, dragging, setDragging, onMove }: ColumnProps)
         e.preventDefault();
         setOver(false);
         const id = e.dataTransfer.getData("text/plain");
-        if (id) onMove(id, col);
+        if (id) onMove(id);
       }}
     >
-      <h3>
-        {col.name} <span className="muted">{cards.length}</span>
-      </h3>
       {cards.map((t) => (
-        <Card key={t.id} task={t} onDrag={setDragging} />
+        <Card key={t.id} task={t} live={changed.has(t.id)} onDrag={setDragging} cardFields={cardFields} />
       ))}
     </div>
   );
 }
 
-function Card({ task, onDrag }: { task: Task; onDrag: (id: string) => void }) {
+function Card({ task, live, onDrag, cardFields }: { task: Task; live: boolean; onDrag: (id: string) => void; cardFields: string[] }) {
   const { types } = useCatalog();
   const type = types.find((x) => x.id === task.typeId);
   const name = useNames(task.assigneeId ? [task.assigneeId] : []);
-  const chosen = useContext(CardFieldsContext);
-  const fields = useFields(chosen.length ? [task.projectId] : []);
-  const shown = chosen.map((id) => fields.get(id)).filter((f) => f && (task.fields?.[f.id]?.length ?? 0) > 0);
+  const fields = useFields(cardFields.length ? [task.projectId] : []);
+  const shown = cardFields.map((id) => fields.get(id)).filter((f) => f && (task.fields?.[f.id]?.length ?? 0) > 0);
   return (
     <a
-      className="tracker-card"
+      className={live ? "card live" : "card"}
       href={href({ name: "task", key: task.key })}
       draggable
-      style={{ borderLeftColor: type?.color }}
       onDragStart={(e) => {
         e.dataTransfer.setData("text/plain", task.id);
         e.dataTransfer.effectAllowed = "move";
@@ -271,27 +369,35 @@ function Card({ task, onDrag }: { task: Task; onDrag: (id: string) => void }) {
       }}
       onDragEnd={() => onDrag("")}
     >
-      <span className="muted">{task.key}</span> {task.title}
-      <span className="tracker-card-foot">
-        {type && <span className="muted">{type.name}</span>}
-        {(task.size || task.estimate > 0) && <span className="muted">{task.size || task.estimate}</span>}
-        <Progress task={task} />
+      <span className="card-top">
+        <TypeIcon type={type} />
+        <span className="key">{task.key}</span>
         {task.blockers > 0 && (
-          <span className="tracker-blocked" title="Tasks blocking this one aren't done">
+          <span className="hint-blocked" style={{ marginLeft: "auto" }} title="Tasks blocking this one aren't done">
             blocked by {task.blockers}
           </span>
         )}
-        {task.assigneeId && <span className="tracker-avatar">{name(task.assigneeId)}</span>}
+        {live && task.blockers === 0 && (
+          <span className="live-tag" style={{ marginLeft: "auto" }}>
+            changed just now
+          </span>
+        )}
       </span>
+      <span className="card-title">{task.title}</span>
       {shown.length > 0 && (
-        <span className="tracker-card-fields">
+        <span className="card-fields">
           {shown.map((f) => (
-            <span key={f!.id} title={f!.name}>
+            <span key={f!.id} title={f!.name} className="tag">
               <FieldValue field={f!} values={task.fields?.[f!.id]} />
             </span>
           ))}
         </span>
       )}
+      <span className="card-foot">
+        {(task.size || task.estimate > 0) && <span className="est">{task.size || task.estimate}</span>}
+        <Progress task={task} />
+        <Avatar id={task.assigneeId} name={name(task.assigneeId)} />
+      </span>
     </a>
   );
 }
