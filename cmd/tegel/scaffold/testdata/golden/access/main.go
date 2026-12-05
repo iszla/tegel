@@ -8,6 +8,8 @@ import (
 	"github.com/iszla/tegel/modules/auth/local"
 	"github.com/iszla/tegel/modules/authz"
 	"github.com/iszla/tegel/modules/db/sqlite"
+	"github.com/iszla/tegel/modules/inbox"
+	"github.com/iszla/tegel/modules/live"
 	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/openapi"
 	"github.com/iszla/tegel/modules/session"
@@ -42,4 +44,8 @@ func wire(app *core.App) {
 	_ = az // az.PutRole(ctx, authz.Role{...}); r.With(az.Require("task.edit", scopeFn)); az.Can(ctx, perm, scope)
 	api := openapi.New(app)
 	hello.Register(api)
+	lv := live.New(app, db, az)
+	az.OnChange(lv.Invalidate)
+	ib := inbox.New(app, db, az, inbox.WithLive(lv))
+	_ = ib // ib.Kinds(...), ib.Source("thing:", resolve); in a write: ib.Notify(ctx, tx, inbox.Notification{...})
 }

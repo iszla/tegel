@@ -35,3 +35,10 @@ app:
 openapi:
   title: desk API
   version: 0.1.0
+
+# live:
+#   poll: 250ms
+#   max_stream: 15m
+
+# inbox:
+#   retention: 2160h

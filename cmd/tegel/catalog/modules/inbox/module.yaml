@@ -1,0 +1,14 @@
+id: inbox
+title: Inbox
+description: In-app notifications, checked per recipient, grouped, resolved when read and pushed live.
+path: modules/inbox
+requires: ["group:database", "authz", "live"]
+order: 32
+imports:
+  - github.com/iszla/tegel/modules/inbox
+wire: |
+  ib := inbox.New(app, db, az, inbox.WithLive(lv))
+  _ = ib // ib.Kinds(...), ib.Source("thing:", resolve); in a write: ib.Notify(ctx, tx, inbox.Notification{...})
+config: |
+  # inbox:
+  #   retention: 2160h
