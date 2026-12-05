@@ -35,9 +35,11 @@ func (t *Tracker) PutStatus(ctx context.Context, s Status) error {
 		var was Category
 		err := tx.QueryRowContext(ctx, t.q(`SELECT category FROM tracker_statuses WHERE tenant_id = $1 AND id = $2`), tenantID, s.ID).Scan(&was)
 		if errors.Is(err, sql.ErrNoRows) {
-			_, err = tx.ExecContext(ctx, t.q(`INSERT INTO tracker_statuses (tenant_id, id, name, category, position)
-SELECT $1, $2, $3, $4, COALESCE(MAX(position), 0) + 1 FROM tracker_statuses WHERE tenant_id = $5`), tenantID, s.ID, s.Name, s.Category, tenantID)
-			return err
+			if _, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_statuses (tenant_id, id, name, category, position)
+SELECT $1, $2, $3, $4, COALESCE(MAX(position), 0) + 1 FROM tracker_statuses WHERE tenant_id = $5`), tenantID, s.ID, s.Name, s.Category, tenantID); err != nil {
+				return err
+			}
+			return t.announceCatalog(ctx, tx)
 		}
 		if err != nil {
 			return err
@@ -46,10 +48,12 @@ SELECT $1, $2, $3, $4, COALESCE(MAX(position), 0) + 1 FROM tracker_statuses WHER
 			s.Name, s.Category, tenantID, s.ID); err != nil {
 			return err
 		}
-		if was == s.Category {
-			return nil
+		if was != s.Category {
+			if err := t.remap(ctx, tx, tenantID, s.ID); err != nil {
+				return err
+			}
 		}
-		return t.remap(ctx, tx, tenantID, s.ID)
+		return t.announceCatalog(ctx, tx)
 	})
 }
 
@@ -103,7 +107,9 @@ func (t *Tracker) DeleteStatus(ctx context.Context, id string) error {
 		if cat == ToDo && siblings == 1 {
 			return fmt.Errorf("%w: the last to-do status can't be deleted", ErrConflict)
 		}
-		_, err = tx.ExecContext(ctx, t.q(`DELETE FROM tracker_statuses WHERE tenant_id = $1 AND id = $2`), tenantID, id)
-		return err
+		if _, err := tx.ExecContext(ctx, t.q(`DELETE FROM tracker_statuses WHERE tenant_id = $1 AND id = $2`), tenantID, id); err != nil {
+			return err
+		}
+		return t.announceCatalog(ctx, tx)
 	})
 }

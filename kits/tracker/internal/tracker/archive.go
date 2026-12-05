@@ -74,7 +74,14 @@ WHERE c.tenant_id = $1 AND c.ancestor_id = $2`), tenantID, root.ID)
 				return err
 			}
 		}
-		return t.recomputeRollups(ctx, tx, tenantID, root.ID)
+		if err := t.recomputeRollups(ctx, tx, tenantID, root.ID); err != nil {
+			return err
+		}
+		ids := make([]string, len(subtree))
+		for i, m := range subtree {
+			ids[i] = m.id
+		}
+		return t.announce(ctx, tx, tenantID, ids, nil)
 	})
 }
 

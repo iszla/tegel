@@ -319,7 +319,10 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`),
 		if err != nil {
 			return err
 		}
-		return t.openInterval(ctx, tx, created, seq)
+		if err := t.openInterval(ctx, tx, created, seq); err != nil {
+			return err
+		}
+		return t.announce(ctx, tx, tenantID, []string{id}, nil)
 	})
 	return created.Task, err
 }
@@ -421,6 +424,10 @@ func (t *Tracker) Update(ctx context.Context, idOrKey string, p Patch) (Task, er
 		if err := t.can(ctx, PermEdit, projectScope(cur.ProjectID)); err != nil {
 			return err
 		}
+		before, err := t.ancestry(ctx, tx, tenantID, []string{cur.ID})
+		if err != nil {
+			return err
+		}
 		u := &update{t: t, tx: tx, tenantID: tenantID, cur: cur}
 		for _, step := range []func(context.Context, Patch) error{u.project, u.parent, u.typ, u.status, u.estimate, u.text, u.assignee} {
 			if err := step(ctx, p); err != nil {
@@ -443,6 +450,9 @@ func (t *Tracker) Update(ctx context.Context, idOrKey string, p Patch) (Task, er
 			if err := t.openInterval(ctx, tx, u.cur, u.stateSeq); err != nil {
 				return err
 			}
+		}
+		if err := t.announce(ctx, tx, tenantID, []string{cur.ID}, before); err != nil {
+			return err
 		}
 		out, err = t.load(ctx, tx, tenantID, cur.ID)
 		return err
