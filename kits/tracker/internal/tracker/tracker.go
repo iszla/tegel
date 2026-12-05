@@ -117,6 +117,7 @@ func New(app *core.App, d Deps) *Tracker {
 		if d.Attachments != nil {
 			app.Routes(t.uploadRoute)
 		}
+		app.Routes(t.csvRoute)
 	}
 	if d.Live != nil {
 		d.Live.Topics(liveTopics()...)

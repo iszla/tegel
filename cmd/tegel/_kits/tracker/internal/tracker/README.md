@@ -2,13 +2,12 @@
 
 Work tracking: tasks nested to any depth (initiatives → epics → tasks → sub-tasks, or whatever types you define), projects with keys (`BE-42`), statuses mapped to four categories, progress rolled up through the tree, history, filters and search. It was copied into this service by `tegel add kit tracker` (or `tegel new --kit tracker`) and is this service's own code now. Change anything; there are no updates to merge.
 
-Reports arrive in a later version of the kit (see ADR-0013 in tegel).
 
 ## Where things are
 
 | | |
 |---|---|
-| `internal/tracker/` | Go: types and statuses (`catalog.go`, `statuses.go`), projects (`projects.go`), the task tree (`tasks.go`), archiving (`archive.go`), filters and lists (`filter.go`), custom fields (`fields.go`), links (`links.go`), comments, watchers, labels and inbox notifications (`collab.go`), attachments (`attachments.go`), estimates and sizes (`estimates.go`), planning periods (`planning.go`), worklogs (`worklogs.go`), view preferences (`prefs.go`), boards (`boards.go`), live events (`events.go`), members and project roles (`members.go`), the counter check (`reconcile.go`), the API (`api.go`), wiring (`tracker.go`) |
+| `internal/tracker/` | Go: types and statuses (`catalog.go`, `statuses.go`), projects (`projects.go`), the task tree (`tasks.go`), archiving (`archive.go`), filters and lists (`filter.go`), custom fields (`fields.go`), links (`links.go`), comments, watchers, labels and inbox notifications (`collab.go`), attachments (`attachments.go`), estimates and sizes (`estimates.go`), planning periods (`planning.go`), worklogs (`worklogs.go`), reports (`reports.go`), view preferences (`prefs.go`), boards (`boards.go`), live events (`events.go`), members and project roles (`members.go`), the counter check (`reconcile.go`), the API (`api.go`), wiring (`tracker.go`) |
 | `migrations/V<n>__tracker_init.sql` | the tables, numbered after this service's migrations |
 | `web/src/tracker/` | the app (React), mounted at `/tracker` in `web/src/App.tsx`: task list with filter chips and your own columns, task detail, boards, command palette (Ctrl/Cmd+K), admin; `live.ts` holds the tab's one event stream. Styles: `tokens.css` (every colour, font and radius, light and dark; rebrand here), `ui.css` (components, scoped to `.t-app`), `tracker.css` (screens not yet moved to `ui.css`). The theme follows the system unless the user picks one in the sidebar. |
 
@@ -32,6 +31,7 @@ Reports arrive in a later version of the kit (see ADR-0013 in tegel).
 - **Labels:** lowercase words (`a-z`, digits, `. _ : / -`), at most 20 per task, filtered with `{"field": "label"}`.
 - **Planning periods** ("engineering quarters"): tenant-wide, named, any length, back to back. Admins add one right before the first or after the last, and delete only the first or last, and only when no task targets it, so no gap ever opens. A task has at most one target period plus optional planned start and due dates (`YYYY-MM-DD`); a due date after the period's end is flagged (`late` in the plan), never refused. Changing a task's period writes history and starts a new interval; history rows and intervals carry the period. `GET /periods/{id}/plan` returns the period's tasks the caller can see, with committed and done points per project and an advisory **capacity**: the points the project first finished in up to three earlier periods, per day, times this period's days. The hourly `tracker-period-start` job records, once, which tasks target a period when it starts (`/periods/{id}/start`), for "planned vs. delivered".
 - **Worklogs**, switched on per project by its leads: time per person, **epic** (any task of a planning type) and day, or on "no epic" in a project; no notes, one entry per person, epic and day, replaced by each write (0 minutes removes it). Logging needs edit rights in the project. Everyone sees their own week (`/worklogs/mine`) and an epic's total (`/tasks/{ref}/worklogs/total`); leads see everyone's time in their project (`/projects/{ref}/worklogs`). An epic's time moves with it to another project. The app's My week is an editable grid (`90m`, `1.5h`, `1h 30m`, `1:30`).
+- **Reports** all come from intervals, over a filter (tasks the caller can't see are left out, archived ones kept): `POST /reports/flow` (tasks and points per category at the end of each UTC day, up to 366 days: cumulative flow and burnup; burnup uses the tasks as they are now), `/reports/completions` (tasks first done in a range, with cycle time from first leaving To do and lead time from creation: throughput too), `/reports/aging` (work in progress or blocked, oldest first) and `/reports/planned` (each recorded period's start record against where it stood at the end, plus work added and dropped). Worklogs: `GET /projects/{ref}/worklogs.csv` for leads (formula-looking cells are quoted). The app's Reports screen shows each with a line on how to read it, a table view and CSV.
 - **Descriptions** are markdown (`modules/markdown`): no raw HTML, `@[Name](user:id)` mentions, task keys become links for readers who can see them.
 
 ## The app
@@ -62,7 +62,7 @@ A filter is a tree: leaves `{"field": "...", "values": [...]}` (any value matche
 
 ## Performance
 
-`go test -run '^$' -bench . ./internal/tracker/` seeds a board of 2,000 cards and a project of 100,000 tasks (SQLite, temp file). On a laptop: the board view takes about 11 ms; a text search over all 100,000 tasks takes 45-100 ms (it scans `search_text` with `LIKE`, so it grows with the tenant's task count). The app adds no client-side virtualisation library: cards off screen skip layout through `content-visibility`.
+`go test -run '^$' -bench . ./internal/tracker/` seeds a board of 2,000 cards and a project of 100,000 tasks (SQLite, temp file). On a laptop: the board view takes about 11 ms; a text search over all 100,000 tasks takes 45-100 ms (it scans `search_text` with `LIKE`, so it grows with the tenant's task count). Reports over all 100,000 tasks with 90 days of history: flow about 430 ms, completions about 400 ms, aging about 120 ms (`BenchmarkReports100k`). The app adds no client-side virtualisation library: cards off screen skip layout through `content-visibility`.
 
 ## Configuration
 

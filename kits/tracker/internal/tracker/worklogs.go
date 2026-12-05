@@ -3,8 +3,12 @@ package tracker
 import (
 	"context"
 	"database/sql"
+	"encoding/csv"
 	"fmt"
+	"io"
 	"slices"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/iszla/tegel/modules/tenant"
@@ -175,4 +179,61 @@ func (t *Tracker) WorklogTotal(ctx context.Context, taskRef string) (int, error)
 func (t *Tracker) moveWorklogs(ctx context.Context, tx *sql.Tx, tenantID, taskID, projectID string) error {
 	_, err := tx.ExecContext(ctx, t.q(`UPDATE tracker_worklogs SET project_id = $1 WHERE tenant_id = $2 AND task_id = $3`), projectID, tenantID, taskID)
 	return err
+}
+
+// WriteWorklogCSV writes a project's worklogs (see WorklogSummary) as
+// CSV: day, person, epic key and title, minutes and hours. Cells that a
+// spreadsheet would read as a formula are prefixed with a quote.
+func (t *Tracker) WriteWorklogCSV(ctx context.Context, w io.Writer, projectRef, from, to string) error {
+	entries, err := t.WorklogSummary(ctx, projectRef, from, to)
+	if err != nil {
+		return err
+	}
+	var users, epics []string
+	for _, e := range entries {
+		users = append(users, e.UserID)
+		if e.TaskID != "" {
+			epics = append(epics, e.TaskID)
+		}
+	}
+	names := map[string]Person{}
+	if t.people != nil && len(users) > 0 {
+		if names, err = t.people.Get(ctx, slices.Compact(slices.Sorted(slices.Values(users)))); err != nil {
+			return err
+		}
+	}
+	tasks := map[string]Task{}
+	if len(epics) > 0 {
+		list, err := t.List(ctx, ListOptions{Filter: Filter{Field: FieldID, Values: slices.Compact(slices.Sorted(slices.Values(epics)))}, Archived: true, Limit: 2001})
+		if err != nil {
+			return err
+		}
+		for _, task := range list {
+			tasks[task.ID] = task
+		}
+	}
+	cw := csv.NewWriter(w)
+	_ = cw.Write([]string{"day", "person", "epic", "epic title", "minutes", "hours"})
+	for _, e := range entries {
+		person := names[e.UserID].Name
+		if person == "" {
+			person = e.UserID
+		}
+		key, title := "", "No epic"
+		if task, ok := tasks[e.TaskID]; ok {
+			key, title = task.Key, task.Title
+		} else if e.TaskID != "" {
+			title = "(hidden)"
+		}
+		_ = cw.Write([]string{e.Day, csvSafe(person), key, csvSafe(title), strconv.Itoa(e.Minutes), strconv.FormatFloat(float64(e.Minutes)/60, 'f', 2, 64)})
+	}
+	cw.Flush()
+	return cw.Error()
+}
+
+func csvSafe(s string) string {
+	if s != "" && strings.ContainsRune("=+-@\t\r", rune(s[0])) {
+		return "'" + s
+	}
+	return s
 }

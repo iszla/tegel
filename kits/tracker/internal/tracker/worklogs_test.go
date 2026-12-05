@@ -2,6 +2,7 @@ package tracker_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/iszla/tegel/kits/tracker/internal/tracker"
@@ -83,5 +84,19 @@ func TestWorklogs(t *testing.T) {
 	w.must(err)
 	if len(fe) != 3 {
 		t.Fatalf("after the move %+v", fe)
+	}
+}
+
+func TestWorklogCSV(t *testing.T) {
+	w := newWorld(t)
+	w.must(w.tr.SetProjectWorklogs(w.as("olle"), w.be.ID, true))
+	epic := w.create("anna", tracker.NewTask{ProjectID: w.be.ID, TypeID: "epic", Title: "=HYPERLINK(1)"})
+	w.must(w.tr.LogTime(w.as("anna"), tracker.WorklogEntry{Day: "2026-11-30", TaskID: epic.ID, Minutes: 90}))
+	w.must(w.tr.LogTime(w.as("olle"), tracker.WorklogEntry{Day: "2026-11-30", ProjectID: w.be.ID, Minutes: 30}))
+	var out strings.Builder
+	w.must(w.tr.WriteWorklogCSV(w.as("olle"), &out, "BE", "2026-11-30", "2026-12-06"))
+	want := "day,person,epic,epic title,minutes,hours\n2026-11-30,Anna,BE-1,'=HYPERLINK(1),90,1.50\n2026-11-30,Olle,,No epic,30,0.50\n"
+	if out.String() != want {
+		t.Fatalf("csv:\n%s", out.String())
 	}
 }

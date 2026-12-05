@@ -3,6 +3,7 @@ import {
   Bookmark,
   CalendarRange,
   GanttChart,
+  ChartArea,
   Timer,
   Columns3,
   Inbox as InboxIcon,
@@ -91,6 +92,10 @@ export function Shell({ route, crumbs, onSearch, children }: { route: Route; cru
           <a href={href({ name: "roadmap" })} className={on(route.name === "roadmap")}>
             <GanttChart className="ic" />
             Roadmap
+          </a>
+          <a href={href({ name: "reports" })} className={on(route.name === "reports")}>
+            <ChartArea className="ic" />
+            Reports
           </a>
           <button type="button" className="side-item" onClick={onSearch}>
             <Search className="ic" />

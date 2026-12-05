@@ -71,3 +71,52 @@ func cards(v tracker.View) int {
 	}
 	return n
 }
+
+// seedIntervals gives every seeded task 90 days of history: three days in
+// To do from a day in the last 60, then its current category.
+func seedIntervals(b *testing.B, w *world) {
+	b.Helper()
+	day := int64(24 * time.Hour / time.Millisecond)
+	base := time.Now().Add(-90 * 24 * time.Hour).UnixMilli()
+	w.corrupt(b, fmt.Sprintf(`INSERT INTO tracker_intervals (tenant_id, task_id, from_seq, from_ms, to_ms, category, project_id, estimate)
+SELECT tenant_id, id, 1, %[1]d + ((number - 1000) %% 60) * %[2]d, %[1]d + ((number - 1000) %% 60 + 3) * %[2]d, 'todo', project_id, 2
+FROM tracker_tasks WHERE tenant_id = 'acme'`, base, day))
+	w.corrupt(b, fmt.Sprintf(`INSERT INTO tracker_intervals (tenant_id, task_id, from_seq, from_ms, to_ms, category, project_id, estimate)
+SELECT t.tenant_id, t.id, 2, %[1]d + ((t.number - 1000) %% 60 + 3) * %[2]d, 0, s.category, t.project_id, 2
+FROM tracker_tasks t JOIN tracker_statuses s ON s.tenant_id = t.tenant_id AND s.id = t.status_id WHERE t.tenant_id = 'acme'`, base, day))
+}
+
+func BenchmarkReports100k(b *testing.B) { benchReports(b, 100_000) }
+
+func benchReports(b *testing.B, n int) {
+	w := newWorld(b)
+	t0 := time.Now()
+	seed(b, w, n)
+	seedIntervals(b, w)
+	b.Logf("seeded %d tasks in %v", n, time.Since(t0))
+	ctx := w.as("anna")
+	to := time.Now().UTC().Format("2006-01-02")
+	from := time.Now().Add(-90 * 24 * time.Hour).UTC().Format("2006-01-02")
+	b.Run("flow 90 days", func(b *testing.B) {
+		for b.Loop() {
+			days, err := w.tr.Flow(ctx, tracker.Filter{}, from, to)
+			if err != nil || len(days) != 91 || days[90].Count[tracker.Done] != n/4 {
+				b.Fatalf("%v: %d days", err, len(days))
+			}
+		}
+	})
+	b.Run("completions 90 days", func(b *testing.B) {
+		for b.Loop() {
+			if done, err := w.tr.Completions(ctx, tracker.Filter{}, from, to); err != nil || len(done) != n/4 {
+				b.Fatalf("%v: %d", err, len(done))
+			}
+		}
+	})
+	b.Run("aging", func(b *testing.B) {
+		for b.Loop() {
+			if _, err := w.tr.AgingWork(ctx, tracker.Filter{}); err != nil {
+				b.Fatal(err)
+			}
+		}
+	})
+}

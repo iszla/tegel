@@ -15,6 +15,16 @@ export type AccessDto = {
   subject: string;
 };
 
+export type AgingDto = {
+  assigneeId: string;
+  category: 'in_progress' | 'blocked';
+  days: number;
+  key: string;
+  since: string;
+  taskId: string;
+  title: string;
+};
+
 export type ArchiveInBody = {
   archived: boolean;
 };
@@ -93,6 +103,21 @@ export type CommentDto = {
    */
   parentId: string;
   taskId: string;
+};
+
+export type CompletionDto = {
+  created: string;
+  cycleDays: number;
+  done: string;
+  estimate: number;
+  key: string;
+  leadDays: number;
+  /**
+   * first left To do; the done time if it went straight to done
+   */
+  started: string;
+  taskId: string;
+  title: string;
 };
 
 export type ErrorDetail = {
@@ -181,6 +206,16 @@ export type FilterDto = {
   field?: string;
   op?: 'and' | 'or' | 'not';
   values?: Array<string> | null;
+};
+
+export type FlowDayDto = {
+  count: {
+    [key: string]: number;
+  };
+  day: string;
+  points: {
+    [key: string]: number;
+  };
 };
 
 export type InboxEntryDto = {
@@ -383,6 +418,28 @@ export type PeriodDto = {
   readonly started?: string;
 };
 
+export type PeriodResultDto = {
+  /**
+   * came into the period after it started
+   */
+  added: number;
+  addedDone: number;
+  addedDonePoints: number;
+  addedPoints: number;
+  /**
+   * planned, then moved out of the period
+   */
+  dropped: number;
+  end: string;
+  name: string;
+  periodId: string;
+  planned: number;
+  plannedDone: number;
+  plannedDonePoints: number;
+  plannedPoints: number;
+  start: string;
+};
+
 export type PersonDto = {
   avatarUrl?: string;
   id: string;
@@ -456,6 +513,21 @@ export type QueryDto = {
   filter?: FilterDto;
   limit?: number;
   offset?: number;
+};
+
+export type ReportScopeDto = {
+  /**
+   * the tasks; empty: all you can see
+   */
+  filter?: FilterDto;
+  /**
+   * first day, YYYY-MM-DD (not for aging or planned vs. delivered)
+   */
+  from?: string;
+  /**
+   * last day, YYYY-MM-DD, at most 366 days on
+   */
+  to?: string;
 };
 
 export type SavedViewDto = {
@@ -2065,6 +2137,106 @@ export type TrackerSetProjectWorklogsResponses = {
 };
 
 export type TrackerSetProjectWorklogsResponse = TrackerSetProjectWorklogsResponses[keyof TrackerSetProjectWorklogsResponses];
+
+export type TrackerReportAgingData = {
+  body: ReportScopeDto;
+  path?: never;
+  query?: never;
+  url: '/api/tracker/reports/aging';
+};
+
+export type TrackerReportAgingErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerReportAgingError = TrackerReportAgingErrors[keyof TrackerReportAgingErrors];
+
+export type TrackerReportAgingResponses = {
+  /**
+   * OK
+   */
+  200: Array<AgingDto> | null;
+};
+
+export type TrackerReportAgingResponse = TrackerReportAgingResponses[keyof TrackerReportAgingResponses];
+
+export type TrackerReportCompletionsData = {
+  body: ReportScopeDto;
+  path?: never;
+  query?: never;
+  url: '/api/tracker/reports/completions';
+};
+
+export type TrackerReportCompletionsErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerReportCompletionsError = TrackerReportCompletionsErrors[keyof TrackerReportCompletionsErrors];
+
+export type TrackerReportCompletionsResponses = {
+  /**
+   * OK
+   */
+  200: Array<CompletionDto> | null;
+};
+
+export type TrackerReportCompletionsResponse = TrackerReportCompletionsResponses[keyof TrackerReportCompletionsResponses];
+
+export type TrackerReportFlowData = {
+  body: ReportScopeDto;
+  path?: never;
+  query?: never;
+  url: '/api/tracker/reports/flow';
+};
+
+export type TrackerReportFlowErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerReportFlowError = TrackerReportFlowErrors[keyof TrackerReportFlowErrors];
+
+export type TrackerReportFlowResponses = {
+  /**
+   * OK
+   */
+  200: Array<FlowDayDto> | null;
+};
+
+export type TrackerReportFlowResponse = TrackerReportFlowResponses[keyof TrackerReportFlowResponses];
+
+export type TrackerReportPlannedData = {
+  body: ReportScopeDto;
+  path?: never;
+  query?: never;
+  url: '/api/tracker/reports/planned';
+};
+
+export type TrackerReportPlannedErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerReportPlannedError = TrackerReportPlannedErrors[keyof TrackerReportPlannedErrors];
+
+export type TrackerReportPlannedResponses = {
+  /**
+   * OK
+   */
+  200: Array<PeriodResultDto> | null;
+};
+
+export type TrackerReportPlannedResponse = TrackerReportPlannedResponses[keyof TrackerReportPlannedResponses];
 
 export type TrackerSizesData = {
   body?: never;

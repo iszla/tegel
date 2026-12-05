@@ -6,6 +6,7 @@ import (
 	"maps"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -364,10 +365,10 @@ func (t *Tracker) renderDescription(ctx context.Context, src string) (string, er
 }
 
 // op describes an operation under /api/tracker. POSTs create (201),
-// except queries.
+// except queries and reports.
 func op(id, method, path, summary string) huma.Operation {
 	o := huma.Operation{OperationID: id, Method: method, Path: "/api/tracker" + path, Summary: summary, Tags: []string{"tracker"}}
-	if method == http.MethodPost && id != "trackerQueryTasks" {
+	if method == http.MethodPost && id != "trackerQueryTasks" && !strings.HasPrefix(path, "/reports/") {
 		o.DefaultStatus = http.StatusCreated
 	}
 	return o
@@ -388,6 +389,7 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 	t.registerViewAPI(api)
 	t.registerPlanningAPI(api)
 	t.registerWorklogAPI(api)
+	t.registerReportAPI(api)
 
 	huma.Register(api, op("trackerMe", http.MethodGet, "/me", "The signed-in user"), handle(func(ctx context.Context, _ *struct{}) (*meOut, error) {
 		me, err := t.Me(ctx)

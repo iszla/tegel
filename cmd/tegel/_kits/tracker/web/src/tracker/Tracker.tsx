@@ -16,6 +16,7 @@ import { Inbox } from "./Inbox";
 import { Planning } from "./Planning";
 import { Roadmap } from "./Roadmap";
 import { Week } from "./Week";
+import { Reports } from "./Reports";
 import { TaskList } from "./TaskList";
 import { Shell } from "./Shell";
 import "@fontsource-variable/inter";
@@ -121,6 +122,7 @@ export function Tracker() {
           {route.name === "inbox" && <Inbox />}
           {route.name === "roadmap" && <Roadmap />}
           {route.name === "week" && <Week />}
+          {route.name === "reports" && <Reports kind={route.kind} />}
           {route.name === "planning" && <Planning key={route.id ?? ""} id={route.id} />}
           {peek && (route.name === "list" || route.name === "board" || route.name === "planning" || route.name === "roadmap" || route.name === "week") && (
             <Peek taskKey={peek} />
@@ -173,6 +175,12 @@ function Crumbs({ route }: { route: Route }) {
       return <b>Planning</b>;
     case "week":
       return <b>My week</b>;
+    case "reports":
+      return (
+        <>
+          <a href={href({ name: "planning" })}>Planning</a> <span aria-hidden="true">/</span> <b>Reports</b>
+        </>
+      );
     case "roadmap":
       return (
         <>

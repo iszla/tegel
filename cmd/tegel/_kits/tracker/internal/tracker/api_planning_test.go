@@ -2,6 +2,7 @@ package tracker_test
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/iszla/tegel/kits/tracker/internal/tracker"
@@ -41,5 +42,26 @@ func TestPlanningAndWorklogAPI(t *testing.T) {
 	}
 	if s := a.do(http.MethodGet, "/api/tracker/projects/BE/worklogs?from=2027-01-01&to=2027-01-31", "anna", nil, nil); s != 403 {
 		t.Fatalf("member reads the summary: %d", s)
+	}
+
+	var flow []tracker.FlowDayDTO
+	if s := a.do(http.MethodPost, "/api/tracker/reports/flow", "anna", map[string]any{"from": "2026-12-01", "to": "2026-12-31"}, &flow); s != 200 || len(flow) == 0 {
+		t.Fatalf("flow %d %+v", s, flow)
+	}
+	for _, path := range []string{"completions", "aging", "planned"} {
+		if s := a.do(http.MethodPost, "/api/tracker/reports/"+path, "anna", map[string]any{"from": "2026-12-01", "to": "2026-12-31"}, nil); s != 200 {
+			t.Fatalf("%s %d", path, s)
+		}
+	}
+	req := a.srv.NewRequest(http.MethodGet, "/api/tracker/projects/BE/worklogs.csv?from=2027-01-01&to=2027-01-31", nil)
+	req.Header.Set("Authorization", "Bearer olle")
+	res := a.srv.Do(req)
+	if res.Status != 200 || !strings.HasPrefix(res.Body, "day,person") || !strings.Contains(res.Body, "BE-1,Invoices,90,1.50") {
+		t.Fatalf("csv %d %s", res.Status, res.Body)
+	}
+	req = a.srv.NewRequest(http.MethodGet, "/api/tracker/projects/BE/worklogs.csv?from=2027-01-01&to=2027-01-31", nil)
+	req.Header.Set("Authorization", "Bearer anna")
+	if res := a.srv.Do(req); res.Status != 403 {
+		t.Fatalf("member gets the csv: %d", res.Status)
 	}
 }

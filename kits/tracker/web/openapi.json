@@ -19,6 +19,48 @@
         ],
         "type": "object"
       },
+      "AgingDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "assigneeId": {
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "in_progress",
+              "blocked"
+            ],
+            "type": "string"
+          },
+          "days": {
+            "format": "double",
+            "type": "number"
+          },
+          "key": {
+            "type": "string"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "taskId",
+          "key",
+          "title",
+          "assigneeId",
+          "category",
+          "since",
+          "days"
+        ],
+        "type": "object"
+      },
       "ArchiveInBody": {
         "additionalProperties": false,
         "properties": {
@@ -272,6 +314,57 @@
         ],
         "type": "object"
       },
+      "CompletionDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "created": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "cycleDays": {
+            "format": "double",
+            "type": "number"
+          },
+          "done": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "estimate": {
+            "format": "double",
+            "type": "number"
+          },
+          "key": {
+            "type": "string"
+          },
+          "leadDays": {
+            "format": "double",
+            "type": "number"
+          },
+          "started": {
+            "description": "first left To do; the done time if it went straight to done",
+            "format": "date-time",
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "taskId",
+          "key",
+          "title",
+          "created",
+          "started",
+          "done",
+          "cycleDays",
+          "leadDays",
+          "estimate"
+        ],
+        "type": "object"
+      },
       "ErrorDetail": {
         "additionalProperties": false,
         "properties": {
@@ -486,6 +579,34 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "FlowDayDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "additionalProperties": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "day": {
+            "type": "string"
+          },
+          "points": {
+            "additionalProperties": {
+              "format": "double",
+              "type": "number"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "day",
+          "count",
+          "points"
+        ],
         "type": "object"
       },
       "InboxEntryDTO": {
@@ -925,6 +1046,77 @@
         ],
         "type": "object"
       },
+      "PeriodResultDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "added": {
+            "description": "came into the period after it started",
+            "format": "int64",
+            "type": "integer"
+          },
+          "addedDone": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "addedDonePoints": {
+            "format": "double",
+            "type": "number"
+          },
+          "addedPoints": {
+            "format": "double",
+            "type": "number"
+          },
+          "dropped": {
+            "description": "planned, then moved out of the period",
+            "format": "int64",
+            "type": "integer"
+          },
+          "end": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "periodId": {
+            "type": "string"
+          },
+          "planned": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "plannedDone": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "plannedDonePoints": {
+            "format": "double",
+            "type": "number"
+          },
+          "plannedPoints": {
+            "format": "double",
+            "type": "number"
+          },
+          "start": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "periodId",
+          "name",
+          "start",
+          "end",
+          "planned",
+          "plannedDone",
+          "plannedPoints",
+          "plannedDonePoints",
+          "added",
+          "addedDone",
+          "dropped",
+          "addedPoints",
+          "addedDonePoints"
+        ],
+        "type": "object"
+      },
       "PersonDTO": {
         "additionalProperties": false,
         "properties": {
@@ -1142,6 +1334,24 @@
             "format": "int64",
             "minimum": 0,
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ReportScopeDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "filter": {
+            "$ref": "#/components/schemas/FilterDTO",
+            "description": "the tasks; empty: all you can see"
+          },
+          "from": {
+            "description": "first day, YYYY-MM-DD (not for aging or planned vs. delivered)",
+            "type": "string"
+          },
+          "to": {
+            "description": "last day, YYYY-MM-DD, at most 366 days on",
+            "type": "string"
           }
         },
         "type": "object"
@@ -3725,6 +3935,194 @@
           }
         },
         "summary": "Switch time logging on or off (leads)",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/reports/aging": {
+      "post": {
+        "operationId": "trackerReportAging",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportScopeDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AgingDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Work in progress or blocked, oldest first",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/reports/completions": {
+      "post": {
+        "operationId": "trackerReportCompletions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportScopeDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CompletionDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Tasks first done in the range: throughput, cycle and lead time",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/reports/flow": {
+      "post": {
+        "operationId": "trackerReportFlow",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportScopeDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FlowDayDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Tasks and points per category at the end of each day: cumulative flow and burnup",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/reports/planned": {
+      "post": {
+        "operationId": "trackerReportPlanned",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportScopeDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PeriodResultDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Planned against delivered for the last periods with a start record",
         "tags": [
           "tracker"
         ]
