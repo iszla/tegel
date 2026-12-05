@@ -130,6 +130,19 @@ type (
 		AvatarURL string `json:"avatarUrl,omitempty"`
 	}
 
+	// MemberDTO is a member of the tenant.
+	MemberDTO struct {
+		ID   string `json:"id"`
+		Name string `json:"name" doc:"empty when the user system doesn't know them"`
+	}
+	// AccessDTO is a role a subject holds on a project.
+	AccessDTO struct {
+		Subject string `json:"subject" doc:"user:<id>, group:<id> or group:everyone"`
+		Role    string `json:"role" doc:"a tracker role; empty removes the subject's roles"`
+	}
+
+	membersOut  struct{ Body []MemberDTO }
+	accessOut   struct{ Body []AccessDTO }
 	typesOut    struct{ Body []TypeDTO }
 	statusesOut struct{ Body []StatusDTO }
 	projectOut  struct{ Body ProjectDTO }
@@ -389,6 +402,66 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 				out.Body = append(out.Body, ChangeDTO{Seq: c.Seq, Field: c.Field, Old: c.Old, New: c.New, Actor: c.Actor, Time: c.Time, Category: string(c.Category)})
 			}
 			return out, err
+		}))
+
+	noContent := func(o huma.Operation) huma.Operation {
+		o.DefaultStatus = http.StatusNoContent
+		return o
+	}
+
+	huma.Register(api, op("trackerMembers", http.MethodGet, "/members", "Members of the tenant (admins)"),
+		handle(func(ctx context.Context, _ *struct{}) (*membersOut, error) {
+			members, err := t.Members(ctx)
+			out := &membersOut{Body: []MemberDTO{}}
+			for _, m := range members {
+				out.Body = append(out.Body, MemberDTO(m))
+			}
+			return out, err
+		}))
+
+	huma.Register(api, noContent(op("trackerAddMember", http.MethodPost, "/members", "Add a member (admins)")),
+		handle(func(ctx context.Context, in *struct {
+			Body struct {
+				ID string `json:"id" minLength:"1"`
+			}
+		},
+		) (*struct{}, error) {
+			return nil, t.AddMember(ctx, in.Body.ID)
+		}))
+
+	huma.Register(api, op("trackerRemoveMember", http.MethodDelete, "/members/{id}", "Remove a member and their roles (admins)"),
+		handle(func(ctx context.Context, in *struct {
+			ID string `path:"id"`
+		},
+		) (*struct{}, error) {
+			return nil, t.RemoveMember(ctx, in.ID)
+		}))
+
+	huma.Register(api, op("trackerProjectAccess", http.MethodGet, "/projects/{ref}/access", "Roles held on a project (leads)"),
+		handle(func(ctx context.Context, in *refIn) (*accessOut, error) {
+			p, err := t.Project(ctx, in.Ref)
+			if err != nil {
+				return nil, err
+			}
+			access, err := t.ProjectAccess(ctx, p.ID)
+			out := &accessOut{Body: []AccessDTO{}}
+			for _, a := range access {
+				out.Body = append(out.Body, AccessDTO(a))
+			}
+			return out, err
+		}))
+
+	huma.Register(api, noContent(op("trackerSetProjectRole", http.MethodPut, "/projects/{ref}/access", "Give a subject a role on a project, replacing its roles there (leads)")),
+		handle(func(ctx context.Context, in *struct {
+			Ref  string `path:"ref"`
+			Body AccessDTO
+		},
+		) (*struct{}, error) {
+			p, err := t.Project(ctx, in.Ref)
+			if err != nil {
+				return nil, err
+			}
+			return nil, t.SetProjectRole(ctx, p.ID, in.Body.Subject, in.Body.Role)
 		}))
 
 	huma.Register(api, op("trackerPeople", http.MethodGet, "/people", "Find people by name"),

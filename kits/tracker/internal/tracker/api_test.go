@@ -164,10 +164,37 @@ func TestAPI(t *testing.T) {
 		t.Fatalf("projects %d %+v", s, projects)
 	}
 
+	var members []tracker.MemberDTO
+	if s := a.do(http.MethodGet, "/api/tracker/members", "anna", nil, nil); s != http.StatusForbidden {
+		t.Fatalf("member lists members: %d", s)
+	}
+	if s := a.do(http.MethodPost, "/api/tracker/members", "olle", map[string]any{"id": "cleo"}, nil); s != http.StatusNoContent {
+		t.Fatalf("add member %d", s)
+	}
+	if s := a.do(http.MethodGet, "/api/tracker/members", "olle", nil, &members); s != 200 || len(members) != 3 || members[0].Name != "Anna" {
+		t.Fatalf("members %d %+v", s, members)
+	}
+	if s := a.do(http.MethodDelete, "/api/tracker/members/olle", "olle", nil, nil); s != http.StatusConflict {
+		t.Fatalf("remove last owner: %d", s)
+	}
+	if s := a.do(http.MethodPut, "/api/tracker/projects/SEC/access", "olle", map[string]any{"subject": "user:anna", "role": "tracker-viewer"}, nil); s != http.StatusNoContent {
+		t.Fatalf("set role %d", s)
+	}
+	var access []tracker.AccessDTO
+	if s := a.do(http.MethodGet, "/api/tracker/projects/SEC/access", "olle", nil, &access); s != 200 || len(access) != 2 {
+		t.Fatalf("access %d %+v", s, access)
+	}
+	if s := a.do(http.MethodGet, "/api/tracker/tasks/SEC-1", "anna", nil, nil); s != 200 {
+		t.Fatalf("viewer reads: %d", s)
+	}
+	if s := a.do(http.MethodPut, "/api/tracker/projects/SEC/access", "olle", map[string]any{"subject": "user:anna", "role": "owner"}, nil); s != http.StatusUnprocessableEntity {
+		t.Fatalf("owner on project: %d", s)
+	}
+
 	if s := a.do(http.MethodPost, "/api/tracker/tasks/"+epic.Key+"/archive", "anna", map[string]any{"archived": true}, nil); s != http.StatusNoContent {
 		t.Fatalf("archive %d", s)
 	}
-	if s := a.do(http.MethodPost, "/api/tracker/tasks/query", "anna", map[string]any{}, &found); s != 200 || len(found) != 0 {
+	if s := a.do(http.MethodPost, "/api/tracker/tasks/query", "anna", map[string]any{}, &found); s != 200 || len(found) != 1 || found[0].Key != "SEC-1" {
 		t.Fatalf("after archive %d %+v", s, found)
 	}
 }
