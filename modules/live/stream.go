@@ -49,6 +49,18 @@ func (l *Live) serve(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "sign in", http.StatusUnauthorized)
 		return
 	}
+	// Only the tenant's members get its streams; events with an empty
+	// scope go to every stream.
+	member, err := l.isMember(ctx, p)
+	if err != nil {
+		l.log.ErrorContext(ctx, "member check failed", "error", err)
+		http.Error(w, "member check failed", http.StatusInternalServerError)
+		return
+	}
+	if !member {
+		http.Error(w, http.StatusText(http.StatusForbidden), http.StatusForbidden)
+		return
+	}
 	topics, status, err := l.allowedTopics(ctx, r.URL.Query().Get("topics"))
 	if err != nil {
 		l.log.ErrorContext(ctx, "topic check failed", "error", err)
@@ -285,4 +297,12 @@ func (l *Live) inScope(ctx context.Context, s *stream, topic, scope string) (boo
 		s.scopes[f.ViewPermission] = c
 	}
 	return c.all || c.set[scope], nil
+}
+
+func (l *Live) isMember(ctx context.Context, p *auth.Principal) (bool, error) {
+	user, ok := strings.CutPrefix(authz.SubjectOf(p), "user:")
+	if !ok {
+		return false, nil
+	}
+	return l.az.IsMember(ctx, user)
 }

@@ -384,6 +384,9 @@ func TestRefusals(t *testing.T) {
 	if s := e.open("", "anna", "topics=board:1"); s.status != http.StatusNotFound {
 		t.Fatalf("no tenant: %d", s.status)
 	}
+	if s := e.open("globex", "anna", "topics=board:1"); s.status != http.StatusForbidden {
+		t.Fatalf("not a member of the tenant: %d", s.status)
+	}
 	if s := e.open("acme", "anna", "topics=secret:1"); s.status != http.StatusForbidden {
 		t.Fatalf("no allowed topic: %d", s.status)
 	}
