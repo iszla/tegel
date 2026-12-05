@@ -122,8 +122,10 @@ type enqueueOptions struct {
 // At runs the item no earlier than t.
 func At(t time.Time) EnqueueOption { return func(o *enqueueOptions) { o.at = t } }
 
-// Key deduplicates: while an item with the same key is pending in the same
-// queue and tenant, Enqueue returns that item instead of adding one.
+// Key deduplicates: while an item with the same key waits in the same
+// queue and tenant, Enqueue returns that item instead of adding one. An
+// item already running doesn't count (it has read its inputs); if it then
+// fails while a newer one waits, the newer one supersedes it.
 func Key(k string) EnqueueOption { return func(o *enqueueOptions) { o.key = k } }
 
 // QueueStats counts a queue's items in all tenants.
@@ -241,7 +243,10 @@ func (q *queue) start(ctx context.Context) error {
 		itemsTable,
 		`CREATE INDEX IF NOT EXISTS tegel_job_items_due ON tegel_job_items (queue, state, run_at_ms)`,
 		`CREATE INDEX IF NOT EXISTS tegel_job_items_finished ON tegel_job_items (queue, state, updated_ms)`,
-		`CREATE UNIQUE INDEX IF NOT EXISTS tegel_job_items_key ON tegel_job_items (queue, tenant_id, dedup_key) WHERE state = 'pending' AND dedup_key <> ''`,
+		// Keys dedup against waiting items only: a running one (locked_by
+		// set) has already read its inputs.
+		`DROP INDEX IF EXISTS tegel_job_items_key`,
+		`CREATE UNIQUE INDEX IF NOT EXISTS tegel_job_items_waiting_key ON tegel_job_items (queue, tenant_id, dedup_key) WHERE state = 'pending' AND dedup_key <> '' AND locked_by = ''`,
 	} {
 		if _, err := q.db.ExecContext(ctx, stmt); err != nil {
 			return fmt.Errorf("jobs: queue %s: %w", q.name, err)
@@ -307,7 +312,7 @@ func (qu *Queue[T]) Enqueue(ctx context.Context, tx *sql.Tx, args T, opts ...Enq
 	res, err := ex.ExecContext(ctx, q.sql(`INSERT INTO tegel_job_items
 	(id, queue, tenant_id, dedup_key, args, state, attempts, run_at_ms, created_ms, updated_ms, locked_until_ms, locked_by, last_error)
 VALUES ($1, $2, $3, $4, $5, 'pending', 0, $6, $7, $7, 0, '', '')
-ON CONFLICT (queue, tenant_id, dedup_key) WHERE state = 'pending' AND dedup_key <> '' DO NOTHING`),
+ON CONFLICT (queue, tenant_id, dedup_key) WHERE state = 'pending' AND dedup_key <> '' AND locked_by = '' DO NOTHING`),
 		id, q.name, tenantID, o.key, string(body), runAt, now)
 	if err != nil {
 		return "", fmt.Errorf("jobs: queue %s: %w", q.name, err)
@@ -316,7 +321,7 @@ ON CONFLICT (queue, tenant_id, dedup_key) WHERE state = 'pending' AND dedup_key 
 		return "", fmt.Errorf("jobs: queue %s: %w", q.name, err)
 	} else if n == 0 {
 		if err := ex.QueryRowContext(ctx, q.sql(`SELECT id FROM tegel_job_items
-WHERE queue = $1 AND tenant_id = $2 AND dedup_key = $3 AND state = 'pending'`), q.name, tenantID, o.key).Scan(&id); err != nil {
+WHERE queue = $1 AND tenant_id = $2 AND dedup_key = $3 AND state = 'pending' AND locked_by = ''`), q.name, tenantID, o.key).Scan(&id); err != nil {
 			return "", fmt.Errorf("jobs: queue %s: %w", q.name, err)
 		}
 		return id, nil
@@ -337,7 +342,7 @@ func (qu *Queue[T]) RetryDead(ctx context.Context, ids ...string) (int64, error)
 func (q *queue) retryDead(ctx context.Context, ids ...string) (int64, error) {
 	now := q.now().UnixMilli()
 	query := `UPDATE tegel_job_items SET state = 'pending', attempts = 0, run_at_ms = $1, updated_ms = $1, last_error = ''
-WHERE queue = $2 AND state = 'dead'`
+WHERE queue = $2 AND state = 'dead'` + noWaitingTwin
 	if len(ids) == 0 {
 		res, err := q.db.ExecContext(ctx, q.sql(query), now, q.name)
 		if err != nil {
@@ -514,8 +519,12 @@ func (q *queue) process(base context.Context, token string, it rawItem) {
 	cancel()
 	if err != nil && base.Err() != nil {
 		// Shutting down: give the item back without counting the attempt.
-		if _, rerr := q.db.ExecContext(finish, q.sql(`UPDATE tegel_job_items SET attempts = attempts - 1, locked_until_ms = 0, locked_by = ''
-WHERE id = $1 AND locked_by = $2`), it.id, token); rerr != nil {
+		res, rerr := q.db.ExecContext(finish, q.sql(`UPDATE tegel_job_items SET attempts = attempts - 1, locked_until_ms = 0, locked_by = ''
+WHERE id = $1 AND locked_by = $2`+noWaitingTwin), it.id, token)
+		if rerr == nil {
+			rerr = q.supersededIfUnchanged(finish, res, it.id, token)
+		}
+		if rerr != nil {
 			log.WarnContext(finish, "releasing item", "err", rerr)
 		}
 		return
@@ -551,7 +560,13 @@ WHERE id = $3 AND locked_by = $4`), now.UnixMilli(), msg, it.id, token)
 		}
 		log.WarnContext(ctx, "item failed, retrying", "err", err, "next", next)
 		res, dbErr = q.db.ExecContext(ctx, q.sql(`UPDATE tegel_job_items SET run_at_ms = $1, locked_until_ms = 0, locked_by = '', updated_ms = $2, last_error = $3
-WHERE id = $4 AND locked_by = $5`), next.UnixMilli(), now.UnixMilli(), msg, it.id, token)
+WHERE id = $4 AND locked_by = $5`+noWaitingTwin), next.UnixMilli(), now.UnixMilli(), msg, it.id, token)
+		if dbErr == nil {
+			if n, _ := res.RowsAffected(); n == 0 {
+				// A newer item with the key is waiting: it covers this one.
+				res, dbErr = q.supersede(ctx, it.id, token)
+			}
+		}
 	}
 	if dbErr != nil {
 		log.ErrorContext(ctx, "recording item result", "err", dbErr)
@@ -560,6 +575,28 @@ WHERE id = $4 AND locked_by = $5`), next.UnixMilli(), now.UnixMilli(), msg, it.i
 	if n, _ := res.RowsAffected(); n == 0 {
 		log.WarnContext(ctx, "item lock expired before it finished; another worker may have run it")
 	}
+}
+
+// noWaitingTwin keeps an item from waiting again (a retry, a release at
+// shutdown, a dead item retried) while a newer item with its key waits:
+// the key's unique index allows one.
+const noWaitingTwin = ` AND (dedup_key = '' OR NOT EXISTS (SELECT 1 FROM tegel_job_items w
+WHERE w.queue = tegel_job_items.queue AND w.tenant_id = tegel_job_items.tenant_id AND w.dedup_key = tegel_job_items.dedup_key
+AND w.state = 'pending' AND w.locked_by = '' AND w.id <> tegel_job_items.id))`
+
+// supersede settles an item that a newer waiting item with its key covers.
+func (q *queue) supersede(ctx context.Context, id, token string) (sql.Result, error) {
+	return q.db.ExecContext(ctx, q.sql(`UPDATE tegel_job_items SET state = 'done', locked_until_ms = 0, locked_by = '', updated_ms = $1, last_error = 'superseded by a newer item with its key'
+WHERE id = $2 AND locked_by = $3`), q.now().UnixMilli(), id, token)
+}
+
+// supersededIfUnchanged supersedes id if res (a release) changed nothing.
+func (q *queue) supersededIfUnchanged(ctx context.Context, res sql.Result, id, token string) error {
+	if n, _ := res.RowsAffected(); n > 0 {
+		return nil
+	}
+	_, err := q.supersede(ctx, id, token)
+	return err
 }
 
 // backoff is exponential from the minimum, capped, with jitter in its

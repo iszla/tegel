@@ -444,3 +444,35 @@ func TestWorkersOffStillEnqueues(t *testing.T) {
 		t.Fatalf("%d runs, %+v", runs.Load(), s)
 	}
 }
+
+// A running item has already read its inputs: enqueuing its key again
+// adds a new item, which runs after it. If the running one then fails,
+// the newer item covers it.
+func TestKeyDoesNotDedupAgainstARunningItem(t *testing.T) {
+	e := newQueueEnv(t, dbPath(t))
+	started := make(chan string, 4)
+	release := make(chan error)
+	q := jobs.NewQueue(e.jobs, e.db, "reindex", func(_ context.Context, it jobs.Item[mail]) error {
+		started <- it.Args.To
+		return <-release
+	}, append(fastQueue, jobs.Concurrency(1))...)
+	tegeltest.Start(t, e.app)
+	ctx := withTenant(context.Background(), "acme")
+	first := e.enqueue(ctx, q, mail{To: "a"}, jobs.Key("idx"))
+	if got := <-started; got != "a" {
+		t.Fatalf("started %s", got)
+	}
+	second := e.enqueue(ctx, q, mail{To: "b"}, jobs.Key("idx"))
+	if second == first {
+		t.Fatal("deduplicated against the running item")
+	}
+	if third := e.enqueue(ctx, q, mail{To: "c"}, jobs.Key("idx")); third != second {
+		t.Fatalf("pending duplicate got a new item %s, want %s", third, second)
+	}
+	release <- errors.New("flaky") // a retry would collide with the pending item
+	if got := <-started; got != "b" {
+		t.Fatalf("started %s", got)
+	}
+	release <- nil
+	eventually(t, "settled", func() bool { s, _ := q.Stats(ctx); return s.Pending == 0 && s.Done == 2 })
+}

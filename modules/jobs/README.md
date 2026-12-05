@@ -45,7 +45,7 @@ err := database.Tx(ctx, func(tx *sql.Tx) error {
 - **Storage:** table `tegel_job_items` on the `*db.DB` you pass (SQLite or Postgres), created at start. A queue always needs a database: there is no in-memory queue, because one that loses items on restart breaks the promise.
 - **Replicas:** workers claim due items by setting a lock (`locked_until`, `locked_by`): `FOR UPDATE SKIP LOCKED` on Postgres, a single claim statement on SQLite. An item whose worker crashed is claimed again once its lock expires (the attempt timeout plus up to a minute).
 - **Retries:** exponential backoff with jitter (`Backoff`, default 10s doubling to 1h) until `MaxAttempts` (default 10) or `MaxAge` (default none), then the item is **dead**. A panic is a failed attempt. On shutdown, running items are cancelled and given back without counting the attempt.
-- **Dedup:** `jobs.Key(k)` returns the pending item with the same key in the same queue and tenant instead of adding one.
+- **Dedup:** `jobs.Key(k)` returns the waiting item with the same key in the same queue and tenant instead of adding one. A running item doesn't count, so a change made during a run gets its own run; if the running item then fails, the waiting one supersedes it.
 - **Tenants:** with `WithTenant`, an item stores the tenant of the enqueuing ctx (`Item.Tenant`) and its handler runs with that tenant in ctx. jobs doesn't import the tenant module, so services without tenants are unaffected.
 - **Retention:** done and dead items are deleted after `Retention` (default 7 days), checked every 10 minutes.
 - **Workers** run only under `serve`, one dispatcher per queue polling every `PollInterval` (default 1s; an `Enqueue` on the same instance wakes it).
