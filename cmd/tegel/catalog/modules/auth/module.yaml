@@ -7,5 +7,10 @@ order: 28
 imports:
   - github.com/iszla/tegel/modules/auth
 wire: |
+  {{- if .Has "auth-tokens"}}
+  tokens := auth.NewTokens(app, db)
+  authn := auth.New(app, auth.Session(sm), tokens)
+  {{- else}}
   authn := auth.New(app, auth.Session(sm))
+  {{- end}}
   _ = authn // r.With(authn.Require(auth.Roles("admin"))).Get(...)

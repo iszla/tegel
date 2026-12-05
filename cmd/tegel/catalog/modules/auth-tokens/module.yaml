@@ -1,0 +1,8 @@
+id: auth-tokens
+title: API tokens
+description: Long-lived bearer tokens for scripts and installed apps, hashed at rest, optionally bound to a tenant.
+path: modules/auth
+requires: ["auth", "group:database"]
+order: 27
+imports:
+  - github.com/iszla/tegel/modules/auth
