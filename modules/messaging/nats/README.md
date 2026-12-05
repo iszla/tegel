@@ -9,8 +9,8 @@ bus := messaging.New(app, nats.New(app))
 ## Zero-config behaviour
 
 - Connects to `nats://127.0.0.1:4222` at start and reconnects forever after that. Start fails if the server can't be reached within `connect_timeout`.
-- **Topics are streams.** The first publish or subscribe creates a JetStream stream for the topic. The stream name is the topic with `.`, `*`, `>` and spaces replaced by `_`, so `orders.created` is stored in stream `orders_created` with subject `orders.created`. Messages survive broker and app restarts.
-- **Consumer groups are durable queue consumers** named `<group>_<topic>`. Every handler gets every message, replicas share the work, and a restarted app resumes where it left off.
+- **Topics are streams.** The first publish or subscribe creates a JetStream stream for the topic. The stream name is the topic with `.`, `*`, `>` and spaces replaced by `_`, so `orders.created` is stored in stream `orders_created` with subject `orders.created`. Messages survive broker and app restarts and are kept for `max_age` (7 days), acked or not; the limit is applied to existing streams as well.
+- **Consumer groups are durable queue consumers** named `<group>_<topic>`. Every handler gets every message, replicas share the work, and a restarted app resumes where it left off. A new group (a handler added later) starts at messages published from then on; it doesn't replay the topic's history. Consumers created before this keep their old policy.
 - Messages are acked explicitly. Without an ack within `ack_wait`, they are redelivered. Message IDs are tracked, so republishing the same message UUID is deduplicated within the stream's duplicate window.
 - Readiness check `nats` fails while the connection is down.
 
@@ -21,6 +21,7 @@ bus := messaging.New(app, nats.New(app))
 | `url` | `nats://127.0.0.1:4222` (comma-separate several servers) |
 | `connect_timeout` | `5s` |
 | `stream_prefix` | | prefix for stream names, to share a server between services |
+| `max_age` | `168h` | how long streams keep messages; `0` keeps them forever |
 | `ack_wait` | `3m` |
 | `subscribers` | `1` (concurrent consumers per handler) |
 | `close_timeout` | `30s` |

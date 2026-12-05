@@ -26,6 +26,9 @@ type Config struct {
 	// between services.
 	StreamPrefix string        `koanf:"stream_prefix"`
 	AckWait      time.Duration `koanf:"ack_wait"`
+	// MaxAge is how long a stream keeps messages, acked or not. Zero keeps
+	// them forever. Applied to existing streams too.
+	MaxAge       time.Duration `koanf:"max_age"`
 	Subscribers  int           `koanf:"subscribers"`
 	CloseTimeout time.Duration `koanf:"close_timeout"`
 }
@@ -34,7 +37,7 @@ type Config struct {
 func DefaultConfig() Config {
 	return Config{
 		URL: natsgo.DefaultURL, ConnectTimeout: 5 * time.Second,
-		AckWait: 3 * time.Minute, Subscribers: 1, CloseTimeout: 30 * time.Second,
+		AckWait: 3 * time.Minute, MaxAge: 7 * 24 * time.Hour, Subscribers: 1, CloseTimeout: 30 * time.Second,
 	}
 }
 
@@ -46,6 +49,9 @@ func (c Config) Validate() error {
 	}
 	if c.ConnectTimeout <= 0 || c.AckWait <= 0 || c.CloseTimeout <= 0 {
 		errs = append(errs, errors.New("connect_timeout, ack_wait and close_timeout must be positive"))
+	}
+	if c.MaxAge < 0 {
+		errs = append(errs, errors.New("max_age must not be negative"))
 	}
 	if c.Subscribers < 1 {
 		errs = append(errs, errors.New("subscribers must be at least 1"))
@@ -146,12 +152,20 @@ func (b *Broker) ensureStream(topic string) error {
 		return nil
 	}
 	name := StreamName(b.cfg.StreamPrefix, topic)
-	if _, err := b.js.StreamInfo(name); errors.Is(err, natsgo.ErrStreamNotFound) {
-		if _, err := b.js.AddStream(&natsgo.StreamConfig{Name: name, Subjects: []string{topic}}); err != nil && !errors.Is(err, natsgo.ErrStreamNameAlreadyInUse) {
+	info, err := b.js.StreamInfo(name)
+	switch {
+	case errors.Is(err, natsgo.ErrStreamNotFound):
+		if _, err := b.js.AddStream(&natsgo.StreamConfig{Name: name, Subjects: []string{topic}, MaxAge: b.cfg.MaxAge}); err != nil && !errors.Is(err, natsgo.ErrStreamNameAlreadyInUse) {
 			return fmt.Errorf("nats: creating stream %s: %w", name, err)
 		}
-	} else if err != nil {
+	case err != nil:
 		return fmt.Errorf("nats: stream %s: %w", name, err)
+	case info.Config.MaxAge != b.cfg.MaxAge:
+		cfg := info.Config
+		cfg.MaxAge = b.cfg.MaxAge
+		if _, err := b.js.UpdateStream(&cfg); err != nil {
+			return fmt.Errorf("nats: setting max_age of stream %s: %w", name, err)
+		}
 	}
 	b.streams[topic] = true
 	return nil
@@ -179,47 +193,96 @@ func (p *publisher) Publish(topic string, msgs ...*message.Message) error {
 func (p *publisher) Close() error { return nil } // the broker owns the connection
 
 // Subscriber implements messaging.Broker: group becomes a durable,
-// load-balanced consumer per topic.
+// load-balanced consumer per topic. A new consumer starts at messages
+// published from then on; an existing one resumes where it left off.
 func (b *Broker) Subscriber(group string) (message.Subscriber, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if b.conn == nil {
 		return nil, errors.New("nats: not started")
 	}
-	consumer := func(topic string) string { return StreamName("", group+"_"+topic) }
+	return &subscriber{b: b, group: group}, nil
+}
+
+type subscriber struct {
+	b     *Broker
+	group string
+
+	mu   sync.Mutex
+	subs []*wmnats.Subscriber
+}
+
+// deliverFrom keeps an existing consumer's deliver policy (nats.go refuses
+// a subscription whose policy differs) and starts new ones at new messages.
+func (b *Broker) deliverFrom(stream, durable string) (natsgo.SubOpt, error) {
+	info, err := b.js.ConsumerInfo(stream, durable)
+	switch {
+	case errors.Is(err, natsgo.ErrConsumerNotFound):
+		return natsgo.DeliverNew(), nil
+	case err != nil:
+		return nil, fmt.Errorf("nats: consumer %s: %w", durable, err)
+	}
+	switch info.Config.DeliverPolicy {
+	case natsgo.DeliverNewPolicy:
+		return natsgo.DeliverNew(), nil
+	case natsgo.DeliverLastPolicy:
+		return natsgo.DeliverLast(), nil
+	case natsgo.DeliverLastPerSubjectPolicy:
+		return natsgo.DeliverLastPerSubject(), nil
+	case natsgo.DeliverByStartSequencePolicy:
+		return natsgo.StartSequence(info.Config.OptStartSeq), nil
+	case natsgo.DeliverByStartTimePolicy:
+		return natsgo.StartTime(*info.Config.OptStartTime), nil
+	default:
+		return natsgo.DeliverAll(), nil
+	}
+}
+
+func (s *subscriber) Subscribe(ctx context.Context, topic string) (<-chan *message.Message, error) {
+	b := s.b
+	if err := b.ensureStream(topic); err != nil {
+		return nil, err
+	}
+	consumer := StreamName("", s.group+"_"+topic)
+	deliver, err := b.deliverFrom(StreamName(b.cfg.StreamPrefix, topic), consumer)
+	if err != nil {
+		return nil, err
+	}
 	sub, err := wmnats.NewSubscriberWithNatsConn(b.conn, wmnats.SubscriberSubscriptionConfig{
 		Unmarshaler:      &wmnats.NATSMarshaler{},
 		SubscribersCount: b.cfg.Subscribers,
 		AckWaitTimeout:   b.cfg.AckWait,
 		CloseTimeout:     b.cfg.CloseTimeout,
 		SubjectCalculator: func(_, topic string) *wmnats.SubjectDetail {
-			return &wmnats.SubjectDetail{Primary: topic, QueueGroup: consumer(topic)}
+			return &wmnats.SubjectDetail{Primary: topic, QueueGroup: consumer}
 		},
 		JetStream: wmnats.JetStreamConfig{
-			SubscribeOptions:  []natsgo.SubOpt{natsgo.AckExplicit(), natsgo.DeliverAll()},
-			DurableCalculator: func(_, topic string) string { return consumer(topic) },
+			SubscribeOptions:  []natsgo.SubOpt{natsgo.AckExplicit(), deliver},
+			DurableCalculator: func(string, string) string { return consumer },
 		},
 	}, b.wlog)
 	if err != nil {
 		return nil, fmt.Errorf("nats: subscriber: %w", err)
 	}
+	s.mu.Lock()
+	s.subs = append(s.subs, sub)
+	s.mu.Unlock()
+	b.mu.Lock()
 	b.subs = append(b.subs, sub)
-	return &subscriber{b: b, sub: sub}, nil
+	b.mu.Unlock()
+	return sub.Subscribe(ctx, topic)
 }
 
-type subscriber struct {
-	b   *Broker
-	sub *wmnats.Subscriber
-}
-
-func (s *subscriber) Subscribe(ctx context.Context, topic string) (<-chan *message.Message, error) {
-	if err := s.b.ensureStream(topic); err != nil {
-		return nil, err
+func (s *subscriber) Close() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var errs []error
+	for _, sub := range s.subs {
+		errs = append(errs, sub.Close())
 	}
-	return s.sub.Subscribe(ctx, topic)
+	s.subs = nil
+	return errors.Join(errs...)
 }
-
-func (s *subscriber) Close() error { return s.sub.Close() }
 
 // RedeliverAfter implements messaging.Redeliverer: an unacknowledged
 // message goes to another consumer after this long.
