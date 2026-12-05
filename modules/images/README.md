@@ -31,5 +31,6 @@ variants, err := im.Variants(img) // e.g. in a jobs task: 640, 1280, 1920 wide
 | `max_pixels` | `40000000` | width × height |
 | `widths` | `[640, 1280, 1920]` | variant widths |
 | `jpeg_quality` | `85` | 1–100 |
+| `max_concurrent` | `2` | images decoded at once (each can take a few hundred MB at the default `max_pixels`); others wait |
 
 Colour profiles (ICC) are dropped with the rest of the metadata; images are treated as sRGB.

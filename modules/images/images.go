@@ -42,6 +42,9 @@ type Config struct {
 	MaxPixels   int   `koanf:"max_pixels"`
 	Widths      []int `koanf:"widths"`
 	JPEGQuality int   `koanf:"jpeg_quality"`
+	// MaxConcurrent caps images decoded at once: one can take a few
+	// hundred MB at the default max_pixels. Others wait their turn.
+	MaxConcurrent int `koanf:"max_concurrent"`
 }
 
 // Validate checks the config.
@@ -58,6 +61,9 @@ func (c Config) Validate() error {
 			errs = append(errs, fmt.Errorf("width %d must be positive", w))
 		}
 	}
+	if c.MaxConcurrent < 1 {
+		errs = append(errs, errors.New("max_concurrent must be positive"))
+	}
 	if c.JPEGQuality < 1 || c.JPEGQuality > 100 {
 		errs = append(errs, errors.New("jpeg_quality must be 1-100"))
 	}
@@ -65,12 +71,16 @@ func (c Config) Validate() error {
 }
 
 // Images processes images by its config.
-type Images struct{ cfg Config }
+type Images struct {
+	cfg   Config
+	slots chan struct{}
+}
 
 // New reads the images config section.
 func New(app *core.App) *Images {
-	im := &Images{cfg: Config{MaxBytes: 20 << 20, MaxPixels: 40_000_000, Widths: []int{640, 1280, 1920}, JPEGQuality: 85}}
+	im := &Images{cfg: Config{MaxBytes: 20 << 20, MaxPixels: 40_000_000, Widths: []int{640, 1280, 1920}, JPEGQuality: 85, MaxConcurrent: 2}}
 	_ = app.Bind("images", &im.cfg) // errors are reported by app.Start
+	im.slots = make(chan struct{}, max(1, im.cfg.MaxConcurrent))
 	return im
 }
 
@@ -98,6 +108,7 @@ func (im *Images) Process(r io.Reader) (*Image, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer im.slot()()
 	img, err := im.decode(data, format)
 	if err != nil {
 		return nil, err
@@ -111,6 +122,7 @@ func (im *Images) Process(r io.Reader) (*Image, error) {
 // Variants returns img resized to each configured width narrower than it,
 // in img's format, narrowest first.
 func (im *Images) Variants(img *Image) ([]*Image, error) {
+	defer im.slot()()
 	src, err := im.decode(img.Data, img.Format)
 	if err != nil {
 		return nil, err
@@ -134,6 +146,12 @@ func (im *Images) Variants(img *Image) ([]*Image, error) {
 		out = append(out, v)
 	}
 	return out, nil
+}
+
+// slot waits for a processing slot and returns its release.
+func (im *Images) slot() func() {
+	im.slots <- struct{}{}
+	return func() { <-im.slots }
 }
 
 func sniff(data []byte) (Format, error) {

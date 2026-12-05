@@ -12,6 +12,7 @@ import (
 	"image/png"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/iszla/tegel/modules/images"
 	"github.com/iszla/tegel/tegeltest"
@@ -236,5 +237,27 @@ func TestInvalidConfig(t *testing.T) {
 		if app.Err() == nil {
 			t.Errorf("%q: want an error", cfg)
 		}
+	}
+}
+
+// Decoding takes a few hundred MB at the default limits: only
+// max_concurrent images are processed at once, the rest wait.
+func TestProcessingIsLimitedToMaxConcurrent(t *testing.T) {
+	im := newImages(t, "images:\n  max_concurrent: 1\n")
+	data := encodePNG(t, gradient(40, 20, 255))
+	release := images.Hold(im)
+	done := make(chan error, 1)
+	go func() {
+		_, err := im.Process(bytes.NewReader(data))
+		done <- err
+	}()
+	select {
+	case <-done:
+		t.Fatal("processed while every slot was taken")
+	case <-time.After(50 * time.Millisecond):
+	}
+	release()
+	if err := <-done; err != nil {
+		t.Fatal(err)
 	}
 }
