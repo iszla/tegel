@@ -3,11 +3,14 @@
 Server-sent event streams by topic, for updating views without reloads (ADR-0015). Events are notifications (`{type, id, version}`), never data: the browser refetches through its API, which checks permissions.
 
 ```go
-l := live.New(app, db, az,
-    live.WithTopics(func(ctx context.Context, topic string) (bool, error) { ... }), // who may subscribe to what
-    live.WithViewPermission("tracker.task.view"),                                   // how event scopes are checked
-)
+l := live.New(app, db, az)
 az.OnChange(l.Invalidate) // grant changes reach open streams at once
+
+// Each consumer registers the topics it publishes on, in its constructor:
+l.Topics(
+    live.Family{Prefix: "board:", ViewPermission: "tracker.task.view"},                        // board:<id>
+    live.Family{Prefix: "admin", Check: isAdmin, ViewPermission: "tracker.task.view"},          // exactly "admin"
+)
 
 // Inside the transaction that makes the change:
 l.Publish(ctx, tx, "board:"+boardID, "project:"+projectID, live.Event{Type: "task.updated", ID: taskID, Version: v})
@@ -22,7 +25,8 @@ The browser opens one stream per tab: `new EventSource("/live?topics=board:1,use
 
 - **Publish** inserts into `tegel_live_events` inside the caller's transaction, with a per-tenant sequence from `tegel_live_seq`. Rolled back changes publish nothing; nothing is seen before commit.
 - **Every instance polls** the table (`poll`) for the tenants it has streams for, so every instance sees every event, on SQLite and Postgres alike.
-- **Two checks.** At connect, each topic goes through the topic check (default: only `user:<own id>`); topics that fail are dropped, and a stream with none left is refused (403). Per event, the scope decides: `""` reaches every subscriber, `user:<id>` only that user, anything else users with `view_permission` on it (`authz.Scopes`). Scopes are cached per stream until `Invalidate` or `scope_ttl`.
+- **Topic families.** A topic belongs to the first registered `Family` it matches (`"tasks"` exactly, or `"task:"` as a prefix). `user:<id>` is built in, for that user only. Unregistered topics are refused.
+- **Two checks.** At connect, each topic goes through its family's `Check` (nil: any signed-in user); topics that fail are dropped, and a stream with none left is refused (403). Per event, the scope decides: `""` reaches every subscriber, `user:<id>` only that user, anything else users with the family's `ViewPermission` on it (`authz.Scopes`; no permission: never). Scopes are cached per stream until `Invalidate` or `scope_ttl`.
 - **Tenants:** a stream only ever sees its tenant's events.
 - **Resume:** the first message (`event: ready`) carries the current sequence as its id. A reconnect with `Last-Event-ID` (or `?since=`) replays what it missed; if any of it was pruned (older than `window`), or the id is ahead, it gets `event: resync` and should reload its data.
 - **Long-lived requests:** the stream clears the server's write timeout (every response-writer wrapper must have `Unwrap`; core's access log and telemetry do), sends heartbeat comments, ends after `max_stream` (the client reconnects and is authenticated again) and at shutdown (`app.Stopping()`).
@@ -39,7 +43,6 @@ The browser opens one stream per tab: `new EventSource("/live?topics=board:1,use
 | `heartbeat` | `25s` | keep-alive comment interval |
 | `scope_ttl` | `60s` | how long scopes are trusted without `Invalidate` |
 | `max_streams_per_user` | `10` | per user and instance (429 beyond) |
-| `view_permission` | (none; `WithViewPermission` sets a default) | without it, only `""` and `user:` scopes are delivered |
 
 Errors: 404 without a tenant, 401 without a user, 400 without topics (or more than 50), 403 when no topic is allowed.
 

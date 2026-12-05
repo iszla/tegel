@@ -26,7 +26,11 @@ type stream struct {
 	closeOnce             sync.Once
 	closed                chan struct{}
 
-	scopes  map[string]bool
+	scopes map[string]*scopeCache // by permission
+}
+
+type scopeCache struct {
+	set     map[string]bool
 	all     bool
 	fetched time.Time
 }
@@ -151,9 +155,16 @@ func (l *Live) allowedTopics(ctx context.Context, list string) (map[string]bool,
 		if asked++; asked > maxTopics {
 			return nil, http.StatusBadRequest, nil
 		}
-		ok, err := l.topics(ctx, t)
-		if err != nil {
-			return nil, 0, err
+		f, found := l.family(t)
+		if !found {
+			continue
+		}
+		ok := true
+		if f.Check != nil {
+			var err error
+			if ok, err = f.Check(ctx, t); err != nil {
+				return nil, 0, err
+			}
 		}
 		if ok {
 			out[t] = true
@@ -224,7 +235,7 @@ WHERE tenant_id = $1 AND seq > $2 AND seq <= $3 ORDER BY seq`), s.tenant, since,
 // deliver sends ev if the stream's user may see its scope. It reports
 // false when the stream should end.
 func (l *Live) deliver(ctx context.Context, s *stream, ev row, send func(string, ...any) bool) bool {
-	ok, err := l.inScope(ctx, s, ev.scope)
+	ok, err := l.inScope(ctx, s, ev.topic, ev.scope)
 	if err != nil {
 		l.log.WarnContext(ctx, "scope check failed", "error", err)
 		return false
@@ -243,24 +254,35 @@ func (l *Live) deliver(ctx context.Context, s *stream, ev row, send func(string,
 	return send("id: %d\ndata: %s\n\n", ev.seq, data)
 }
 
-func (l *Live) inScope(ctx context.Context, s *stream, scope string) (bool, error) {
+func (l *Live) inScope(ctx context.Context, s *stream, topic, scope string) (bool, error) {
 	switch {
 	case scope == "":
 		return true, nil
 	case strings.HasPrefix(scope, "user:"):
 		return scope == "user:"+s.user, nil
-	case l.cfg.ViewPermission == "":
+	}
+	f, _ := l.family(topic)
+	if f.ViewPermission == "" {
 		return false, nil
 	}
-	if s.stale.Swap(false) || s.scopes == nil || l.now().Sub(s.fetched) > l.cfg.ScopeTTL {
-		scopes, all, err := l.az.For(s.tenant, s.subject).Scopes(ctx, l.cfg.ViewPermission)
+	stale := s.stale.Swap(false)
+	if stale {
+		s.scopes = nil
+	}
+	c := s.scopes[f.ViewPermission]
+	if c == nil || l.now().Sub(c.fetched) > l.cfg.ScopeTTL {
+		scopes, all, err := l.az.For(s.tenant, s.subject).Scopes(ctx, f.ViewPermission)
 		if err != nil {
 			return false, err
 		}
-		s.scopes, s.all, s.fetched = map[string]bool{}, all, l.now()
+		c = &scopeCache{set: map[string]bool{}, all: all, fetched: l.now()}
 		for _, sc := range scopes {
-			s.scopes[sc] = true
+			c.set[sc] = true
 		}
+		if s.scopes == nil {
+			s.scopes = map[string]*scopeCache{}
+		}
+		s.scopes[f.ViewPermission] = c
 	}
-	return s.all || s.scopes[scope], nil
+	return c.all || c.set[scope], nil
 }

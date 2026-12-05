@@ -82,15 +82,9 @@ func setupOn(t *testing.T, open func(*core.App) *db.DB, before func(*core.App), 
 	d := open(app)
 	auth.New(app, bearer{})
 	az := authz.New(app, d)
-	// Boards are open to anyone; user topics only to their user.
-	topics := func(ctx context.Context, topic string) (bool, error) {
-		p, _ := auth.From(ctx)
-		if user, ok := strings.CutPrefix(topic, "user:"); ok {
-			return user == p.Subject, nil
-		}
-		return strings.HasPrefix(topic, "board:"), nil
-	}
-	l := live.New(app, d, az, live.WithTopics(topics), live.WithViewPermission("task.view"))
+	l := live.New(app, d, az)
+	// Boards are open to anyone, their events checked with task.view.
+	l.Topics(live.Family{Prefix: "board:", ViewPermission: "task.view"})
 	az.OnChange(l.Invalidate)
 	e := &env{t: t, srv: tegeltest.Start(t, app), db: d, az: az, live: l}
 	// Its own transport, closed before the server stops: connections it
@@ -443,4 +437,19 @@ func TestStreamsWorkWithTelemetry(t *testing.T) {
 	if m := s.next(t); m.Data["id"] != "traced" {
 		t.Fatalf("%+v", m)
 	}
+}
+
+// Each family checks its events with its own permission.
+func TestFamiliesHaveTheirOwnPermission(t *testing.T) {
+	e := setup(t)
+	e.live.Topics(live.Family{Prefix: "doc:", ViewPermission: "doc.view"}, live.Family{Prefix: "news"})
+	s := e.open("acme", "anna", "topics=doc:1,news,board:1")
+	s.ready(t)
+	e.publish("acme", "doc:1", "project:a", "x", "doc") // anna has task.view on project:a, not doc.view
+	e.publish("acme", "news", "project:a", "x", "news") // no permission: scoped events never go out
+	e.publish("acme", "news", "", "x", "all")
+	if m := s.next(t); m.Data["id"] != "all" {
+		t.Fatalf("%+v", m)
+	}
+	s.quiet(t)
 }

@@ -46,8 +46,6 @@ type Config struct {
 	ScopeTTL time.Duration `koanf:"scope_ttl"`
 	// MaxStreamsPerUser limits open streams per user and instance.
 	MaxStreamsPerUser int `koanf:"max_streams_per_user"`
-	// ViewPermission is the permission an event's scope is checked with.
-	ViewPermission string `koanf:"view_permission"`
 }
 
 // Validate checks the configuration.
@@ -77,17 +75,28 @@ type Event struct {
 // TopicFunc decides whether the user in ctx may subscribe to topic.
 type TopicFunc func(ctx context.Context, topic string) (bool, error)
 
+// Family is a set of topics a consumer publishes on. Prefix "tasks"
+// matches that topic only; a prefix ending in ":" ("task:") matches every
+// topic starting with it.
+type Family struct {
+	Prefix string
+	// Check decides who may subscribe; nil allows every signed-in member.
+	Check TopicFunc
+	// ViewPermission checks the scopes of the family's events: an event
+	// scoped to anything but "" or "user:<id>" reaches a stream only if its
+	// user has this permission on the scope. Empty: only those two.
+	ViewPermission string
+}
+
+func (f Family) matches(topic string) bool {
+	if strings.HasSuffix(f.Prefix, ":") {
+		return len(topic) > len(f.Prefix) && strings.HasPrefix(topic, f.Prefix)
+	}
+	return topic == f.Prefix
+}
+
 // Option configures New.
 type Option func(*Live)
-
-// WithTopics sets the topic check. Without it, a user may subscribe only
-// to "user:<their id>".
-func WithTopics(fn TopicFunc) Option { return func(l *Live) { l.topics = fn } }
-
-// WithViewPermission sets the default of view_permission: events scoped
-// to anything but "" or "user:<id>" reach a stream only if its user has
-// this permission on the scope.
-func WithViewPermission(perm string) Option { return func(l *Live) { l.cfg.ViewPermission = perm } }
 
 const (
 	maxTopics  = 50
@@ -99,13 +108,15 @@ var placeholder = regexp.MustCompile(`\$\d+`)
 
 // Live publishes events and serves streams.
 type Live struct {
-	app    *core.App
-	db     *db.DB
-	az     *authz.Authz
-	cfg    Config
-	log    *slog.Logger
-	topics TopicFunc
-	now    func() time.Time
+	app *core.App
+	db  *db.DB
+	az  *authz.Authz
+	cfg Config
+	log *slog.Logger
+	now func() time.Time
+
+	famMu    sync.RWMutex
+	families []Family
 
 	mu      sync.Mutex
 	hubs    map[string]*hub // by tenant
@@ -130,7 +141,7 @@ func New(app *core.App, database *db.DB, az *authz.Authz, opts ...Option) *Live 
 		},
 		hubs: map[string]*hub{}, perUser: map[string]int{},
 	}
-	l.topics = ownUserTopic
+	l.families = []Family{{Prefix: "user:", Check: ownUserTopic}}
 	for _, o := range opts {
 		o(l)
 	}
@@ -140,6 +151,26 @@ func New(app *core.App, database *db.DB, az *authz.Authz, opts ...Option) *Live 
 	app.Routes(func(r chi.Router) { r.Get(l.cfg.Path, l.serve) })
 	app.Hook(core.Hook{Name: "live", Start: l.start, Stop: l.shutdown})
 	return l
+}
+
+// Topics registers topic families. Register them before the app starts,
+// in the consumer's constructor; topics no family matches are refused.
+// "user:<id>" is built in: only that user may subscribe.
+func (l *Live) Topics(families ...Family) {
+	l.famMu.Lock()
+	defer l.famMu.Unlock()
+	l.families = append(l.families, families...)
+}
+
+func (l *Live) family(topic string) (Family, bool) {
+	l.famMu.RLock()
+	defer l.famMu.RUnlock()
+	for _, f := range l.families {
+		if f.matches(topic) {
+			return f, true
+		}
+	}
+	return Family{}, false
 }
 
 func ownUserTopic(ctx context.Context, topic string) (bool, error) {
