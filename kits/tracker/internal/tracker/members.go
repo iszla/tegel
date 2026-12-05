@@ -139,3 +139,27 @@ func authzError(err error) error {
 	}
 	return err
 }
+
+// Me is the caller, with what they may do across the tenant.
+type Me struct {
+	ID, Name                 string
+	Admin, CanCreateProjects bool
+}
+
+// Me returns the caller.
+func (t *Tracker) Me(ctx context.Context) (Me, error) {
+	me := Me{ID: actor(ctx)}
+	if err := t.ensure(ctx); err != nil {
+		return me, err
+	}
+	people, err := t.people.Get(ctx, []string{me.ID})
+	if err != nil {
+		return me, err
+	}
+	me.Name = people[me.ID].Name
+	if me.Admin, err = t.az.Can(ctx, PermAdmin, authz.All); err != nil {
+		return me, err
+	}
+	me.CanCreateProjects, err = t.az.Can(ctx, PermCreateProject, authz.All)
+	return me, err
+}

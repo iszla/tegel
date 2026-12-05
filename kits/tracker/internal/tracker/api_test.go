@@ -89,6 +89,13 @@ func TestAPI(t *testing.T) {
 	if s := a.do(http.MethodGet, "/api/tracker/projects", "", nil, nil); s != http.StatusUnauthorized {
 		t.Fatalf("anonymous: %d", s)
 	}
+	var me tracker.MeDTO
+	if s := a.do(http.MethodGet, "/api/tracker/me", "olle", nil, &me); s != 200 || me.ID != "olle" || me.Name != "Olle" || !me.Admin || !me.CanCreateProjects {
+		t.Fatalf("me olle %d %+v", s, me)
+	}
+	if s := a.do(http.MethodGet, "/api/tracker/me", "anna", nil, &me); s != 200 || me.Admin || me.CanCreateProjects {
+		t.Fatalf("me anna %d %+v", s, me)
+	}
 	var types []tracker.TypeDTO
 	if s := a.do(http.MethodGet, "/api/tracker/types", "anna", nil, &types); s != 200 || len(types) != 5 {
 		t.Fatalf("types %d %+v", s, types)

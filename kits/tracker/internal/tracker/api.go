@@ -130,6 +130,14 @@ type (
 		AvatarURL string `json:"avatarUrl,omitempty"`
 	}
 
+	// MeDTO is the signed-in user and what the UI should offer them.
+	MeDTO struct {
+		ID                string `json:"id"`
+		Name              string `json:"name"`
+		Admin             bool   `json:"admin" doc:"may manage statuses and members"`
+		CanCreateProjects bool   `json:"canCreateProjects"`
+	}
+	meOut struct{ Body MeDTO }
 	// MemberDTO is a member of the tenant.
 	MemberDTO struct {
 		ID   string `json:"id"`
@@ -275,6 +283,11 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 		}
 		return o
 	}
+
+	huma.Register(api, op("trackerMe", http.MethodGet, "/me", "The signed-in user"), handle(func(ctx context.Context, _ *struct{}) (*meOut, error) {
+		me, err := t.Me(ctx)
+		return &meOut{Body: MeDTO(me)}, err
+	}))
 
 	huma.Register(api, op("trackerTypes", http.MethodGet, "/types", "Task types"), handle(func(ctx context.Context, _ *struct{}) (*typesOut, error) {
 		types, err := t.Types(ctx)
