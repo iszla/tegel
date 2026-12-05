@@ -21,6 +21,7 @@ use (
 	./modules/images
 	./modules/jobs
 	./modules/keyring
+	./modules/markdown
 	./modules/messaging
 	./modules/messaging/aws
 	./modules/messaging/gcp
