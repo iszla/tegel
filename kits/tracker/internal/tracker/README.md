@@ -1,0 +1,47 @@
+# tracker (kit)
+
+Work tracking: tasks nested to any depth (initiatives → epics → tasks → sub-tasks, or whatever types you define), projects with keys (`BE-42`), statuses mapped to four categories, progress rolled up through the tree, history, filters and search. It was copied into this service by `tegel add kit tracker` (or `tegel new --kit tracker`) and is this service's own code now. Change anything; there are no updates to merge.
+
+Boards, live updates, the inbox, planning periods, worklogs and reports arrive in later versions of the kit (see ADR-0013 in tegel).
+
+## Where things are
+
+| | |
+|---|---|
+| `internal/tracker/` | Go: types and statuses (`catalog.go`, `statuses.go`), projects (`projects.go`), the task tree (`tasks.go`), archiving (`archive.go`), filters and lists (`filter.go`), members and project roles (`members.go`), the counter check (`reconcile.go`), the API (`api.go`), wiring (`tracker.go`) |
+| `migrations/V<n>__tracker_init.sql` | the tables, numbered after this service's migrations |
+
+## The model
+
+- **One task entity with a type.** Types have a level; a child's level is equal to or higher than its parent's, so an epic can't sit under a sub-task. Defaults: initiative 1, epic 2, task and bug 3, sub-task 4.
+- **Every task has a project**; children may live in other projects (they default to the parent's). Keys are `PROJ-n`. A project's old keys keep resolving, and a task moved to another project keeps answering to its old key.
+- **Statuses** are tenant-wide, each in a category: `todo`, `in_progress`, `blocked` or `done`. Reports and progress see categories; boards (later) choose their own columns. Changing a status's category applies to its tasks from now on and writes no history.
+- **Progress** of a task counts its descendants by project and category (`tracker_rollups`, kept by every write, checked hourly by the `tracker-reconcile` job). Descendants in projects the caller can't see show only as a `hidden` count, without points.
+- **History** records every change with a per-tenant sequence; **intervals** record how long a task spent in each (category, project, estimate), which reports read.
+- **Archiving** a task archives its subtree: hidden from lists by default, out of its ancestors' progress, history kept.
+- **Descriptions** are markdown (`modules/markdown`): no raw HTML, `@[Name](user:id)` mentions, task keys become links for readers who can see them.
+
+## Who may do what
+
+Access goes through `modules/authz`, with scopes `*` (the tenant) and `project:<id>`:
+
+| Role (default) | Permissions |
+|---|---|
+| `tracker-viewer` | `tracker.task.view` |
+| `tracker-member` | + `tracker.task.create`, `tracker.task.edit` |
+| `tracker-lead` | + `tracker.project.manage` (keys, archiving, who has which role on the project) |
+| `owner` (authz) | everything, including `tracker.project.create` and `tracker.admin` (statuses, members) |
+
+The roles are created the first time a tenant uses the tracker, and only if missing, so edit them freely afterwards. A new project's creator becomes its lead; a public project also gives `group:everyone` the member role (making it private is removing that grant). Hidden projects and their tasks answer 404, never 403.
+
+Users come from `People` (`tracker.LocalPeople(users)` for tegel's local users); implement its two methods for another user system.
+
+## API
+
+Under `/api/tracker` (see `/docs`): types, statuses, projects (+ `/key`, `/archive`, `/access`), tasks (`POST /tasks/query` takes a filter tree), task history, members, people search. Every handler uses the DTOs in `api.go`.
+
+A filter is a tree: leaves `{"field": "...", "values": [...]}` (any value matches) on `project`, `type`, `status`, `category`, `assignee` (`""` is unassigned), `reporter`, `parent` (`""` is top level), `descendant_of` and `text` (every word must appear in the title or description, case-insensitively, with `LIKE`), combined with `{"op": "and" | "or" | "not", "children": [...]}`.
+
+## Configuration
+
+None of its own. It uses the `db`, `jobs` (optional: without it, run `Reconcile` yourself) and `openapi` sections of the modules it's wired with.
