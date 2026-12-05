@@ -1,6 +1,16 @@
 # Changelog
 
-## Unreleased
+## v0.4.0 — 2026-12-05
+
+- `modules/authz`: tenant membership and scoped role-based access control (roles as permission sets, grants per scope, `Scopes` for list queries, bootstrap role for the first member). `tegel new --with authz`.
+- `modules/live`: server-sent event streams by topic, each topic family checked against its own permission; replay from a sequence and a resync signal when a client falls too far behind. `tegel new --with live`.
+- `modules/inbox`: in-app notifications, resolved and checked per recipient when read, grouped per item, with per-kind preferences.
+- `modules/webhooks`: Standard Webhooks signed deliveries per subscription on the jobs queue, with retries and backoff, an attempt log, redelivery, secret rotation, disabling after long failure (`OnDisabled`), and a receive permission checked at delivery.
+- `modules/markdown`: safe GFM rendering with mentions and task references, plus plain text for search.
+- `modules/jobs`: a durable queue with retries, leases and tenants, next to the schedules.
+- `modules/httpclient`: opt-in SSRF guard checked at every dial (private ranges refused unless allowed).
+- `modules/auth`: API tokens are bound to the tenant they were issued in. `modules/audit` records each event's tenant.
+- core: a `Stopping` channel for long-lived handlers such as streams.
 
 - ADR-0012: kits, feature areas the CLI copies into a service as source.
 - `modules/tenant`: the request's tenant (single by default, or by host or path from config), `tenant.Required`, `From`/`Lookup`/`With`/`Prefix`, `All` for jobs. `tenanttest` checks schemas (`tenant_id` NOT NULL and in every unique index) and isolation (probes as two tenants). `tegel new --with tenant`.
