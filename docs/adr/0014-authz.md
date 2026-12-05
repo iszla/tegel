@@ -23,7 +23,7 @@ A new module, `modules/authz`, separate from `auth`. `auth` answers *who are you
 - **Bootstrap:** config names an `auth` role (for example `admin`). The first user with that role in a tenant becomes a member and **Owner** on `*`, **only while the tenant has no Owner**. After that, admins are granted explicitly within each tenant, so a global `auth` role never makes someone Owner of every tenant.
 - **Changes to existing modules:**
   - `auth` API tokens gain a `tenant_id` and are refused on any other tenant.
-  - `audit` gains a nullable `tenant_id`, added by a migration on start, since system events have no tenant. Tenant admins are shown only their own tenant's events.
+  - `audit` gains a `tenant_id`, taken from ctx and added to existing tables on start; it is empty for system events outside any tenant. Tenant admins are shown only their own tenant's events.
 - Every table is tenant-aware and carries `tenant_id` (ADR-0012). SQL is portable.
 - Checks are cached per request. Decisions are not cached across requests, except by `live` connections (ADR-0015).
 
