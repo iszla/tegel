@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- core: TLS key pairs load before binding; `Stopping` taken before Start closes at shutdown.
+- `modules/session`: **breaking** `Store.Update`; a slow request can no longer undo a logout.
+- `modules/messaging`: retries get a fresh context; handling time must fit the broker's redelivery (`Redeliverer`; NATS/SQL/AWS default 3m).
+- `cmd/tegel`: scaffolds get a writable `/data` volume and require `POSTGRES_PASSWORD`; `authz` requires `tenant`; the CLI is released in every train.
+- `modules/markdown`, `modules/auth/oidc`, blog kit: URLs are checked after decoding; `return_to` can't point at another host.
+- `modules/live`: streams only for the tenant's members.
+- `modules/ratelimit`: IPv6 clients keyed by /64; a full table forgets idle keys first. `modules/redis`: rate keys expire after one period.
+- `modules/auth/local`: cached Basic checks don't count against the login limit.
+- `modules/audit`: `List` inside a tenant sees only that tenant (`AllTenants` for operators).
+- `modules/ssr`: `Protect` reads a multipart form only up to the token.
+- `modules/files`: HTML/SVG/XML only as attachments, no sniffing, CSP sandbox.
+
 ## v0.4.0 — 2026-12-05
 
 - `modules/authz`: tenant membership and scoped role-based access control (roles as permission sets, grants per scope, `Scopes` for list queries, bootstrap role for the first member). `tegel new --with authz`.
