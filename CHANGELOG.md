@@ -13,6 +13,13 @@
 - `modules/audit`: `List` inside a tenant sees only that tenant (`AllTenants` for operators).
 - `modules/ssr`: `Protect` reads a multipart form only up to the token.
 - `modules/files`: HTML/SVG/XML only as attachments, no sniffing, CSP sandbox.
+- `modules/files`: `Accept` needs the name and the content to agree.
+- core: config explain redacts secrets inside maps; a failed section isn't also "unknown"; `config.CheckPath`, so bad `management.base_path`, OpenAPI and Prometheus paths are config errors instead of panics.
+- `modules/telemetry`: an OTLP endpoint with a trailing slash works.
+- `modules/jobs`: a run that loses its lease is cancelled (`ErrLeaseLost`); `Key` dedups against waiting items only.
+- `modules/cache`: Delete or Clear during `GetOrLoad` wins.
+- `modules/images`: `max_concurrent` (default 2) caps decoding.
+- `cmd/tegel`: adding a kit doesn't downgrade the service's modules.
 
 ## v0.4.0 — 2026-12-05
 
