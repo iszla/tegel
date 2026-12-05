@@ -252,8 +252,8 @@ func TestProcessingIsLimitedToMaxConcurrent(t *testing.T) {
 		done <- err
 	}()
 	select {
-	case <-done:
-		t.Fatal("processed while every slot was taken")
+	case err := <-done:
+		t.Fatalf("processed while every slot was taken: %v", err)
 	case <-time.After(50 * time.Millisecond):
 	}
 	release()
