@@ -52,7 +52,9 @@ func TestRenderDropsWhatItDoesNotTrust(t *testing.T) {
 	doc := `{"type":"doc","content":[
 	  {"type":"paragraph","content":[
 	    {"type":"text","text":"evil","marks":[{"type":"link","attrs":{"href":"javascript:alert(1)"}}]},
-	    {"type":"text","text":"rel","marks":[{"type":"link","attrs":{"href":"/blog/other"}}]}
+	    {"type":"text","text":"rel","marks":[{"type":"link","attrs":{"href":"/blog/other"}}]},
+	    {"type":"text","text":"bs","marks":[{"type":"link","attrs":{"href":"/\\\\other.example/x"}}]},
+	    {"type":"text","text":"tab","marks":[{"type":"link","attrs":{"href":"/\\t/other.example/y"}}]}
 	  ]},
 	  {"type":"image","attrs":{"src":"https://tracker.example/x.gif"}},
 	  {"type":"iframe","attrs":{"src":"https://evil.example"}},
@@ -63,12 +65,12 @@ func TestRenderDropsWhatItDoesNotTrust(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, bad := range []string{"javascript:", "tracker.example", "iframe", "evil.example", "<script>"} {
+	for _, bad := range []string{"javascript:", "tracker.example", "iframe", "evil.example", "<script>", "other.example"} {
 		if strings.Contains(r.HTML, bad) {
 			t.Errorf("%q survived:\n%s", bad, r.HTML)
 		}
 	}
-	for _, want := range []string{`<p>evil<a href="/blog/other" rel="noopener">rel</a></p>`, "<h6>deep</h6>", "&lt;script&gt;x&lt;/script&gt;"} {
+	for _, want := range []string{`<p>evil<a href="/blog/other" rel="noopener">rel</a>bstab</p>`, "<h6>deep</h6>", "&lt;script&gt;x&lt;/script&gt;"} {
 		if !strings.Contains(r.HTML, want) {
 			t.Errorf("missing %s in\n%s", want, r.HTML)
 		}

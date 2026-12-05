@@ -188,8 +188,13 @@ func (r *renderer) textNode(n node) {
 }
 
 func safeHref(href string) bool {
-	if strings.HasPrefix(href, "/") && !strings.HasPrefix(href, "//") {
-		return true
+	// Browsers drop tabs and newlines and read a backslash as "/", which
+	// would turn "/\t/host" or "/\\host" into another site.
+	if strings.ContainsFunc(href, func(r rune) bool { return r < 0x20 || r == 0x7f }) {
+		return false
+	}
+	if strings.HasPrefix(href, "/") {
+		return !strings.HasPrefix(href, "//") && !strings.HasPrefix(href, "/\\")
 	}
 	u, err := url.Parse(href)
 	return err == nil && (u.Scheme == "https" || u.Scheme == "http" || u.Scheme == "mailto")

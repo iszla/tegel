@@ -136,7 +136,7 @@ func TestBrowserLoginFlow(t *testing.T) {
 }
 
 func TestReturnToMustBeLocal(t *testing.T) {
-	for _, evil := range []string{"https://evil.example", "//evil.example", "/\\evil.example"} {
+	for _, evil := range []string{"https://evil.example", "//evil.example", "/\\evil.example", "/\t/evil.example", "/\n/evil.example", " //evil.example"} {
 		a := setup(t)
 		if dest := a.login(t, "/auth/login?return_to="+url.QueryEscape(evil)); dest != "/" {
 			t.Errorf("%s: redirected to %q", evil, dest)
