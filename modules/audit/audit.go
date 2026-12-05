@@ -238,9 +238,12 @@ func cmp(a, b string) string {
 
 // Filter selects events. Zero fields don't filter.
 type Filter struct {
-	// Tenant limits events to one tenant. Use it for anything shown to a
-	// tenant's admins.
+	// Tenant limits events to one tenant. Empty means the tenant in ctx,
+	// if there is one, so a tenant's admins only ever see their own.
 	Tenant string
+	// AllTenants lists every tenant's events even inside a tenant (an
+	// operator's view).
+	AllTenants bool
 	// Action matches exactly, or as a prefix when it ends with ".".
 	Action string
 	Actor  string
@@ -273,6 +276,9 @@ func (l *Log) List(ctx context.Context, f Filter) (Page, error) {
 			vals = vals[1:]
 		}
 		where = append(where, cond)
+	}
+	if f.Tenant == "" && !f.AllTenants {
+		f.Tenant, _ = tenant.Lookup(ctx)
 	}
 	if f.Tenant != "" {
 		add("tenant_id = ?", f.Tenant)

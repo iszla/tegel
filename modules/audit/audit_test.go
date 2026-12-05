@@ -196,6 +196,14 @@ func TestTenantFromContext(t *testing.T) {
 	if got := fmt.Sprint(tenants(audit.Filter{Tenant: "acme"})); got != "[grant.added@acme]" {
 		t.Fatalf("acme: %s", got)
 	}
+	// Inside a tenant, List sees only that tenant unless asked for all.
+	p, err := log.List(tenant.With(ctx, "globex"), audit.Filter{})
+	if err != nil || len(p.Events) != 1 || p.Events[0].Tenant != "globex" {
+		t.Fatalf("in globex: %+v %v", p.Events, err)
+	}
+	if p, _ := log.List(tenant.With(ctx, "globex"), audit.Filter{AllTenants: true}); len(p.Events) != 4 {
+		t.Fatalf("all tenants from globex: %d", len(p.Events))
+	}
 }
 
 func TestAddsTenantColumnToExistingTable(t *testing.T) {
