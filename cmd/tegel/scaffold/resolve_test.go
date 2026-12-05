@@ -50,6 +50,7 @@ func TestResolvePullsInDependenciesAndOrders(t *testing.T) {
 		"auth-totp":               "sqlite,keyring,session,auth-local,auth-totp,auth",
 		"group:database":          "sqlite",   // a kit's requirement: the group's default
 		"postgres,group:database": "postgres", // or the module already picked
+		"authz":                   "sqlite,tenant,session,auth,authz", // authz needs a request tenant
 	} {
 		got, err := c.Resolve(strings.Split(in, ","))
 		if err != nil {
