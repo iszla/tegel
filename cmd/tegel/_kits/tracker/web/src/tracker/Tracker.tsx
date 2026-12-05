@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "./api";
 import { CatalogContext, useCatalog, type Catalog } from "./catalog";
 import { CommandPalette } from "./CommandPalette";
+import { CreateTask, Shortcuts } from "./CreateTask";
 import { Admin } from "./Admin";
 import { Board } from "./Board";
 import { Boards } from "./Boards";
@@ -25,7 +26,8 @@ export function Tracker() {
   const route = useRoute();
   const [catalog, setCatalog] = useState<Catalog | null | undefined>(undefined);
   const [error, setError] = useState("");
-  const [palette, setPalette] = useState(false);
+  const [overlay, setOverlay] = useState<"" | "palette" | "create" | "shortcuts">("");
+  const [newTitle, setNewTitle] = useState("");
   // Each navigation remounts the list, which reads its filters from the URL.
   // Opening or closing the task panel isn't a new visit.
   const [visit, setVisit] = useState(0);
@@ -64,12 +66,27 @@ export function Tracker() {
     () => (invalidateFields(), void load()),
   );
 
+  // Global keys: Ctrl/Cmd+K, c, ?, and g then i/l/b. Single keys are
+  // ignored while typing.
   useEffect(() => {
+    let g = 0;
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setPalette((open) => !open);
+        setOverlay((o) => (o === "palette" ? "" : "palette"));
+        return;
       }
+      const t = e.target as HTMLElement;
+      if (e.metaKey || e.ctrlKey || e.altKey || t.closest("input, textarea, select, [contenteditable], .overlay")) return;
+      if (Date.now() - g < 1000) {
+        g = 0;
+        const to = { i: href({ name: "inbox" }), l: href({ name: "list" }), b: href({ name: "boards" }) }[e.key];
+        if (to) go(to);
+        return;
+      }
+      if (e.key === "g") g = Date.now();
+      else if (e.key === "c") (e.preventDefault(), setNewTitle(""), setOverlay("create"));
+      else if (e.key === "?") setOverlay("shortcuts");
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -86,7 +103,7 @@ export function Tracker() {
   return (
     <CatalogContext.Provider value={catalog}>
       <div onClick={onLinkClick}>
-        <Shell route={route} crumbs={<Crumbs route={route} />} onSearch={() => setPalette(true)}>
+        <Shell route={route} crumbs={<Crumbs route={route} />} onSearch={() => setOverlay("palette")}>
           {route.name === "list" && <TaskList key={visit} />}
           {route.name === "task" && <TaskDetail key={route.key} taskKey={route.key} />}
           {route.name === "boards" && <Boards />}
@@ -94,15 +111,22 @@ export function Tracker() {
           {route.name === "admin" && <Admin />}
           {route.name === "inbox" && <Inbox />}
           {peek && (route.name === "list" || route.name === "board") && <Peek taskKey={peek} />}
-          {palette && (
+          {overlay === "palette" && (
             <CommandPalette
-              onClose={() => setPalette(false)}
+              onClose={() => setOverlay("")}
               onPick={(r) => {
-                setPalette(false);
+                setOverlay("");
                 go(r);
               }}
+              onCreate={(title) => {
+                setNewTitle(title);
+                setOverlay("create");
+              }}
+              onShortcuts={() => setOverlay("shortcuts")}
             />
           )}
+          {overlay === "create" && <CreateTask initialTitle={newTitle} onClose={() => setOverlay("")} />}
+          {overlay === "shortcuts" && <Shortcuts onClose={() => setOverlay("")} />}
         </Shell>
       </div>
     </CatalogContext.Provider>

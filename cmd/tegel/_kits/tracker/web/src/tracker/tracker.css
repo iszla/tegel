@@ -20,50 +20,18 @@
 .tracker-table th { font-weight: 600; color: var(--muted); font-size: 12px; }
 .tracker-table tr:hover td { background: var(--surface-2); }
 .t-app .key { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.tracker-type { border-left: 3px solid; padding-left: 0.3rem; white-space: nowrap; }
-.tracker-progress { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.85em; }
-.tracker-progress .bar { display: inline-block; width: 4rem; height: 6px; background: var(--surface-3); border-radius: 999px; overflow: hidden; }
-.tracker-progress .bar > span { display: block; height: 100%; background: var(--done); }
-.tracker-detail h1.tracker-title, .tracker-detail input.tracker-title { font-size: 22px; font-weight: 650; margin: 0.25rem 0 1rem; width: 100%; }
-.tracker-detail h1.tracker-title { cursor: text; }
-.tracker-columns2 { display: grid; grid-template-columns: 1fr; gap: 2rem; }
-@media (min-width: 48rem) { .tracker-columns2 { grid-template-columns: 1fr 16rem; } }
 .tracker-fields label, .tracker-fields .field { display: block; margin-bottom: 0.75rem; color: var(--muted); font-size: 12px; font-weight: 500; }
 .tracker-fields select, .tracker-fields input { display: block; width: 100%; color: var(--ink); font-size: 14px; margin-top: 4px; }
-.tracker-description textarea { width: 100%; font-family: var(--mono); }
-.tracker-description .mention { background: var(--surface-3); border-radius: var(--r-sm); padding: 0 0.2rem; text-decoration: none; }
-.tracker-description img { max-width: 100%; }
-.tracker-children, .tracker-history { padding-left: 1rem; }
-.tracker-history { font-size: 13px; color: var(--ink-2); }
 .tracker-picker ul { list-style: none; padding: 0; margin: 0.25rem 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
 .tracker-picker li { padding: 0.15rem 0.4rem; }
-.tracker-overlay { position: fixed; inset: 0; z-index: 40; background: rgb(0 0 0 / 0.3); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; }
-.tracker-palette { width: min(36rem, 92vw); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-pop); overflow: hidden; }
-.tracker-palette input { width: 100%; border: 0 !important; border-bottom: 1px solid var(--line) !important; border-radius: 0 !important; padding: 0.75rem 1rem !important; font-size: 15px; outline: none; background: transparent !important; }
-.tracker-palette ul { list-style: none; margin: 0; padding: 0.25rem 0; max-height: 50vh; overflow: auto; }
-.tracker-palette li { padding: 0.4rem 1rem; cursor: pointer; }
-.tracker-palette li[aria-selected="true"] { background: var(--accent-soft); }
 .tracker-admin section { margin-bottom: 2rem; }
 .tracker-access { margin: 0.5rem 0; padding: 0.75rem; border: 1px solid var(--line); border-radius: var(--r-lg); }
-.tracker-board-head { display: flex; align-items: baseline; gap: 1rem; }
-.tracker-lane h2 { font-size: 13px; margin: 0.75rem 0 0.25rem; color: var(--muted); }
-.tracker-columns-row { display: flex; gap: 0.75rem; overflow-x: auto; align-items: flex-start; }
-.tracker-col { flex: 0 0 17rem; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 0.5rem; min-height: 4rem; }
-.tracker-col.over { outline: 2px dashed var(--accent); }
-.tracker-col.fallback { background: var(--surface-2); }
-.tracker-col h3 { font-size: 12px; font-weight: 600; margin: 0 0 0.5rem; color: var(--muted); }
-/* Off-screen cards skip layout and paint: cheap virtualisation for big boards. */
-.t-app .content .tracker-card { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 0.5rem 0.6rem; margin-bottom: 0.4rem; color: var(--ink); text-decoration: none; content-visibility: auto; contain-intrinsic-size: auto 3.5rem; cursor: grab; box-shadow: var(--shadow); }
-.tracker-card:hover { border-color: var(--line-strong); }
-.tracker-card-foot { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.3rem; font-size: 12px; flex-wrap: wrap; }
-.tracker-avatar { margin-left: auto; background: var(--surface-3); border-radius: 999px; padding: 0 0.4rem; }
 .tracker-board-settings { border: 1px solid var(--line); border-radius: var(--r-lg); padding: 0.75rem; margin-bottom: 1rem; }
 .tracker-board-settings label { display: block; margin: 0.4rem 0; }
 .tracker-board-settings label.inline { display: inline-block; margin-right: 0.6rem; }
 .tracker-board-settings fieldset { border: 0; padding: 0; margin: 0.5rem 0; }
 .tracker-col-edit { margin: 0.3rem 0; }
 .tracker-col-edit > input { width: 10rem; margin-right: 0.5rem; }
-.tracker-card-fields { display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; margin-top: 0.25rem; font-size: 12px; color: var(--muted); }
 .tracker-chip { display: inline-block; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 0 0.3rem; margin-right: 0.2rem; font-size: 12px; }
 .tracker-custom .field { display: block; margin: 0.4rem 0; }
 .tracker-custom .field > select, .tracker-custom .field > input { display: block; width: 100%; }

@@ -493,4 +493,25 @@
   .peek { position: fixed; inset: 0; z-index: 25; }
   .peek .scrim { position: absolute; z-index: 0; background: rgb(0 0 0 / 0.18); }
   .peek .panel { z-index: 1; }
+  /* Dialogs: palette, create, shortcuts */
+  .overlay { position: fixed; inset: 0; z-index: 40; background: rgb(16 18 22 / 0.28); }
+  .overlay .dialog { top: 10vh; width: min(720px, calc(100vw - 24px)); }
+  .palette { max-width: 640px; }
+  .pal-input input { all: unset; flex: 1; font-size: 15px; color: var(--ink); }
+  .pal-list { max-height: 56vh; overflow: auto; padding-bottom: 6px; }
+  .pal-item { cursor: pointer; }
+  .pal-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .create-head { display: flex; align-items: center; gap: 8px; padding: 14px 18px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .create-head .chip .k { color: var(--muted); margin-right: 2px; }
+  .create-body { padding: 18px 18px 8px; display: flex; flex-direction: column; gap: 12px; }
+  .create-title { all: unset; font: 650 20px/1.3 var(--font); letter-spacing: -0.01em; color: var(--ink); }
+  .create-title::placeholder { color: var(--muted); }
+  .create-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 18px 14px; }
+  .chip-input { width: 110px; }
+  .create-foot { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--line); background: var(--bg); border-radius: 0 0 var(--r-lg) var(--r-lg); }
+  .create-foot .btn .kbd { margin-left: 6px; }
+  .keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 32px; padding: 16px 20px 20px; }
+  .keys-title { padding: 4px 0 6px; font-size: 12px; font-weight: 650; }
+  .keys-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 13px; }
+  .keys-k { display: flex; gap: 4px; }
 }
