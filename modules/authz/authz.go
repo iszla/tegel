@@ -62,6 +62,10 @@ type Config struct {
 	// BootstrapRole is an auth role. The first user with it in a tenant
 	// that has no owner becomes a member and owner of that tenant.
 	BootstrapRole string `koanf:"bootstrap_role"`
+	// BootstrapTenants are the tenants where the bootstrap may happen
+	// (default: the single-mode tenant "default"). Other tenants get their
+	// first owner explicitly: Grant, or the `authz grant-owner` command.
+	BootstrapTenants []string `koanf:"bootstrap_tenants"`
 }
 
 // Role is a named set of permissions.
@@ -125,7 +129,7 @@ var (
 
 // New stores authz data in database; its tables are created at start.
 func New(app *core.App, database *db.DB, opts ...Option) *Authz {
-	a := &Authz{db: database, log: app.Logger("authz"), now: time.Now}
+	a := &Authz{db: database, log: app.Logger("authz"), now: time.Now, cfg: Config{BootstrapTenants: []string{"default"}}}
 	for _, o := range opts {
 		o(a)
 	}
@@ -134,7 +138,19 @@ func New(app *core.App, database *db.DB, opts ...Option) *Authz {
 	}
 	app.Use(a.cache)
 	app.Hook(core.Hook{Name: "authz", Start: a.start})
+	app.Command(core.Command{Name: "authz", Usage: "authz grant-owner <tenant> <user-id>", WithHooks: true, Run: a.command})
 	return a
+}
+
+func (a *Authz) command(ctx context.Context, args []string) error {
+	if len(args) != 3 || args[0] != "grant-owner" {
+		return errors.New("usage: authz grant-owner <tenant> <user-id>")
+	}
+	ctx = tenant.With(ctx, args[1])
+	if err := a.AddMember(ctx, args[2]); err != nil {
+		return err
+	}
+	return a.Grant(ctx, "user:"+args[2], Owner, "*")
 }
 
 // OnChange registers fn to be called after every committed change. Wire it
@@ -838,7 +854,7 @@ WHERE g.tenant_id = $1 AND (`+query+`)`), args...)
 // in t before. The bootstrap row makes concurrent first requests agree on
 // one winner.
 func (a *Authz) bootstrap(ctx context.Context, t, user string, roles []string) error {
-	if a.cfg.BootstrapRole == "" || !slices.Contains(roles, a.cfg.BootstrapRole) {
+	if a.cfg.BootstrapRole == "" || !slices.Contains(roles, a.cfg.BootstrapRole) || !slices.Contains(a.cfg.BootstrapTenants, t) {
 		return nil
 	}
 	if _, done := a.owned.Load(t); done {

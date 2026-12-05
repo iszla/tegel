@@ -13,6 +13,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/iszla/tegel/core"
 	"github.com/iszla/tegel/modules/audit"
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/authz"
@@ -342,7 +343,7 @@ func TestLastOwnerCannotBeRemoved(t *testing.T) {
 }
 
 func TestBootstrapOwnerOncePerTenant(t *testing.T) {
-	e := setup(t, "TEGEL_AUTHZ_BOOTSTRAP_ROLE=admin")
+	e := setup(t, "TEGEL_AUTHZ_BOOTSTRAP_ROLE=admin", "TEGEL_AUTHZ_BOOTSTRAP_TENANTS=acme,globex,initech")
 	if got := e.can(t, "acme", "root:admin", "anything", "project:be"); got != "yes" {
 		t.Fatalf("first admin in acme: %q", got)
 	}
@@ -364,7 +365,7 @@ func TestBootstrapOwnerOncePerTenant(t *testing.T) {
 // inside the handler's own transaction must not wait for itself (SQLite
 // allows one writer).
 func TestBootstrapBeforeTheHandlersTransaction(t *testing.T) {
-	e := setup(t, "TEGEL_AUTHZ_BOOTSTRAP_ROLE=admin")
+	e := setup(t, "TEGEL_AUTHZ_BOOTSTRAP_ROLE=admin", "TEGEL_AUTHZ_BOOTSTRAP_TENANTS=acme")
 	req := e.srv.NewRequest(http.MethodGet, "/can-in-tx?perm=anything&scope=project:be", nil)
 	req.Header.Set("Authorization", "Bearer root:admin")
 	req.Header.Set("X-Tenant", "acme")
@@ -375,13 +376,52 @@ func TestBootstrapBeforeTheHandlersTransaction(t *testing.T) {
 }
 
 func TestBootstrapRoleOption(t *testing.T) {
-	e := setupWith(t, []authz.Option{authz.WithBootstrapRole("admin")})
+	e := setupWith(t, []authz.Option{authz.WithBootstrapRole("admin")}, "TEGEL_AUTHZ_BOOTSTRAP_TENANTS=acme")
 	if got := e.can(t, "acme", "root:admin", "anything", "project:be"); got != "yes" {
 		t.Fatalf("option: %q", got)
 	}
 	e = setupWith(t, []authz.Option{authz.WithBootstrapRole("admin")}, "TEGEL_AUTHZ_BOOTSTRAP_ROLE=boss")
 	if got := e.can(t, "acme", "root:admin", "anything", "project:be"); got != "no" {
 		t.Fatalf("env doesn't override the option: %q", got)
+	}
+}
+
+// An admin of one tenant must not become the owner of the next tenant
+// they visit: only listed tenants bootstrap, by default the single-mode
+// tenant "default".
+func TestBootstrapOnlyInListedTenants(t *testing.T) {
+	e := setup(t, "TEGEL_AUTHZ_BOOTSTRAP_ROLE=admin")
+	if got := e.can(t, "acme", "root:admin", "anything", "project:be"); got != "no" {
+		t.Fatalf("unlisted tenant: %q", got)
+	}
+	if got := e.can(t, "default", "root:admin", "anything", "project:be"); got != "yes" {
+		t.Fatalf("default tenant: %q", got)
+	}
+}
+
+func TestGrantOwnerCommand(t *testing.T) {
+	dir := t.TempDir()
+	run := func(args ...string) error {
+		app := tegeltest.New(t, tegeltest.WithCoreOptions(core.WithArgs(args)))
+		authz.New(app, sqlite.New(app, sqlite.WithPath(dir+"/a.db")))
+		return app.RunContext(context.Background())
+	}
+	if err := run("authz", "grant-owner", "acme"); err == nil {
+		t.Fatal("missing user must fail")
+	}
+	if err := run("authz", "grant-owner", "acme", "usr_1"); err != nil {
+		t.Fatal(err)
+	}
+	app := tegeltest.New(t)
+	az := authz.New(app, sqlite.New(app, sqlite.WithPath(dir+"/a.db")))
+	tegeltest.Start(t, app)
+	ctx := tenant.With(context.Background(), "acme")
+	if ok, _ := az.IsMember(ctx, "usr_1"); !ok {
+		t.Fatal("owner is not a member")
+	}
+	grants, err := az.Grants(ctx, authz.GrantFilter{Subject: "user:usr_1"})
+	if err != nil || len(grants) != 1 || grants[0].Role != authz.Owner || grants[0].Scope != "*" {
+		t.Fatalf("grants %+v %v", grants, err)
 	}
 }
 

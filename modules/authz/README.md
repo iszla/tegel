@@ -48,9 +48,11 @@ az.For("acme", "app:github").Can(ctx, "task.view", "project:design")
 - Tables `tegel_authz_*` are created at start on SQLite or Postgres, all keyed by tenant.
 - Management methods take the tenant from ctx (`tenant.From`, which panics without one).
 - No bootstrap: nobody owns a tenant until you grant it.
+- **Command:** `app authz grant-owner <tenant> <user-id>` makes a user a member and owner of a tenant, for provisioning new tenants.
 
 ## Config (`authz`)
 
 | Key | Default | |
 |---|---|---|
 | `bootstrap_role` | (none; `WithBootstrapRole` sets a default) | an `auth` role, e.g. `admin`. The first user with it to use a tenant that has no owner becomes a member and owner there. Happens once per tenant, as the request starts (before the handler, so never inside its transaction); later admins are granted explicitly. |
+| `bootstrap_tenants` | `[default]` | the tenants where the bootstrap may happen. The default is the single-mode tenant, so in `host` and `path` mode an admin of one tenant can't take over a new one by visiting it first. List a tenant here only until its owner exists; otherwise grant the first owner explicitly. |
