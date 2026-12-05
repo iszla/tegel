@@ -40,4 +40,11 @@ func TestPostgres(t *testing.T) {
 	if len(h) != 5 {
 		t.Fatalf("history %+v", h)
 	}
+	w.corrupt(t, `UPDATE tracker_rollups SET count = 9`)
+	if fixed, err := w.tr.Reconcile(w.in("acme")); err != nil || fixed == 0 {
+		t.Fatalf("reconcile %d %v", fixed, err)
+	}
+	if fixed, err := w.tr.Reconcile(w.in("acme")); err != nil || fixed != 0 {
+		t.Fatalf("second reconcile %d %v", fixed, err)
+	}
 }

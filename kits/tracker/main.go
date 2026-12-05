@@ -9,6 +9,7 @@ import (
 	"github.com/iszla/tegel/modules/auth/local"
 	"github.com/iszla/tegel/modules/authz"
 	"github.com/iszla/tegel/modules/db/sqlite"
+	"github.com/iszla/tegel/modules/jobs"
 	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/session"
 	"github.com/iszla/tegel/modules/tenant"
@@ -34,5 +35,6 @@ func wire(app *core.App) {
 	auth.New(app, auth.Session(sm))
 	log := audit.New(app, db)
 	az := authz.New(app, db, authz.WithAudit(log))
-	tracker.New(app, tracker.Deps{DB: db, Authz: az, People: tracker.LocalPeople(users)})
+	j := jobs.New(app, jobs.WithStore(jobs.NewSQLStore(db)))
+	tracker.New(app, tracker.Deps{DB: db, Authz: az, People: tracker.LocalPeople(users), Jobs: j})
 }

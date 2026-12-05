@@ -20,6 +20,7 @@ import (
 
 type env struct {
 	t  *testing.T
+	db *db.DB
 	tr *tracker.Tracker
 	az *authz.Authz
 }
@@ -50,7 +51,7 @@ func startWith(t *testing.T, app *core.App, d *db.DB) *env {
 	az := authz.New(app, d)
 	tr := tracker.New(app, tracker.Deps{DB: d, Authz: az, People: fakePeople{"olle": "Olle", "anna": "Anna", "bert": "Bert"}})
 	tegeltest.Start(t, app)
-	e := &env{t: t, tr: tr, az: az}
+	e := &env{t: t, tr: tr, az: az, db: d}
 	// olle owns acme; anna and bert are members.
 	e.must(az.AddMember(e.in("acme"), "olle"))
 	e.must(az.Grant(e.in("acme"), "user:olle", authz.Owner, authz.All))
@@ -166,5 +167,13 @@ func TestProjectKeysAreReservedForever(t *testing.T) {
 	e.must(e.tr.RenameProjectKey(e.as("olle"), be.ID, "BE")) // its own old key
 	if err := e.tr.RenameProjectKey(e.as("anna"), be.ID, "X1"); !errors.Is(err, tracker.ErrForbidden) {
 		t.Fatalf("member renames: %v", err)
+	}
+}
+
+// corrupt runs raw SQL, to simulate drift.
+func (e *env) corrupt(t *testing.T, query string) {
+	t.Helper()
+	if _, err := e.db.ExecContext(context.Background(), query); err != nil {
+		t.Fatal(err)
 	}
 }
