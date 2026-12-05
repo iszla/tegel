@@ -127,6 +127,15 @@ WHERE f.tenant_id = $1 ORDER BY f.position, f.id`), tenantID)
 	return v, nil
 }
 
+// decorate fills what a task carries beyond its row: the custom fields
+// the caller may see and its open blockers.
+func (t *Tracker) decorate(ctx context.Context, q querier, tenantID string, tasks []Task) error {
+	if err := t.fillFields(ctx, q, tenantID, tasks); err != nil {
+		return err
+	}
+	return t.fillBlockers(ctx, q, tenantID, tasks)
+}
+
 // fillFields sets the fields of tasks that the caller may see.
 func (t *Tracker) fillFields(ctx context.Context, q querier, tenantID string, tasks []Task) error {
 	if len(tasks) == 0 {

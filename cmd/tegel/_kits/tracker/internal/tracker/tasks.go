@@ -39,6 +39,9 @@ type Task struct {
 	Progress Progress
 	// Fields are the custom field values the caller may see, by field id.
 	Fields map[string][]string
+	// Blockers counts the tasks blocking this one that aren't done, in any
+	// project.
+	Blockers int
 }
 
 // Progress of a task's subtree (its descendants, not itself), across all
@@ -205,7 +208,7 @@ func (t *Tracker) Task(ctx context.Context, idOrKey string) (Task, error) {
 		return Task{}, err
 	}
 	tasks := []Task{r.Task}
-	err = t.fillFields(ctx, t.db, tenant.From(ctx), tasks)
+	err = t.decorate(ctx, t.db, tenant.From(ctx), tasks)
 	return tasks[0], err
 }
 
@@ -346,7 +349,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`),
 			return err
 		}
 		tasks := []Task{created.Task}
-		err = t.fillFields(ctx, tx, tenantID, tasks)
+		err = t.decorate(ctx, tx, tenantID, tasks)
 		created.Task = tasks[0]
 		return err
 	})
@@ -463,7 +466,7 @@ func (t *Tracker) Update(ctx context.Context, idOrKey string, p Patch) (Task, er
 		if !u.changed {
 			out = cur
 			tasks := []Task{out.Task}
-			err := t.fillFields(ctx, tx, tenantID, tasks)
+			err := t.decorate(ctx, tx, tenantID, tasks)
 			out.Task = tasks[0]
 			return err
 		}
@@ -480,14 +483,22 @@ func (t *Tracker) Update(ctx context.Context, idOrKey string, p Patch) (Task, er
 				return err
 			}
 		}
-		if err := t.announce(ctx, tx, tenantID, []string{cur.ID}, before); err != nil {
+		ids := []string{cur.ID}
+		if u.before.Category != u.cur.Category || u.before.Archived != u.cur.Archived {
+			blocked, err := t.blocked(ctx, tx, tenantID, cur.ID)
+			if err != nil {
+				return err
+			}
+			ids = append(ids, blocked...) // their hint changes
+		}
+		if err := t.announce(ctx, tx, tenantID, ids, before); err != nil {
 			return err
 		}
 		if out, err = t.load(ctx, tx, tenantID, cur.ID); err != nil {
 			return err
 		}
 		tasks := []Task{out.Task}
-		err = t.fillFields(ctx, tx, tenantID, tasks)
+		err = t.decorate(ctx, tx, tenantID, tasks)
 		out.Task = tasks[0]
 		return err
 	})
@@ -779,6 +790,14 @@ WHERE tenant_id = $1 AND task_id = $2 ORDER BY seq`), tenantID, r.ID)
 		if id, ok := strings.CutPrefix(c.Field, fieldFilterPre); ok {
 			if _, sees := view.sees(id); !sees {
 				continue // a field the caller can't see (or archived)
+			}
+		}
+		if c.Field == "link" {
+			_, other, _ := strings.Cut(c.Old+c.New, ":")
+			if _, err := t.visible(ctx, t.db, tenantID, other); errors.Is(err, ErrNotFound) {
+				continue // a link to a task the caller can't see
+			} else if err != nil {
+				return nil, err
 			}
 		}
 		out = append(out, c)

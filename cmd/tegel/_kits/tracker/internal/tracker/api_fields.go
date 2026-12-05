@@ -162,3 +162,48 @@ func (t *Tracker) registerFieldAPI(api *openapi.API) {
 			return nil, t.ArchiveField(ctx, in.ID)
 		}))
 }
+
+type (
+	// LinkDTO is a link as seen from a task.
+	LinkDTO struct {
+		Kind   string `json:"kind" enum:"blocks,blocked_by,relates,duplicates,duplicated_by"`
+		TaskID string `json:"taskId" doc:"the other task; an id or key when linking"`
+	}
+	// LinksDTO are a task's links to tasks the caller can see.
+	LinksDTO struct {
+		Links  []LinkDTO `json:"links"`
+		Hidden int       `json:"hidden" doc:"links to tasks the caller can't see"`
+	}
+	linksOut struct{ Body LinksDTO }
+)
+
+func (t *Tracker) registerLinkAPI(api *openapi.API) {
+	huma.Register(api, op("trackerTaskLinks", http.MethodGet, "/tasks/{ref}/links", "A task's links"),
+		handle(func(ctx context.Context, in *refIn) (*linksOut, error) {
+			l, err := t.Links(ctx, in.Ref)
+			out := &linksOut{Body: LinksDTO{Links: []LinkDTO{}, Hidden: l.Hidden}}
+			for _, x := range l.Links {
+				out.Body.Links = append(out.Body.Links, LinkDTO(x))
+			}
+			return out, err
+		}))
+
+	huma.Register(api, noContent(op("trackerLinkTask", http.MethodPost, "/tasks/{ref}/links", "Link a task to another (editors of the task)")),
+		handle(func(ctx context.Context, in *struct {
+			Ref  string `path:"ref"`
+			Body LinkDTO
+		},
+		) (*struct{}, error) {
+			return nil, t.Link(ctx, in.Ref, in.Body.Kind, in.Body.TaskID)
+		}))
+
+	huma.Register(api, noContent(op("trackerUnlinkTask", http.MethodDelete, "/tasks/{ref}/links/{kind}/{other}", "Remove a link (editors of the task)")),
+		handle(func(ctx context.Context, in *struct {
+			Ref   string `path:"ref"`
+			Kind  string `path:"kind"`
+			Other string `path:"other"`
+		},
+		) (*struct{}, error) {
+			return nil, t.Unlink(ctx, in.Ref, in.Kind, in.Other)
+		}))
+}

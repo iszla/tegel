@@ -65,6 +65,17 @@ func TestPostgres(t *testing.T) {
 		t.Fatalf("empty field filter %v", err)
 	}
 	w.must(w.tr.SetFieldGroupRole(w.as("olle"), fg.ID, "user:anna", "tracker-field-viewer"))
+	blocker := w.create("olle", tracker.NewTask{ProjectID: w.fe.ID, TypeID: "task", Title: "Blocker"})
+	w.must(w.tr.Link(w.as("olle"), blocker.ID, tracker.LinkBlocks, ft.ID))
+	if l, err := w.tr.Links(w.as("olle"), ft.ID); err != nil || len(l.Links) != 1 || l.Links[0].Kind != tracker.LinkBlockedBy {
+		t.Fatalf("links %+v %v", l, err)
+	}
+	if got, _ := w.tr.Task(w.as("olle"), ft.ID); got.Blockers != 1 {
+		t.Fatalf("blockers %d", got.Blockers)
+	}
+	if h, err := w.tr.History(w.as("olle"), ft.ID); err != nil || h[len(h)-1].Field != "link" {
+		t.Fatalf("history %v", err)
+	}
 	boards, err := w.tr.Boards(w.as("olle"))
 	if err != nil || len(boards) == 0 {
 		t.Fatalf("boards %v %v", boards, err)

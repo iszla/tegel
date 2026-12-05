@@ -79,6 +79,7 @@ type (
 		Version         int64               `json:"version"`
 		Progress        ProgressDTO         `json:"progress"`
 		Fields          map[string][]string `json:"fields" doc:"custom field values the caller may see, by field id"`
+		Blockers        int                 `json:"blockers" doc:"tasks blocking this one that aren't done, in any project"`
 	}
 	// NewTaskDTO creates a task.
 	NewTaskDTO struct {
@@ -221,7 +222,7 @@ func taskDTO(t Task) TaskDTO {
 	return TaskDTO{
 		ID: t.ID, Key: t.Key, ProjectID: t.ProjectID, TypeID: t.TypeID, ParentID: t.ParentID, Title: t.Title, Description: t.Description,
 		StatusID: t.StatusID, Category: string(t.Category), AssigneeID: t.AssigneeID, ReporterID: t.ReporterID, Estimate: t.Estimate,
-		Archived: t.Archived, Created: t.Created, Updated: t.Updated, Version: t.Version, Fields: fieldsOrEmpty(t.Fields),
+		Archived: t.Archived, Created: t.Created, Updated: t.Updated, Version: t.Version, Fields: fieldsOrEmpty(t.Fields), Blockers: t.Blockers,
 		Progress: ProgressDTO{
 			Total: t.Progress.Total, Done: t.Progress.Done, Hidden: t.Progress.Hidden,
 			Points: t.Progress.Points, DonePoints: t.Progress.DonePoints, ByCategory: by,
@@ -362,6 +363,7 @@ func noContent(o huma.Operation) huma.Operation {
 
 func (t *Tracker) registerAPI(api *openapi.API) {
 	t.registerFieldAPI(api)
+	t.registerLinkAPI(api)
 
 	huma.Register(api, op("trackerMe", http.MethodGet, "/me", "The signed-in user"), handle(func(ctx context.Context, _ *struct{}) (*meOut, error) {
 		me, err := t.Me(ctx)

@@ -239,6 +239,28 @@ func TestAPI(t *testing.T) {
 		t.Fatalf("prefs %d %v", s, prefs)
 	}
 
+	var target tracker.TaskDTO
+	if s := a.do(http.MethodPost, "/api/tracker/tasks", "anna", map[string]any{"projectId": be.ID, "typeId": "task", "title": "Blocked one"}, &target); s != 201 {
+		t.Fatalf("create %d", s)
+	}
+	if s := a.do(http.MethodPost, "/api/tracker/tasks/BE-1/links", "anna", map[string]any{"kind": "blocks", "taskId": target.Key}, nil); s != 204 {
+		t.Fatalf("link %d", s)
+	}
+	var links tracker.LinksDTO
+	if s := a.do(http.MethodGet, "/api/tracker/tasks/"+target.Key+"/links", "anna", nil, &links); s != 200 || len(links.Links) != 1 || links.Links[0].Kind != "blocked_by" {
+		t.Fatalf("links %d %+v", s, links)
+	}
+	var blocked tracker.TaskDTO
+	if s := a.do(http.MethodGet, "/api/tracker/tasks/"+target.Key, "anna", nil, &blocked); s != 200 || blocked.Blockers != 1 {
+		t.Fatalf("blockers %d %+v", s, blocked.Blockers)
+	}
+	if s := a.do(http.MethodDelete, "/api/tracker/tasks/"+target.Key+"/links/blocked_by/BE-1", "anna", nil, nil); s != 204 {
+		t.Fatalf("unlink %d", s)
+	}
+	if s := a.do(http.MethodPost, "/api/tracker/tasks/"+target.Key+"/archive", "anna", map[string]any{"archived": true}, nil); s >= 300 {
+		t.Fatalf("archive %d", s) // out of the way of the lists below
+	}
+
 	var history []tracker.ChangeDTO
 	if s := a.do(http.MethodGet, "/api/tracker/tasks/"+task.ID+"/history", "anna", nil, &history); s != 200 || len(history) != 3 || history[1].Field != "status" {
 		t.Fatalf("history %d %+v", s, history)
