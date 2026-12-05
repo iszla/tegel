@@ -114,7 +114,8 @@ type App struct {
 	mainHandler http.Handler
 	mgmtHandler http.Handler
 
-	running *runState
+	running  *runState
+	stopping chan struct{} // see Stopping
 }
 
 // New loads configuration and logging. Errors are collected and reported by

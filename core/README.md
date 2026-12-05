@@ -87,7 +87,7 @@ Unknown keys, unknown sections and invalid values all fail startup, and every er
 
 ## Writing a module
 
-Constructors take `app` plus typed dependencies and never do I/O. Hooks run in construction order (Stop in reverse). Servers start after every hook has started, and stop before any hook is stopped.
+Constructors take `app` plus typed dependencies and never do I/O. Hooks run in construction order (Stop in reverse). Servers start after every hook has started, and stop before any hook is stopped. Graceful shutdown waits for open requests, so long-lived handlers (event streams) select on `app.Stopping()`, which closes as soon as shutdown begins, and return.
 
 ```go
 type Config struct {

@@ -78,7 +78,10 @@ func (a *App) runCommand(ctx context.Context, cmd Command, args []string) error 
 	if !cmd.WithHooks {
 		return cmd.Run(ctx, args)
 	}
-	a.running = &runState{}
+	a.mu.Lock()
+	a.running = &runState{stopping: make(chan struct{})}
+	a.stopping = a.running.stopping
+	a.mu.Unlock()
 	if err := a.startHooks(ctx); err != nil {
 		a.running = nil
 		return err

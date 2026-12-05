@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -246,4 +247,36 @@ type statusRecorder struct {
 func (s *statusRecorder) WriteHeader(code int) {
 	s.status = code
 	s.ResponseWriter.WriteHeader(code)
+}
+
+// A long-lived handler that ends on Stopping lets Stop finish without
+// waiting for the shutdown timeout.
+func TestStoppingEndsLongLivedRequests(t *testing.T) {
+	h := newApp(t, nil, "TEGEL_SERVER_SHUTDOWN_TIMEOUT=5s")
+	entered := make(chan struct{})
+	h.app.Routes(func(r chi.Router) {
+		r.Get("/stream", func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusOK)
+			_ = http.NewResponseController(w).Flush()
+			close(entered)
+			<-h.app.Stopping()
+		})
+	})
+	if err := h.app.Start(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	go func() {
+		res, err := http.Get("http://" + h.app.Addr() + "/stream") //nolint:noctx // test
+		if err == nil {
+			_ = res.Body.Close()
+		}
+	}()
+	<-entered
+	started := time.Now()
+	if err := h.app.Stop(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if d := time.Since(started); d > 2*time.Second {
+		t.Fatalf("Stop took %v", d)
+	}
 }

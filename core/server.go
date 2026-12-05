@@ -17,8 +17,9 @@ import (
 )
 
 type runState struct {
-	hooks   []Hook // started hooks, in start order
-	servers []*runningServer
+	hooks    []Hook // started hooks, in start order
+	servers  []*runningServer
+	stopping chan struct{}
 }
 
 type runningServer struct {
@@ -80,7 +81,10 @@ func (a *App) Start(ctx context.Context) error {
 		return err
 	}
 	a.build()
-	a.running = &runState{}
+	a.mu.Lock()
+	a.running = &runState{stopping: make(chan struct{})}
+	a.stopping = a.running.stopping
+	a.mu.Unlock()
 	if err := a.startHooks(ctx); err != nil {
 		return err
 	}
@@ -167,6 +171,18 @@ func (a *App) listen(ctx context.Context, name, addr string, h http.Handler, tls
 	return nil
 }
 
+// Stopping returns a channel that closes when Stop begins, before the
+// servers shut down. Long-lived handlers (streams) select on it and return,
+// or graceful shutdown waits for them until its timeout.
+func (a *App) Stopping() <-chan struct{} {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.stopping == nil {
+		a.stopping = make(chan struct{})
+	}
+	return a.stopping
+}
+
 // Stop turns readiness off, waits the drain delay, shuts the servers down
 // gracefully and stops module hooks in reverse order. It is safe to call
 // more than once.
@@ -174,6 +190,7 @@ func (a *App) Stop(ctx context.Context) error {
 	if a.running == nil {
 		return nil
 	}
+	close(a.running.stopping)
 	a.health.SetReady(false)
 	if a.server.DrainDelay > 0 && len(a.running.servers) > 0 {
 		select {
