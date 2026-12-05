@@ -114,9 +114,7 @@ func Render(c *catalog.Catalog, o Options) (map[string][]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		for line := range strings.SplitSeq(strings.TrimSpace(w), "\n") {
-			wire = append(wire, "\t"+strings.TrimSpace(line))
-		}
+		wire = appendLines(wire, w)
 		if m.Config != "" {
 			cfg, err := execString(m.ID+" config", m.Config, d)
 			if err != nil {
@@ -133,9 +131,7 @@ func Render(c *catalog.Catalog, o Options) (map[string][]byte, error) {
 				tegel = append(tegel, imp)
 			}
 		}
-		for line := range strings.SplitSeq(strings.TrimSpace(k.Wire), "\n") {
-			wire = append(wire, "\t"+strings.TrimSpace(line))
-		}
+		wire = appendLines(wire, k.Wire)
 	}
 	var std []string
 	if d.Has("spa") {
@@ -270,4 +266,15 @@ func Write(dir string, files map[string][]byte) error {
 		}
 	}
 	return nil
+}
+
+// appendLines adds a wire snippet's lines, indented; a module without
+// wiring adds none.
+func appendLines(wire []string, snippet string) []string {
+	for line := range strings.SplitSeq(strings.TrimSpace(snippet), "\n") {
+		if line = strings.TrimSpace(line); line != "" {
+			wire = append(wire, "\t"+line)
+		}
+	}
+	return wire
 }
