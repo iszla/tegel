@@ -105,7 +105,7 @@ type (
 	FilterDTO struct {
 		Op       string      `json:"op,omitempty" enum:"and,or,not"`
 		Children []FilterDTO `json:"children,omitempty"`
-		Field    string      `json:"field,omitempty" doc:"project, type, status, category, assignee, reporter, parent, descendant_of, text"`
+		Field    string      `json:"field,omitempty" doc:"project, type, status, category, assignee, reporter, parent, descendant_of, text, id"`
 		Values   []string    `json:"values,omitempty"`
 	}
 	// QueryDTO lists tasks.
@@ -140,6 +140,39 @@ type (
 		CanCreateProjects bool   `json:"canCreateProjects"`
 	}
 	meOut struct{ Body MeDTO }
+	// ColumnDTO is a board column.
+	ColumnDTO struct {
+		Name     string   `json:"name" minLength:"1" maxLength:"60"`
+		Statuses []string `json:"statuses" minItems:"1"`
+	}
+	// BoardDTO is a board: a filter plus columns of statuses.
+	BoardDTO struct {
+		ID        string      `json:"id" readOnly:"true"`
+		ProjectID string      `json:"projectId" doc:"who may see and change the board; its filter may span any projects"`
+		Name      string      `json:"name" minLength:"1" maxLength:"100"`
+		Filter    FilterDTO   `json:"filter"`
+		Columns   []ColumnDTO `json:"columns" minItems:"1" maxItems:"20"`
+		GroupBy   string      `json:"groupBy,omitempty" enum:",assignee,parent,type"`
+		DoneDays  int         `json:"doneDays,omitempty" minimum:"0" doc:"hide done tasks not updated for this many days (default 14; 0 on create means 14)"`
+	}
+	// ViewColumnDTO is a column with its cards.
+	ViewColumnDTO struct {
+		Name     string    `json:"name"`
+		Statuses []string  `json:"statuses"`
+		Fallback bool      `json:"fallback" doc:"holds tasks whose status isn't on the board"`
+		Cards    []TaskDTO `json:"cards"`
+	}
+	// BoardViewDTO is a board screen's data.
+	BoardViewDTO struct {
+		Board     BoardDTO        `json:"board"`
+		Columns   []ViewColumnDTO `json:"columns"`
+		Seq       int64           `json:"seq" doc:"connect to /live with since=seq"`
+		Truncated bool            `json:"truncated" doc:"more than 2000 cards matched"`
+	}
+	boardOut     struct{ Body BoardDTO }
+	boardsOut    struct{ Body []BoardDTO }
+	boardViewOut struct{ Body BoardViewDTO }
+
 	// MemberDTO is a member of the tenant.
 	MemberDTO struct {
 		ID   string `json:"id"`
@@ -191,6 +224,30 @@ func taskDTO(t Task) TaskDTO {
 			Points: t.Progress.Points, DonePoints: t.Progress.DonePoints, ByCategory: by,
 		},
 	}
+}
+
+func filterDTO(f Filter) FilterDTO {
+	out := FilterDTO{Op: f.Op, Field: f.Field, Values: f.Values}
+	for _, c := range f.Children {
+		out.Children = append(out.Children, filterDTO(c))
+	}
+	return out
+}
+
+func boardDTO(b Board) BoardDTO {
+	out := BoardDTO{ID: b.ID, ProjectID: b.ProjectID, Name: b.Name, Filter: filterDTO(b.Filter), GroupBy: b.GroupBy, DoneDays: b.DoneDays, Columns: []ColumnDTO{}}
+	for _, c := range b.Columns {
+		out.Columns = append(out.Columns, ColumnDTO(c))
+	}
+	return out
+}
+
+func (d BoardDTO) board() Board {
+	b := Board{ID: d.ID, ProjectID: d.ProjectID, Name: d.Name, Filter: d.Filter.filter(), GroupBy: d.GroupBy, DoneDays: d.DoneDays}
+	for _, c := range d.Columns {
+		b.Columns = append(b.Columns, Column(c))
+	}
+	return b
 }
 
 func (f FilterDTO) filter() Filter {
@@ -386,6 +443,75 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 		}
 		return nil, t.ArchiveProject(ctx, p.ID, in.Body.Archived)
 	}))
+
+	huma.Register(api, op("trackerBoards", http.MethodGet, "/boards", "Boards of projects the caller can see"),
+		handle(func(ctx context.Context, _ *struct{}) (*boardsOut, error) {
+			boards, err := t.Boards(ctx)
+			out := &boardsOut{Body: []BoardDTO{}}
+			for _, b := range boards {
+				out.Body = append(out.Body, boardDTO(b))
+			}
+			return out, err
+		}))
+
+	huma.Register(api, op("trackerCreateBoard", http.MethodPost, "/boards", "Create a board (project leads)"),
+		handle(func(ctx context.Context, in *struct{ Body BoardDTO }) (*boardOut, error) {
+			d := in.Body
+			b, err := t.CreateBoard(ctx, NewBoard{ProjectID: d.ProjectID, Name: d.Name, Filter: d.Filter.filter(), Columns: d.board().Columns, GroupBy: d.GroupBy, DoneDays: d.DoneDays})
+			return &boardOut{Body: boardDTO(b)}, err
+		}))
+
+	huma.Register(api, op("trackerBoard", http.MethodGet, "/boards/{id}", "A board"),
+		handle(func(ctx context.Context, in *struct {
+			ID string `path:"id"`
+		},
+		) (*boardOut, error) {
+			b, err := t.Board(ctx, in.ID)
+			return &boardOut{Body: boardDTO(b)}, err
+		}))
+
+	huma.Register(api, op("trackerUpdateBoard", http.MethodPut, "/boards/{id}", "Change a board (project leads)"),
+		handle(func(ctx context.Context, in *struct {
+			ID   string `path:"id"`
+			Body BoardDTO
+		},
+		) (*boardOut, error) {
+			b := in.Body.board()
+			b.ID = in.ID
+			if err := t.UpdateBoard(ctx, b); err != nil {
+				return nil, err
+			}
+			b, err := t.Board(ctx, in.ID)
+			return &boardOut{Body: boardDTO(b)}, err
+		}))
+
+	huma.Register(api, op("trackerDeleteBoard", http.MethodDelete, "/boards/{id}", "Delete a board (project leads)"),
+		handle(func(ctx context.Context, in *struct {
+			ID string `path:"id"`
+		},
+		) (*struct{}, error) {
+			return nil, t.DeleteBoard(ctx, in.ID)
+		}))
+
+	huma.Register(api, op("trackerBoardView", http.MethodGet, "/boards/{id}/view", "A board with its cards and the live sequence"),
+		handle(func(ctx context.Context, in *struct {
+			ID string `path:"id"`
+		},
+		) (*boardViewOut, error) {
+			v, err := t.BoardView(ctx, in.ID)
+			if err != nil {
+				return nil, err
+			}
+			out := &boardViewOut{Body: BoardViewDTO{Board: boardDTO(v.Board), Seq: v.Seq, Truncated: v.Truncated, Columns: []ViewColumnDTO{}}}
+			for _, c := range v.Columns {
+				vc := ViewColumnDTO{Name: c.Name, Statuses: c.Statuses, Fallback: c.Fallback, Cards: []TaskDTO{}}
+				for _, task := range c.Cards {
+					vc.Cards = append(vc.Cards, taskDTO(task))
+				}
+				out.Body.Columns = append(out.Body.Columns, vc)
+			}
+			return out, nil
+		}))
 
 	huma.Register(api, op("trackerCreateTask", http.MethodPost, "/tasks", "Create a task"),
 		handle(func(ctx context.Context, in *struct{ Body NewTaskDTO }) (*taskOut, error) {

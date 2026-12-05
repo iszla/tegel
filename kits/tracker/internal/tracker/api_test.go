@@ -169,6 +169,35 @@ func TestAPI(t *testing.T) {
 		t.Fatalf("bad filter: %d", s)
 	}
 
+	var boards []tracker.BoardDTO
+	if s := a.do(http.MethodGet, "/api/tracker/boards", "anna", nil, &boards); s != 200 || len(boards) != 1 || boards[0].Columns[0].Statuses[0] != "todo" {
+		t.Fatalf("boards %d %+v", s, boards)
+	}
+	newBoard := map[string]any{
+		"projectId": be.ID, "name": "Team", "groupBy": "assignee",
+		"filter":  map[string]any{"field": "project", "values": []string{be.ID}},
+		"columns": []any{map[string]any{"name": "Open", "statuses": []string{"todo", "in-progress"}}, map[string]any{"name": "Done", "statuses": []string{"done"}}},
+	}
+	if s := a.do(http.MethodPost, "/api/tracker/boards", "anna", newBoard, nil); s != http.StatusForbidden {
+		t.Fatalf("member creates board: %d", s)
+	}
+	var team tracker.BoardDTO
+	if s := a.do(http.MethodPost, "/api/tracker/boards", "olle", newBoard, &team); s != 201 || team.DoneDays != 14 || team.GroupBy != "assignee" {
+		t.Fatalf("create board %d %+v", s, team)
+	}
+	var view tracker.BoardViewDTO
+	if s := a.do(http.MethodGet, "/api/tracker/boards/"+team.ID+"/view", "anna", nil, &view); s != 200 || len(view.Columns) != 2 ||
+		len(view.Columns[0].Cards) != 1 || view.Columns[0].Cards[0].Key != "BE-1" || len(view.Columns[1].Cards) != 1 {
+		t.Fatalf("view %d %+v", s, view)
+	}
+	team.Name = "Team 2"
+	if s := a.do(http.MethodPut, "/api/tracker/boards/"+team.ID, "olle", team, &team); s != 200 || team.Name != "Team 2" {
+		t.Fatalf("update board %d %+v", s, team)
+	}
+	if s := a.do(http.MethodDelete, "/api/tracker/boards/"+team.ID, "olle", nil, nil); s != http.StatusNoContent {
+		t.Fatalf("delete board %d", s)
+	}
+
 	var history []tracker.ChangeDTO
 	if s := a.do(http.MethodGet, "/api/tracker/tasks/"+task.ID+"/history", "anna", nil, &history); s != 200 || len(history) != 3 || history[1].Field != "status" {
 		t.Fatalf("history %d %+v", s, history)

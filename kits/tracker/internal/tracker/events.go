@@ -114,3 +114,14 @@ func (t *Tracker) announceCatalog(ctx context.Context, tx *sql.Tx) error {
 	_, err := t.live.Publish(ctx, tx, TopicStatuses, "", live.Event{Type: "statuses.changed"})
 	return err
 }
+
+// TopicBoard is a board's topic: its settings changed.
+func TopicBoard(id string) string { return "board:" + id }
+
+func (t *Tracker) announceBoard(ctx context.Context, tx *sql.Tx, b Board) error {
+	if t.live == nil {
+		return nil
+	}
+	_, err := t.live.Publish(ctx, tx, TopicBoard(b.ID), projectScope(b.ProjectID), live.Event{Type: "board.changed", ID: b.ID})
+	return err
+}

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/iszla/tegel/modules/tenant"
 )
@@ -31,6 +32,7 @@ const (
 	FieldParent       = "parent"        // task ids or keys; "" is top level
 	FieldDescendantOf = "descendant_of" // task ids or keys, in any project
 	FieldText         = "text"          // every word must appear in the title or description
+	FieldID           = "id"            // task ids
 )
 
 const (
@@ -43,7 +45,10 @@ type ListOptions struct {
 	Filter Filter
 	// Archived includes archived tasks.
 	Archived bool
-	// Limit defaults to 500, at most 2000.
+	// DoneSince leaves out done tasks last updated before it (zero: keep
+	// them all).
+	DoneSince time.Time
+	// Limit defaults to 500, at most 2001.
 	Limit  int
 	Offset int
 }
@@ -69,6 +74,9 @@ func (t *Tracker) List(ctx context.Context, o ListOptions) ([]Task, error) {
 	if !o.Archived {
 		query += ` AND t.archived_ms = 0`
 	}
+	if !o.DoneSince.IsZero() {
+		query += ` AND (s.category <> 'done' OR t.updated_ms >= ` + b.arg(o.DoneSince.UnixMilli()) + `)`
+	}
 	if !all {
 		ids := projectIDs(scopes)
 		if len(ids) == 0 {
@@ -84,7 +92,7 @@ func (t *Tracker) List(ctx context.Context, o ListOptions) ([]Task, error) {
 	if limit <= 0 {
 		limit = 500
 	}
-	limit = min(limit, 2000)
+	limit = min(limit, maxBoardCards+1)
 	query += fmt.Sprintf(` ORDER BY t.updated_ms DESC, t.id LIMIT %d OFFSET %d`, limit, max(o.Offset, 0))
 	rows, err := t.db.QueryContext(ctx, t.q(b.number(query)), b.values...)
 	if err != nil {
@@ -226,6 +234,8 @@ func (b *sqlBuilder) compile(ctx context.Context, f Filter, depth int) (string, 
 	switch f.Field {
 	case FieldProject:
 		return `t.project_id IN (` + b.args(f.Values) + `)`, nil
+	case FieldID:
+		return `t.id IN (` + b.args(f.Values) + `)`, nil
 	case FieldType:
 		return `t.type_id IN (` + b.args(f.Values) + `)`, nil
 	case FieldStatus:
