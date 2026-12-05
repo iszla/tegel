@@ -323,22 +323,27 @@ func newRunID() string {
 
 // execute runs jb now in the calling goroutine, holding its run lease.
 func (j *Jobs) execute(ctx context.Context, jb *job, runID string) error {
-	release, err := j.lock(ctx, jb)
+	release, lost, err := j.lock(ctx, jb)
 	if err != nil {
 		return err
 	}
 	defer release()
-	j.runLocked(ctx, jb, runID)
+	j.runLocked(ctx, jb, runID, lost)
 	return nil
 }
 
+// ErrLeaseLost cancels a run whose lease another holder took over (after
+// a long pause or a store outage): it may be running elsewhere now.
+var ErrLeaseLost = errors.New("jobs: run lease lost")
+
 // lock marks jb running here and takes its run lease, renewed until the
-// returned release is called.
-func (j *Jobs) lock(ctx context.Context, jb *job) (func(), error) {
+// returned release is called. lost closes if a renewal finds the lease
+// held by someone else.
+func (j *Jobs) lock(ctx context.Context, jb *job) (release func(), lost <-chan struct{}, err error) {
 	j.mu.Lock()
 	if jb.status.Running {
 		j.mu.Unlock()
-		return nil, ErrRunning
+		return nil, nil, ErrRunning
 	}
 	jb.status.Running = true
 	j.mu.Unlock()
@@ -354,12 +359,13 @@ func (j *Jobs) lock(ctx context.Context, jb *job) (func(), error) {
 	if err != nil || !ok {
 		unmark()
 		if err != nil {
-			return nil, fmt.Errorf("jobs: locking %s: %w", jb.status.Name, err)
+			return nil, nil, fmt.Errorf("jobs: locking %s: %w", jb.status.Name, err)
 		}
-		return nil, ErrRunning
+		return nil, nil, ErrRunning
 	}
 	stop := make(chan struct{})
 	renewed := make(chan struct{})
+	lostCh := make(chan struct{})
 	go func() {
 		defer close(renewed)
 		t := time.NewTicker(ttl / 3)
@@ -369,8 +375,16 @@ func (j *Jobs) lock(ctx context.Context, jb *job) (func(), error) {
 			case <-stop:
 				return
 			case <-t.C:
-				if _, err := j.store.Acquire(context.WithoutCancel(ctx), key, j.holder, time.Now(), time.Now().Add(ttl)); err != nil {
+				ok, err := j.store.Acquire(context.WithoutCancel(ctx), key, j.holder, time.Now(), time.Now().Add(ttl))
+				if err != nil {
+					// The store is down: keep running, the lease may still hold.
 					j.log.WarnContext(ctx, "renewing job lease", "job", jb.status.Name, "err", err)
+					continue
+				}
+				if !ok {
+					j.log.ErrorContext(ctx, "job lease lost; cancelling the run", "job", jb.status.Name)
+					close(lostCh)
+					return
 				}
 			}
 		}
@@ -382,10 +396,19 @@ func (j *Jobs) lock(ctx context.Context, jb *job) (func(), error) {
 			j.log.WarnContext(ctx, "releasing job lease", "job", jb.status.Name, "err", err)
 		}
 		unmark()
-	}, nil
+	}, lostCh, nil
 }
 
-func (j *Jobs) runLocked(ctx context.Context, jb *job, runID string) {
+func (j *Jobs) runLocked(ctx context.Context, jb *job, runID string, lost <-chan struct{}) {
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	go func() {
+		select {
+		case <-lost:
+			cancel(ErrLeaseLost)
+		case <-ctx.Done():
+		}
+	}()
 	j.mu.Lock()
 	jb.status.RunID, jb.status.Started, jb.status.Finished, jb.status.Error, jb.status.Progress = runID, time.Now().UTC(), time.Time{}, "", ""
 	j.mu.Unlock()
@@ -454,7 +477,7 @@ func (t *Task[T]) Start(ctx context.Context, arg T) (string, error) { //nolint:c
 	if base == nil {
 		return "", errors.New("jobs: task started before the app started")
 	}
-	release, err := j.lock(ctx, t.jb)
+	release, lost, err := j.lock(ctx, t.jb)
 	if err != nil {
 		return "", err
 	}
@@ -463,7 +486,7 @@ func (t *Task[T]) Start(ctx context.Context, arg T) (string, error) { //nolint:c
 	j.wg.Go(func() {
 		defer release()
 		// The run outlives the caller's request: it belongs to the app.
-		j.runLocked(base, t.jb, runID)
+		j.runLocked(base, t.jb, runID, lost)
 	})
 	return runID, nil
 }

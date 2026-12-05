@@ -269,3 +269,47 @@ func TestDisabledSchedulerStillRunsTasks(t *testing.T) {
 		t.Fatal("scheduler should be off")
 	}
 }
+
+// stealingStore loses every lease on its first renewal, as if another
+// replica took it over after a long pause.
+type stealingStore struct {
+	*jobs.MemoryStore
+	mu   sync.Mutex
+	held map[string]bool
+}
+
+func (s *stealingStore) Acquire(ctx context.Context, key, holder string, now, until time.Time) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.held[key] {
+		return false, nil
+	}
+	s.held[key] = true
+	return true, nil
+}
+
+func (s *stealingStore) Release(context.Context, string, string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	clear(s.held)
+	return nil
+}
+
+// A run whose lease is lost is cancelled: another replica may run it now.
+func TestLostLeaseCancelsTheRun(t *testing.T) {
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_JOBS_LEASE_TTL=1s"))
+	j := jobs.New(app, jobs.WithStore(&stealingStore{MemoryStore: jobs.NewMemoryStore(), held: map[string]bool{}}))
+	task := jobs.NewTask(j, "long", func(ctx context.Context, _ *jobs.Run, _ struct{}) error {
+		select {
+		case <-ctx.Done():
+			return context.Cause(ctx)
+		case <-time.After(5 * time.Second):
+			return nil
+		}
+	})
+	tegeltest.Start(t, app)
+	if _, err := task.Start(context.Background(), struct{}{}); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, "cancelled", func() bool { return strings.Contains(task.Status().Error, "lease") })
+}
