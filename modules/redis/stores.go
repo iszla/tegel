@@ -92,7 +92,8 @@ if tat < now then tat = now end
 local newtat = tat + interval
 local allow_at = newtat - period
 if allow_at > now then return {0, allow_at - now} end
-redis.call('SET', KEYS[1], newtat, 'PX', newtat - now)
+-- times are microseconds; PX wants milliseconds
+redis.call('SET', KEYS[1], newtat, 'PX', math.ceil((newtat - now) / 1000))
 return {1, 0}
 `)
 
