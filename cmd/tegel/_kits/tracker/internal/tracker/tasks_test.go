@@ -13,11 +13,11 @@ type world struct {
 	be, fe, sec tracker.Project
 }
 
-func newWorld(t *testing.T) *world {
+func newWorld(t testing.TB) *world {
 	return newWorldOn(t, start(t))
 }
 
-func newWorldOn(t *testing.T, e *env) *world {
+func newWorldOn(t testing.TB, e *env) *world {
 	t.Helper()
 	w := &world{env: e}
 	var err error

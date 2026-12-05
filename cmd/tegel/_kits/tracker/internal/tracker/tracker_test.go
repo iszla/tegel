@@ -20,7 +20,7 @@ import (
 )
 
 type env struct {
-	t  *testing.T
+	t  testing.TB
 	db *db.DB
 	tr *tracker.Tracker
 	az *authz.Authz
@@ -40,13 +40,13 @@ func (f fakePeople) Get(_ context.Context, ids []string) (map[string]tracker.Per
 
 func (f fakePeople) Search(context.Context, string, int) ([]tracker.Person, error) { return nil, nil }
 
-func start(t *testing.T) *env {
+func start(t testing.TB) *env {
 	t.Helper()
 	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_PATH="+filepath.Join(t.TempDir(), "tracker.db")))
 	return startWith(t, app, sqlite.New(app))
 }
 
-func startWith(t *testing.T, app *core.App, d *db.DB) *env {
+func startWith(t testing.TB, app *core.App, d *db.DB) *env {
 	t.Helper()
 	migrate.New(app, d, migrations.FS)
 	az := authz.New(app, d)
@@ -174,7 +174,7 @@ func TestProjectKeysAreReservedForever(t *testing.T) {
 }
 
 // corrupt runs raw SQL, to simulate drift.
-func (e *env) corrupt(t *testing.T, query string) {
+func (e *env) corrupt(t testing.TB, query string) {
 	t.Helper()
 	if _, err := e.db.ExecContext(context.Background(), query); err != nil {
 		t.Fatal(err)

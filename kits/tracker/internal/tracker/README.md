@@ -53,6 +53,10 @@ Under `/api/tracker` (see `/docs`): types, statuses, projects (+ `/key`, `/archi
 
 A filter is a tree: leaves `{"field": "...", "values": [...]}` (any value matches) on `project`, `type`, `status`, `category`, `assignee` (`""` is unassigned), `reporter`, `parent` (`""` is top level), `descendant_of`, `id`, `field:<id>` (`""` matches empty) and `text` (every word must appear in the title or description, case-insensitively, with `LIKE`), combined with `{"op": "and" | "or" | "not", "children": [...]}`.
 
+## Performance
+
+`go test -run '^$' -bench . ./internal/tracker/` seeds a board of 2,000 cards and a project of 100,000 tasks (SQLite, temp file). On a laptop: the board view takes about 11 ms; a text search over all 100,000 tasks takes 45-100 ms (it scans `search_text` with `LIKE`, so it grows with the tenant's task count). The app adds no client-side virtualisation library: cards off screen skip layout through `content-visibility`.
+
 ## Configuration
 
 None of its own. It uses the `db`, `live` (optional: without it, nothing is pushed), `jobs` (optional: without it, run `Reconcile` yourself) and `openapi` sections of the modules it's wired with.
