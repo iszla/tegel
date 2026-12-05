@@ -7,6 +7,9 @@
 - `modules/images`: JPEG and PNG uploads recognised by content, size and pixel limits checked before decoding, EXIF orientation applied, re-encoded without metadata; width variants (640/1280/1920, never upscaled). `tegel new --with images`.
 - `tegel kits`, `tegel new --kit`, `tegel add kit`: kits are copied in as source with imports rewritten and migrations renumbered after the service's, recorded in `.tegel/kits.json`; `add` checks required modules and tegel versions, never overwrites, and prints the wiring. Kits live in `kits/`, are embedded via `task kits:sync`, and are never released.
 - `kits/blog`, the first kit: posts written in TipTap and stored as JSON, rendered to HTML on publish from a fixed set of nodes (no browser HTML stored); drafts, scheduled publishing, unpublishing, signed 24-hour preview links; permalinks with 301s from old slugs; server-rendered feed, tag pages, `LIKE` search and RSS 2.0; JPEG/PNG uploads with width variants; writer and editor roles through an `Authors` interface (`LocalAuthors` for tegel's local users); tenant-aware throughout. `tegel new --kit blog`.
+- `kits/tracker`: a Jira-like tracker kit: task tree with keys and rollups, boards, custom fields and restricted field groups, saved views, periods and planning, roadmap, worklogs per epic with a My week grid, reports from status intervals (flow, burn-up, cycle/lead time, throughput, aging, planned vs delivered), inbox, live updates, and apps: install from a manifest with a tenant-bound `app:` token, signed webhooks for task and comment events with a delivery log, remote links on tasks. `tegel new --kit tracker`.
+- `examples/tracker-app`: a stdlib-only tracker app that verifies signed webhooks and links pull requests through the public API.
+- `tegel new --with auth-tokens`: API tokens next to sessions.
 - `catalog.Resolve` accepts `group:<name>` (the group's default unless one is picked).
 
 ## v0.3.0 — 2026-12-03
