@@ -104,6 +104,17 @@ ON CONFLICT (key) DO UPDATE SET data = excluded.data, created_ms = excluded.crea
 	return err
 }
 
+// Update implements Store.
+func (s *SQLStore) Update(ctx context.Context, key string, r Record) (bool, error) {
+	res, err := s.db.ExecContext(ctx, s.q(`UPDATE {table} SET data = $1, created_ms = $2, expires_ms = $3, owner = $4 WHERE key = $5`),
+		r.Data, r.Created.UnixMilli(), r.Expires.UnixMilli(), r.Owner, key)
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
+}
+
 // Delete implements Store.
 func (s *SQLStore) Delete(ctx context.Context, key string) error {
 	_, err := s.db.ExecContext(ctx, s.q(`DELETE FROM {table} WHERE key = $1`), key)

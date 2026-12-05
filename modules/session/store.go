@@ -22,6 +22,10 @@ type Record struct {
 type Store interface {
 	Load(ctx context.Context, key string) (Record, bool, error)
 	Save(ctx context.Context, key string, r Record) error
+	// Update replaces an existing record and reports whether there was
+	// one; it never creates a record. Saves of a loaded session use it, so
+	// a request that started before a logout can't bring the session back.
+	Update(ctx context.Context, key string, r Record) (bool, error)
 	Delete(ctx context.Context, key string) error
 	DeleteExpired(ctx context.Context, now time.Time) (int, error)
 }
@@ -60,6 +64,18 @@ func (s *MemoryStore) Save(_ context.Context, key string, r Record) error {
 	r.Data = append([]byte(nil), r.Data...)
 	s.m[key] = r
 	return nil
+}
+
+// Update implements Store.
+func (s *MemoryStore) Update(_ context.Context, key string, r Record) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.m[key]; !ok {
+		return false, nil
+	}
+	r.Data = append([]byte(nil), r.Data...)
+	s.m[key] = r
+	return true, nil
 }
 
 // Delete implements Store.

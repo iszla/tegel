@@ -484,7 +484,19 @@ func (s *Session) commit(ctx context.Context, w http.ResponseWriter) error {
 	if err != nil {
 		return err
 	}
-	if err := m.store.Save(ctx, hash(s.token), Record{Data: data, Created: s.created, Expires: s.expires, Owner: s.owner}); err != nil {
+	rec := Record{Data: data, Created: s.created, Expires: s.expires, Owner: s.owner}
+	if s.exists && !s.renew {
+		// Only rewrite a session that still exists: one deleted since this
+		// request loaded it (a logout elsewhere) stays deleted.
+		found, err := m.store.Update(ctx, hash(s.token), rec)
+		if err != nil {
+			return err
+		}
+		if !found {
+			http.SetCookie(w, m.cookie("", -1))
+			return nil
+		}
+	} else if err := m.store.Save(ctx, hash(s.token), rec); err != nil {
 		return err
 	}
 	maxAge := 0

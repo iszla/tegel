@@ -401,3 +401,51 @@ func TestFromWithoutMiddlewareIsAnEmptyDetachedSession(t *testing.T) {
 		t.Fatalf("got %v %v", v, ok)
 	}
 }
+
+// A request that loaded the session before a logout must not write it
+// back afterwards: the logout stays.
+func TestSlowRequestCannotUndoLogout(t *testing.T) {
+	app := tegeltest.New(t)
+	sm := session.New(app)
+	entered, release := make(chan struct{}), make(chan struct{})
+	app.Routes(func(r chi.Router) {
+		r.Post("/login/{user}", func(w http.ResponseWriter, r *http.Request) {
+			s := session.From(r.Context())
+			s.Renew()
+			s.SetOwner(chi.URLParam(r, "user"))
+			w.WriteHeader(http.StatusNoContent)
+		})
+		r.Get("/me", func(w http.ResponseWriter, r *http.Request) {
+			_, _ = w.Write([]byte(session.From(r.Context()).Owner()))
+		})
+		r.Post("/slow", func(w http.ResponseWriter, r *http.Request) {
+			s := session.From(r.Context())
+			_ = s.Owner()
+			close(entered)
+			<-release
+			_ = s.Set("seen", true)
+			w.WriteHeader(http.StatusNoContent)
+		})
+		r.Post("/logout-all", func(w http.ResponseWriter, r *http.Request) {
+			if _, err := sm.DestroyOwner(r.Context(), "anna", nil); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
+		})
+	})
+	e := &env{srv: tegeltest.Start(t, app)}
+	_, c := e.do(http.MethodPost, "/login/anna", "")
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		e.do(http.MethodPost, "/slow", c.Value)
+	}()
+	<-entered
+	if res, _ := e.do(http.MethodPost, "/logout-all", ""); res.Status != http.StatusOK {
+		t.Fatalf("logout: %+v", res)
+	}
+	close(release)
+	<-done
+	if res, _ := e.do(http.MethodGet, "/me", c.Value); res.Body != "" {
+		t.Fatalf("logged-out session came back as %q", res.Body)
+	}
+}

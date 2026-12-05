@@ -33,8 +33,21 @@ func Run(t *testing.T, s session.Store) {
 	if err := s.Save(ctx, "a", rec); err != nil {
 		t.Fatal(err)
 	}
+	if found, err := s.Update(ctx, "gone", rec); found || err != nil {
+		t.Fatalf("update of a missing record: %v %v", found, err)
+	}
+	if _, ok, _ := s.Load(ctx, "gone"); ok {
+		t.Fatal("update created a record")
+	}
 	if got, _, _ := s.Load(ctx, "a"); string(got.Data) != `{"user":"bert"}` {
 		t.Fatalf("overwrite: %s", got.Data)
+	}
+	rec.Data = []byte(`{"user":"cleo"}`)
+	if found, err := s.Update(ctx, "a", rec); !found || err != nil {
+		t.Fatalf("update: %v %v", found, err)
+	}
+	if got, _, _ := s.Load(ctx, "a"); string(got.Data) != `{"user":"cleo"}` || got.Owner != "usr_anna" {
+		t.Fatalf("after update: %+v", got)
 	}
 
 	if err := s.Save(ctx, "old", session.Record{Data: []byte("{}"), Created: now.Add(-2 * time.Hour), Expires: now.Add(-time.Second)}); err != nil {

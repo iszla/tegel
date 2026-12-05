@@ -157,6 +157,38 @@ func (s *SessionStore) Save(ctx context.Context, key string, rec session.Record)
 	return err
 }
 
+// updateScript rewrites a session hash only if it still exists.
+const updateScript = `if redis.call('EXISTS', KEYS[1]) == 0 then return 0 end
+redis.call('HSET', KEYS[1], 'data', ARGV[1], 'created', ARGV[2], 'expires', ARGV[3], 'owner', ARGV[4])
+redis.call('PEXPIREAT', KEYS[1], ARGV[3])
+return 1`
+
+// Update implements session.Store.
+func (s *SessionStore) Update(ctx context.Context, key string, rec session.Record) (bool, error) {
+	k := s.key(key)
+	old, err := s.r.client.HGet(ctx, k, "owner").Result()
+	if err != nil && !errors.Is(err, goredis.Nil) {
+		return false, err
+	}
+	n, err := s.r.client.Eval(ctx, updateScript, []string{k}, rec.Data, rec.Created.UnixMilli(), rec.Expires.UnixMilli(), rec.Owner).Int()
+	if err != nil || n == 0 {
+		return false, err
+	}
+	_, err = s.r.client.TxPipelined(ctx, func(p goredis.Pipeliner) error {
+		if old != "" && old != rec.Owner {
+			p.SRem(ctx, s.ownerKey(old), key)
+		}
+		if rec.Owner != "" {
+			ok := s.ownerKey(rec.Owner)
+			p.SAdd(ctx, ok, key)
+			p.Do(ctx, "PEXPIREAT", ok, rec.Expires.UnixMilli(), "NX")
+			p.Do(ctx, "PEXPIREAT", ok, rec.Expires.UnixMilli(), "GT")
+		}
+		return nil
+	})
+	return true, err
+}
+
 // Delete implements session.Store.
 func (s *SessionStore) Delete(ctx context.Context, key string) error {
 	k := s.key(key)
