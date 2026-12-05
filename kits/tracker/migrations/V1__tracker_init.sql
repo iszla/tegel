@@ -3,7 +3,7 @@
 -- One row per tenant: its tracker lock (every write that touches the tree,
 -- counters or history updates this row first) and its history sequence.
 CREATE TABLE tracker_tenants (
-    tenant_id   TEXT PRIMARY KEY,
+    tenant_id   TEXT NOT NULL PRIMARY KEY,
     history_seq BIGINT NOT NULL DEFAULT 0,
     created_ms  BIGINT NOT NULL
 );

@@ -252,6 +252,9 @@ func (t *Tracker) CreateTask(ctx context.Context, nt NewTask) (Task, error) {
 			if parent, err = t.visible(ctx, tx, tenantID, nt.ParentID); err != nil {
 				return err
 			}
+			if parent.Archived {
+				return fmt.Errorf("%w: %w", ErrInvalid, errArchivedParent)
+			}
 			if nt.ProjectID == "" {
 				nt.ProjectID = parent.ProjectID
 			}
@@ -529,6 +532,9 @@ func (u *update) parent(ctx context.Context, p Patch) error {
 			return err
 		}
 		to = parent.ID
+		if parent.Archived {
+			return fmt.Errorf("%w: %w", ErrInvalid, errArchivedParent)
+		}
 		if parent.ProjectID != u.cur.ProjectID {
 			if err := u.t.can(ctx, PermEdit, projectScope(parent.ProjectID)); err != nil {
 				return err

@@ -1,0 +1,110 @@
+package tracker_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/iszla/tegel/kits/tracker/internal/tracker"
+	"github.com/iszla/tegel/modules/auth"
+	"github.com/iszla/tegel/modules/authz"
+	"github.com/iszla/tegel/modules/tenant/tenanttest"
+)
+
+func TestArchiveSubtree(t *testing.T) {
+	w := newWorld(t)
+	ini := w.create("olle", tracker.NewTask{ProjectID: w.be.ID, TypeID: "initiative", Title: "I"})
+	epic := w.create("olle", tracker.NewTask{TypeID: "epic", Title: "E", ParentID: ini.ID})
+	task := w.create("olle", tracker.NewTask{TypeID: "task", Title: "T", ParentID: epic.ID, Estimate: 3})
+	w.create("olle", tracker.NewTask{ProjectID: w.fe.ID, TypeID: "task", Title: "Keep", ParentID: ini.ID, Estimate: 1})
+
+	w.must(w.tr.Archive(w.as("anna"), epic.Key, true))
+	if p := w.get("olle", ini.Key).Progress; p.Total != 1 || p.Points != 1 {
+		t.Fatalf("archived subtree still counted: %+v", p)
+	}
+	if got := w.get("olle", task.Key); !got.Archived {
+		t.Fatalf("descendant not archived: %+v", got)
+	}
+	if _, err := w.tr.CreateTask(w.as("olle"), tracker.NewTask{TypeID: "task", Title: "x", ParentID: epic.ID}); !errors.Is(err, tracker.ErrInvalid) {
+		t.Fatalf("child of archived task: %v", err)
+	}
+	if fixed, err := w.tr.Reconcile(w.in("acme")); err != nil || fixed != 0 {
+		t.Fatalf("reconcile after archive: %d %v", fixed, err)
+	}
+	w.must(w.tr.Archive(w.as("anna"), epic.Key, false))
+	if p := w.get("olle", ini.Key).Progress; p.Total != 3 || p.Points != 4 {
+		t.Fatalf("after unarchive: %+v", p)
+	}
+	if fixed, err := w.tr.Reconcile(w.in("acme")); err != nil || fixed != 0 {
+		t.Fatalf("reconcile after unarchive: %d %v", fixed, err)
+	}
+}
+
+func TestArchiveNeedsEditRightsOnTheWholeSubtree(t *testing.T) {
+	w := newWorld(t)
+	epic := w.create("olle", tracker.NewTask{ProjectID: w.be.ID, TypeID: "epic", Title: "E"})
+	w.create("olle", tracker.NewTask{ProjectID: w.sec.ID, TypeID: "task", Title: "Secret", ParentID: epic.ID})
+	if err := w.tr.Archive(w.as("anna"), epic.Key, true); !errors.Is(err, tracker.ErrForbidden) {
+		t.Fatalf("archiving others' hidden work: %v", err)
+	}
+	w.must(w.tr.Archive(w.as("olle"), epic.Key, true))
+}
+
+func TestArchiveProject(t *testing.T) {
+	w := newWorld(t)
+	if err := w.tr.ArchiveProject(w.as("anna"), w.fe.ID, true); !errors.Is(err, tracker.ErrForbidden) {
+		t.Fatalf("member archives: %v", err)
+	}
+	w.must(w.tr.ArchiveProject(w.as("olle"), w.fe.ID, true))
+	list, _ := w.tr.Projects(w.as("anna"), false)
+	for _, p := range list {
+		if p.ID == w.fe.ID {
+			t.Fatal("archived project listed")
+		}
+	}
+	if all, _ := w.tr.Projects(w.as("anna"), true); len(all) != 2 {
+		t.Fatalf("with archived: %+v", all)
+	}
+}
+
+func TestTenantIsolation(t *testing.T) {
+	e := start(t)
+	tenanttest.Schema(t, e.db, "tracker_tenants", "tracker_types", "tracker_statuses", "tracker_projects", "tracker_project_keys",
+		"tracker_tasks", "tracker_task_moves", "tracker_closure", "tracker_rollups", "tracker_history", "tracker_intervals")
+	// The same owner in both tenants, so only tenant filtering can keep them apart.
+	for _, ctx := range []context.Context{tenanttest.A(context.Background()), tenanttest.B(context.Background())} {
+		e.must(e.az.AddMember(ctx, "olle"))
+		e.must(e.az.Grant(ctx, "user:olle", authz.Owner, authz.All))
+	}
+	as := func(ctx context.Context) context.Context {
+		return auth.WithPrincipal(ctx, &auth.Principal{Subject: "olle"})
+	}
+	tenanttest.Isolation(t, func(ctx context.Context) error {
+		p, err := e.tr.CreateProject(as(ctx), tracker.NewProject{Key: "BE", Name: "Backend"})
+		if err != nil {
+			return err
+		}
+		_, err = e.tr.CreateTask(as(ctx), tracker.NewTask{ProjectID: p.ID, TypeID: "task", Title: "T"})
+		return err
+	}, map[string]tenanttest.Probe{
+		"project by key": func(ctx context.Context) (bool, error) {
+			_, err := e.tr.Project(as(ctx), "BE")
+			return err == nil, ignoreNotFound(err)
+		},
+		"projects": func(ctx context.Context) (bool, error) {
+			list, err := e.tr.Projects(as(ctx), true)
+			return len(list) > 0, err
+		},
+		"task by key": func(ctx context.Context) (bool, error) {
+			_, err := e.tr.Task(as(ctx), "BE-1")
+			return err == nil, ignoreNotFound(err)
+		},
+	})
+}
+
+func ignoreNotFound(err error) error {
+	if errors.Is(err, tracker.ErrNotFound) {
+		return nil
+	}
+	return err
+}
