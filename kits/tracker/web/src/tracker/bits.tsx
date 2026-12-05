@@ -1,5 +1,8 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { Folder, Plus } from "lucide-react";
 import type { Task, TaskType } from "./api";
+import { useCatalog } from "./catalog";
+import { href } from "./nav";
 import { avatarClass, initials } from "./Shell";
 
 // TypeIcon draws a type's shape (by its id for the defaults, else by level).
@@ -42,5 +45,41 @@ export function Progress({ task }: { task: Task }) {
       {p.done}/{p.total}
       {p.hidden > 0 && <em className="hidden-more">+{p.hidden} hidden</em>}
     </span>
+  );
+}
+
+// State fills the page for an empty or refused screen: an icon, what
+// happened, and where to go from here.
+export function State({ icon, title, children, actions }: { icon: ReactNode; title: string; children?: ReactNode; actions?: ReactNode }) {
+  return (
+    <div className="center">
+      <div className="state">
+        <div className="state-ic">{icon}</div>
+        <h1>{title}</h1>
+        <p>{children}</p>
+        {actions && <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>{actions}</div>}
+      </div>
+    </div>
+  );
+}
+
+// NoProjects is the first screen of a new tenant, or of someone in no project.
+export function NoProjects() {
+  const { me } = useCatalog();
+  return (
+    <State
+      icon={<Folder className="ic" />}
+      title="No projects yet"
+      actions={
+        me.canCreateProjects && (
+          <a className="btn btn-primary" href={href({ name: "admin", section: "projects" })}>
+            <Plus className="ic" />
+            New project
+          </a>
+        )
+      }
+    >
+      A project holds tasks under one key, like BE-42. {me.canCreateProjects ? "Create the first one" : "Ask an admin to add you to one"}.
+    </State>
   );
 }

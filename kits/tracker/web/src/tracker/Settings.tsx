@@ -21,6 +21,7 @@ import { useCatalog } from "./catalog";
 import { invalidateFields } from "./fields";
 import { go, href } from "./nav";
 import { useNames } from "./people";
+import { State } from "./bits";
 import { PersonPicker } from "./PersonPicker";
 import { AddPeriod, forgetPeriods } from "./Planning";
 import { statusIcon } from "./Status";
@@ -97,6 +98,20 @@ export function Admin({ section }: { section?: string }) {
   const { me } = useCatalog();
   const items = adminItems(me.admin);
   const current = items.find((x) => x.id === section)?.id ?? items[0].id;
+  if ((section && !items.some((x) => x.id === section) && adminItems(true).some((x) => x.id === section)) || (!me.admin && !me.canCreateProjects))
+    return (
+      <State
+        icon={<Lock className="ic" />}
+        title="Only admins can open this"
+        actions={
+          <a className="btn btn-primary" href={href({ name: "home" })}>
+            Go home
+          </a>
+        }
+      >
+        Admin settings change things for everyone in the tenant.
+      </State>
+    );
   return (
     <>
       <div className="page-head">

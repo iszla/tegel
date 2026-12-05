@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { and, api, leaf, type InboxEntry, type Task, type Worklog } from "./api";
-import { Avatar, TypeIcon } from "./bits";
+import { Avatar, NoProjects, TypeIcon } from "./bits";
 import { byId, useCatalog } from "./catalog";
 import { keyOf, time, what } from "./Inbox";
 import { href } from "./nav";
@@ -81,6 +81,7 @@ export function Home() {
   const dayNames = Array.from({ length: 5 }, (_, i) => new Date(week + i * day).toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" }));
   const worklogs = projects.some((p) => p.worklogs && !p.archived);
 
+  if (projects.length === 0) return <NoProjects />;
   return (
     <>
       <div className="page-head">

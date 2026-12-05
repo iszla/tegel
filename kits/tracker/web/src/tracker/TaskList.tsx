@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { Bookmark, ChevronDown, ChevronRight, Columns3, Plus } from "lucide-react";
 import { and, api, categoryLabel, leaf, type Category, type Filter, type SavedView, type Task } from "./api";
 import { viewsChanged } from "./Shell";
-import { Avatar, Progress, TypeIcon } from "./bits";
+import { Avatar, NoProjects, Progress, TypeIcon } from "./bits";
 import { byId, useCatalog } from "./catalog";
 import { FieldValue } from "./FieldValue";
 import { useFields } from "./fields";
@@ -483,7 +483,7 @@ function QuickCreate({ defaultProject, onCreated }: { defaultProject: string; on
   useEffect(() => {
     if (defaultProject) setProject(defaultProject);
   }, [defaultProject]);
-  if (projects.length === 0) return <p className="muted">No projects yet. Create one under Admin.</p>;
+  if (projects.length === 0) return <NoProjects />;
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

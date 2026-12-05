@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { Archive, ArchiveRestore, Eye, EyeOff, Plus } from "lucide-react";
+import { Archive, ArchiveRestore, Eye, EyeOff, Plus, Search } from "lucide-react";
 import { api, categoryLabel, leaf, type Change, type Comment, type Task } from "./api";
-import { Avatar, Progress, TypeIcon } from "./bits";
+import { Avatar, Progress, State, TypeIcon } from "./bits";
 import { byId, useCatalog } from "./catalog";
 import { FieldEditor } from "./FieldValue";
 import { fieldsFor, useFields } from "./fields";
@@ -87,7 +87,20 @@ export function TaskDetail({ taskKey, mode = "page" }: { taskKey: string; mode?:
   );
   const name = useNames(people);
 
-  if (missing) return <div className="empty">There's no task {taskKey}, or you can't see it.</div>;
+  if (missing)
+    return (
+      <State
+        icon={<Search className="ic" />}
+        title={`${taskKey} doesn't exist`}
+        actions={
+          <a className="btn btn-primary" href={href({ name: "home" })}>
+            Go home
+          </a>
+        }
+      >
+        It may have been deleted, or the key is mistyped. Tasks you aren't allowed to see also show this page.
+      </State>
+    );
   if (!task) return error ? <p role="alert">{error}</p> : <p className="muted">Loading…</p>;
 
   const patch = async (p: Patch) => {
