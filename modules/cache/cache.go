@@ -81,6 +81,9 @@ type call[V any] struct {
 	done  chan struct{}
 	value V
 	err   error
+	// stale is set (under mu) when Delete or Clear ran during the load:
+	// the value was read before them, so it isn't cached.
+	stale bool
 }
 
 // Cache maps K to V in memory, per replica.
@@ -265,6 +268,9 @@ func (c *Cache[K, V]) setLocked(key K, value V) {
 
 // Delete removes key.
 func (c *Cache[K, V]) Delete(ctx context.Context, key K) error {
+	c.mu.Lock()
+	c.forgetLoadsLocked(&key)
+	c.mu.Unlock()
 	if c.store != nil {
 		return c.store.Delete(ctx, c.storeKey(key))
 	}
@@ -279,6 +285,9 @@ func (c *Cache[K, V]) Delete(ctx context.Context, key K) error {
 
 // Clear removes everything.
 func (c *Cache[K, V]) Clear(ctx context.Context) error {
+	c.mu.Lock()
+	c.forgetLoadsLocked(nil)
+	c.mu.Unlock()
 	if c.store != nil {
 		return c.store.Clear(ctx, c.name+":")
 	}
@@ -350,15 +359,39 @@ func (c *Cache[K, V]) load(ctx context.Context, key K, cl *call[V], load func(co
 		}()
 		cl.value, cl.err = load(ctx)
 	}()
-	if cl.err == nil && c.store != nil {
-		if err := c.Set(ctx, key, cl.value); err != nil {
-			c.log.WarnContext(ctx, "cache store set", "err", err)
+	c.mu.Lock()
+	if c.inflight[key] == cl {
+		delete(c.inflight, key)
+	}
+	stale := cl.stale
+	if cl.err == nil && !stale && c.store == nil {
+		c.setLocked(key, cl.value)
+	}
+	c.mu.Unlock()
+	if cl.err != nil || stale || c.store == nil {
+		return
+	}
+	if err := c.Set(ctx, key, cl.value); err != nil {
+		c.log.WarnContext(ctx, "cache store set", "err", err)
+	}
+	// A Delete or Clear between the check above and the Set: undo it.
+	c.mu.Lock()
+	stale = cl.stale
+	c.mu.Unlock()
+	if stale {
+		if err := c.store.Delete(ctx, c.storeKey(key)); err != nil {
+			c.log.WarnContext(ctx, "cache store delete", "err", err)
 		}
 	}
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	delete(c.inflight, key)
-	if cl.err == nil && c.store == nil {
-		c.setLocked(key, cl.value)
+}
+
+// forgetLoadsLocked marks in-flight loads stale, all of them or key's, so
+// their values aren't cached and later calls load afresh.
+func (c *Cache[K, V]) forgetLoadsLocked(key *K) {
+	for k, cl := range c.inflight {
+		if key == nil || k == *key {
+			cl.stale = true
+			delete(c.inflight, k)
+		}
 	}
 }

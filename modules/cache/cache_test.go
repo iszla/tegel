@@ -236,3 +236,38 @@ func TestStoreBackedCacheSharesEntriesBetweenInstances(t *testing.T) {
 		t.Fatal("clear")
 	}
 }
+
+// A Delete or Clear during a load wins: the load read the old data, so its
+// value isn't cached, and the next GetOrLoad loads afresh.
+func TestDeleteDuringLoadWins(t *testing.T) {
+	for _, op := range []string{"delete", "clear"} {
+		app := tegeltest.New(t)
+		c := cache.New[string, string](app, "products", cache.TTL(time.Minute))
+		tegeltest.Start(t, app)
+		started, release := make(chan struct{}), make(chan struct{})
+		done := make(chan string)
+		go func() {
+			v, _ := c.GetOrLoad(ctx, "1", func(context.Context) (string, error) {
+				close(started)
+				<-release
+				return "old", nil
+			})
+			done <- v
+		}()
+		<-started
+		if op == "delete" {
+			_ = c.Delete(ctx, "1")
+		} else {
+			_ = c.Clear(ctx)
+		}
+		fresh, err := c.GetOrLoad(ctx, "1", func(context.Context) (string, error) { return "new", nil })
+		if err != nil || fresh != "new" {
+			t.Fatalf("%s: load after it got %q %v", op, fresh, err)
+		}
+		close(release)
+		<-done
+		if v, ok := c.Get(ctx, "1"); !ok || v != "new" {
+			t.Fatalf("%s: cached %q %v", op, v, ok)
+		}
+	}
+}
