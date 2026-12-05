@@ -34,7 +34,7 @@ Tokens never reach the browser; it only holds the HttpOnly session cookie. This 
 
 ## Bearer tokens
 
-`o.Bearer()` validates JWT access tokens against the provider's signing keys (JWKS, refreshed on key rotation): issuer, audience (`audience`, default `client_id`), expiry and signature. Bearer tokens that aren't JWTs are left to other authenticators, such as `auth.NewTokens`. For bearer-only APIs, leave out `WithSession` and set `issuer` and `audience`.
+`o.Bearer()` validates JWT access tokens against the provider's signing keys (JWKS, refreshed on key rotation): issuer, audience (`audience`, default `client_id`), expiry and signature. ID tokens are refused even when their audience matches: they carry `nonce`, `at_hash` or `c_hash` (or Keycloak's `typ: ID`), and an ID token only proves a login to the client. The ID token from the login flow stays in the session for `id_token_hint` at logout. Bearer tokens that aren't JWTs are left to other authenticators, such as `auth.NewTokens`. For bearer-only APIs, leave out `WithSession` and set `issuer` and `audience`.
 
 ## Principal mapping
 

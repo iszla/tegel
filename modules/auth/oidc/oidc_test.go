@@ -202,6 +202,30 @@ func TestBearerJWT(t *testing.T) {
 	}
 }
 
+// An ID token proves a login to the client; it is not an access token.
+// Even when its aud matches (audience defaults to client_id), it isn't
+// accepted as a bearer token.
+func TestIDTokensAreNotBearerTokens(t *testing.T) {
+	a := setup(t, "TEGEL_OIDC_AUDIENCE=shop")
+	call := func(claims map[string]any) int {
+		res, _ := a.do(t, http.MethodGet, "/me", "Authorization", "Bearer "+a.idp.sign(claims))
+		return res.StatusCode
+	}
+	if status := call(map[string]any{"aud": "shop", "sub": "u-1"}); status != http.StatusOK {
+		t.Fatalf("access token: %d", status)
+	}
+	for name, claims := range map[string]map[string]any{
+		"nonce":       {"aud": "shop", "sub": "u-1", "nonce": "n-1"},
+		"at_hash":     {"aud": "shop", "sub": "u-1", "at_hash": "x"},
+		"c_hash":      {"aud": "shop", "sub": "u-1", "c_hash": "x"},
+		"keycloak ID": {"aud": "shop", "sub": "u-1", "typ": "ID"},
+	} {
+		if status := call(claims); status != http.StatusUnauthorized {
+			t.Errorf("%s: %d", name, status)
+		}
+	}
+}
+
 // go-oidc only trusts the algorithms it knows from discovery; ML-DSA
 // needs signing_algs.
 func TestSigningAlgs(t *testing.T) {

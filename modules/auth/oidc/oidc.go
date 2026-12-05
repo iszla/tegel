@@ -187,7 +187,8 @@ func (o *OIDC) verifier(ctx context.Context, p *gooidc.Provider, clientID string
 
 // Bearer returns an authenticator for JWT access tokens issued by the
 // provider for Audience. Bearer tokens that aren't JWTs are left to other
-// authenticators.
+// authenticators. ID tokens are refused: they prove a login to the client
+// and are not meant for calling APIs.
 func (o *OIDC) Bearer() auth.Authenticator {
 	return auth.Bearer("oidc", func(ctx context.Context, token string) (*auth.Principal, error) {
 		if strings.Count(token, ".") != 2 {
@@ -201,8 +202,26 @@ func (o *OIDC) Bearer() auth.Authenticator {
 		if err != nil {
 			return nil, fmt.Errorf("%w: %w", auth.ErrInvalidCredentials, err)
 		}
+		if isIDToken(tok) {
+			return nil, fmt.Errorf("%w: an ID token is not an access token", auth.ErrInvalidCredentials)
+		}
 		return o.principal(tok)
 	})
+}
+
+// isIDToken recognises ID tokens by the claims only they carry: nonce,
+// at_hash and c_hash (OpenID Connect Core 2), or Keycloak's typ "ID".
+func isIDToken(tok *gooidc.IDToken) bool {
+	var c struct {
+		Nonce  string `json:"nonce"`
+		AtHash string `json:"at_hash"`
+		CHash  string `json:"c_hash"`
+		Typ    string `json:"typ"`
+	}
+	if err := tok.Claims(&c); err != nil {
+		return true
+	}
+	return c.Nonce != "" || c.AtHash != "" || c.CHash != "" || strings.EqualFold(c.Typ, "ID")
 }
 
 func (o *OIDC) principal(tok *gooidc.IDToken) (*auth.Principal, error) {
