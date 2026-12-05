@@ -1,0 +1,56 @@
+# authz
+
+Tenant membership and scoped role-based access control: who may do what, where. `auth` says who the caller is; `authz` decides what they may do (ADR-0014).
+
+```go
+database := postgres.New(app)
+tenants := tenant.New(app)
+a := auth.New(app, sessions, tokens)
+az := authz.New(app, database, authz.WithAudit(auditLog))
+az.OnChange(func(ctx context.Context, tenant string, users []string) { streams.Invalidate(tenant, users) })
+
+// Set up a tenant (ctx carries the tenant)
+az.PutRole(ctx, authz.Role{ID: "developer", Name: "Developer", Permissions: []string{"task.view", "task.edit"}})
+az.AddMember(ctx, "anna")
+team, _ := az.CreateGroup(ctx, "Frontend team")
+az.AddToGroup(ctx, team.ID, "anna")
+az.Grant(ctx, "group:"+team.ID, "developer", "project:design")
+az.Grant(ctx, authz.Everyone, "viewer", "project:handbook") // every member
+
+// Check
+ok, err := az.Can(r.Context(), "task.edit", "project:design")
+scopes, all, err := az.Scopes(r.Context(), "task.view") // WHERE all OR project_id IN (…)
+r.With(a.Require(), az.Require("task.edit", func(r *http.Request) string { return "project:" + chi.URLParam(r, "id") })).Post(…)
+
+// Outside a request (webhooks, live streams, jobs)
+az.For("acme", "app:github").Can(ctx, "task.view", "project:design")
+```
+
+## Model
+
+- **Members:** a user has permissions in a tenant only if they are a member of it. Grants to non-members do nothing.
+- **Groups:** named sets of members. `authz.Everyone` (`group:everyone`) is every member of the tenant; apps are never in it.
+- **Roles:** named sets of permissions. Permissions are your own strings (`task.edit`); authz never interprets them. `authz.Owner` is built in and has every permission; it can't be edited or deleted.
+- **Grants:** a role given to a subject (`user:<id>`, `group:<id>`, `app:<id>`, `authz.Everyone`) on a scope: your own resource string (`project:<id>`) or `authz.All` (`*`) for the whole tenant.
+- **Subjects of callers:** a principal is `user:<Subject>`, unless `Principal.Attrs[authz.SubjectAttr]` says otherwise (issue app tokens with `"app:<id>"` there).
+- **Last owner:** revoking the last owner grant on `*`, or removing that member or group, fails with `ErrLastOwner`.
+- **Removing a member** also removes their group memberships and direct grants. Deleting a role deletes its grants.
+
+## Checks
+
+- `Can`, `Scopes` and `Require` use the tenant and principal in ctx. Without a tenant they fail with `ErrNoTenant`; without a principal the answer is no.
+- **Fail closed:** `Require` answers 500 on an error, 403 when denied. Put it after `auth`'s `Require`, so anonymous callers get 401.
+- Grants are loaded once per request (one query) and kept for the request. `For` returns a `Checker` that loads once and keeps its answers: make a new one to see later changes, and use `OnChange` to know when.
+- **OnChange** is called after every committed change with the users whose permissions may have changed, or `nil` for every user of the tenant (role changes, `Everyone` grants). Grants to apps call nothing.
+
+## Zero-config behaviour
+
+- Tables `tegel_authz_*` are created at start on SQLite or Postgres, all keyed by tenant.
+- Management methods take the tenant from ctx (`tenant.From`, which panics without one).
+- No bootstrap: nobody owns a tenant until you grant it.
+
+## Config (`authz`)
+
+| Key | Default | |
+|---|---|---|
+| `bootstrap_role` | (none) | an `auth` role, e.g. `admin`. The first user with it to use a tenant that has no owner becomes a member and owner there. Happens once per tenant; later admins are granted explicitly. |

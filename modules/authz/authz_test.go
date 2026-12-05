@@ -1,0 +1,425 @@
+package authz_test
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/go-chi/chi/v5"
+
+	"github.com/iszla/tegel/modules/audit"
+	"github.com/iszla/tegel/modules/auth"
+	"github.com/iszla/tegel/modules/authz"
+	"github.com/iszla/tegel/modules/db/sqlite"
+	"github.com/iszla/tegel/modules/tenant"
+	"github.com/iszla/tegel/tegeltest"
+)
+
+// bearer authenticates "Bearer <subject>[:role,role]"; "app-<id>" tokens
+// authenticate as an installed app.
+type bearer struct{}
+
+func (bearer) Scheme() auth.Scheme {
+	return auth.Scheme{Name: "test", Type: "http", HTTPScheme: "bearer", Challenge: "Bearer"}
+}
+
+func (bearer) Authenticate(r *http.Request) (*auth.Principal, error) {
+	tok, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if !ok {
+		return nil, nil
+	}
+	sub, roles, _ := strings.Cut(tok, ":")
+	p := &auth.Principal{Subject: sub}
+	if roles != "" {
+		p.Roles = strings.Split(roles, ",")
+	}
+	if id, ok := strings.CutPrefix(sub, "app-"); ok {
+		p.Attrs = map[string]string{authz.SubjectAttr: "app:" + id}
+	}
+	return p, nil
+}
+
+func tenantFromHeader(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if id := r.Header.Get("X-Tenant"); id != "" {
+			r = r.WithContext(tenant.With(r.Context(), id))
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+type change struct {
+	tenant string
+	users  []string
+}
+
+type env struct {
+	az  *authz.Authz
+	srv *tegeltest.Server
+
+	mu      sync.Mutex
+	changes []change
+}
+
+func (e *env) changed() []change {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	out := e.changes
+	e.changes = nil
+	return out
+}
+
+func setup(t *testing.T, envVars ...string) *env {
+	t.Helper()
+	e := &env{}
+	app := tegeltest.New(t, tegeltest.WithEnv(envVars...))
+	app.Use(tenantFromHeader)
+	database := sqlite.New(app, sqlite.WithPath(t.TempDir()+"/a.db"))
+	a := auth.New(app, bearer{})
+	e.az = authz.New(app, database)
+	e.az.OnChange(func(_ context.Context, tenant string, users []string) {
+		e.mu.Lock()
+		defer e.mu.Unlock()
+		e.changes = append(e.changes, change{tenant, users})
+	})
+	app.Routes(func(r chi.Router) {
+		project := func(r *http.Request) string { return "project:" + chi.URLParam(r, "id") }
+		r.With(a.Require(), e.az.Require("task.edit", project)).Post("/projects/{id}/tasks", func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusNoContent)
+		})
+		r.With(a.Require()).Get("/can", func(w http.ResponseWriter, r *http.Request) {
+			ok, err := e.az.Can(r.Context(), r.URL.Query().Get("perm"), r.URL.Query().Get("scope"))
+			switch {
+			case err != nil:
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			case ok:
+				_, _ = w.Write([]byte("yes"))
+			default:
+				_, _ = w.Write([]byte("no"))
+			}
+		})
+	})
+	e.srv = tegeltest.Start(t, app)
+	return e
+}
+
+func (e *env) can(t *testing.T, tenantID, token, perm, scope string) string {
+	t.Helper()
+	req := e.srv.NewRequest(http.MethodGet, "/can?perm="+perm+"&scope="+scope, nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("X-Tenant", tenantID)
+	return e.srv.Do(req).Body
+}
+
+func must(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+var (
+	acme   = tenant.With(context.Background(), "acme")
+	globex = tenant.With(context.Background(), "globex")
+	dev    = authz.Role{ID: "developer", Name: "Developer", Permissions: []string{"task.view", "task.edit"}}
+	viewer = authz.Role{ID: "viewer", Name: "Viewer", Permissions: []string{"task.view"}}
+)
+
+func TestGrantsOnScopes(t *testing.T) {
+	e := setup(t)
+	must(t, e.az.PutRole(acme, dev))
+	must(t, e.az.PutRole(acme, viewer))
+	must(t, e.az.AddMember(acme, "anna"))
+	must(t, e.az.Grant(acme, "user:anna", "developer", "project:be"))
+	must(t, e.az.Grant(acme, "user:anna", "viewer", "project:infra"))
+
+	for _, c := range []struct{ perm, scope, want string }{
+		{"task.edit", "project:be", "yes"},
+		{"task.view", "project:infra", "yes"},
+		{"task.edit", "project:infra", "no"},
+		{"task.view", "project:design", "no"},
+	} {
+		if got := e.can(t, "acme", "anna", c.perm, c.scope); got != c.want {
+			t.Errorf("%s on %s: %q want %q", c.perm, c.scope, got, c.want)
+		}
+	}
+
+	scopes, all, err := e.az.For("acme", "user:anna").Scopes(context.Background(), "task.view")
+	slices.Sort(scopes)
+	if err != nil || all || !slices.Equal(scopes, []string{"project:be", "project:infra"}) {
+		t.Fatalf("scopes %v all=%v %v", scopes, all, err)
+	}
+}
+
+func TestWholeTenantGrantAndOwner(t *testing.T) {
+	e := setup(t)
+	must(t, e.az.PutRole(acme, viewer))
+	must(t, e.az.AddMember(acme, "anna"))
+	must(t, e.az.AddMember(acme, "olle"))
+	must(t, e.az.Grant(acme, "user:anna", "viewer", authz.All))
+	must(t, e.az.Grant(acme, "user:olle", authz.Owner, authz.All))
+
+	if got := e.can(t, "acme", "anna", "task.view", "project:anything"); got != "yes" {
+		t.Fatalf("grant on * : %q", got)
+	}
+	if got := e.can(t, "acme", "olle", "project.delete", "project:be"); got != "yes" {
+		t.Fatalf("owner: %q", got)
+	}
+	if _, all, _ := e.az.For("acme", "user:anna").Scopes(context.Background(), "task.view"); !all {
+		t.Fatal("grant on * should report all")
+	}
+}
+
+func TestMembershipIsRequired(t *testing.T) {
+	e := setup(t)
+	must(t, e.az.PutRole(acme, viewer))
+	must(t, e.az.Grant(acme, "user:anna", "viewer", authz.All))
+	if got := e.can(t, "acme", "anna", "task.view", "project:be"); got != "no" {
+		t.Fatalf("non-member: %q", got)
+	}
+	must(t, e.az.AddMember(acme, "anna"))
+	if got := e.can(t, "acme", "anna", "task.view", "project:be"); got != "yes" {
+		t.Fatalf("member: %q", got)
+	}
+	must(t, e.az.RemoveMember(acme, "anna"))
+	if got := e.can(t, "acme", "anna", "task.view", "project:be"); got != "no" {
+		t.Fatalf("removed member: %q", got)
+	}
+}
+
+func TestTenantsAreIsolated(t *testing.T) {
+	e := setup(t)
+	must(t, e.az.PutRole(acme, viewer))
+	must(t, e.az.AddMember(acme, "anna"))
+	must(t, e.az.Grant(acme, "user:anna", "viewer", authz.All))
+	must(t, e.az.AddMember(globex, "anna"))
+	if got := e.can(t, "globex", "anna", "task.view", "project:be"); got != "no" {
+		t.Fatalf("acme's grant used in globex: %q", got)
+	}
+	if roles, _ := e.az.Roles(globex); len(roles) != 0 {
+		t.Fatalf("acme's roles visible in globex: %+v", roles)
+	}
+}
+
+func TestGroupsAndEveryone(t *testing.T) {
+	e := setup(t)
+	must(t, e.az.PutRole(acme, dev))
+	must(t, e.az.PutRole(acme, viewer))
+	for _, u := range []string{"anna", "bert", "cleo"} {
+		must(t, e.az.AddMember(acme, u))
+	}
+	g, err := e.az.CreateGroup(acme, "Frontend team")
+	must(t, err)
+	must(t, e.az.AddToGroup(acme, g.ID, "bert"))
+	must(t, e.az.Grant(acme, "group:"+g.ID, "developer", "project:design"))
+	must(t, e.az.Grant(acme, authz.Everyone, "viewer", "project:public"))
+
+	if got := e.can(t, "acme", "bert", "task.edit", "project:design"); got != "yes" {
+		t.Fatalf("group grant: %q", got)
+	}
+	if got := e.can(t, "acme", "anna", "task.edit", "project:design"); got != "no" {
+		t.Fatalf("outside group: %q", got)
+	}
+	if got := e.can(t, "acme", "cleo", "task.view", "project:public"); got != "yes" {
+		t.Fatalf("everyone: %q", got)
+	}
+	if got := e.can(t, "acme", "dora", "task.view", "project:public"); got != "no" {
+		t.Fatalf("non-member is not everyone: %q", got)
+	}
+	members, err := e.az.GroupMembers(acme, g.ID)
+	if err != nil || !slices.Equal(members, []string{"bert"}) {
+		t.Fatalf("members %v %v", members, err)
+	}
+	if err := e.az.AddToGroup(acme, g.ID, "dora"); !errors.Is(err, authz.ErrNotMember) {
+		t.Fatalf("adding a non-member to a group: %v", err)
+	}
+	must(t, e.az.RemoveFromGroup(acme, g.ID, "bert"))
+	if got := e.can(t, "acme", "bert", "task.edit", "project:design"); got != "no" {
+		t.Fatalf("after leaving group: %q", got)
+	}
+}
+
+func TestApps(t *testing.T) {
+	e := setup(t)
+	must(t, e.az.PutRole(acme, viewer))
+	must(t, e.az.Grant(acme, authz.Everyone, "viewer", authz.All))
+	if got := e.can(t, "acme", "app-github", "task.view", "project:be"); got != "no" {
+		t.Fatalf("apps are not in everyone: %q", got)
+	}
+	must(t, e.az.Grant(acme, "app:github", "viewer", "project:be"))
+	if got := e.can(t, "acme", "app-github", "task.view", "project:be"); got != "yes" {
+		t.Fatalf("app grant: %q", got)
+	}
+}
+
+func TestRolesChangeAndDelete(t *testing.T) {
+	e := setup(t)
+	must(t, e.az.PutRole(acme, viewer))
+	must(t, e.az.AddMember(acme, "anna"))
+	must(t, e.az.Grant(acme, "user:anna", "viewer", "project:be"))
+	if got := e.can(t, "acme", "anna", "task.edit", "project:be"); got != "no" {
+		t.Fatalf("%q", got)
+	}
+	must(t, e.az.PutRole(acme, authz.Role{ID: "viewer", Name: "Viewer+", Permissions: []string{"task.view", "task.edit"}}))
+	if got := e.can(t, "acme", "anna", "task.edit", "project:be"); got != "yes" {
+		t.Fatalf("after adding permission: %q", got)
+	}
+	must(t, e.az.DeleteRole(acme, "viewer"))
+	if got := e.can(t, "acme", "anna", "task.view", "project:be"); got != "no" {
+		t.Fatalf("after deleting the role: %q", got)
+	}
+	if grants, _ := e.az.Grants(acme, authz.GrantFilter{Subject: "user:anna"}); len(grants) != 0 {
+		t.Fatalf("grants of a deleted role remain: %+v", grants)
+	}
+}
+
+func TestValidation(t *testing.T) {
+	e := setup(t)
+	for name, err := range map[string]error{
+		"owner is built in": e.az.PutRole(acme, authz.Role{ID: authz.Owner, Permissions: []string{"x"}}),
+		"bad role id":       e.az.PutRole(acme, authz.Role{ID: "Has Spaces", Permissions: []string{"x"}}),
+		"empty permission":  e.az.PutRole(acme, authz.Role{ID: "r", Permissions: []string{""}}),
+		"unknown role":      e.az.Grant(acme, "user:anna", "nope", authz.All),
+		"bad subject":       e.az.Grant(acme, "anna", authz.Owner, authz.All),
+		"empty scope":       e.az.Grant(acme, "user:anna", authz.Owner, ""),
+		"delete built-in":   e.az.DeleteRole(acme, authz.Owner),
+		"unknown group":     e.az.AddToGroup(acme, "grp_missing", "anna"),
+	} {
+		if err == nil {
+			t.Errorf("%s: no error", name)
+		}
+	}
+}
+
+func TestLastOwnerCannotBeRemoved(t *testing.T) {
+	e := setup(t)
+	must(t, e.az.AddMember(acme, "olle"))
+	must(t, e.az.Grant(acme, "user:olle", authz.Owner, authz.All))
+	if err := e.az.Revoke(acme, "user:olle", authz.Owner, authz.All); !errors.Is(err, authz.ErrLastOwner) {
+		t.Fatalf("revoke last owner: %v", err)
+	}
+	if err := e.az.RemoveMember(acme, "olle"); !errors.Is(err, authz.ErrLastOwner) {
+		t.Fatalf("remove last owner: %v", err)
+	}
+	must(t, e.az.AddMember(acme, "anna"))
+	must(t, e.az.Grant(acme, "user:anna", authz.Owner, authz.All))
+	must(t, e.az.RemoveMember(acme, "olle"))
+	if grants, _ := e.az.Grants(acme, authz.GrantFilter{Subject: "user:olle"}); len(grants) != 0 {
+		t.Fatalf("removed member keeps grants: %+v", grants)
+	}
+}
+
+func TestBootstrapOwnerOncePerTenant(t *testing.T) {
+	e := setup(t, "TEGEL_AUTHZ_BOOTSTRAP_ROLE=admin")
+	if got := e.can(t, "acme", "root:admin", "anything", "project:be"); got != "yes" {
+		t.Fatalf("first admin in acme: %q", got)
+	}
+	if got := e.can(t, "acme", "sam:admin", "anything", "project:be"); got != "no" {
+		t.Fatalf("second admin in acme: %q", got)
+	}
+	if got := e.can(t, "globex", "sam:admin", "anything", "project:be"); got != "yes" {
+		t.Fatalf("first admin in globex: %q", got)
+	}
+	if got := e.can(t, "initech", "dora", "anything", "project:be"); got != "no" {
+		t.Fatalf("non-admin: %q", got)
+	}
+	if ok, _ := e.az.IsMember(acme, "root"); !ok {
+		t.Fatal("bootstrapped owner is not a member")
+	}
+}
+
+func TestNoBootstrapWithoutConfig(t *testing.T) {
+	e := setup(t)
+	if got := e.can(t, "acme", "root:admin", "anything", "project:be"); got != "no" {
+		t.Fatalf("%q", got)
+	}
+}
+
+func TestRequireMiddleware(t *testing.T) {
+	e := setup(t)
+	must(t, e.az.PutRole(acme, dev))
+	must(t, e.az.AddMember(acme, "anna"))
+	must(t, e.az.Grant(acme, "user:anna", "developer", "project:be"))
+	post := func(tenantID, token, project string) int {
+		req := e.srv.NewRequest(http.MethodPost, "/projects/"+project+"/tasks", nil)
+		req.Header.Set("Authorization", "Bearer "+token)
+		if tenantID != "" {
+			req.Header.Set("X-Tenant", tenantID)
+		}
+		return e.srv.Do(req).Status
+	}
+	if s := post("acme", "anna", "be"); s != http.StatusNoContent {
+		t.Fatalf("allowed: %d", s)
+	}
+	if s := post("acme", "anna", "infra"); s != http.StatusForbidden {
+		t.Fatalf("denied: %d", s)
+	}
+	if s := post("", "anna", "be"); s != http.StatusInternalServerError {
+		t.Fatalf("no tenant must fail closed: %d", s)
+	}
+}
+
+func TestChecksWithoutTenantFailClosed(t *testing.T) {
+	e := setup(t)
+	ctx := auth.WithPrincipal(context.Background(), &auth.Principal{Subject: "anna"})
+	if ok, err := e.az.Can(ctx, "task.view", "project:be"); ok || !errors.Is(err, authz.ErrNoTenant) {
+		t.Fatalf("%v %v", ok, err)
+	}
+	if ok, err := e.az.Can(tenant.With(context.Background(), "acme"), "task.view", "project:be"); ok || err != nil {
+		t.Fatalf("anonymous: %v %v", ok, err)
+	}
+}
+
+func TestOnChange(t *testing.T) {
+	e := setup(t)
+	must(t, e.az.PutRole(acme, viewer))
+	e.changed()
+	must(t, e.az.AddMember(acme, "anna"))
+	must(t, e.az.Grant(acme, "user:anna", "viewer", "project:be"))
+	g, _ := e.az.CreateGroup(acme, "Ops")
+	must(t, e.az.AddToGroup(acme, g.ID, "anna"))
+	must(t, e.az.Grant(acme, "group:"+g.ID, "viewer", "project:ops"))
+	must(t, e.az.Grant(acme, authz.Everyone, "viewer", "project:pub"))
+	must(t, e.az.PutRole(acme, viewer))
+	got := e.changed()
+	want := []change{
+		{"acme", []string{"anna"}}, // member added
+		{"acme", []string{"anna"}}, // user grant
+		{"acme", []string{"anna"}}, // joined group
+		{"acme", []string{"anna"}}, // group grant: its members
+		{"acme", nil},              // everyone: all users
+		{"acme", nil},              // role changed: all users
+	}
+	if len(got) != len(want) {
+		t.Fatalf("changes %+v", got)
+	}
+	for i := range want {
+		if got[i].tenant != want[i].tenant || !slices.Equal(got[i].users, want[i].users) {
+			t.Fatalf("change %d: %+v want %+v", i, got[i], want[i])
+		}
+	}
+	// A failed change reports nothing.
+	_ = e.az.Grant(acme, "user:anna", "missing", authz.All)
+	if c := e.changed(); len(c) != 0 {
+		t.Fatalf("failed change reported: %+v", c)
+	}
+}
+
+func TestChangesAreAudited(t *testing.T) {
+	app := tegeltest.New(t)
+	database := sqlite.New(app, sqlite.WithPath(t.TempDir()+"/a.db"))
+	log := audit.New(app, database)
+	az := authz.New(app, database, authz.WithAudit(log))
+	tegeltest.Start(t, app)
+	must(t, az.AddMember(acme, "anna"))
+	must(t, az.Grant(acme, "user:anna", authz.Owner, authz.All))
+	p, err := log.List(context.Background(), audit.Filter{Tenant: "acme"})
+	if err != nil || len(p.Events) != 2 || p.Events[0].Action != "authz.granted" || p.Events[0].Target != "user:anna" ||
+		p.Events[0].Data["role"] != authz.Owner || p.Events[1].Action != "authz.member.added" {
+		t.Fatalf("%+v %v", p.Events, err)
+	}
+}

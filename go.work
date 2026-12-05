@@ -10,6 +10,7 @@ use (
 	./modules/auth/local
 	./modules/auth/oidc
 	./modules/auth/totp
+	./modules/authz
 	./modules/cache
 	./modules/connect
 	./modules/db
