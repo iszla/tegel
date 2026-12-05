@@ -72,7 +72,11 @@ func TestRetriesThenSucceeds(t *testing.T) {
 	bus, start := newBus(t, fastRetry...)
 	var attempts atomic.Int32
 	done := make(chan order, 1)
-	messaging.HandleJSON(bus, "flaky", "orders", func(_ context.Context, o order) error {
+	messaging.HandleJSON(bus, "flaky", "orders", func(ctx context.Context, o order) error {
+		// Each attempt gets a live context, not the previous one's.
+		if err := ctx.Err(); err != nil {
+			return messaging.Permanent(err)
+		}
 		if attempts.Add(1) < 3 {
 			return errors.New("try again")
 		}
@@ -284,4 +288,25 @@ func TestSubscribeFailureFailsStartInsteadOfHanging(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "topic not found") {
 		t.Fatalf("err %v", err)
 	}
+}
+
+// redelivering is an in-memory broker that redelivers after a deadline.
+type redelivering struct {
+	messaging.Broker
+	after time.Duration
+}
+
+func (r redelivering) RedeliverAfter() time.Duration { return r.after }
+
+// Retries that can outlast the broker's redelivery would handle a message
+// twice at once, so that config is refused.
+func TestRetriesMustFitTheBrokersRedelivery(t *testing.T) {
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_MESSAGING_HANDLER_TIMEOUT=30s"))
+	messaging.New(app, redelivering{messaging.NewInMemory(), 30 * time.Second})
+	if err := app.Start(context.Background()); err == nil || !strings.Contains(err.Error(), "redeliver") {
+		t.Fatalf("err %v", err)
+	}
+	ok := tegeltest.New(t, tegeltest.WithEnv("TEGEL_MESSAGING_HANDLER_TIMEOUT=5s"))
+	messaging.New(ok, redelivering{messaging.NewInMemory(), 30 * time.Second})
+	tegeltest.Start(t, ok)
 }

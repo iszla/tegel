@@ -28,7 +28,7 @@ aws_messaging:
 | `account_id` | required (used to build topic ARNs) |
 | `endpoint` | | LocalStack, e.g. `http://localhost:4566`; static test credentials are used |
 | `create_resources` | `true` |
-| `visibility_timeout` | `30s` |
+| `visibility_timeout` | `3m` |
 | `workers` | `1` (concurrent receivers per handler) |
 
 ## Testing

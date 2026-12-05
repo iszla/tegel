@@ -46,6 +46,8 @@ err := bus.PublishJSON(ctx, "orders.created", OrderCreated{ID: id})
 | `handler_timeout` | `30s` (`0` disables) |
 | `close_timeout` | `30s` |
 
+A message can spend up to `(max_retries + 1) × handler_timeout` plus the backoff in its handler (about 2 minutes with the defaults). A broker that redelivers unacknowledged messages after a deadline (NATS `ack_wait`, SQL `ack_deadline`, SQS `visibility_timeout`, all `3m` by default) must wait longer than that, or the message would be handled twice at once; the app refuses to start otherwise.
+
 ## Escape hatches
 
 - `bus.Handle(name, topic, func(*message.Message) error)` gives the raw Watermill message: payload, metadata, `Context()`.
@@ -53,4 +55,4 @@ err := bus.PublishJSON(ctx, "orders.created", OrderCreated{ID: id})
 
 ## Writing a backend
 
-Implement `messaging.Broker`: `Publisher()` and `Subscriber(group)`, both valid once the backend's own start hook has run. Then pass `messagingtest.Run` in an integration test against the real broker.
+Implement `messaging.Broker`: `Publisher()` and `Subscriber(group)`, both valid once the backend's own start hook has run. If the broker redelivers unacknowledged messages after a deadline, also implement `messaging.Redeliverer`. Then pass `messagingtest.Run` in an integration test against the real broker.

@@ -30,7 +30,7 @@ type Config struct {
 
 // DefaultConfig returns the defaults.
 func DefaultConfig() Config {
-	return Config{PollInterval: time.Second, RetryInterval: time.Second, AckDeadline: 30 * time.Second}
+	return Config{PollInterval: time.Second, RetryInterval: time.Second, AckDeadline: 3 * time.Minute}
 }
 
 // Validate checks the config.
@@ -199,3 +199,7 @@ func (o *Outbox) PublishJSON(ctx context.Context, tx *stdsql.Tx, topic string, v
 func busPublisher(bus *messaging.Bus) (message.Publisher, error) {
 	return bus.Broker().Publisher()
 }
+
+// RedeliverAfter implements messaging.Redeliverer: an unacknowledged
+// message goes to another consumer after this long.
+func (b *Broker) RedeliverAfter() time.Duration { return b.cfg.AckDeadline }

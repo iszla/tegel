@@ -123,6 +123,13 @@ func New(app *core.App, broker Broker) *Bus {
 	if err := app.Bind("messaging", &b.cfg); err != nil {
 		return b
 	}
+	if r, ok := broker.(Redeliverer); ok {
+		if after, took := r.RedeliverAfter(), b.cfg.handlingTime(); after > 0 && (took == 0 || took >= after) {
+			app.AddError(fmt.Errorf("messaging: a message can spend %v in its handler with retries (handler_timeout %v, unbounded if 0), "+
+				"but the broker redelivers it after %v and it would be handled twice: raise the broker's deadline or lower retry or handler_timeout",
+				took, b.cfg.HandlerTimeout, after))
+		}
+	}
 	app.Hook(core.Hook{Name: "messaging", Start: b.start, Stop: b.stop})
 	app.Health().Add(health.Check{Name: "messaging", Func: func(context.Context) error {
 		b.mu.Lock()
@@ -133,6 +140,29 @@ func New(app *core.App, broker Broker) *Bus {
 		return nil
 	}})
 	return b
+}
+
+// Redeliverer is a Broker that hands an unacknowledged message to another
+// consumer after a deadline (an ack wait or visibility timeout). The bus
+// refuses retry settings that could outlast it.
+type Redeliverer interface {
+	RedeliverAfter() time.Duration
+}
+
+// handlingTime is the longest a message can spend in the handler with its
+// retries: every attempt up to the timeout, plus the backoff between them.
+// Zero means unbounded (no handler timeout).
+func (c Config) handlingTime() time.Duration {
+	if c.HandlerTimeout <= 0 {
+		return 0
+	}
+	total := time.Duration(c.Retry.MaxRetries+1) * c.HandlerTimeout
+	wait := c.Retry.InitialInterval
+	for range c.Retry.MaxRetries {
+		total += wait
+		wait = min(time.Duration(float64(wait)*max(c.Retry.Multiplier, 1)), c.Retry.MaxInterval)
+	}
+	return total
 }
 
 // Broker returns the backend the bus runs on.
@@ -249,7 +279,10 @@ func (b *Bus) start(ctx context.Context) error {
 		MaxInterval:     b.cfg.Retry.MaxInterval,
 		Multiplier:      b.cfg.Retry.Multiplier,
 		ShouldRetry:     func(p middleware.RetryParams) bool { return !IsPermanent(p.Err) },
-		Logger:          b.wlog,
+		// The timeout below cancels an attempt's context; each retry needs
+		// a fresh one or it fails at once.
+		ResetContextOnRetry: true,
+		Logger:              b.wlog,
 	}.Middleware)
 	if b.cfg.HandlerTimeout > 0 {
 		router.AddMiddleware(middleware.Timeout(b.cfg.HandlerTimeout))

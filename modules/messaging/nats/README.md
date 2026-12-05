@@ -21,7 +21,7 @@ bus := messaging.New(app, nats.New(app))
 | `url` | `nats://127.0.0.1:4222` (comma-separate several servers) |
 | `connect_timeout` | `5s` |
 | `stream_prefix` | | prefix for stream names, to share a server between services |
-| `ack_wait` | `30s` |
+| `ack_wait` | `3m` |
 | `subscribers` | `1` (concurrent consumers per handler) |
 | `close_timeout` | `30s` |
 

@@ -42,5 +42,5 @@ err := pg.Tx(ctx, func(tx *sql.Tx) error {
 |---|---|
 | `poll_interval` | `1s` |
 | `retry_interval` | `1s` |
-| `ack_deadline` | `30s` |
+| `ack_deadline` | `3m` |
 | `topic` (outbox only) | `tegel_outbox` |

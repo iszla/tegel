@@ -34,7 +34,7 @@ type Config struct {
 func DefaultConfig() Config {
 	return Config{
 		URL: natsgo.DefaultURL, ConnectTimeout: 5 * time.Second,
-		AckWait: 30 * time.Second, Subscribers: 1, CloseTimeout: 30 * time.Second,
+		AckWait: 3 * time.Minute, Subscribers: 1, CloseTimeout: 30 * time.Second,
 	}
 }
 
@@ -220,3 +220,7 @@ func (s *subscriber) Subscribe(ctx context.Context, topic string) (<-chan *messa
 }
 
 func (s *subscriber) Close() error { return s.sub.Close() }
+
+// RedeliverAfter implements messaging.Redeliverer: an unacknowledged
+// message goes to another consumer after this long.
+func (b *Broker) RedeliverAfter() time.Duration { return b.cfg.AckWait }

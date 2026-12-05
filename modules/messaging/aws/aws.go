@@ -41,7 +41,7 @@ type Config struct {
 
 // DefaultConfig returns the defaults.
 func DefaultConfig() Config {
-	return Config{CreateResources: true, VisibilityTimeout: 30 * time.Second, Workers: 1}
+	return Config{CreateResources: true, VisibilityTimeout: 3 * time.Minute, Workers: 1}
 }
 
 // Validate checks the config.
@@ -213,3 +213,7 @@ func (s *subscriber) Subscribe(ctx context.Context, topic string) (<-chan *messa
 	}
 	return s.Subscriber.Subscribe(ctx, topic)
 }
+
+// RedeliverAfter implements messaging.Redeliverer: an unacknowledged
+// message goes to another consumer after this long.
+func (b *Broker) RedeliverAfter() time.Duration { return b.cfg.VisibilityTimeout }
