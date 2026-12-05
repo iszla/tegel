@@ -8,7 +8,7 @@ The inbox, planning periods, worklogs and reports arrive in later versions of th
 
 | | |
 |---|---|
-| `internal/tracker/` | Go: types and statuses (`catalog.go`, `statuses.go`), projects (`projects.go`), the task tree (`tasks.go`), archiving (`archive.go`), filters and lists (`filter.go`), custom fields (`fields.go`), boards (`boards.go`), live events (`events.go`), members and project roles (`members.go`), the counter check (`reconcile.go`), the API (`api.go`), wiring (`tracker.go`) |
+| `internal/tracker/` | Go: types and statuses (`catalog.go`, `statuses.go`), projects (`projects.go`), the task tree (`tasks.go`), archiving (`archive.go`), filters and lists (`filter.go`), custom fields (`fields.go`), view preferences (`prefs.go`), boards (`boards.go`), live events (`events.go`), members and project roles (`members.go`), the counter check (`reconcile.go`), the API (`api.go`), wiring (`tracker.go`) |
 | `migrations/V<n>__tracker_init.sql` | the tables, numbered after this service's migrations |
 | `web/src/tracker/` | the app (React), mounted at `/tracker` in `web/src/App.tsx`: task list with filter chips and your own columns, task detail, boards, command palette (Ctrl/Cmd+K), admin; `live.ts` holds the tab's one event stream |
 
@@ -27,7 +27,7 @@ The inbox, planning periods, worklogs and reports arrive in later versions of th
 
 ## The app
 
-At `/tracker`. The list's filters live in the URL, so views can be shared; which columns show is each user's choice (kept in their browser). `Ctrl/Cmd+K` jumps to a key, searches, or runs a command. Admin holds projects and their access (for leads), statuses and members (for admins). The first user with the `admin` role (`app users create <name> --role admin`) becomes the tenant's owner (`authz.WithBootstrapRole("admin")` in `main.go`).
+At `/tracker`. The list's filters live in the URL, so views can be shared; which columns and fields show on the list, cards and the task page is each user's choice, kept on the server per view (`/prefs/{view}`, JSON the app owns). `Ctrl/Cmd+K` jumps to a key, searches, or runs a command. Admin holds projects and their access (for leads), statuses and members (for admins). The first user with the `admin` role (`app users create <name> --role admin`) becomes the tenant's owner (`authz.WithBootstrapRole("admin")` in `main.go`).
 
 ## Who may do what
 

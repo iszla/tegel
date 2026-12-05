@@ -2,6 +2,7 @@ package tracker
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -27,6 +28,14 @@ type (
 		TypeIDs   []string `json:"typeIds,omitempty" doc:"only these types have the field; empty: all"`
 		Position  int      `json:"position,omitempty"`
 	}
+	// PrefsDTO is a user's preferences for a view, as the app keeps them.
+	PrefsDTO struct {
+		Prefs json.RawMessage `json:"prefs" doc:"any JSON, at most 16 KiB; null when unset"`
+	}
+	prefsOut struct{ Body PrefsDTO }
+	viewIn   struct {
+		View string `path:"view" pattern:"^[a-z0-9][a-z0-9:_-]{0,79}$" doc:"e.g. list, detail, board:<id>"`
+	}
 	fieldGroupOut  struct{ Body FieldGroupDTO }
 	fieldGroupsOut struct{ Body []FieldGroupDTO }
 	fieldOut       struct{ Body FieldDTO }
@@ -37,6 +46,24 @@ type (
 )
 
 func (t *Tracker) registerFieldAPI(api *openapi.API) {
+	huma.Register(api, op("trackerViewPrefs", http.MethodGet, "/prefs/{view}", "The caller's preferences for a view"),
+		handle(func(ctx context.Context, in *viewIn) (*prefsOut, error) {
+			p, err := t.ViewPrefs(ctx, in.View)
+			if p == "" {
+				p = "null"
+			}
+			return &prefsOut{Body: PrefsDTO{Prefs: json.RawMessage(p)}}, err
+		}))
+
+	huma.Register(api, noContent(op("trackerSetViewPrefs", http.MethodPut, "/prefs/{view}", "Store the caller's preferences for a view")),
+		handle(func(ctx context.Context, in *struct {
+			View string `path:"view" pattern:"^[a-z0-9][a-z0-9:_-]{0,79}$"`
+			Body PrefsDTO
+		},
+		) (*struct{}, error) {
+			return nil, t.SetViewPrefs(ctx, in.View, string(in.Body.Prefs))
+		}))
+
 	huma.Register(api, op("trackerFieldGroups", http.MethodGet, "/field-groups", "Field groups whose fields the caller may see"),
 		handle(func(ctx context.Context, _ *struct{}) (*fieldGroupsOut, error) {
 			groups, err := t.FieldGroups(ctx)

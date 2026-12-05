@@ -31,3 +31,14 @@ CREATE TABLE tracker_field_values (
     PRIMARY KEY (tenant_id, task_id, field_id, value)
 );
 CREATE INDEX tracker_field_values_field ON tracker_field_values (tenant_id, field_id, value);
+
+-- What each user shows in each view (fields on cards, list columns): an
+-- opaque JSON document the app owns.
+CREATE TABLE tracker_view_prefs (
+    tenant_id  TEXT NOT NULL,
+    user_id    TEXT NOT NULL,
+    view       TEXT NOT NULL,
+    prefs      TEXT NOT NULL,
+    updated_ms BIGINT NOT NULL,
+    PRIMARY KEY (tenant_id, user_id, view)
+);

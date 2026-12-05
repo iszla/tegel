@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"path/filepath"
@@ -54,6 +55,9 @@ func (a api) do(method, path, user string, body any, out any) int {
 		req.Header.Set("Authorization", "Bearer "+user)
 	}
 	res := a.srv.Do(req)
+	if res.Status >= 400 && testing.Verbose() {
+		a.t.Logf("%s %s: %d %s", method, path, res.Status, res.Body)
+	}
 	if out != nil && res.Status < 300 {
 		if err := json.Unmarshal([]byte(res.Body), out); err != nil {
 			a.t.Fatalf("%s %s: %v in %s", method, path, err, res.Body)
@@ -225,6 +229,14 @@ func TestAPI(t *testing.T) {
 	}
 	if s := a.do(http.MethodGet, "/api/tracker/tasks/BE-1", "anna", nil, &seen); s != 200 || seen.Fields[cost.ID][0] != "10" {
 		t.Fatalf("granted member's task %d %+v", s, seen.Fields)
+	}
+
+	if s := a.do(http.MethodPut, "/api/tracker/prefs/list", "anna", map[string]any{"prefs": map[string]any{"columns": []string{"key"}}}, nil); s != 204 {
+		t.Fatalf("set prefs %d", s)
+	}
+	var prefs map[string]any
+	if s := a.do(http.MethodGet, "/api/tracker/prefs/list", "anna", nil, &prefs); s != 200 || fmt.Sprint(prefs["prefs"]) != "map[columns:[key]]" {
+		t.Fatalf("prefs %d %v", s, prefs)
 	}
 
 	var history []tracker.ChangeDTO
