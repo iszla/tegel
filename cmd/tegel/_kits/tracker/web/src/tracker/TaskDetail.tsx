@@ -69,7 +69,16 @@ export function TaskDetail({ taskKey, mode = "page" }: { taskKey: string; mode?:
 
   const allFields = useFields(task ? [task.projectId] : []);
   const people = useMemo(
-    () => (task ? [task.assigneeId, task.reporterId, ...history.map((h) => h.actor), ...comments.map((c) => c.author), ...watchers].filter(Boolean) : []),
+    () =>
+      task
+        ? [
+            task.assigneeId,
+            task.reporterId,
+            ...history.flatMap((h) => (h.field === "assignee" ? [h.actor, h.old, h.new] : [h.actor])),
+            ...comments.map((c) => c.author),
+            ...watchers,
+          ].filter(Boolean)
+        : [],
     [task, history, comments, watchers],
   );
   const name = useNames(people);
@@ -679,7 +688,7 @@ function Activity(props: {
           <div className="tl-ev">
             <Avatar id={h.actor} name={name(h.actor)} />
             <span>
-              <b>{name(h.actor) || "System"}</b> {describe(h, label, fieldName)} · <time dateTime={h.time}>{when(h.time)}</time>
+              <b>{name(h.actor) || "System"}</b> {describe(h, label, fieldName, name)} · <time dateTime={h.time}>{when(h.time)}</time>
             </span>
           </div>
         ),
@@ -860,7 +869,8 @@ function when(iso: string): string {
   return d.toLocaleDateString(undefined, { day: "numeric", month: "short", ...(d.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}) });
 }
 
-function describe(h: Change, label: (id: string) => string, fieldName: (id: string) => string | undefined): string {
+function describe(h: Change, label: (id: string) => string, fieldName: (id: string) => string | undefined, person: (id: string) => string): string {
+  if (h.field === "assignee") return h.new ? `assigned this to ${person(h.new) || "someone"}` : `unassigned ${person(h.old) || "it"}`;
   if (h.field.startsWith("field:")) {
     const what = fieldName(h.field.slice(6)) ?? "a field that's gone from this project";
     if (!h.new) return `cleared ${what}${h.old ? ` (was ${h.old})` : ""}`;

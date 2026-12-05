@@ -10,6 +10,7 @@ import { useLive } from "./live";
 import { go, href, onLinkClick, useRoute, type Route } from "./nav";
 import { SignIn } from "./SignIn";
 import { TaskDetail } from "./TaskDetail";
+import { Inbox } from "./Inbox";
 import { TaskList } from "./TaskList";
 import { Shell } from "./Shell";
 import "@fontsource-variable/inter";
@@ -81,6 +82,7 @@ export function Tracker() {
           {route.name === "boards" && <Boards />}
           {route.name === "board" && <Board key={route.id} id={route.id} />}
           {route.name === "admin" && <Admin />}
+          {route.name === "inbox" && <Inbox />}
           {palette && (
             <CommandPalette
               onClose={() => setPalette(false)}
@@ -116,6 +118,8 @@ function Crumbs({ route }: { route: Route }) {
       );
     case "admin":
       return <b>Admin</b>;
+    case "inbox":
+      return <b>Inbox</b>;
     default: {
       const id = new URLSearchParams(window.location.search).get("project");
       const p = projects.find((x) => x.id === id);

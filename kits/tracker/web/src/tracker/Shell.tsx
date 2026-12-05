@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Columns3, ListTodo, Menu, Monitor, Moon, Search, SlidersHorizontal, Sun, X } from "lucide-react";
+import { Columns3, Inbox as InboxIcon, ListTodo, Menu, Monitor, Moon, Search, SlidersHorizontal, Sun, X } from "lucide-react";
 import { api, type Board } from "./api";
 import { useCatalog } from "./catalog";
 import { href, type Route } from "./nav";
 import { usePrefs } from "./prefs";
+import { useUnread } from "./Inbox";
 
 type Theme = "system" | "light" | "dark";
 const nextTheme: Record<Theme, Theme> = { system: "light", light: "dark", dark: "system" };
@@ -17,6 +18,7 @@ export function Shell({ route, crumbs, onSearch, children }: { route: Route; cru
   const [prefs, setPrefs] = usePrefs<{ theme: Theme }>("app", { theme: "system" });
   const [boards, setBoards] = useState<Board[]>([]);
   const [drawer, setDrawer] = useState(false);
+  const unread = useUnread(me.id);
   useEffect(() => {
     api.boards().then(setBoards, () => undefined);
   }, []);
@@ -40,6 +42,15 @@ export function Shell({ route, crumbs, onSearch, children }: { route: Route; cru
               <X className="ic" />
             </button>
           </div>
+          <a href={href({ name: "inbox" })} className={on(route.name === "inbox")}>
+            <InboxIcon className="ic" />
+            Inbox
+            {unread > 0 && (
+              <span className="side-count" aria-label={`${unread} unread`}>
+                {unread}
+              </span>
+            )}
+          </a>
           <a href={href({ name: "list" })} className={on(route.name === "list" && !project)}>
             <ListTodo className="ic" />
             All tasks
