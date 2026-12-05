@@ -1,0 +1,266 @@
+package live
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/iszla/tegel/modules/auth"
+	"github.com/iszla/tegel/modules/authz"
+	"github.com/iszla/tegel/modules/tenant"
+)
+
+// stream is one open connection.
+type stream struct {
+	tenant, user, subject string
+	topics                map[string]bool
+	events                chan row
+	stale                 atomic.Bool
+	closeOnce             sync.Once
+	closed                chan struct{}
+
+	scopes  map[string]bool
+	all     bool
+	fetched time.Time
+}
+
+func (s *stream) overflow() { s.closeOnce.Do(func() { close(s.closed) }) }
+
+func (l *Live) serve(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	tenantID, ok := tenant.Lookup(ctx)
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	p, ok := auth.From(ctx)
+	if !ok {
+		http.Error(w, "sign in", http.StatusUnauthorized)
+		return
+	}
+	topics, status, err := l.allowedTopics(ctx, r.URL.Query().Get("topics"))
+	if err != nil {
+		l.log.ErrorContext(ctx, "topic check failed", "error", err)
+		http.Error(w, "topic check failed", http.StatusInternalServerError)
+		return
+	}
+	if status != 0 {
+		http.Error(w, http.StatusText(status), status)
+		return
+	}
+	since, hasSince, err := sinceOf(r)
+	if err != nil {
+		http.Error(w, "bad Last-Event-ID or since", http.StatusBadRequest)
+		return
+	}
+	rc := http.NewResponseController(w)
+	if err := rc.SetWriteDeadline(time.Time{}); err != nil {
+		// A response writer wrapper without Unwrap: the server's write
+		// timeout would cut the stream, so fail loudly instead.
+		l.log.ErrorContext(ctx, "can't clear the write deadline", "error", err)
+		http.Error(w, "streaming unsupported", http.StatusInternalServerError)
+		return
+	}
+
+	s := &stream{
+		tenant: tenantID, user: p.Subject, subject: authz.SubjectOf(p), topics: topics,
+		events: make(chan row, bufferSize), closed: make(chan struct{}),
+	}
+	cursor, err := l.attach(ctx, s)
+	if errors.Is(err, errTooMany) {
+		http.Error(w, "too many streams", http.StatusTooManyRequests)
+		return
+	}
+	if err != nil {
+		l.log.ErrorContext(ctx, "attach failed", "error", err)
+		http.Error(w, "unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	defer l.detach(s)
+
+	h := w.Header()
+	h.Set("Content-Type", "text/event-stream")
+	h.Set("Cache-Control", "no-cache")
+	h.Set("X-Accel-Buffering", "no")
+	w.WriteHeader(http.StatusOK)
+	send := func(format string, args ...any) bool {
+		if _, err := fmt.Fprintf(w, format, args...); err != nil {
+			return false
+		}
+		return rc.Flush() == nil
+	}
+	// The ready event carries the cursor as its id, so a reconnect without
+	// since resumes from here.
+	if !send("retry: 2000\nid: %d\nevent: ready\ndata: {}\n\n", cursor) {
+		return
+	}
+	if hasSince {
+		ok, err := l.replay(ctx, s, since, cursor, send)
+		if err != nil {
+			l.log.WarnContext(ctx, "replay failed", "error", err)
+			return
+		}
+		if !ok && !send("event: resync\ndata: {}\n\n") {
+			return
+		}
+	}
+
+	stopping := l.app.Stopping()
+	lifetime := time.NewTimer(l.cfg.MaxStream)
+	defer lifetime.Stop()
+	beat := time.NewTicker(l.cfg.Heartbeat)
+	defer beat.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-lifetime.C:
+			return
+		case <-stopping:
+			return
+		case <-s.closed:
+			return
+		case <-beat.C:
+			if !send(": ping\n\n") {
+				return
+			}
+		case ev := <-s.events:
+			if !l.deliver(ctx, s, ev, send) {
+				return
+			}
+		}
+	}
+}
+
+// allowedTopics parses topics and keeps those the topic check allows. A
+// non-zero status refuses the stream.
+func (l *Live) allowedTopics(ctx context.Context, list string) (map[string]bool, int, error) {
+	out := map[string]bool{}
+	asked := 0
+	for t := range strings.SplitSeq(list, ",") {
+		if t = strings.TrimSpace(t); t == "" || out[t] {
+			continue
+		}
+		if asked++; asked > maxTopics {
+			return nil, http.StatusBadRequest, nil
+		}
+		ok, err := l.topics(ctx, t)
+		if err != nil {
+			return nil, 0, err
+		}
+		if ok {
+			out[t] = true
+		}
+	}
+	switch {
+	case asked == 0:
+		return nil, http.StatusBadRequest, nil
+	case len(out) == 0:
+		return nil, http.StatusForbidden, nil
+	}
+	return out, 0, nil
+}
+
+func sinceOf(r *http.Request) (int64, bool, error) {
+	v := r.Header.Get("Last-Event-ID")
+	if v == "" {
+		v = r.URL.Query().Get("since")
+	}
+	if v == "" {
+		return 0, false, nil
+	}
+	n, err := strconv.ParseInt(v, 10, 64)
+	if err != nil || n < 0 {
+		return 0, false, errors.New("bad sequence")
+	}
+	return n, true, nil
+}
+
+// replay sends the stream's events in (since, cursor]. It reports false if
+// any of them are gone (or since is ahead), so the client must resync.
+func (l *Live) replay(ctx context.Context, s *stream, since, cursor int64, send func(string, ...any) bool) (bool, error) {
+	if since > cursor {
+		return false, nil
+	}
+	if since == cursor {
+		return true, nil
+	}
+	rows, err := l.db.QueryContext(ctx, l.q(`SELECT tenant_id, seq, topic, scope, payload FROM tegel_live_events
+WHERE tenant_id = $1 AND seq > $2 AND seq <= $3 ORDER BY seq`), s.tenant, since, cursor)
+	if err != nil {
+		return false, err
+	}
+	var got []row
+	for rows.Next() {
+		var r row
+		if err := rows.Scan(&r.tenant, &r.seq, &r.topic, &r.scope, &r.payload); err != nil {
+			_ = rows.Close()
+			return false, err
+		}
+		got = append(got, r)
+	}
+	_ = rows.Close()
+	if err := rows.Err(); err != nil {
+		return false, err
+	}
+	if int64(len(got)) != cursor-since {
+		return false, nil // pruned: sequences are contiguous per tenant
+	}
+	for _, r := range got {
+		if s.topics[r.topic] && !l.deliver(ctx, s, r, send) {
+			return true, ctx.Err()
+		}
+	}
+	return true, nil
+}
+
+// deliver sends ev if the stream's user may see its scope. It reports
+// false when the stream should end.
+func (l *Live) deliver(ctx context.Context, s *stream, ev row, send func(string, ...any) bool) bool {
+	ok, err := l.inScope(ctx, s, ev.scope)
+	if err != nil {
+		l.log.WarnContext(ctx, "scope check failed", "error", err)
+		return false
+	}
+	if !ok {
+		return true
+	}
+	var e Event
+	if err := json.Unmarshal([]byte(ev.payload), &e); err != nil {
+		return true
+	}
+	data, _ := json.Marshal(struct {
+		Topic string `json:"topic"`
+		Event
+	}{ev.topic, e})
+	return send("id: %d\ndata: %s\n\n", ev.seq, data)
+}
+
+func (l *Live) inScope(ctx context.Context, s *stream, scope string) (bool, error) {
+	switch {
+	case scope == "":
+		return true, nil
+	case strings.HasPrefix(scope, "user:"):
+		return scope == "user:"+s.user, nil
+	case l.cfg.ViewPermission == "":
+		return false, nil
+	}
+	if s.stale.Swap(false) || s.scopes == nil || l.now().Sub(s.fetched) > l.cfg.ScopeTTL {
+		scopes, all, err := l.az.For(s.tenant, s.subject).Scopes(ctx, l.cfg.ViewPermission)
+		if err != nil {
+			return false, err
+		}
+		s.scopes, s.all, s.fetched = map[string]bool{}, all, l.now()
+		for _, sc := range scopes {
+			s.scopes[sc] = true
+		}
+	}
+	return s.all || s.scopes[scope], nil
+}

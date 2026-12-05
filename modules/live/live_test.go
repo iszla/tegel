@@ -1,0 +1,446 @@
+package live_test
+
+import (
+	"bufio"
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/iszla/tegel/core"
+	"github.com/iszla/tegel/modules/auth"
+	"github.com/iszla/tegel/modules/authz"
+	"github.com/iszla/tegel/modules/db"
+	"github.com/iszla/tegel/modules/db/sqlite"
+	"github.com/iszla/tegel/modules/live"
+	"github.com/iszla/tegel/modules/telemetry"
+	"github.com/iszla/tegel/modules/tenant"
+	"github.com/iszla/tegel/tegeltest"
+)
+
+// bearer authenticates "Bearer <user>" (test only).
+type bearer struct{}
+
+func (bearer) Scheme() auth.Scheme {
+	return auth.Scheme{Name: "test", Type: "http", HTTPScheme: "bearer", Challenge: "Bearer"}
+}
+
+func (bearer) Authenticate(r *http.Request) (*auth.Principal, error) {
+	user, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if !ok {
+		return nil, nil
+	}
+	return &auth.Principal{Subject: user}, nil
+}
+
+func tenantFromHeader(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if id := r.Header.Get("X-Tenant"); id != "" {
+			r = r.WithContext(tenant.With(r.Context(), id))
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+type env struct {
+	t      *testing.T
+	client *http.Client
+	srv    *tegeltest.Server
+	db     *db.DB
+	az     *authz.Authz
+	live   *live.Live
+}
+
+func in(id string) context.Context { return tenant.With(context.Background(), id) }
+
+func setup(t *testing.T, extraEnv ...string) *env {
+	t.Helper()
+	return setupOn(t, sqliteDB(t), nil, extraEnv...)
+}
+
+func sqliteDB(t *testing.T) func(*core.App) *db.DB {
+	return func(app *core.App) *db.DB { return sqlite.New(app, sqlite.WithPath(t.TempDir()+"/live.db")) }
+}
+
+// setupOn builds the app on a database; before adds modules first.
+func setupOn(t *testing.T, open func(*core.App) *db.DB, before func(*core.App), extraEnv ...string) *env {
+	t.Helper()
+	vars := append([]string{
+		"TEGEL_LIVE_POLL=10ms",
+		"TEGEL_LIVE_HEARTBEAT=50ms",
+		"TEGEL_SERVER_WRITE_TIMEOUT=300ms",
+	}, extraEnv...)
+	app := tegeltest.New(t, tegeltest.WithEnv(vars...))
+	if before != nil {
+		before(app)
+	}
+	app.Use(tenantFromHeader)
+	d := open(app)
+	auth.New(app, bearer{})
+	az := authz.New(app, d)
+	// Boards are open to anyone; user topics only to their user.
+	topics := func(ctx context.Context, topic string) (bool, error) {
+		p, _ := auth.From(ctx)
+		if user, ok := strings.CutPrefix(topic, "user:"); ok {
+			return user == p.Subject, nil
+		}
+		return strings.HasPrefix(topic, "board:"), nil
+	}
+	l := live.New(app, d, az, live.WithTopics(topics), live.WithViewPermission("task.view"))
+	az.OnChange(l.Invalidate)
+	e := &env{t: t, srv: tegeltest.Start(t, app), db: d, az: az, live: l}
+	// Its own transport, closed before the server stops: connections it
+	// dialled but never used would hold graceful shutdown for 5s.
+	tr := &http.Transport{}
+	e.client = &http.Client{Transport: tr}
+	t.Cleanup(tr.CloseIdleConnections)
+	ctx := in("acme")
+	e.must(az.PutRole(ctx, authz.Role{ID: "viewer", Name: "Viewer", Permissions: []string{"task.view"}}))
+	for _, u := range []string{"anna", "bert"} {
+		e.must(az.AddMember(ctx, u))
+	}
+	e.must(az.Grant(ctx, "user:anna", "viewer", "project:a"))
+	return e
+}
+
+func (e *env) must(err error) {
+	e.t.Helper()
+	if err != nil {
+		e.t.Fatal(err)
+	}
+}
+
+func (e *env) publish(tenantID, topic, scope, typ, id string) {
+	e.t.Helper()
+	ctx := in(tenantID)
+	e.must(e.db.Tx(ctx, func(tx *sql.Tx) error {
+		_, err := e.live.Publish(ctx, tx, topic, scope, live.Event{Type: typ, ID: id, Version: 1})
+		return err
+	}))
+}
+
+type message struct {
+	ID    string
+	Event string
+	Data  map[string]any
+}
+
+type stream struct {
+	status   int
+	messages chan message
+	pings    chan struct{}
+	done     chan struct{}
+	cancel   context.CancelFunc
+}
+
+func (e *env) open(tenantID, user, query string, header ...string) *stream {
+	e.t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, e.srv.URL+"/live?"+query, nil)
+	if user != "" {
+		req.Header.Set("Authorization", "Bearer "+user)
+	}
+	req.Header.Set("X-Tenant", tenantID)
+	for i := 0; i+1 < len(header); i += 2 {
+		req.Header.Set(header[i], header[i+1])
+	}
+	res, err := e.client.Do(req) //nolint:bodyclose // the reader goroutine closes it
+	if err != nil {
+		cancel()
+		e.t.Fatal(err)
+	}
+	s := &stream{status: res.StatusCode, messages: make(chan message, 100), pings: make(chan struct{}, 100), done: make(chan struct{}), cancel: cancel}
+	e.t.Cleanup(func() { cancel(); <-s.done })
+	go func() {
+		defer close(s.done)
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode != http.StatusOK {
+			return
+		}
+		sc := bufio.NewScanner(res.Body)
+		var m message
+		for sc.Scan() {
+			line := sc.Text()
+			switch {
+			case line == "":
+				if m.ID != "" || m.Event != "" || m.Data != nil {
+					s.messages <- m
+				}
+				m = message{}
+			case strings.HasPrefix(line, ":"):
+				select {
+				case s.pings <- struct{}{}:
+				default:
+				}
+			case strings.HasPrefix(line, "id: "):
+				m.ID = strings.TrimPrefix(line, "id: ")
+			case strings.HasPrefix(line, "event: "):
+				m.Event = strings.TrimPrefix(line, "event: ")
+			case strings.HasPrefix(line, "data: "):
+				_ = json.Unmarshal([]byte(strings.TrimPrefix(line, "data: ")), &m.Data)
+			}
+		}
+	}()
+	return s
+}
+
+// next returns the next event other than "ready", or fails after a second.
+func (s *stream) next(t *testing.T) message {
+	t.Helper()
+	for {
+		select {
+		case m := <-s.messages:
+			if m.Event == "ready" {
+				continue
+			}
+			return m
+		case <-time.After(time.Second):
+			t.Fatal("no event")
+		}
+	}
+}
+
+// ready waits for the stream's first message and returns its id (the
+// sequence it starts after).
+func (s *stream) ready(t *testing.T) string {
+	t.Helper()
+	select {
+	case m := <-s.messages:
+		if m.Event != "ready" {
+			t.Fatalf("first message %+v", m)
+		}
+		return m.ID
+	case <-time.After(time.Second):
+		t.Fatal("not ready")
+	}
+	return ""
+}
+
+// quiet fails if an event other than "ready" arrives within 150ms.
+func (s *stream) quiet(t *testing.T) {
+	t.Helper()
+	deadline := time.After(150 * time.Millisecond)
+	for {
+		select {
+		case m := <-s.messages:
+			if m.Event != "ready" {
+				t.Fatalf("unexpected %+v", m)
+			}
+		case <-deadline:
+			return
+		}
+	}
+}
+
+func TestDeliversSubscribedTopicsInScope(t *testing.T) {
+	e := setup(t)
+	s := e.open("acme", "anna", "topics=board:1")
+	s.ready(t)
+	e.publish("acme", "board:2", "project:a", "task.updated", "t0") // another topic
+	e.publish("acme", "board:1", "project:b", "task.updated", "t1") // a project anna can't see
+	e.publish("acme", "board:1", "project:a", "task.updated", "t2")
+	m := s.next(t)
+	if m.Data["id"] != "t2" || m.Data["type"] != "task.updated" || m.Data["topic"] != "board:1" || m.Data["version"] != 1.0 || m.ID == "" {
+		t.Fatalf("%+v", m)
+	}
+	if _, ok := m.Data["scope"]; ok {
+		t.Fatal("scope sent to the client")
+	}
+	s.quiet(t)
+}
+
+func TestGrantsApplyWithoutReconnect(t *testing.T) {
+	e := setup(t)
+	s := e.open("acme", "anna", "topics=board:1")
+	s.ready(t)
+	e.must(e.az.Grant(in("acme"), "user:anna", "viewer", "project:b"))
+	e.publish("acme", "board:1", "project:b", "task.updated", "t1")
+	if m := s.next(t); m.Data["id"] != "t1" {
+		t.Fatalf("%+v", m)
+	}
+	e.must(e.az.Revoke(in("acme"), "user:anna", "viewer", "project:b"))
+	e.publish("acme", "board:1", "project:b", "task.updated", "t2")
+	s.quiet(t)
+}
+
+func TestUserEventsReachOnlyThatUser(t *testing.T) {
+	e := setup(t)
+	anna := e.open("acme", "anna", "topics=user:anna")
+	anna.ready(t)
+	if s := e.open("acme", "bert", "topics=user:anna"); s.status != http.StatusForbidden {
+		t.Fatalf("bert on anna's topic: %d", s.status)
+	}
+	// Even on a topic bert may read, a user-scoped event reaches only its user.
+	bert := e.open("acme", "bert", "topics=board:1")
+	bert.ready(t)
+	e.publish("acme", "user:anna", "user:anna", "inbox.new", "n1")
+	e.publish("acme", "board:1", "user:anna", "odd", "n2")
+	if m := anna.next(t); m.Data["id"] != "n1" {
+		t.Fatalf("%+v", m)
+	}
+	bert.quiet(t)
+}
+
+func TestTenantsStayApart(t *testing.T) {
+	e := setup(t)
+	e.must(e.az.AddMember(in("globex"), "anna"))
+	e.must(e.az.PutRole(in("globex"), authz.Role{ID: "viewer", Name: "Viewer", Permissions: []string{"task.view"}}))
+	e.must(e.az.Grant(in("globex"), "user:anna", "viewer", "project:a"))
+	s := e.open("acme", "anna", "topics=board:1")
+	s.ready(t)
+	e.publish("globex", "board:1", "project:a", "task.updated", "g1")
+	s.quiet(t)
+}
+
+func TestRolledBackChangesPublishNothing(t *testing.T) {
+	e := setup(t)
+	s := e.open("acme", "anna", "topics=board:1")
+	s.ready(t)
+	ctx := in("acme")
+	errBoom := errors.New("boom")
+	err := e.db.Tx(ctx, func(tx *sql.Tx) error {
+		if _, err := e.live.Publish(ctx, tx, "board:1", "project:a", live.Event{Type: "x", ID: "rolled"}); err != nil {
+			return err
+		}
+		return errBoom
+	})
+	if !errors.Is(err, errBoom) {
+		t.Fatal(err)
+	}
+	e.publish("acme", "board:1", "project:a", "x", "kept")
+	if m := s.next(t); m.Data["id"] != "kept" {
+		t.Fatalf("%+v", m)
+	}
+}
+
+func TestResumeReplaysMissedEvents(t *testing.T) {
+	e := setup(t)
+	s := e.open("acme", "anna", "topics=board:1")
+	last := s.ready(t)
+	s.cancel()
+	e.publish("acme", "board:1", "project:a", "x", "m1")
+	e.publish("acme", "board:1", "project:b", "x", "hidden")
+	e.publish("acme", "board:1", "project:a", "x", "m2")
+	r := e.open("acme", "anna", "topics=board:1", "Last-Event-ID", last)
+	if m := r.next(t); m.Data["id"] != "m1" {
+		t.Fatalf("%+v", m)
+	}
+	if m := r.next(t); m.Data["id"] != "m2" {
+		t.Fatalf("%+v", m)
+	}
+	r.quiet(t)
+	seq, err := e.live.Seq(in("acme"))
+	e.must(err)
+	if seq != 3 {
+		t.Fatalf("seq %d", seq)
+	}
+}
+
+func TestResyncWhenEventsAreGone(t *testing.T) {
+	e := setup(t, "TEGEL_LIVE_WINDOW=1ms")
+	e.publish("acme", "board:1", "project:a", "x", "old")
+	time.Sleep(5 * time.Millisecond)
+	e.must(e.live.Prune(context.Background()))
+	e.publish("acme", "board:1", "project:a", "x", "new")
+	s := e.open("acme", "anna", "topics=board:1", "Last-Event-ID", "0")
+	if m := s.next(t); m.Event != "resync" {
+		t.Fatalf("%+v", m)
+	}
+	if s := e.open("acme", "anna", "topics=board:1&since=99"); s.next(t).Event != "resync" {
+		t.Fatal("a sequence from the future must resync")
+	}
+}
+
+func TestStreamsOutliveTheWriteTimeout(t *testing.T) {
+	e := setup(t)
+	s := e.open("acme", "anna", "topics=board:1")
+	s.ready(t)
+	time.Sleep(500 * time.Millisecond) // past TEGEL_SERVER_WRITE_TIMEOUT
+	e.publish("acme", "board:1", "project:a", "x", "late")
+	if m := s.next(t); m.Data["id"] != "late" {
+		t.Fatalf("%+v", m)
+	}
+	select {
+	case <-s.pings:
+	case <-time.After(time.Second):
+		t.Fatal("no heartbeat")
+	}
+}
+
+func TestStreamsEndAfterTheirLifetime(t *testing.T) {
+	e := setup(t, "TEGEL_LIVE_MAX_STREAM=200ms")
+	s := e.open("acme", "anna", "topics=board:1")
+	s.ready(t)
+	select {
+	case <-s.done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("stream still open")
+	}
+}
+
+func TestRefusals(t *testing.T) {
+	e := setup(t, "TEGEL_LIVE_MAX_STREAMS_PER_USER=1")
+	if s := e.open("acme", "", "topics=board:1"); s.status != http.StatusUnauthorized {
+		t.Fatalf("anonymous: %d", s.status)
+	}
+	if s := e.open("", "anna", "topics=board:1"); s.status != http.StatusNotFound {
+		t.Fatalf("no tenant: %d", s.status)
+	}
+	if s := e.open("acme", "anna", "topics=secret:1"); s.status != http.StatusForbidden {
+		t.Fatalf("no allowed topic: %d", s.status)
+	}
+	if s := e.open("acme", "anna", "topics="); s.status != http.StatusBadRequest {
+		t.Fatalf("no topics: %d", s.status)
+	}
+	first := e.open("acme", "anna", "topics=board:1")
+	first.ready(t)
+	if s := e.open("acme", "anna", "topics=board:1"); s.status != http.StatusTooManyRequests {
+		t.Fatalf("second stream: %d", s.status)
+	}
+	first.cancel()
+	<-first.done
+	time.Sleep(50 * time.Millisecond)
+	if s := e.open("acme", "anna", "topics=board:1"); s.status != http.StatusOK {
+		t.Fatalf("after the first closed: %d", s.status)
+	}
+}
+
+func TestDroppedTopicsDontFailTheStream(t *testing.T) {
+	e := setup(t)
+	s := e.open("acme", "anna", "topics=board:1,secret:2,user:bert")
+	s.ready(t)
+	e.publish("acme", "secret:2", "", "x", "s")
+	e.publish("acme", "board:1", "", "x", "b")
+	if m := s.next(t); m.Data["id"] != "b" {
+		t.Fatalf("%+v", m)
+	}
+}
+
+func TestShutdownEndsStreams(t *testing.T) {
+	e := setup(t)
+	s := e.open("acme", "anna", "topics=board:1")
+	s.ready(t)
+	started := time.Now()
+	e.must(e.srv.App.Stop(context.Background()))
+	if d := time.Since(started); d > 2*time.Second {
+		t.Fatalf("Stop took %v", d)
+	}
+	<-s.done
+}
+
+// Telemetry wraps the response writer; the stream must still clear its
+// write deadline through it.
+func TestStreamsWorkWithTelemetry(t *testing.T) {
+	e := setupOn(t, sqliteDB(t), func(app *core.App) { telemetry.New(app) }, "TEGEL_TELEMETRY_GLOBAL=false")
+	s := e.open("acme", "anna", "topics=board:1")
+	s.ready(t)
+	time.Sleep(500 * time.Millisecond) // past TEGEL_SERVER_WRITE_TIMEOUT
+	e.publish("acme", "board:1", "project:a", "x", "traced")
+	if m := s.next(t); m.Data["id"] != "traced" {
+		t.Fatalf("%+v", m)
+	}
+}

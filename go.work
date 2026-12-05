@@ -22,6 +22,7 @@ use (
 	./modules/images
 	./modules/jobs
 	./modules/keyring
+	./modules/live
 	./modules/markdown
 	./modules/messaging
 	./modules/messaging/aws
