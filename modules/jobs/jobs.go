@@ -36,11 +36,13 @@ type Config struct {
 	Schedules map[string]string `koanf:"schedules"`
 	// LeaseTTL is how long a run holds its lock without renewal.
 	LeaseTTL time.Duration `koanf:"lease_ttl"`
+	// Workers processes queue items on this instance (under serve).
+	Workers bool `koanf:"workers"`
 }
 
 // DefaultConfig returns the defaults.
 func DefaultConfig() Config {
-	return Config{Scheduler: true, Schedules: map[string]string{}, LeaseTTL: time.Minute}
+	return Config{Scheduler: true, Schedules: map[string]string{}, LeaseTTL: time.Minute, Workers: true}
 }
 
 // Validate checks the config.
@@ -56,6 +58,14 @@ type Option func(*Jobs)
 
 // WithStore shares leases between replicas (default: NewMemoryStore()).
 func WithStore(s Store) Option { return func(j *Jobs) { j.store = s } }
+
+// WithTenant lets queues carry tenants without jobs importing a tenant
+// module: lookup reads the tenant of an enqueuing ctx, with puts it into a
+// handler's ctx. With tegel's tenant module: WithTenant(tenant.Lookup,
+// tenant.With).
+func WithTenant(lookup func(context.Context) (string, bool), with func(context.Context, string) context.Context) Option {
+	return func(j *Jobs) { j.lookupTenant, j.withTenant = lookup, with }
+}
 
 // Status describes a job or task.
 type Status struct {
@@ -117,20 +127,26 @@ type Jobs struct {
 	log    *slog.Logger
 	holder string
 
-	mu      sync.Mutex
-	jobs    []*job
-	byName  map[string]*job
-	ctx     context.Context
-	cancel  context.CancelFunc
-	wg      sync.WaitGroup
-	started bool
+	lookupTenant func(context.Context) (string, bool)
+	withTenant   func(context.Context, string) context.Context
+
+	mu     sync.Mutex
+	jobs   []*job
+	byName map[string]*job
+	queues map[string]*queue
+	// queueNames keeps registration order.
+	queueNames []string
+	ctx        context.Context
+	cancel     context.CancelFunc
+	wg         sync.WaitGroup
+	started    bool
 }
 
 // New sets up jobs on app. Construct it after the database its store uses.
 func New(app *core.App, opts ...Option) *Jobs {
 	b := make([]byte, 8)
 	_, _ = rand.Read(b)
-	j := &Jobs{app: app, cfg: DefaultConfig(), store: NewMemoryStore(), log: app.Logger("jobs"), holder: hex.EncodeToString(b), byName: map[string]*job{}}
+	j := &Jobs{app: app, cfg: DefaultConfig(), store: NewMemoryStore(), log: app.Logger("jobs"), holder: hex.EncodeToString(b), byName: map[string]*job{}, queues: map[string]*queue{}}
 	for _, o := range opts {
 		o(j)
 	}
@@ -144,7 +160,7 @@ func New(app *core.App, opts ...Option) *Jobs {
 			_ = json.NewEncoder(w).Encode(j.Statuses())
 		})
 	})
-	app.Command(core.Command{Name: "jobs", Usage: "list jobs, or: jobs run <name>", WithHooks: true, Run: j.command})
+	app.Command(core.Command{Name: "jobs", Usage: "list jobs and queues, or: jobs run <name>, jobs retry <queue> [item id...]", WithHooks: true, Run: j.command})
 	return j
 }
 
@@ -465,10 +481,13 @@ func (j *Jobs) command(ctx context.Context, args []string) error {
 		for _, s := range j.Statuses() {
 			_, _ = fmt.Fprintf(out, "%-24s %-8s %s\n", s.Name, s.Kind, s.Schedule)
 		}
-		return nil
+		return j.listQueues(ctx)
+	}
+	if len(args) >= 2 && args[0] == "retry" {
+		return j.retry(ctx, args[1], args[2:])
 	}
 	if len(args) != 2 || args[0] != "run" {
-		return errors.New("usage: jobs [run <name>]")
+		return errors.New("usage: jobs [run <name> | retry <queue> [item id...]]")
 	}
 	j.mu.Lock()
 	jb, ok := j.byName[args[1]]
@@ -490,5 +509,36 @@ func (j *Jobs) command(ctx context.Context, args []string) error {
 		return errors.New(e)
 	}
 	_, _ = io.WriteString(out, "ok\n")
+	return nil
+}
+
+func (j *Jobs) listQueues(ctx context.Context) error {
+	j.mu.Lock()
+	names := slices.Clone(j.queueNames)
+	j.mu.Unlock()
+	for _, name := range names {
+		s, err := j.queues[name].stats(ctx)
+		if err != nil {
+			return err
+		}
+		_, _ = fmt.Fprintf(j.app.Stdout(), "%-24s %-8s pending=%d done=%d dead=%d\n", name, "queue", s.Pending, s.Done, s.Dead)
+	}
+	return nil
+}
+
+func (j *Jobs) retry(ctx context.Context, name string, ids []string) error {
+	j.mu.Lock()
+	q, ok := j.queues[name]
+	names := slices.Clone(j.queueNames)
+	j.mu.Unlock()
+	if !ok {
+		slices.Sort(names)
+		return fmt.Errorf("no queue %q (have: %s)", name, strings.Join(names, ", "))
+	}
+	n, err := q.retryDead(ctx, ids...)
+	if err != nil {
+		return err
+	}
+	_, _ = fmt.Fprintf(j.app.Stdout(), "%d item(s) retried\n", n)
 	return nil
 }
