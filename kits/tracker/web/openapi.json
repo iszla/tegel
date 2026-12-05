@@ -182,6 +182,54 @@
         ],
         "type": "object"
       },
+      "CommentDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "author": {
+            "type": "string"
+          },
+          "body": {
+            "description": "markdown; empty once deleted",
+            "type": "string"
+          },
+          "created": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deleted": {
+            "type": "boolean"
+          },
+          "edited": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "html": {
+            "description": "rendered for the caller",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "parentId": {
+            "description": "the top-level comment this replies to, or empty",
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "taskId",
+          "parentId",
+          "author",
+          "body",
+          "html",
+          "created",
+          "deleted"
+        ],
+        "type": "object"
+      },
       "ErrorDetail": {
         "additionalProperties": false,
         "properties": {
@@ -398,6 +446,138 @@
         },
         "type": "object"
       },
+      "InboxEntryDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "available": {
+            "description": "false when the reader can't see the task any more",
+            "type": "boolean"
+          },
+          "count": {
+            "description": "notifications collapsed into this entry",
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "link": {
+            "type": "string"
+          },
+          "read": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updated": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "actor",
+          "count",
+          "updated",
+          "read",
+          "available",
+          "title",
+          "link"
+        ],
+        "type": "object"
+      },
+      "InboxPageDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/InboxEntryDTO"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "next": {
+            "description": "cursor for the next page; empty on the last",
+            "type": "string"
+          },
+          "unread": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "entries",
+          "next",
+          "unread"
+        ],
+        "type": "object"
+      },
+      "InboxPrefDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "on": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "on"
+        ],
+        "type": "object"
+      },
+      "LabelCountDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "count"
+        ],
+        "type": "object"
+      },
+      "LabelsDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "labels"
+        ],
+        "type": "object"
+      },
       "LinkDTO": {
         "additionalProperties": false,
         "properties": {
@@ -485,6 +665,25 @@
         "required": [
           "id",
           "name"
+        ],
+        "type": "object"
+      },
+      "NewCommentDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "description": "markdown",
+            "maxLength": 65536,
+            "minLength": 1,
+            "type": "string"
+          },
+          "parentId": {
+            "description": "a top-level comment to reply to",
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
         ],
         "type": "object"
       },
@@ -866,6 +1065,15 @@
           "key": {
             "type": "string"
           },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "parentId": {
             "type": "string"
           },
@@ -920,7 +1128,8 @@
           "progress",
           "fields",
           "size",
-          "blockers"
+          "blockers",
+          "labels"
         ],
         "type": "object"
       },
@@ -934,6 +1143,20 @@
         },
         "required": [
           "id"
+        ],
+        "type": "object"
+      },
+      "TrackerEditCommentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "maxLength": 65536,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
         ],
         "type": "object"
       },
@@ -987,6 +1210,18 @@
         ],
         "type": "object"
       },
+      "TrackerSetInboxPrefRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "on": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on"
+        ],
+        "type": "object"
+      },
       "TypeDTO": {
         "additionalProperties": false,
         "properties": {
@@ -1018,6 +1253,19 @@
           "color",
           "level",
           "planning"
+        ],
+        "type": "object"
+      },
+      "UnreadDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "unread": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "unread"
         ],
         "type": "object"
       },
@@ -1055,6 +1303,29 @@
           "statuses",
           "fallback",
           "cards"
+        ],
+        "type": "object"
+      },
+      "WatchersDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "watchers": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "watching": {
+            "description": "whether the caller watches it",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "watchers",
+          "watching"
         ],
         "type": "object"
       }
@@ -1300,6 +1571,89 @@
           }
         },
         "summary": "A board with its cards and the live sequence",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/comments/{id}": {
+      "delete": {
+        "operationId": "trackerDeleteComment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete your comment (leads: any comment)",
+        "tags": [
+          "tracker"
+        ]
+      },
+      "patch": {
+        "operationId": "trackerEditComment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackerEditCommentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Edit your comment",
         "tags": [
           "tracker"
         ]
@@ -1626,6 +1980,273 @@
           }
         },
         "summary": "Archive a field (leads)",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/inbox": {
+      "get": {
+        "operationId": "trackerInbox",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "unread",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "format": "int64",
+              "maximum": 200,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxPageDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Your inbox, newest first",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/inbox/prefs": {
+      "get": {
+        "operationId": "trackerInboxPrefs",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/InboxPrefDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Which notifications you get",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/inbox/prefs/{id}": {
+      "put": {
+        "operationId": "trackerSetInboxPref",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackerSetInboxPrefRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Turn a kind of notification on or off",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/inbox/read": {
+      "post": {
+        "operationId": "trackerInboxReadAll",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Mark everything read",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/inbox/unread": {
+      "get": {
+        "operationId": "trackerInboxUnread",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Your unread count",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/inbox/{id}/read": {
+      "post": {
+        "operationId": "trackerInboxRead",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Mark an entry read",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/labels": {
+      "get": {
+        "operationId": "trackerLabels",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LabelCountDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Labels on tasks you can see, most used first",
         "tags": [
           "tracker"
         ]
@@ -2835,6 +3456,104 @@
         ]
       }
     },
+    "/api/tracker/tasks/{ref}/comments": {
+      "get": {
+        "operationId": "trackerComments",
+        "parameters": [
+          {
+            "description": "id or key",
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "description": "id or key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CommentDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "A task's comments, oldest first",
+        "tags": [
+          "tracker"
+        ]
+      },
+      "post": {
+        "operationId": "trackerAddComment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewCommentDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentDTO"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Comment on a task (editors of the task)",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
     "/api/tracker/tasks/{ref}/history": {
       "get": {
         "operationId": "trackerTaskHistory",
@@ -2879,6 +3598,50 @@
           }
         },
         "summary": "A task's changes, oldest first",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/tasks/{ref}/labels": {
+      "put": {
+        "operationId": "trackerSetLabels",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabelsDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Replace a task's labels (editors of the task)",
         "tags": [
           "tracker"
         ]
@@ -3014,6 +3777,119 @@
           }
         },
         "summary": "Remove a link (editors of the task)",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/tasks/{ref}/watch": {
+      "delete": {
+        "operationId": "trackerUnwatch",
+        "parameters": [
+          {
+            "description": "id or key",
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "description": "id or key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Stop watching a task",
+        "tags": [
+          "tracker"
+        ]
+      },
+      "put": {
+        "operationId": "trackerWatch",
+        "parameters": [
+          {
+            "description": "id or key",
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "description": "id or key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Watch a task",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/tasks/{ref}/watchers": {
+      "get": {
+        "operationId": "trackerWatchers",
+        "parameters": [
+          {
+            "description": "id or key",
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "description": "id or key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchersDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "A task's watchers",
         "tags": [
           "tracker"
         ]

@@ -63,6 +63,27 @@ export type ColumnDto = {
   statuses: Array<string> | null;
 };
 
+export type CommentDto = {
+  author: string;
+  /**
+   * markdown; empty once deleted
+   */
+  body: string;
+  created: string;
+  deleted: boolean;
+  edited?: string;
+  /**
+   * rendered for the caller
+   */
+  html: string;
+  id: string;
+  /**
+   * the top-level comment this replies to, or empty
+   */
+  parentId: string;
+  taskId: string;
+};
+
 export type ErrorDetail = {
   /**
    * Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id'
@@ -151,6 +172,48 @@ export type FilterDto = {
   values?: Array<string> | null;
 };
 
+export type InboxEntryDto = {
+  actor: string;
+  /**
+   * false when the reader can't see the task any more
+   */
+  available: boolean;
+  /**
+   * notifications collapsed into this entry
+   */
+  count: number;
+  id: string;
+  kind: string;
+  link: string;
+  read: boolean;
+  title: string;
+  updated: string;
+};
+
+export type InboxPageDto = {
+  entries: Array<InboxEntryDto> | null;
+  /**
+   * cursor for the next page; empty on the last
+   */
+  next: string;
+  unread: number;
+};
+
+export type InboxPrefDto = {
+  id: string;
+  name: string;
+  on: boolean;
+};
+
+export type LabelCountDto = {
+  count: number;
+  label: string;
+};
+
+export type LabelsDto = {
+  labels: Array<string> | null;
+};
+
 export type LinkDto = {
   kind: 'blocks' | 'blocked_by' | 'relates' | 'duplicates' | 'duplicated_by';
   /**
@@ -183,6 +246,17 @@ export type MemberDto = {
    * empty when the user system doesn't know them
    */
   name: string;
+};
+
+export type NewCommentDto = {
+  /**
+   * markdown
+   */
+  body: string;
+  /**
+   * a top-level comment to reply to
+   */
+  parentId?: string;
 };
 
 export type NewProjectDto = {
@@ -338,6 +412,7 @@ export type TaskDto = {
   };
   id: string;
   key: string;
+  labels: Array<string> | null;
   parentId: string;
   progress: ProgressDto;
   projectId: string;
@@ -357,6 +432,10 @@ export type TrackerAddMemberRequest = {
   id: string;
 };
 
+export type TrackerEditCommentRequest = {
+  body: string;
+};
+
 export type TrackerPutSizeRequest = {
   value: number;
 };
@@ -368,6 +447,10 @@ export type TrackerPutStatusRequest = {
 
 export type TrackerRenameProjectKeyRequest = {
   key: string;
+};
+
+export type TrackerSetInboxPrefRequest = {
+  on: boolean;
 };
 
 export type TypeDto = {
@@ -382,6 +465,10 @@ export type TypeDto = {
   planning: boolean;
 };
 
+export type UnreadDto = {
+  unread: number;
+};
+
 export type ViewColumnDto = {
   cards: Array<TaskDto> | null;
   /**
@@ -390,6 +477,14 @@ export type ViewColumnDto = {
   fallback: boolean;
   name: string;
   statuses: Array<string> | null;
+};
+
+export type WatchersDto = {
+  watchers: Array<string> | null;
+  /**
+   * whether the caller watches it
+   */
+  watching: boolean;
 };
 
 export type BoardDtoWritable = {
@@ -607,6 +702,60 @@ export type TrackerBoardViewResponses = {
 
 export type TrackerBoardViewResponse = TrackerBoardViewResponses[keyof TrackerBoardViewResponses];
 
+export type TrackerDeleteCommentData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/comments/{id}';
+};
+
+export type TrackerDeleteCommentErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerDeleteCommentError = TrackerDeleteCommentErrors[keyof TrackerDeleteCommentErrors];
+
+export type TrackerDeleteCommentResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type TrackerDeleteCommentResponse = TrackerDeleteCommentResponses[keyof TrackerDeleteCommentResponses];
+
+export type TrackerEditCommentData = {
+  body: TrackerEditCommentRequest;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/comments/{id}';
+};
+
+export type TrackerEditCommentErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerEditCommentError = TrackerEditCommentErrors[keyof TrackerEditCommentErrors];
+
+export type TrackerEditCommentResponses = {
+  /**
+   * OK
+   */
+  200: CommentDto;
+};
+
+export type TrackerEditCommentResponse = TrackerEditCommentResponses[keyof TrackerEditCommentResponses];
+
 export type TrackerFieldGroupsData = {
   body?: never;
   path?: never;
@@ -818,6 +967,189 @@ export type TrackerArchiveFieldResponses = {
 };
 
 export type TrackerArchiveFieldResponse = TrackerArchiveFieldResponses[keyof TrackerArchiveFieldResponses];
+
+export type TrackerInboxData = {
+  body?: never;
+  path?: never;
+  query?: {
+    unread?: boolean;
+    after?: string;
+    limit?: number;
+  };
+  url: '/api/tracker/inbox';
+};
+
+export type TrackerInboxErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerInboxError = TrackerInboxErrors[keyof TrackerInboxErrors];
+
+export type TrackerInboxResponses = {
+  /**
+   * OK
+   */
+  200: InboxPageDto;
+};
+
+export type TrackerInboxResponse = TrackerInboxResponses[keyof TrackerInboxResponses];
+
+export type TrackerInboxPrefsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/tracker/inbox/prefs';
+};
+
+export type TrackerInboxPrefsErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerInboxPrefsError = TrackerInboxPrefsErrors[keyof TrackerInboxPrefsErrors];
+
+export type TrackerInboxPrefsResponses = {
+  /**
+   * OK
+   */
+  200: Array<InboxPrefDto> | null;
+};
+
+export type TrackerInboxPrefsResponse = TrackerInboxPrefsResponses[keyof TrackerInboxPrefsResponses];
+
+export type TrackerSetInboxPrefData = {
+  body: TrackerSetInboxPrefRequest;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/inbox/prefs/{id}';
+};
+
+export type TrackerSetInboxPrefErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerSetInboxPrefError = TrackerSetInboxPrefErrors[keyof TrackerSetInboxPrefErrors];
+
+export type TrackerSetInboxPrefResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type TrackerSetInboxPrefResponse = TrackerSetInboxPrefResponses[keyof TrackerSetInboxPrefResponses];
+
+export type TrackerInboxReadAllData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/tracker/inbox/read';
+};
+
+export type TrackerInboxReadAllErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerInboxReadAllError = TrackerInboxReadAllErrors[keyof TrackerInboxReadAllErrors];
+
+export type TrackerInboxReadAllResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type TrackerInboxReadAllResponse = TrackerInboxReadAllResponses[keyof TrackerInboxReadAllResponses];
+
+export type TrackerInboxUnreadData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/tracker/inbox/unread';
+};
+
+export type TrackerInboxUnreadErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerInboxUnreadError = TrackerInboxUnreadErrors[keyof TrackerInboxUnreadErrors];
+
+export type TrackerInboxUnreadResponses = {
+  /**
+   * OK
+   */
+  200: UnreadDto;
+};
+
+export type TrackerInboxUnreadResponse = TrackerInboxUnreadResponses[keyof TrackerInboxUnreadResponses];
+
+export type TrackerInboxReadData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/inbox/{id}/read';
+};
+
+export type TrackerInboxReadErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerInboxReadError = TrackerInboxReadErrors[keyof TrackerInboxReadErrors];
+
+export type TrackerInboxReadResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type TrackerInboxReadResponse = TrackerInboxReadResponses[keyof TrackerInboxReadResponses];
+
+export type TrackerLabelsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/tracker/labels';
+};
+
+export type TrackerLabelsErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerLabelsError = TrackerLabelsErrors[keyof TrackerLabelsErrors];
+
+export type TrackerLabelsResponses = {
+  /**
+   * OK
+   */
+  200: Array<LabelCountDto> | null;
+};
+
+export type TrackerLabelsResponse = TrackerLabelsResponses[keyof TrackerLabelsResponses];
 
 export type TrackerMeData = {
   body?: never;
@@ -1584,6 +1916,63 @@ export type TrackerArchiveTaskResponses = {
 
 export type TrackerArchiveTaskResponse = TrackerArchiveTaskResponses[keyof TrackerArchiveTaskResponses];
 
+export type TrackerCommentsData = {
+  body?: never;
+  path: {
+    /**
+     * id or key
+     */
+    ref: string;
+  };
+  query?: never;
+  url: '/api/tracker/tasks/{ref}/comments';
+};
+
+export type TrackerCommentsErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerCommentsError = TrackerCommentsErrors[keyof TrackerCommentsErrors];
+
+export type TrackerCommentsResponses = {
+  /**
+   * OK
+   */
+  200: Array<CommentDto> | null;
+};
+
+export type TrackerCommentsResponse = TrackerCommentsResponses[keyof TrackerCommentsResponses];
+
+export type TrackerAddCommentData = {
+  body: NewCommentDto;
+  path: {
+    ref: string;
+  };
+  query?: never;
+  url: '/api/tracker/tasks/{ref}/comments';
+};
+
+export type TrackerAddCommentErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerAddCommentError = TrackerAddCommentErrors[keyof TrackerAddCommentErrors];
+
+export type TrackerAddCommentResponses = {
+  /**
+   * Created
+   */
+  201: CommentDto;
+};
+
+export type TrackerAddCommentResponse = TrackerAddCommentResponses[keyof TrackerAddCommentResponses];
+
 export type TrackerTaskHistoryData = {
   body?: never;
   path: {
@@ -1613,6 +2002,33 @@ export type TrackerTaskHistoryResponses = {
 };
 
 export type TrackerTaskHistoryResponse = TrackerTaskHistoryResponses[keyof TrackerTaskHistoryResponses];
+
+export type TrackerSetLabelsData = {
+  body: LabelsDto;
+  path: {
+    ref: string;
+  };
+  query?: never;
+  url: '/api/tracker/tasks/{ref}/labels';
+};
+
+export type TrackerSetLabelsErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerSetLabelsError = TrackerSetLabelsErrors[keyof TrackerSetLabelsErrors];
+
+export type TrackerSetLabelsResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type TrackerSetLabelsResponse = TrackerSetLabelsResponses[keyof TrackerSetLabelsResponses];
 
 export type TrackerTaskLinksData = {
   body?: never;
@@ -1699,6 +2115,96 @@ export type TrackerUnlinkTaskResponses = {
 };
 
 export type TrackerUnlinkTaskResponse = TrackerUnlinkTaskResponses[keyof TrackerUnlinkTaskResponses];
+
+export type TrackerUnwatchData = {
+  body?: never;
+  path: {
+    /**
+     * id or key
+     */
+    ref: string;
+  };
+  query?: never;
+  url: '/api/tracker/tasks/{ref}/watch';
+};
+
+export type TrackerUnwatchErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerUnwatchError = TrackerUnwatchErrors[keyof TrackerUnwatchErrors];
+
+export type TrackerUnwatchResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type TrackerUnwatchResponse = TrackerUnwatchResponses[keyof TrackerUnwatchResponses];
+
+export type TrackerWatchData = {
+  body?: never;
+  path: {
+    /**
+     * id or key
+     */
+    ref: string;
+  };
+  query?: never;
+  url: '/api/tracker/tasks/{ref}/watch';
+};
+
+export type TrackerWatchErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerWatchError = TrackerWatchErrors[keyof TrackerWatchErrors];
+
+export type TrackerWatchResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type TrackerWatchResponse = TrackerWatchResponses[keyof TrackerWatchResponses];
+
+export type TrackerWatchersData = {
+  body?: never;
+  path: {
+    /**
+     * id or key
+     */
+    ref: string;
+  };
+  query?: never;
+  url: '/api/tracker/tasks/{ref}/watchers';
+};
+
+export type TrackerWatchersErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerWatchersError = TrackerWatchersErrors[keyof TrackerWatchersErrors];
+
+export type TrackerWatchersResponses = {
+  /**
+   * OK
+   */
+  200: WatchersDto;
+};
+
+export type TrackerWatchersResponse = TrackerWatchersResponses[keyof TrackerWatchersResponses];
 
 export type TrackerTypesData = {
   body?: never;

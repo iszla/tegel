@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { TrackerAddMemberData, TrackerAddMemberErrors, TrackerAddMemberResponses, TrackerArchiveFieldData, TrackerArchiveFieldErrors, TrackerArchiveFieldResponses, TrackerArchiveProjectData, TrackerArchiveProjectErrors, TrackerArchiveProjectResponses, TrackerArchiveTaskData, TrackerArchiveTaskErrors, TrackerArchiveTaskResponses, TrackerBoardData, TrackerBoardErrors, TrackerBoardResponses, TrackerBoardsData, TrackerBoardsErrors, TrackerBoardsResponses, TrackerBoardViewData, TrackerBoardViewErrors, TrackerBoardViewResponses, TrackerCreateBoardData, TrackerCreateBoardErrors, TrackerCreateBoardResponses, TrackerCreateFieldData, TrackerCreateFieldErrors, TrackerCreateFieldGroupData, TrackerCreateFieldGroupErrors, TrackerCreateFieldGroupResponses, TrackerCreateFieldResponses, TrackerCreateProjectData, TrackerCreateProjectErrors, TrackerCreateProjectResponses, TrackerCreateTaskData, TrackerCreateTaskErrors, TrackerCreateTaskResponses, TrackerDeleteBoardData, TrackerDeleteBoardErrors, TrackerDeleteBoardResponses, TrackerDeleteFieldGroupData, TrackerDeleteFieldGroupErrors, TrackerDeleteFieldGroupResponses, TrackerDeleteSizeData, TrackerDeleteSizeErrors, TrackerDeleteSizeResponses, TrackerDeleteStatusData, TrackerDeleteStatusErrors, TrackerDeleteStatusResponses, TrackerFieldGroupAccessData, TrackerFieldGroupAccessErrors, TrackerFieldGroupAccessResponses, TrackerFieldGroupsData, TrackerFieldGroupsErrors, TrackerFieldGroupsResponses, TrackerFieldsData, TrackerFieldsErrors, TrackerFieldsResponses, TrackerLinkTaskData, TrackerLinkTaskErrors, TrackerLinkTaskResponses, TrackerMeData, TrackerMeErrors, TrackerMembersData, TrackerMembersErrors, TrackerMembersResponses, TrackerMeResponses, TrackerPeopleData, TrackerPeopleErrors, TrackerPeopleResponses, TrackerProjectAccessData, TrackerProjectAccessErrors, TrackerProjectAccessResponses, TrackerProjectData, TrackerProjectErrors, TrackerProjectResponses, TrackerProjectsData, TrackerProjectsErrors, TrackerProjectsResponses, TrackerPutSizeData, TrackerPutSizeErrors, TrackerPutSizeResponses, TrackerPutStatusData, TrackerPutStatusErrors, TrackerPutStatusResponses, TrackerQueryTasksData, TrackerQueryTasksErrors, TrackerQueryTasksResponses, TrackerRemoveMemberData, TrackerRemoveMemberErrors, TrackerRemoveMemberResponses, TrackerRenameProjectKeyData, TrackerRenameProjectKeyErrors, TrackerRenameProjectKeyResponses, TrackerSetFieldGroupRoleData, TrackerSetFieldGroupRoleErrors, TrackerSetFieldGroupRoleResponses, TrackerSetProjectEstimatesData, TrackerSetProjectEstimatesErrors, TrackerSetProjectEstimatesResponses, TrackerSetProjectRoleData, TrackerSetProjectRoleErrors, TrackerSetProjectRoleResponses, TrackerSetViewPrefsData, TrackerSetViewPrefsErrors, TrackerSetViewPrefsResponses, TrackerSizesData, TrackerSizesErrors, TrackerSizesResponses, TrackerStatusesData, TrackerStatusesErrors, TrackerStatusesResponses, TrackerTaskData, TrackerTaskErrors, TrackerTaskHistoryData, TrackerTaskHistoryErrors, TrackerTaskHistoryResponses, TrackerTaskLinksData, TrackerTaskLinksErrors, TrackerTaskLinksResponses, TrackerTaskResponses, TrackerTypesData, TrackerTypesErrors, TrackerTypesResponses, TrackerUnlinkTaskData, TrackerUnlinkTaskErrors, TrackerUnlinkTaskResponses, TrackerUpdateBoardData, TrackerUpdateBoardErrors, TrackerUpdateBoardResponses, TrackerUpdateFieldData, TrackerUpdateFieldErrors, TrackerUpdateFieldGroupData, TrackerUpdateFieldGroupErrors, TrackerUpdateFieldGroupResponses, TrackerUpdateFieldResponses, TrackerUpdateTaskData, TrackerUpdateTaskErrors, TrackerUpdateTaskResponses, TrackerViewPrefsData, TrackerViewPrefsErrors, TrackerViewPrefsResponses } from './types.gen';
+import type { TrackerAddCommentData, TrackerAddCommentErrors, TrackerAddCommentResponses, TrackerAddMemberData, TrackerAddMemberErrors, TrackerAddMemberResponses, TrackerArchiveFieldData, TrackerArchiveFieldErrors, TrackerArchiveFieldResponses, TrackerArchiveProjectData, TrackerArchiveProjectErrors, TrackerArchiveProjectResponses, TrackerArchiveTaskData, TrackerArchiveTaskErrors, TrackerArchiveTaskResponses, TrackerBoardData, TrackerBoardErrors, TrackerBoardResponses, TrackerBoardsData, TrackerBoardsErrors, TrackerBoardsResponses, TrackerBoardViewData, TrackerBoardViewErrors, TrackerBoardViewResponses, TrackerCommentsData, TrackerCommentsErrors, TrackerCommentsResponses, TrackerCreateBoardData, TrackerCreateBoardErrors, TrackerCreateBoardResponses, TrackerCreateFieldData, TrackerCreateFieldErrors, TrackerCreateFieldGroupData, TrackerCreateFieldGroupErrors, TrackerCreateFieldGroupResponses, TrackerCreateFieldResponses, TrackerCreateProjectData, TrackerCreateProjectErrors, TrackerCreateProjectResponses, TrackerCreateTaskData, TrackerCreateTaskErrors, TrackerCreateTaskResponses, TrackerDeleteBoardData, TrackerDeleteBoardErrors, TrackerDeleteBoardResponses, TrackerDeleteCommentData, TrackerDeleteCommentErrors, TrackerDeleteCommentResponses, TrackerDeleteFieldGroupData, TrackerDeleteFieldGroupErrors, TrackerDeleteFieldGroupResponses, TrackerDeleteSizeData, TrackerDeleteSizeErrors, TrackerDeleteSizeResponses, TrackerDeleteStatusData, TrackerDeleteStatusErrors, TrackerDeleteStatusResponses, TrackerEditCommentData, TrackerEditCommentErrors, TrackerEditCommentResponses, TrackerFieldGroupAccessData, TrackerFieldGroupAccessErrors, TrackerFieldGroupAccessResponses, TrackerFieldGroupsData, TrackerFieldGroupsErrors, TrackerFieldGroupsResponses, TrackerFieldsData, TrackerFieldsErrors, TrackerFieldsResponses, TrackerInboxData, TrackerInboxErrors, TrackerInboxPrefsData, TrackerInboxPrefsErrors, TrackerInboxPrefsResponses, TrackerInboxReadAllData, TrackerInboxReadAllErrors, TrackerInboxReadAllResponses, TrackerInboxReadData, TrackerInboxReadErrors, TrackerInboxReadResponses, TrackerInboxResponses, TrackerInboxUnreadData, TrackerInboxUnreadErrors, TrackerInboxUnreadResponses, TrackerLabelsData, TrackerLabelsErrors, TrackerLabelsResponses, TrackerLinkTaskData, TrackerLinkTaskErrors, TrackerLinkTaskResponses, TrackerMeData, TrackerMeErrors, TrackerMembersData, TrackerMembersErrors, TrackerMembersResponses, TrackerMeResponses, TrackerPeopleData, TrackerPeopleErrors, TrackerPeopleResponses, TrackerProjectAccessData, TrackerProjectAccessErrors, TrackerProjectAccessResponses, TrackerProjectData, TrackerProjectErrors, TrackerProjectResponses, TrackerProjectsData, TrackerProjectsErrors, TrackerProjectsResponses, TrackerPutSizeData, TrackerPutSizeErrors, TrackerPutSizeResponses, TrackerPutStatusData, TrackerPutStatusErrors, TrackerPutStatusResponses, TrackerQueryTasksData, TrackerQueryTasksErrors, TrackerQueryTasksResponses, TrackerRemoveMemberData, TrackerRemoveMemberErrors, TrackerRemoveMemberResponses, TrackerRenameProjectKeyData, TrackerRenameProjectKeyErrors, TrackerRenameProjectKeyResponses, TrackerSetFieldGroupRoleData, TrackerSetFieldGroupRoleErrors, TrackerSetFieldGroupRoleResponses, TrackerSetInboxPrefData, TrackerSetInboxPrefErrors, TrackerSetInboxPrefResponses, TrackerSetLabelsData, TrackerSetLabelsErrors, TrackerSetLabelsResponses, TrackerSetProjectEstimatesData, TrackerSetProjectEstimatesErrors, TrackerSetProjectEstimatesResponses, TrackerSetProjectRoleData, TrackerSetProjectRoleErrors, TrackerSetProjectRoleResponses, TrackerSetViewPrefsData, TrackerSetViewPrefsErrors, TrackerSetViewPrefsResponses, TrackerSizesData, TrackerSizesErrors, TrackerSizesResponses, TrackerStatusesData, TrackerStatusesErrors, TrackerStatusesResponses, TrackerTaskData, TrackerTaskErrors, TrackerTaskHistoryData, TrackerTaskHistoryErrors, TrackerTaskHistoryResponses, TrackerTaskLinksData, TrackerTaskLinksErrors, TrackerTaskLinksResponses, TrackerTaskResponses, TrackerTypesData, TrackerTypesErrors, TrackerTypesResponses, TrackerUnlinkTaskData, TrackerUnlinkTaskErrors, TrackerUnlinkTaskResponses, TrackerUnwatchData, TrackerUnwatchErrors, TrackerUnwatchResponses, TrackerUpdateBoardData, TrackerUpdateBoardErrors, TrackerUpdateBoardResponses, TrackerUpdateFieldData, TrackerUpdateFieldErrors, TrackerUpdateFieldGroupData, TrackerUpdateFieldGroupErrors, TrackerUpdateFieldGroupResponses, TrackerUpdateFieldResponses, TrackerUpdateTaskData, TrackerUpdateTaskErrors, TrackerUpdateTaskResponses, TrackerViewPrefsData, TrackerViewPrefsErrors, TrackerViewPrefsResponses, TrackerWatchData, TrackerWatchErrors, TrackerWatchersData, TrackerWatchersErrors, TrackerWatchersResponses, TrackerWatchResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
   /**
@@ -61,6 +61,23 @@ export const trackerUpdateBoard = <ThrowOnError extends boolean = false>(options
  * A board with its cards and the live sequence
  */
 export const trackerBoardView = <ThrowOnError extends boolean = false>(options: Options<TrackerBoardViewData, ThrowOnError>): RequestResult<TrackerBoardViewResponses, TrackerBoardViewErrors, ThrowOnError> => (options.client ?? client).get<TrackerBoardViewResponses, TrackerBoardViewErrors, ThrowOnError>({ url: '/api/tracker/boards/{id}/view', ...options });
+
+/**
+ * Delete your comment (leads: any comment)
+ */
+export const trackerDeleteComment = <ThrowOnError extends boolean = false>(options: Options<TrackerDeleteCommentData, ThrowOnError>): RequestResult<TrackerDeleteCommentResponses, TrackerDeleteCommentErrors, ThrowOnError> => (options.client ?? client).delete<TrackerDeleteCommentResponses, TrackerDeleteCommentErrors, ThrowOnError>({ url: '/api/tracker/comments/{id}', ...options });
+
+/**
+ * Edit your comment
+ */
+export const trackerEditComment = <ThrowOnError extends boolean = false>(options: Options<TrackerEditCommentData, ThrowOnError>): RequestResult<TrackerEditCommentResponses, TrackerEditCommentErrors, ThrowOnError> => (options.client ?? client).patch<TrackerEditCommentResponses, TrackerEditCommentErrors, ThrowOnError>({
+  url: '/api/tracker/comments/{id}',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
+});
 
 /**
  * Field groups whose fields the caller may see
@@ -129,6 +146,48 @@ export const trackerUpdateField = <ThrowOnError extends boolean = false>(options
  * Archive a field (leads)
  */
 export const trackerArchiveField = <ThrowOnError extends boolean = false>(options: Options<TrackerArchiveFieldData, ThrowOnError>): RequestResult<TrackerArchiveFieldResponses, TrackerArchiveFieldErrors, ThrowOnError> => (options.client ?? client).post<TrackerArchiveFieldResponses, TrackerArchiveFieldErrors, ThrowOnError>({ url: '/api/tracker/fields/{id}/archive', ...options });
+
+/**
+ * Your inbox, newest first
+ */
+export const trackerInbox = <ThrowOnError extends boolean = false>(options?: Options<TrackerInboxData, ThrowOnError>): RequestResult<TrackerInboxResponses, TrackerInboxErrors, ThrowOnError> => (options?.client ?? client).get<TrackerInboxResponses, TrackerInboxErrors, ThrowOnError>({ url: '/api/tracker/inbox', ...options });
+
+/**
+ * Which notifications you get
+ */
+export const trackerInboxPrefs = <ThrowOnError extends boolean = false>(options?: Options<TrackerInboxPrefsData, ThrowOnError>): RequestResult<TrackerInboxPrefsResponses, TrackerInboxPrefsErrors, ThrowOnError> => (options?.client ?? client).get<TrackerInboxPrefsResponses, TrackerInboxPrefsErrors, ThrowOnError>({ url: '/api/tracker/inbox/prefs', ...options });
+
+/**
+ * Turn a kind of notification on or off
+ */
+export const trackerSetInboxPref = <ThrowOnError extends boolean = false>(options: Options<TrackerSetInboxPrefData, ThrowOnError>): RequestResult<TrackerSetInboxPrefResponses, TrackerSetInboxPrefErrors, ThrowOnError> => (options.client ?? client).put<TrackerSetInboxPrefResponses, TrackerSetInboxPrefErrors, ThrowOnError>({
+  url: '/api/tracker/inbox/prefs/{id}',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
+});
+
+/**
+ * Mark everything read
+ */
+export const trackerInboxReadAll = <ThrowOnError extends boolean = false>(options?: Options<TrackerInboxReadAllData, ThrowOnError>): RequestResult<TrackerInboxReadAllResponses, TrackerInboxReadAllErrors, ThrowOnError> => (options?.client ?? client).post<TrackerInboxReadAllResponses, TrackerInboxReadAllErrors, ThrowOnError>({ url: '/api/tracker/inbox/read', ...options });
+
+/**
+ * Your unread count
+ */
+export const trackerInboxUnread = <ThrowOnError extends boolean = false>(options?: Options<TrackerInboxUnreadData, ThrowOnError>): RequestResult<TrackerInboxUnreadResponses, TrackerInboxUnreadErrors, ThrowOnError> => (options?.client ?? client).get<TrackerInboxUnreadResponses, TrackerInboxUnreadErrors, ThrowOnError>({ url: '/api/tracker/inbox/unread', ...options });
+
+/**
+ * Mark an entry read
+ */
+export const trackerInboxRead = <ThrowOnError extends boolean = false>(options: Options<TrackerInboxReadData, ThrowOnError>): RequestResult<TrackerInboxReadResponses, TrackerInboxReadErrors, ThrowOnError> => (options.client ?? client).post<TrackerInboxReadResponses, TrackerInboxReadErrors, ThrowOnError>({ url: '/api/tracker/inbox/{id}/read', ...options });
+
+/**
+ * Labels on tasks you can see, most used first
+ */
+export const trackerLabels = <ThrowOnError extends boolean = false>(options?: Options<TrackerLabelsData, ThrowOnError>): RequestResult<TrackerLabelsResponses, TrackerLabelsErrors, ThrowOnError> => (options?.client ?? client).get<TrackerLabelsResponses, TrackerLabelsErrors, ThrowOnError>({ url: '/api/tracker/labels', ...options });
 
 /**
  * The signed-in user
@@ -369,9 +428,38 @@ export const trackerArchiveTask = <ThrowOnError extends boolean = false>(options
 });
 
 /**
+ * A task's comments, oldest first
+ */
+export const trackerComments = <ThrowOnError extends boolean = false>(options: Options<TrackerCommentsData, ThrowOnError>): RequestResult<TrackerCommentsResponses, TrackerCommentsErrors, ThrowOnError> => (options.client ?? client).get<TrackerCommentsResponses, TrackerCommentsErrors, ThrowOnError>({ url: '/api/tracker/tasks/{ref}/comments', ...options });
+
+/**
+ * Comment on a task (editors of the task)
+ */
+export const trackerAddComment = <ThrowOnError extends boolean = false>(options: Options<TrackerAddCommentData, ThrowOnError>): RequestResult<TrackerAddCommentResponses, TrackerAddCommentErrors, ThrowOnError> => (options.client ?? client).post<TrackerAddCommentResponses, TrackerAddCommentErrors, ThrowOnError>({
+  url: '/api/tracker/tasks/{ref}/comments',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
+});
+
+/**
  * A task's changes, oldest first
  */
 export const trackerTaskHistory = <ThrowOnError extends boolean = false>(options: Options<TrackerTaskHistoryData, ThrowOnError>): RequestResult<TrackerTaskHistoryResponses, TrackerTaskHistoryErrors, ThrowOnError> => (options.client ?? client).get<TrackerTaskHistoryResponses, TrackerTaskHistoryErrors, ThrowOnError>({ url: '/api/tracker/tasks/{ref}/history', ...options });
+
+/**
+ * Replace a task's labels (editors of the task)
+ */
+export const trackerSetLabels = <ThrowOnError extends boolean = false>(options: Options<TrackerSetLabelsData, ThrowOnError>): RequestResult<TrackerSetLabelsResponses, TrackerSetLabelsErrors, ThrowOnError> => (options.client ?? client).put<TrackerSetLabelsResponses, TrackerSetLabelsErrors, ThrowOnError>({
+  url: '/api/tracker/tasks/{ref}/labels',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
+});
 
 /**
  * A task's links
@@ -394,6 +482,21 @@ export const trackerLinkTask = <ThrowOnError extends boolean = false>(options: O
  * Remove a link (editors of the task)
  */
 export const trackerUnlinkTask = <ThrowOnError extends boolean = false>(options: Options<TrackerUnlinkTaskData, ThrowOnError>): RequestResult<TrackerUnlinkTaskResponses, TrackerUnlinkTaskErrors, ThrowOnError> => (options.client ?? client).delete<TrackerUnlinkTaskResponses, TrackerUnlinkTaskErrors, ThrowOnError>({ url: '/api/tracker/tasks/{ref}/links/{kind}/{other}', ...options });
+
+/**
+ * Stop watching a task
+ */
+export const trackerUnwatch = <ThrowOnError extends boolean = false>(options: Options<TrackerUnwatchData, ThrowOnError>): RequestResult<TrackerUnwatchResponses, TrackerUnwatchErrors, ThrowOnError> => (options.client ?? client).delete<TrackerUnwatchResponses, TrackerUnwatchErrors, ThrowOnError>({ url: '/api/tracker/tasks/{ref}/watch', ...options });
+
+/**
+ * Watch a task
+ */
+export const trackerWatch = <ThrowOnError extends boolean = false>(options: Options<TrackerWatchData, ThrowOnError>): RequestResult<TrackerWatchResponses, TrackerWatchErrors, ThrowOnError> => (options.client ?? client).put<TrackerWatchResponses, TrackerWatchErrors, ThrowOnError>({ url: '/api/tracker/tasks/{ref}/watch', ...options });
+
+/**
+ * A task's watchers
+ */
+export const trackerWatchers = <ThrowOnError extends boolean = false>(options: Options<TrackerWatchersData, ThrowOnError>): RequestResult<TrackerWatchersResponses, TrackerWatchersErrors, ThrowOnError> => (options.client ?? client).get<TrackerWatchersResponses, TrackerWatchersErrors, ThrowOnError>({ url: '/api/tracker/tasks/{ref}/watchers', ...options });
 
 /**
  * Task types

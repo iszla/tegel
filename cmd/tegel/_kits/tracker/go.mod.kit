@@ -12,6 +12,7 @@ require (
 	github.com/iszla/tegel/modules/db v0.2.0
 	github.com/iszla/tegel/modules/db/postgres v0.2.0
 	github.com/iszla/tegel/modules/db/sqlite v0.3.0
+	github.com/iszla/tegel/modules/inbox v0.0.0
 	github.com/iszla/tegel/modules/jobs v0.0.0
 	github.com/iszla/tegel/modules/live v0.0.0
 	github.com/iszla/tegel/modules/markdown v0.0.0-00010101000000-000000000000
@@ -135,6 +136,8 @@ replace github.com/iszla/tegel/modules/session => ../../modules/session
 replace github.com/iszla/tegel/modules/jobs => ../../modules/jobs
 
 replace github.com/iszla/tegel/modules/spa => ../../modules/spa
+
+replace github.com/iszla/tegel/modules/inbox => ../../modules/inbox
 
 replace github.com/iszla/tegel/modules/live => ../../modules/live
 

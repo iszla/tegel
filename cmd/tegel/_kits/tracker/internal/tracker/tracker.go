@@ -23,6 +23,7 @@ import (
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/authz"
 	"github.com/iszla/tegel/modules/db"
+	"github.com/iszla/tegel/modules/inbox"
 	"github.com/iszla/tegel/modules/jobs"
 	"github.com/iszla/tegel/modules/live"
 	"github.com/iszla/tegel/modules/markdown"
@@ -82,6 +83,9 @@ type Deps struct {
 	// Jobs runs the hourly reconcile (optional; without it, run Reconcile
 	// yourself).
 	Jobs *jobs.Jobs
+	// Inbox gets mentions, assignments and changes to watched tasks
+	// (optional); the tracker registers its kinds and resolver.
+	Inbox *inbox.Inbox
 }
 
 // Tracker is the wired tracker.
@@ -89,6 +93,7 @@ type Tracker struct {
 	db     *db.DB
 	az     *authz.Authz
 	live   *live.Live
+	inbox  *inbox.Inbox
 	people People
 	md     *markdown.Markdown
 	log    *slog.Logger
@@ -99,7 +104,7 @@ type Tracker struct {
 // New wires the tracker.
 func New(app *core.App, d Deps) *Tracker {
 	t := &Tracker{
-		db: d.DB, az: d.Authz, live: d.Live, people: d.People, log: app.Logger("tracker"), now: time.Now,
+		db: d.DB, az: d.Authz, live: d.Live, inbox: d.Inbox, people: d.People, log: app.Logger("tracker"), now: time.Now,
 		md: markdown.New(markdown.WithReferences(markdown.Reference{Pattern: taskKeyPattern})),
 	}
 	if d.API != nil {
@@ -107,6 +112,10 @@ func New(app *core.App, d Deps) *Tracker {
 	}
 	if d.Live != nil {
 		d.Live.Topics(liveTopics()...)
+	}
+	if d.Inbox != nil {
+		d.Inbox.Kinds(inboxKinds()...)
+		d.Inbox.Source("task:", t.resolveTasks)
 	}
 	if d.Jobs != nil {
 		d.Jobs.Every("tracker-reconcile", time.Hour, t.reconcileAll)

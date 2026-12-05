@@ -25,6 +25,7 @@ func liveTopics() []live.Family {
 		{Prefix: TopicTasks, ViewPermission: PermView},
 		{Prefix: "task:", ViewPermission: PermView},
 		{Prefix: "board:", ViewPermission: PermView},
+		{Prefix: "comments:", ViewPermission: PermView},
 		{Prefix: TopicStatuses},
 	}
 }
@@ -125,5 +126,17 @@ func (t *Tracker) announceBoard(ctx context.Context, tx *sql.Tx, b Board) error 
 		return nil
 	}
 	_, err := t.live.Publish(ctx, tx, TopicBoard(b.ID), projectScope(b.ProjectID), live.Event{Type: "board.changed", ID: b.ID})
+	return err
+}
+
+// TopicComments is a task's comments topic.
+func TopicComments(taskID string) string { return "comments:" + taskID }
+
+// announceComments tells views open on a task that its comments changed.
+func (t *Tracker) announceComments(ctx context.Context, tx *sql.Tx, r row) error {
+	if t.live == nil {
+		return nil
+	}
+	_, err := t.live.Publish(ctx, tx, TopicComments(r.ID), projectScope(r.ProjectID), live.Event{Type: "comments.changed", ID: r.ID})
 	return err
 }

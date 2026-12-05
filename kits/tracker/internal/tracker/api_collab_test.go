@@ -1,0 +1,65 @@
+package tracker_test
+
+import (
+	"net/http"
+	"testing"
+
+	"github.com/iszla/tegel/kits/tracker/internal/tracker"
+)
+
+func TestCollaborationAPI(t *testing.T) {
+	a := startAPI(t)
+	var be tracker.ProjectDTO
+	a.do(http.MethodPost, "/api/tracker/projects", "olle", map[string]any{"key": "BE", "name": "Backend"}, &be)
+	var task tracker.TaskDTO
+	if s := a.do(http.MethodPost, "/api/tracker/tasks", "olle", map[string]any{"projectId": be.ID, "typeId": "task", "title": "Login"}, &task); s != 201 {
+		t.Fatalf("create %d", s)
+	}
+
+	var c tracker.CommentDTO
+	if s := a.do(http.MethodPost, "/api/tracker/tasks/BE-1/comments", "anna", map[string]any{"body": "Hi @[Olle](user:olle)"}, &c); s != 201 || c.Author != "anna" || c.HTML == "" {
+		t.Fatalf("comment %d %+v", s, c)
+	}
+	if s := a.do(http.MethodPatch, "/api/tracker/comments/"+c.ID, "olle", map[string]any{"body": "x"}, nil); s != http.StatusForbidden {
+		t.Fatalf("edit someone else's: %d", s)
+	}
+	var list []tracker.CommentDTO
+	if s := a.do(http.MethodGet, "/api/tracker/tasks/BE-1/comments", "olle", nil, &list); s != 200 || len(list) != 1 {
+		t.Fatalf("list %d %+v", s, list)
+	}
+
+	var w tracker.WatchersDTO
+	if s := a.do(http.MethodGet, "/api/tracker/tasks/BE-1/watchers", "anna", nil, &w); s != 200 || !w.Watching || len(w.Watchers) != 2 {
+		t.Fatalf("watchers %d %+v", s, w)
+	}
+	if s := a.do(http.MethodDelete, "/api/tracker/tasks/BE-1/watch", "anna", nil, nil); s != http.StatusNoContent {
+		t.Fatalf("unwatch %d", s)
+	}
+
+	if s := a.do(http.MethodPut, "/api/tracker/tasks/BE-1/labels", "anna", map[string]any{"labels": []string{"auth"}}, nil); s != http.StatusNoContent {
+		t.Fatalf("labels %d", s)
+	}
+	a.do(http.MethodGet, "/api/tracker/tasks/BE-1", "anna", nil, &task)
+	if len(task.Labels) != 1 || task.Labels[0] != "auth" {
+		t.Fatalf("task labels %+v", task.Labels)
+	}
+
+	var page tracker.InboxPageDTO
+	if s := a.do(http.MethodGet, "/api/tracker/inbox", "olle", nil, &page); s != 200 || page.Unread != 1 || len(page.Entries) != 1 || page.Entries[0].Title != "BE-1 Login" || page.Entries[0].Kind != tracker.KindMention {
+		t.Fatalf("inbox %d %+v", s, page)
+	}
+	if s := a.do(http.MethodPost, "/api/tracker/inbox/"+page.Entries[0].ID+"/read", "olle", nil, nil); s != http.StatusNoContent {
+		t.Fatalf("read %d", s)
+	}
+	var unread tracker.UnreadDTO
+	if a.do(http.MethodGet, "/api/tracker/inbox/unread", "olle", nil, &unread); unread.Unread != 0 {
+		t.Fatalf("unread %+v", unread)
+	}
+	var prefs []tracker.InboxPrefDTO
+	if s := a.do(http.MethodGet, "/api/tracker/inbox/prefs", "olle", nil, &prefs); s != 200 || len(prefs) != 4 {
+		t.Fatalf("prefs %d %+v", s, prefs)
+	}
+	if s := a.do(http.MethodPut, "/api/tracker/inbox/prefs/nope", "olle", map[string]any{"on": true}, nil); s != 422 {
+		t.Fatalf("unknown kind %d", s)
+	}
+}

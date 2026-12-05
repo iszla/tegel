@@ -13,6 +13,7 @@ import (
 	"github.com/iszla/tegel/modules/authz"
 	"github.com/iszla/tegel/modules/db"
 	"github.com/iszla/tegel/modules/db/sqlite"
+	"github.com/iszla/tegel/modules/inbox"
 	"github.com/iszla/tegel/modules/live"
 	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/tenant"
@@ -24,6 +25,7 @@ type env struct {
 	db *db.DB
 	tr *tracker.Tracker
 	az *authz.Authz
+	ib *inbox.Inbox
 }
 
 type fakePeople map[string]string
@@ -52,9 +54,10 @@ func startWith(t testing.TB, app *core.App, d *db.DB) *env {
 	az := authz.New(app, d)
 	l := live.New(app, d, az)
 	az.OnChange(l.Invalidate)
-	tr := tracker.New(app, tracker.Deps{DB: d, Authz: az, Live: l, People: fakePeople{"olle": "Olle", "anna": "Anna", "bert": "Bert"}})
+	ib := inbox.New(app, d, az, inbox.WithLive(l))
+	tr := tracker.New(app, tracker.Deps{DB: d, Authz: az, Live: l, Inbox: ib, People: fakePeople{"olle": "Olle", "anna": "Anna", "bert": "Bert"}})
 	tegeltest.Start(t, app)
-	e := &env{t: t, tr: tr, az: az, db: d}
+	e := &env{t: t, tr: tr, az: az, db: d, ib: ib}
 	// olle owns acme; anna and bert are members.
 	e.must(az.AddMember(e.in("acme"), "olle"))
 	e.must(az.Grant(e.in("acme"), "user:olle", authz.Owner, authz.All))

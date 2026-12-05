@@ -11,6 +11,7 @@ import (
 	"github.com/iszla/tegel/modules/auth/local"
 	"github.com/iszla/tegel/modules/authz"
 	"github.com/iszla/tegel/modules/db/sqlite"
+	"github.com/iszla/tegel/modules/inbox"
 	"github.com/iszla/tegel/modules/jobs"
 	"github.com/iszla/tegel/modules/live"
 	"github.com/iszla/tegel/modules/migrate"
@@ -46,5 +47,6 @@ func wire(app *core.App, frontend fs.FS) {
 	api := openapi.New(app)
 	spa.New(app, frontend)
 	j := jobs.New(app, jobs.WithStore(jobs.NewSQLStore(db)))
-	tracker.New(app, tracker.Deps{DB: db, Authz: az, People: tracker.LocalPeople(users), API: api, Live: lv, Jobs: j})
+	ib := inbox.New(app, db, az, inbox.WithLive(lv))
+	tracker.New(app, tracker.Deps{DB: db, Authz: az, People: tracker.LocalPeople(users), API: api, Live: lv, Jobs: j, Inbox: ib})
 }

@@ -133,7 +133,10 @@ func (t *Tracker) decorate(ctx context.Context, q querier, tenantID string, task
 	if err := t.fillFields(ctx, q, tenantID, tasks); err != nil {
 		return err
 	}
-	return t.fillBlockers(ctx, q, tenantID, tasks)
+	if err := t.fillBlockers(ctx, q, tenantID, tasks); err != nil {
+		return err
+	}
+	return t.fillLabels(ctx, q, tenantID, tasks)
 }
 
 // fillFields sets the fields of tasks that the caller may see.

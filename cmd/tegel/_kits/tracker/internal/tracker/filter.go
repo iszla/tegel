@@ -33,6 +33,7 @@ const (
 	FieldDescendantOf = "descendant_of" // task ids or keys, in any project
 	FieldText         = "text"          // every word must appear in the title or description
 	FieldID           = "id"            // task ids
+	FieldLabel        = "label"         // labels; a task matches with any of them
 	// "field:<id>" filters on a custom field's values; "" is empty.
 )
 
@@ -254,6 +255,8 @@ func (b *sqlBuilder) compile(ctx context.Context, f Filter, depth int) (string, 
 		return `t.assignee_id IN (` + b.args(f.Values) + `)`, nil
 	case FieldReporter:
 		return `t.reporter_id IN (` + b.args(f.Values) + `)`, nil
+	case FieldLabel:
+		return `EXISTS (SELECT 1 FROM tracker_labels lb WHERE lb.tenant_id = t.tenant_id AND lb.task_id = t.id AND lb.label IN (` + b.args(f.Values) + `))`, nil
 	case FieldParent, FieldDescendantOf:
 		ids, err := b.taskIDs(ctx, f.Values)
 		if err != nil {

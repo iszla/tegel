@@ -2,13 +2,13 @@
 
 Work tracking: tasks nested to any depth (initiatives → epics → tasks → sub-tasks, or whatever types you define), projects with keys (`BE-42`), statuses mapped to four categories, progress rolled up through the tree, history, filters and search. It was copied into this service by `tegel add kit tracker` (or `tegel new --kit tracker`) and is this service's own code now. Change anything; there are no updates to merge.
 
-The inbox, planning periods, worklogs and reports arrive in later versions of the kit (see ADR-0013 in tegel).
+Planning periods, worklogs and reports arrive in later versions of the kit (see ADR-0013 in tegel).
 
 ## Where things are
 
 | | |
 |---|---|
-| `internal/tracker/` | Go: types and statuses (`catalog.go`, `statuses.go`), projects (`projects.go`), the task tree (`tasks.go`), archiving (`archive.go`), filters and lists (`filter.go`), custom fields (`fields.go`), links (`links.go`), estimates and sizes (`estimates.go`), view preferences (`prefs.go`), boards (`boards.go`), live events (`events.go`), members and project roles (`members.go`), the counter check (`reconcile.go`), the API (`api.go`), wiring (`tracker.go`) |
+| `internal/tracker/` | Go: types and statuses (`catalog.go`, `statuses.go`), projects (`projects.go`), the task tree (`tasks.go`), archiving (`archive.go`), filters and lists (`filter.go`), custom fields (`fields.go`), links (`links.go`), comments, watchers, labels and inbox notifications (`collab.go`), estimates and sizes (`estimates.go`), view preferences (`prefs.go`), boards (`boards.go`), live events (`events.go`), members and project roles (`members.go`), the counter check (`reconcile.go`), the API (`api.go`), wiring (`tracker.go`) |
 | `migrations/V<n>__tracker_init.sql` | the tables, numbered after this service's migrations |
 | `web/src/tracker/` | the app (React), mounted at `/tracker` in `web/src/App.tsx`: task list with filter chips and your own columns, task detail, boards, command palette (Ctrl/Cmd+K), admin; `live.ts` holds the tab's one event stream. Styles: `tokens.css` (every colour, font and radius, light and dark; rebrand here), `ui.css` (components, scoped to `.t-app`), `tracker.css` (screens not yet moved to `ui.css`). The theme follows the system unless the user picks one in the sidebar. |
 
@@ -25,6 +25,10 @@ The inbox, planning periods, worklogs and reports arrive in later versions of th
 - **Links:** blocks / blocked by, relates to, duplicates / duplicated by. Linking needs edit rights on the task and sight of the other one. A task's `blockers` counts the tasks blocking it that aren't done, in any project (an anonymous number, like the hidden count); boards show it as a hint, and it never changes a status. Links to tasks the caller can't see show only as a hidden count, and their history rows are left out.
 - **Boards** belong to a project (its viewers see the board, its leads change it) and show a saved filter that may span projects. Each column holds one or more statuses; tasks in statuses with no column go to an extra column per category, so nothing disappears. Rows can be grouped by assignee, parent or type, and done tasks drop off after `doneDays` (default 14). Every project gets a board with one column per status. `GET /boards/{id}/view` returns the board, its cards (at most 2,000) and the live sequence it is current to.
 - **Live updates** (`modules/live`): every task write publishes `task.changed` (id and version only) on `tasks` and `task:<id>`, scoped to the task's project, for the task, its ancestors and its old ancestors. Open boards refetch a changed card through their filter plus `{"field": "id"}`; the list and the task page reload. Status changes publish `statuses.changed`, board changes `board.changed` on `board:<id>`.
+- **Comments** are markdown, with one level of replies. Authors edit their own; deleting (the author, or a lead) keeps the comment's place and replies. Commenting needs edit rights on the task.
+- **Watchers:** the reporter, each assignee and everyone who comments watch a task; anyone who sees it can watch or stop.
+- **Inbox** (`modules/inbox`, optional): mentions (in descriptions and comments), assignments, comments on watched tasks, and other changes to watched tasks (off until a user turns it on). Nobody is told about their own changes; recipients who can't see the project get nothing. Entries name the task as the reader may see it when they read it.
+- **Labels:** lowercase words (`a-z`, digits, `. _ : / -`), at most 20 per task, filtered with `{"field": "label"}`.
 - **Descriptions** are markdown (`modules/markdown`): no raw HTML, `@[Name](user:id)` mentions, task keys become links for readers who can see them.
 
 ## The app
@@ -49,9 +53,9 @@ Users come from `People` (`tracker.LocalPeople(users)` for tegel's local users);
 
 ## API
 
-Under `/api/tracker` (see `/docs`): types, statuses, projects (+ `/key`, `/archive`, `/access`, `/fields`, `/estimates`), sizes, fields, field groups (+ `/access`), boards (+ `/view`), tasks (+ `/links`) (`POST /tasks/query` takes a filter tree), task history, members, people search. Every handler uses the DTOs in `api.go`.
+Under `/api/tracker` (see `/docs`): types, statuses, projects (+ `/key`, `/archive`, `/access`, `/fields`, `/estimates`), sizes, fields, field groups (+ `/access`), boards (+ `/view`), tasks (+ `/links`, `/comments`, `/watchers`, `/watch`, `/labels`), comments, labels, inbox (+ `/unread`, `/read`, `/prefs`) (`POST /tasks/query` takes a filter tree), task history, members, people search. Every handler uses the DTOs in `api.go`.
 
-A filter is a tree: leaves `{"field": "...", "values": [...]}` (any value matches) on `project`, `type`, `status`, `category`, `assignee` (`""` is unassigned), `reporter`, `parent` (`""` is top level), `descendant_of`, `id`, `field:<id>` (`""` matches empty) and `text` (every word must appear in the title or description, case-insensitively, with `LIKE`), combined with `{"op": "and" | "or" | "not", "children": [...]}`.
+A filter is a tree: leaves `{"field": "...", "values": [...]}` (any value matches) on `project`, `type`, `status`, `category`, `assignee` (`""` is unassigned), `reporter`, `parent` (`""` is top level), `descendant_of`, `id`, `label`, `field:<id>` (`""` matches empty) and `text` (every word must appear in the title or description, case-insensitively, with `LIKE`), combined with `{"op": "and" | "or" | "not", "children": [...]}`.
 
 ## Performance
 
@@ -59,4 +63,4 @@ A filter is a tree: leaves `{"field": "...", "values": [...]}` (any value matche
 
 ## Configuration
 
-None of its own. It uses the `db`, `live` (optional: without it, nothing is pushed), `jobs` (optional: without it, run `Reconcile` yourself) and `openapi` sections of the modules it's wired with.
+None of its own. It uses the `db`, `inbox` (optional: without it, nobody is notified), `live` (optional: without it, nothing is pushed), `jobs` (optional: without it, run `Reconcile` yourself) and `openapi` sections of the modules it's wired with.

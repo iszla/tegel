@@ -45,6 +45,8 @@ type Task struct {
 	// Blockers counts the tasks blocking this one that aren't done, in any
 	// project.
 	Blockers int
+	// Labels, sorted.
+	Labels []string
 }
 
 // Progress of a task's subtree (its descendants, not itself), across all
@@ -358,6 +360,9 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`)
 		if err := t.announce(ctx, tx, tenantID, []string{id}, nil); err != nil {
 			return err
 		}
+		if err := t.created(ctx, tx, tenantID, created); err != nil {
+			return err
+		}
 		tasks := []Task{created.Task}
 		err = t.decorate(ctx, tx, tenantID, tasks)
 		created.Task = tasks[0]
@@ -502,6 +507,9 @@ func (t *Tracker) Update(ctx context.Context, idOrKey string, p Patch) (Task, er
 			ids = append(ids, blocked...)
 		}
 		if err := t.announce(ctx, tx, tenantID, ids, before); err != nil {
+			return err
+		}
+		if err := t.updated(ctx, tx, tenantID, u.before, u.cur); err != nil {
 			return err
 		}
 		if out, err = t.load(ctx, tx, tenantID, cur.ID); err != nil {

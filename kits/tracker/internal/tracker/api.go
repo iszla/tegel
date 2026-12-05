@@ -11,6 +11,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/iszla/tegel/modules/auth"
+	"github.com/iszla/tegel/modules/inbox"
 	"github.com/iszla/tegel/modules/markdown"
 	"github.com/iszla/tegel/modules/openapi"
 	"github.com/iszla/tegel/modules/tenant"
@@ -83,6 +84,7 @@ type (
 		Fields          map[string][]string `json:"fields" doc:"custom field values the caller may see, by field id"`
 		Size            string              `json:"size" doc:"in projects that estimate in sizes; estimate is then its value"`
 		Blockers        int                 `json:"blockers" doc:"tasks blocking this one that aren't done, in any project"`
+		Labels          []string            `json:"labels"`
 	}
 	// NewTaskDTO creates a task.
 	NewTaskDTO struct {
@@ -227,7 +229,7 @@ func taskDTO(t Task) TaskDTO {
 	return TaskDTO{
 		ID: t.ID, Key: t.Key, ProjectID: t.ProjectID, TypeID: t.TypeID, ParentID: t.ParentID, Title: t.Title, Description: t.Description,
 		StatusID: t.StatusID, Category: string(t.Category), AssigneeID: t.AssigneeID, ReporterID: t.ReporterID, Estimate: t.Estimate,
-		Archived: t.Archived, Created: t.Created, Updated: t.Updated, Version: t.Version, Fields: fieldsOrEmpty(t.Fields), Size: t.Size, Blockers: t.Blockers,
+		Archived: t.Archived, Created: t.Created, Updated: t.Updated, Version: t.Version, Fields: fieldsOrEmpty(t.Fields), Size: t.Size, Blockers: t.Blockers, Labels: orEmpty(t.Labels),
 		Progress: ProgressDTO{
 			Total: t.Progress.Total, Done: t.Progress.Done, Hidden: t.Progress.Hidden,
 			Points: t.Progress.Points, DonePoints: t.Progress.DonePoints, ByCategory: by,
@@ -279,11 +281,11 @@ func apiError(err error) error {
 	switch {
 	case err == nil:
 		return nil
-	case errors.Is(err, ErrNotFound):
+	case errors.Is(err, ErrNotFound), errors.Is(err, inbox.ErrNotFound):
 		return huma.Error404NotFound("not found")
 	case errors.Is(err, ErrForbidden):
 		return huma.Error403Forbidden("not allowed")
-	case errors.Is(err, ErrInvalid):
+	case errors.Is(err, ErrInvalid), errors.Is(err, inbox.ErrInvalid):
 		return huma.Error422UnprocessableEntity(err.Error())
 	case errors.Is(err, ErrConflict):
 		return huma.Error409Conflict(err.Error())
@@ -370,6 +372,7 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 	t.registerFieldAPI(api)
 	t.registerLinkAPI(api)
 	t.registerEstimateAPI(api)
+	t.registerCollabAPI(api)
 
 	huma.Register(api, op("trackerMe", http.MethodGet, "/me", "The signed-in user"), handle(func(ctx context.Context, _ *struct{}) (*meOut, error) {
 		me, err := t.Me(ctx)

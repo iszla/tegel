@@ -16,6 +16,7 @@ import (
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/authz"
 	"github.com/iszla/tegel/modules/db/sqlite"
+	"github.com/iszla/tegel/modules/inbox"
 	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/openapi"
 	"github.com/iszla/tegel/modules/tenant"
@@ -74,7 +75,8 @@ func startAPI(t *testing.T) api {
 	tenant.New(app)
 	auth.New(app, bearer{})
 	az := authz.New(app, d)
-	tracker.New(app, tracker.Deps{DB: d, Authz: az, People: fakePeople{"olle": "Olle", "anna": "Anna"}, API: openapi.New(app)})
+	ib := inbox.New(app, d, az)
+	tracker.New(app, tracker.Deps{DB: d, Authz: az, Inbox: ib, People: fakePeople{"olle": "Olle", "anna": "Anna"}, API: openapi.New(app)})
 	srv := tegeltest.Start(t, app)
 	ctx := tenant.With(context.Background(), "default")
 	for _, u := range []string{"olle", "anna"} {
