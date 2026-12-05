@@ -40,6 +40,14 @@ func TestPostgres(t *testing.T) {
 	if len(h) != 5 {
 		t.Fatalf("history %+v", h)
 	}
+	list, err := w.tr.List(w.as("anna"), tracker.ListOptions{Filter: tracker.Filter{Op: "and", Children: []tracker.Filter{
+		{Field: tracker.FieldDescendantOf, Values: []string{other.Key}},
+		{Field: tracker.FieldText, Values: []string{"ap"}},
+		{Field: tracker.FieldCategory, Values: []string{"done"}},
+	}}})
+	if err != nil || len(list) != 1 || list[0].ID != task.ID || list[0].Progress.ByCategory == nil {
+		t.Fatalf("list %+v %v", list, err)
+	}
 	w.corrupt(t, `UPDATE tracker_rollups SET count = 9`)
 	if fixed, err := w.tr.Reconcile(w.in("acme")); err != nil || fixed == 0 {
 		t.Fatalf("reconcile %d %v", fixed, err)
