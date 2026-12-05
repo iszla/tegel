@@ -1,0 +1,5 @@
+id: markdown
+title: Markdown
+description: "Safe GitHub-flavoured markdown: no raw HTML, mentions and references resolved per reader."
+path: modules/markdown
+order: 2

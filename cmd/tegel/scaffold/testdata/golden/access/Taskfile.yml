@@ -1,0 +1,77 @@
+# https://taskfile.dev — `task --list` shows everything. CI runs `task ci`.
+version: "3"
+
+tasks:
+  default:
+    cmds: [task --list]
+    silent: true
+
+  run:
+    desc: Run the service (http://localhost:8080, management on :9090)
+    env: { TEGEL_LOG_FORMAT: pretty }
+    cmds: [go run .]
+
+  dev:
+    desc: Run with live reload (air)
+    env: { TEGEL_LOG_FORMAT: pretty }
+    cmds: [go run github.com/air-verse/air@v1.67.4]
+
+  test:
+    desc: Run the tests
+    cmds: [go test -race ./...]
+
+  lint:
+    desc: Lint
+    cmds: [go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 run ./...]
+
+  fmt:
+    desc: Format
+    cmds: [go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 fmt ./...]
+
+  sqlc:
+    desc: Generate typed Go from queries/*.sql (installs the pinned sqlc into .bin/)
+    cmds:
+      - sh scripts/install-sqlc.sh
+      - .bin/sqlc generate
+
+  verify:
+    desc: Build as a clean clone does (no go.work, no local replace); the pre-push hook runs this
+    env: { GOWORK: "off" }
+    cmds:
+      - cmd: |
+          if grep -nE '=>[[:space:]]*(\.|/)' go.mod; then
+            echo "go.mod replaces a module with a local path: a clean clone can't build this" >&2
+            exit 1
+          fi
+      - go mod tidy -diff
+      - go build ./...
+      - go vet ./...
+
+  hooks:
+    desc: Install a git pre-push hook that runs task verify
+    status: ['grep -qs "task verify" "$(git rev-parse --git-path hooks/pre-push)"']
+    cmds:
+      - cmd: |
+          hook=$(git rev-parse --git-path hooks/pre-push)
+          if [ -e "$hook" ]; then
+            echo "$hook exists: add 'task verify' to it yourself" >&2
+            exit 1
+          fi
+          printf '#!/bin/sh\nexec task verify\n' > "$hook"
+          chmod +x "$hook"
+
+  build:
+    desc: Build bin/desk
+    cmds: [CGO_ENABLED=0 go build -trimpath -o bin/desk .]
+
+  up:
+    desc: Run the production setup locally (app + Caddy)
+    cmds: [docker compose up --build]
+
+  ci:
+    desc: Everything CI runs
+    cmds:
+      - task: verify
+      - task: lint
+      - task: test
+      - task: build

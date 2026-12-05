@@ -1,0 +1,5 @@
+# Caddy terminates TLS (automatic HTTPS for $DOMAIN) and talks HTTP/2 to the app.
+{$DOMAIN:localhost} {
+	encode zstd gzip
+	reverse_proxy h2c://app:8080
+}

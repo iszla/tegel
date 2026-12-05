@@ -1,0 +1,14 @@
+id: authz
+title: Authorization
+description: Tenant membership, groups, roles and grants on scopes; Can/Scopes checks and chi guards.
+path: modules/authz
+requires: ["group:database", "auth"]
+order: 29
+imports:
+  - github.com/iszla/tegel/modules/authz
+wire: |
+  az := authz.New(app, db{{if .Has "audit"}}, authz.WithAudit(auditLog){{end}}{{if .Has "auth-local"}}, authz.WithBootstrapRole("admin"){{end}})
+  _ = az // az.PutRole(ctx, authz.Role{...}); r.With(az.Require("task.edit", scopeFn)); az.Can(ctx, perm, scope)
+config: |
+  # authz:
+  #   bootstrap_role: admin   # the first user with this auth role to use a tenant becomes its owner

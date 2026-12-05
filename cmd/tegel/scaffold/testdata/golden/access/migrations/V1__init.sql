@@ -1,0 +1,3 @@
+-- First migration. Add more as V2__description.sql, V3__..., never edit an
+-- applied one. Repeatable scripts (views, functions) go in R__name.sql.
+-- `go run . migrate info` shows what has been applied.

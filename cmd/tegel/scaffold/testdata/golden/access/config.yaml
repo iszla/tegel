@@ -1,0 +1,37 @@
+# desk configuration. Precedence: defaults → this file → --config files →
+# env (TEGEL_<SECTION>_<KEY>, with _FILE to read secrets from files).
+# `go run . config print` shows every effective value and where it came from.
+app:
+  name: desk
+
+# log:
+#   level: info
+#   format: json            # json | text | pretty
+#   levels: { db: debug }
+
+# db:
+#   path: data/app.db
+
+# migrate:
+#   on_start: true
+
+# audit:
+#   retention: 8760h
+
+# tenant:
+#   mode: single           # or host (hosts: {blog.acme.com: acme}) or path (tenants: [acme])
+
+# session:
+#   idle_timeout: 168h
+#   csrf:
+#     trusted_origins: [https://admin.example.com]
+
+# auth_local:
+#   bootstrap: {username: admin, roles: [admin]}   # password: TEGEL_AUTH_LOCAL_BOOTSTRAP_PASSWORD_FILE
+
+# authz:
+#   bootstrap_role: admin   # the first user with this auth role to use a tenant becomes its owner
+
+openapi:
+  title: desk API
+  version: 0.1.0
