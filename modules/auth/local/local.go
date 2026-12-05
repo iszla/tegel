@@ -428,28 +428,33 @@ func principal(user User) *auth.Principal {
 func (u *Users) Verify(ctx context.Context, username, password string) (*auth.Principal, error) {
 	username = normalize(username)
 	key := "user:" + username
+	var hash string
+	user, err := scanUser(u.db.QueryRowContext(ctx, u.q(`SELECT `+columns+`, password_hash FROM {table} WHERE username = $1`), username), &hash)
+	if err != nil && !errors.Is(err, ErrNotFound) {
+		return nil, fmt.Errorf("%w: %w", auth.ErrUnavailable, err)
+	}
+	found := err == nil
+	// A recently verified password (HTTP Basic sends it on every request)
+	// skips the hash and the throttle: only a correct password hits it.
+	cacheKey := sha256.Sum256([]byte(username + "\x00" + password))
+	if found && !user.Disabled {
+		u.mu.Lock()
+		c, hit := u.cache[cacheKey]
+		u.mu.Unlock()
+		if hit && c.hash == hash && c.userID == user.ID && u.now().Before(c.expires) {
+			return principal(user), nil
+		}
+	}
 	if ok, _ := u.limiter.Allow(ctx, key); !ok {
 		u.log.WarnContext(ctx, "login throttled", "username", username)
 		return nil, auth.ErrInvalidCredentials
 	}
-	var hash string
-	user, err := scanUser(u.db.QueryRowContext(ctx, u.q(`SELECT `+columns+`, password_hash FROM {table} WHERE username = $1`), username), &hash)
-	switch {
-	case errors.Is(err, ErrNotFound):
+	if !found {
 		_, _, _ = CheckPassword(u.dummy(), password)
 		return nil, auth.ErrInvalidCredentials
-	case err != nil:
-		return nil, fmt.Errorf("%w: %w", auth.ErrUnavailable, err)
 	}
 	if user.Disabled {
 		return nil, auth.ErrInvalidCredentials
-	}
-	cacheKey := sha256.Sum256([]byte(username + "\x00" + password))
-	u.mu.Lock()
-	c, hit := u.cache[cacheKey]
-	u.mu.Unlock()
-	if hit && c.hash == hash && c.userID == user.ID && u.now().Before(c.expires) {
-		return principal(user), nil
 	}
 	ok, rehash, err := CheckPassword(hash, password)
 	if err != nil {

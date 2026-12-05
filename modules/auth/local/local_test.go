@@ -175,16 +175,23 @@ func TestBasicAuthAndThrottling(t *testing.T) {
 		req.SetBasicAuth(user, pw)
 		return srv.Do(req)
 	}
-	if res := get("kim", "reading is fun"); res.Status != http.StatusOK || res.Body != "kim" {
-		t.Fatalf("basic: %+v", res)
+	if _, err := users.Create(ctx, local.NewUser{Username: "lou", Password: "writing is too"}); err != nil {
+		t.Fatal(err)
 	}
-	if res := get("kim", "nope"); res.Status != http.StatusUnauthorized || !strings.Contains(res.Header.Get("WWW-Authenticate"), `realm="dav"`) {
+	// A Basic client sends the password on every request: a burst well
+	// past the limit keeps working.
+	for i := range 20 {
+		if res := get("kim", "reading is fun"); res.Status != http.StatusOK || res.Body != "kim" {
+			t.Fatalf("basic %d: %+v", i, res)
+		}
+	}
+	if res := get("lou", "nope"); res.Status != http.StatusUnauthorized || !strings.Contains(res.Header.Get("WWW-Authenticate"), `realm="dav"`) {
 		t.Fatalf("wrong pw: %+v", res)
 	}
-	get("kim", "nope")
-	get("kim", "nope")
+	get("lou", "nope")
+	get("lou", "nope")
 	// over the limit: even the right password is refused for now
-	if res := get("kim", "reading is fun"); res.Status != http.StatusUnauthorized {
+	if res := get("lou", "writing is too"); res.Status != http.StatusUnauthorized {
 		t.Fatalf("throttled: %+v", res)
 	}
 }
