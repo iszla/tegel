@@ -1,0 +1,109 @@
+package tracker
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"regexp"
+	"strings"
+
+	"github.com/iszla/tegel/modules/authz"
+)
+
+var statusID = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,39}$`)
+
+// PutStatus creates a status, or renames one and changes its category.
+// New statuses go last. Moving a status to another category moves its
+// tasks there from now on: it writes no history and leaves closed
+// intervals alone, but closes the open intervals and recomputes the
+// counters. The caller needs PermAdmin.
+func (t *Tracker) PutStatus(ctx context.Context, s Status) error {
+	s.Name = strings.TrimSpace(s.Name)
+	switch {
+	case !statusID.MatchString(s.ID):
+		return fmt.Errorf("%w: status id %q must be 1-40 of a-z, 0-9 and -", ErrInvalid, s.ID)
+	case s.Name == "":
+		return fmt.Errorf("%w: empty status name", ErrInvalid)
+	case !s.Category.Valid():
+		return fmt.Errorf("%w: category %q", ErrInvalid, s.Category)
+	}
+	if err := t.can(ctx, PermAdmin, authz.All); err != nil {
+		return err
+	}
+	return t.tx(ctx, func(tx *sql.Tx, tenantID string) error {
+		var was Category
+		err := tx.QueryRowContext(ctx, t.q(`SELECT category FROM tracker_statuses WHERE tenant_id = $1 AND id = $2`), tenantID, s.ID).Scan(&was)
+		if errors.Is(err, sql.ErrNoRows) {
+			_, err = tx.ExecContext(ctx, t.q(`INSERT INTO tracker_statuses (tenant_id, id, name, category, position)
+SELECT $1, $2, $3, $4, COALESCE(MAX(position), 0) + 1 FROM tracker_statuses WHERE tenant_id = $5`), tenantID, s.ID, s.Name, s.Category, tenantID)
+			return err
+		}
+		if err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, t.q(`UPDATE tracker_statuses SET name = $1, category = $2 WHERE tenant_id = $3 AND id = $4`),
+			s.Name, s.Category, tenantID, s.ID); err != nil {
+			return err
+		}
+		if was == s.Category {
+			return nil
+		}
+		return t.remap(ctx, tx, tenantID, s.ID)
+	})
+}
+
+// remap restarts the open intervals of the status's tasks under its new
+// category, all from one new sequence number, and rebuilds the counters.
+func (t *Tracker) remap(ctx context.Context, tx *sql.Tx, tenantID, status string) error {
+	var seq int64
+	if err := tx.QueryRowContext(ctx, t.q(`UPDATE tracker_tenants SET history_seq = history_seq + 1 WHERE tenant_id = $1 RETURNING history_seq`),
+		tenantID).Scan(&seq); err != nil {
+		return err
+	}
+	now := t.millis()
+	if _, err := tx.ExecContext(ctx, t.q(`UPDATE tracker_intervals SET to_ms = $1 WHERE tenant_id = $2 AND to_ms = 0
+AND task_id IN (SELECT id FROM tracker_tasks WHERE tenant_id = $3 AND status_id = $4)`), now, tenantID, tenantID, status); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_intervals (tenant_id, task_id, from_seq, from_ms, category, project_id, estimate)
+SELECT tk.tenant_id, tk.id, CAST($1 AS BIGINT), CAST($2 AS BIGINT), s.category, tk.project_id, tk.estimate
+FROM tracker_tasks tk JOIN tracker_statuses s ON s.tenant_id = tk.tenant_id AND s.id = tk.status_id
+WHERE tk.tenant_id = $3 AND tk.status_id = $4`), seq, now, tenantID, status); err != nil {
+		return err
+	}
+	_, err := t.reconcileRollups(ctx, tx, tenantID)
+	return err
+}
+
+// DeleteStatus deletes a status no task uses. The last status in the to-do
+// category can't go: new tasks start there. The caller needs PermAdmin.
+func (t *Tracker) DeleteStatus(ctx context.Context, id string) error {
+	if err := t.can(ctx, PermAdmin, authz.All); err != nil {
+		return err
+	}
+	return t.tx(ctx, func(tx *sql.Tx, tenantID string) error {
+		var cat Category
+		err := tx.QueryRowContext(ctx, t.q(`SELECT category FROM tracker_statuses WHERE tenant_id = $1 AND id = $2`), tenantID, id).Scan(&cat)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		var used, siblings int
+		if err := tx.QueryRowContext(ctx, t.q(`SELECT
+	(SELECT COUNT(*) FROM tracker_tasks WHERE tenant_id = $1 AND status_id = $2),
+	(SELECT COUNT(*) FROM tracker_statuses WHERE tenant_id = $3 AND category = $4)`), tenantID, id, tenantID, cat).Scan(&used, &siblings); err != nil {
+			return err
+		}
+		if used > 0 {
+			return fmt.Errorf("%w: %d tasks have status %s", ErrConflict, used, id)
+		}
+		if cat == ToDo && siblings == 1 {
+			return fmt.Errorf("%w: the last to-do status can't be deleted", ErrConflict)
+		}
+		_, err = tx.ExecContext(ctx, t.q(`DELETE FROM tracker_statuses WHERE tenant_id = $1 AND id = $2`), tenantID, id)
+		return err
+	})
+}

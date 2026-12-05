@@ -40,13 +40,19 @@ func TestNewWithKitBuildsAndPasses(t *testing.T) {
 // TestNewWithBlogKit generates a service with the real blog kit: the Go
 // side must vet, lint and pass (the kit's own tests run in the service),
 // and with npm the editor must typecheck against the generated client.
-func TestNewWithBlogKit(t *testing.T) {
+func TestNewWithBlogKit(t *testing.T) { newWithRealKit(t, "blog") }
+
+// TestNewWithTrackerKit does the same for the tracker kit.
+func TestNewWithTrackerKit(t *testing.T) { newWithRealKit(t, "tracker") }
+
+func newWithRealKit(t *testing.T, id string) {
+	t.Helper()
 	repo, err := filepath.Abs("../..")
 	if err != nil {
 		t.Fatal(err)
 	}
-	dir := filepath.Join(t.TempDir(), "news")
-	out, err := runCLI(t, "new", dir, "--module", "github.com/acme/news", "--local", repo, "--kit", "blog")
+	dir := filepath.Join(t.TempDir(), "svc")
+	out, err := runCLI(t, "new", dir, "--module", "github.com/acme/svc", "--local", repo, "--kit", id)
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}

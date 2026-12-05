@@ -1,0 +1,222 @@
+package tracker_test
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/iszla/tegel/kits/tracker/internal/tracker"
+	"github.com/iszla/tegel/kits/tracker/migrations"
+	"github.com/iszla/tegel/modules/auth"
+	"github.com/iszla/tegel/modules/authz"
+	"github.com/iszla/tegel/modules/db/sqlite"
+	"github.com/iszla/tegel/modules/migrate"
+	"github.com/iszla/tegel/modules/openapi"
+	"github.com/iszla/tegel/modules/tenant"
+	"github.com/iszla/tegel/tegeltest"
+)
+
+// bearer authenticates "Bearer <user>" (test only).
+type bearer struct{}
+
+func (bearer) Scheme() auth.Scheme {
+	return auth.Scheme{Name: "test", Type: "http", HTTPScheme: "bearer", Challenge: "Bearer"}
+}
+
+func (bearer) Authenticate(r *http.Request) (*auth.Principal, error) {
+	user, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if !ok {
+		return nil, nil
+	}
+	return &auth.Principal{Subject: user}, nil
+}
+
+type api struct {
+	t   *testing.T
+	srv *tegeltest.Server
+}
+
+func (a api) do(method, path, user string, body any, out any) int {
+	a.t.Helper()
+	var r io.Reader
+	if body != nil {
+		b, _ := json.Marshal(body)
+		r = bytes.NewReader(b)
+	}
+	req := a.srv.NewRequest(method, path, r)
+	req.Header.Set("Content-Type", "application/json")
+	if user != "" {
+		req.Header.Set("Authorization", "Bearer "+user)
+	}
+	res := a.srv.Do(req)
+	if out != nil && res.Status < 300 {
+		if err := json.Unmarshal([]byte(res.Body), out); err != nil {
+			a.t.Fatalf("%s %s: %v in %s", method, path, err, res.Body)
+		}
+	}
+	return res.Status
+}
+
+func startAPI(t *testing.T) api {
+	t.Helper()
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_PATH="+filepath.Join(t.TempDir(), "tracker.db")))
+	d := sqlite.New(app)
+	migrate.New(app, d, migrations.FS)
+	tenant.New(app)
+	auth.New(app, bearer{})
+	az := authz.New(app, d)
+	tracker.New(app, tracker.Deps{DB: d, Authz: az, People: fakePeople{"olle": "Olle", "anna": "Anna"}, API: openapi.New(app)})
+	srv := tegeltest.Start(t, app)
+	ctx := tenant.With(context.Background(), "default")
+	for _, u := range []string{"olle", "anna"} {
+		if err := az.AddMember(ctx, u); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := az.Grant(ctx, "user:olle", authz.Owner, authz.All); err != nil {
+		t.Fatal(err)
+	}
+	return api{t: t, srv: srv}
+}
+
+func TestAPI(t *testing.T) {
+	a := startAPI(t)
+	if s := a.do(http.MethodGet, "/api/tracker/projects", "", nil, nil); s != http.StatusUnauthorized {
+		t.Fatalf("anonymous: %d", s)
+	}
+	var me tracker.MeDTO
+	if s := a.do(http.MethodGet, "/api/tracker/me", "olle", nil, &me); s != 200 || me.ID != "olle" || me.Name != "Olle" || !me.Admin || !me.CanCreateProjects {
+		t.Fatalf("me olle %d %+v", s, me)
+	}
+	if s := a.do(http.MethodGet, "/api/tracker/me", "anna", nil, &me); s != 200 || me.Admin || me.CanCreateProjects {
+		t.Fatalf("me anna %d %+v", s, me)
+	}
+	var people []tracker.PersonDTO
+	if s := a.do(http.MethodGet, "/api/tracker/people?ids=olle,anna,ghost", "anna", nil, &people); s != 200 || len(people) != 2 || people[0].ID != "anna" || people[1].Name != "Olle" {
+		t.Fatalf("people by ids %d %+v", s, people)
+	}
+	var types []tracker.TypeDTO
+	if s := a.do(http.MethodGet, "/api/tracker/types", "anna", nil, &types); s != 200 || len(types) != 5 {
+		t.Fatalf("types %d %+v", s, types)
+	}
+
+	if s := a.do(http.MethodPut, "/api/tracker/statuses/review", "anna", map[string]any{"name": "Review", "category": "in_progress"}, nil); s != http.StatusForbidden {
+		t.Fatalf("member puts status: %d", s)
+	}
+	var review tracker.StatusDTO
+	if s := a.do(http.MethodPut, "/api/tracker/statuses/review", "olle", map[string]any{"name": "Review", "category": "in_progress"}, &review); s != 200 || review.ID != "review" {
+		t.Fatalf("put status %d %+v", s, review)
+	}
+	if s := a.do(http.MethodDelete, "/api/tracker/statuses/review", "olle", nil, nil); s != http.StatusNoContent {
+		t.Fatalf("delete status %d", s)
+	}
+
+	var be tracker.ProjectDTO
+	if s := a.do(http.MethodPost, "/api/tracker/projects", "anna", map[string]any{"key": "BE", "name": "Backend"}, nil); s != http.StatusForbidden {
+		t.Fatalf("member creates project: %d", s)
+	}
+	if s := a.do(http.MethodPost, "/api/tracker/projects", "olle", map[string]any{"key": "BE", "name": "Backend"}, &be); s != 201 || be.Key != "BE" {
+		t.Fatalf("create project %d %+v", s, be)
+	}
+	if s := a.do(http.MethodPost, "/api/tracker/projects", "olle", map[string]any{"key": "BE", "name": "Again"}, nil); s != http.StatusConflict {
+		t.Fatalf("duplicate key: %d", s)
+	}
+
+	var epic, task tracker.TaskDTO
+	if s := a.do(http.MethodPost, "/api/tracker/tasks", "anna", map[string]any{"projectId": be.ID, "typeId": "epic", "title": "Email"}, &epic); s != 201 || epic.Key != "BE-1" {
+		t.Fatalf("create epic %d %+v", s, epic)
+	}
+	body := map[string]any{"parentId": epic.Key, "typeId": "task", "title": "SMTP", "description": "Ask @[Olle](user:olle) about BE-1 and BE-99", "estimate": 3}
+	if s := a.do(http.MethodPost, "/api/tracker/tasks", "anna", body, &task); s != 201 || task.ParentID != epic.ID {
+		t.Fatalf("create task %d %+v", s, task)
+	}
+	if s := a.do(http.MethodPost, "/api/tracker/tasks", "anna", map[string]any{"parentId": task.ID, "typeId": "epic", "title": "x"}, nil); s != http.StatusUnprocessableEntity {
+		t.Fatalf("epic under task: %d", s)
+	}
+
+	var got tracker.TaskDTO
+	if s := a.do(http.MethodGet, "/api/tracker/tasks/be-2", "anna", nil, &got); s != 200 {
+		t.Fatalf("get %d", s)
+	}
+	if got.Description != body["description"] || !strings.Contains(got.DescriptionHTML, `>@Olle</span>`) ||
+		!strings.Contains(got.DescriptionHTML, `class="reference" title="Email">BE-1</a>`) || strings.Contains(got.DescriptionHTML, `>BE-99</a>`) {
+		t.Fatalf("description %q\n%s", got.Description, got.DescriptionHTML)
+	}
+
+	var patched tracker.TaskDTO
+	if s := a.do(http.MethodPatch, "/api/tracker/tasks/"+task.ID, "anna", map[string]any{"statusId": "done", "assigneeId": "anna"}, &patched); s != 200 ||
+		patched.Category != "done" || patched.AssigneeID != "anna" || patched.Version != 2 {
+		t.Fatalf("patch %d %+v", s, patched)
+	}
+	if s := a.do(http.MethodGet, "/api/tracker/tasks/"+epic.Key, "anna", nil, &got); s != 200 || got.Progress.Done != 1 || got.Progress.DonePoints != 3 {
+		t.Fatalf("epic progress %d %+v", s, got.Progress)
+	}
+
+	var found []tracker.TaskDTO
+	query := map[string]any{"filter": map[string]any{"op": "and", "children": []any{
+		map[string]any{"field": "descendant_of", "values": []string{"BE-1"}},
+		map[string]any{"field": "text", "values": []string{"smtp"}},
+	}}}
+	if s := a.do(http.MethodPost, "/api/tracker/tasks/query", "anna", query, &found); s != 200 || len(found) != 1 || found[0].ID != task.ID {
+		t.Fatalf("query %d %+v", s, found)
+	}
+	if s := a.do(http.MethodPost, "/api/tracker/tasks/query", "anna", map[string]any{"filter": map[string]any{"field": "nope", "values": []string{"x"}}}, nil); s != http.StatusUnprocessableEntity {
+		t.Fatalf("bad filter: %d", s)
+	}
+
+	var history []tracker.ChangeDTO
+	if s := a.do(http.MethodGet, "/api/tracker/tasks/"+task.ID+"/history", "anna", nil, &history); s != 200 || len(history) != 3 || history[1].Field != "status" {
+		t.Fatalf("history %d %+v", s, history)
+	}
+
+	var sec tracker.ProjectDTO
+	a.do(http.MethodPost, "/api/tracker/projects", "olle", map[string]any{"key": "SEC", "name": "Security", "private": true}, &sec)
+	var secret tracker.TaskDTO
+	a.do(http.MethodPost, "/api/tracker/tasks", "olle", map[string]any{"projectId": sec.ID, "typeId": "task", "title": "Hidden"}, &secret)
+	if s := a.do(http.MethodGet, "/api/tracker/tasks/SEC-1", "anna", nil, nil); s != http.StatusNotFound {
+		t.Fatalf("hidden task: %d", s)
+	}
+	var projects []tracker.ProjectDTO
+	if s := a.do(http.MethodGet, "/api/tracker/projects", "anna", nil, &projects); s != 200 || len(projects) != 1 {
+		t.Fatalf("projects %d %+v", s, projects)
+	}
+
+	var members []tracker.MemberDTO
+	if s := a.do(http.MethodGet, "/api/tracker/members", "anna", nil, nil); s != http.StatusForbidden {
+		t.Fatalf("member lists members: %d", s)
+	}
+	if s := a.do(http.MethodPost, "/api/tracker/members", "olle", map[string]any{"id": "cleo"}, nil); s != http.StatusNoContent {
+		t.Fatalf("add member %d", s)
+	}
+	if s := a.do(http.MethodGet, "/api/tracker/members", "olle", nil, &members); s != 200 || len(members) != 3 || members[0].Name != "Anna" {
+		t.Fatalf("members %d %+v", s, members)
+	}
+	if s := a.do(http.MethodDelete, "/api/tracker/members/olle", "olle", nil, nil); s != http.StatusConflict {
+		t.Fatalf("remove last owner: %d", s)
+	}
+	if s := a.do(http.MethodPut, "/api/tracker/projects/SEC/access", "olle", map[string]any{"subject": "user:anna", "role": "tracker-viewer"}, nil); s != http.StatusNoContent {
+		t.Fatalf("set role %d", s)
+	}
+	var access []tracker.AccessDTO
+	if s := a.do(http.MethodGet, "/api/tracker/projects/SEC/access", "olle", nil, &access); s != 200 || len(access) != 2 {
+		t.Fatalf("access %d %+v", s, access)
+	}
+	if s := a.do(http.MethodGet, "/api/tracker/tasks/SEC-1", "anna", nil, nil); s != 200 {
+		t.Fatalf("viewer reads: %d", s)
+	}
+	if s := a.do(http.MethodPut, "/api/tracker/projects/SEC/access", "olle", map[string]any{"subject": "user:anna", "role": "owner"}, nil); s != http.StatusUnprocessableEntity {
+		t.Fatalf("owner on project: %d", s)
+	}
+
+	if s := a.do(http.MethodPost, "/api/tracker/tasks/"+epic.Key+"/archive", "anna", map[string]any{"archived": true}, nil); s != http.StatusNoContent {
+		t.Fatalf("archive %d", s)
+	}
+	if s := a.do(http.MethodPost, "/api/tracker/tasks/query", "anna", map[string]any{}, &found); s != 200 || len(found) != 1 || found[0].Key != "SEC-1" {
+		t.Fatalf("after archive %d %+v", s, found)
+	}
+}

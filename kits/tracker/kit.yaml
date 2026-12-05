@@ -8,7 +8,6 @@ copy:
   - web/src/tracker
 imports: ["{{.Module}}/internal/tracker"]
 wire: |
-  az := authz.New(app, db, authz.WithAudit(auditLog), authz.WithBootstrapRole("admin"))
   tracker.New(app, tracker.Deps{DB: db, Authz: az, People: tracker.LocalPeople(users), API: api, Jobs: j})
 web: |
   // The tracker at /tracker, loaded only there:

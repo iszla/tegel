@@ -1,0 +1,56 @@
+import { useEffect, useState } from "react";
+
+// The tracker lives under BASE; routes are plain paths, so links can be
+// opened in new tabs and shared.
+export const BASE = "/tracker";
+
+export type Route =
+  | { name: "list" }
+  | { name: "task"; key: string }
+  | { name: "admin" };
+
+export function parse(path: string): Route {
+  const rest = path.slice(BASE.length).replace(/\/+$/, "");
+  const task = rest.match(/^\/tasks\/([^/]+)$/);
+  if (task) return { name: "task", key: decodeURIComponent(task[1]).toUpperCase() };
+  if (rest === "/admin") return { name: "admin" };
+  return { name: "list" };
+}
+
+export function href(r: Route): string {
+  switch (r.name) {
+    case "task":
+      return `${BASE}/tasks/${encodeURIComponent(r.key)}`;
+    case "admin":
+      return `${BASE}/admin`;
+    default:
+      return BASE;
+  }
+}
+
+export function go(r: Route | string) {
+  const url = typeof r === "string" ? r : href(r);
+  if (url === window.location.pathname) return;
+  window.history.pushState(null, "", url);
+  window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
+export function useRoute(): Route {
+  const [route, setRoute] = useState(() => parse(window.location.pathname));
+  useEffect(() => {
+    const on = () => setRoute(parse(window.location.pathname));
+    window.addEventListener("popstate", on);
+    return () => window.removeEventListener("popstate", on);
+  }, []);
+  return route;
+}
+
+// onLinkClick routes clicks on same-origin tracker links in the page
+// (including links inside rendered descriptions) without a reload.
+export function onLinkClick(e: React.MouseEvent) {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = (e.target as HTMLElement).closest("a");
+  if (!a || a.target || a.origin !== window.location.origin || !a.pathname.startsWith(BASE)) return;
+  e.preventDefault();
+  go(a.pathname);
+}

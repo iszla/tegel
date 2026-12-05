@@ -1,0 +1,53 @@
+/* Tracker kit. Restyle freely. */
+.tracker { --line: #d1d9e0; --muted: #59636e; --accent: #0b57d0; max-width: 72rem; margin: 0 auto; padding: 0 1rem 2rem; font: 0.9375rem/1.45 system-ui, sans-serif; }
+.tracker a { color: var(--accent); }
+.tracker a.plain { color: inherit; text-decoration: none; }
+.tracker .muted { color: var(--muted); }
+.tracker button.link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font: inherit; }
+.tracker button.danger { color: #b42318; }
+.tracker input, .tracker select, .tracker textarea { font: inherit; padding: 0.2rem 0.4rem; }
+.tracker-top { display: flex; align-items: center; gap: 1rem; padding: 0.6rem 0; border-bottom: 1px solid var(--line); margin-bottom: 1rem; }
+.tracker-brand { font-weight: 700; color: inherit !important; text-decoration: none; }
+.tracker-search { flex: 1; text-align: left; background: #f6f8fa; border: 1px solid var(--line); border-radius: 6px; padding: 0.3rem 0.6rem; color: var(--muted); cursor: pointer; font: inherit; }
+.tracker-search kbd { float: right; font-size: 0.8em; }
+.tracker-chips, .tracker-quick { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.5rem 0; }
+.tracker-quick input[name="title"], .tracker-quick input[name="name"] { flex: 1; min-width: 12rem; }
+.tracker-columns { position: relative; }
+.tracker-columns[open] > label { display: block; }
+.tracker-table { width: 100%; border-collapse: collapse; }
+.tracker-table th, .tracker-table td { text-align: left; padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tracker-table th { font-weight: 600; color: var(--muted); font-size: 0.85em; }
+.tracker .key { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tracker-type { border-left: 3px solid; padding-left: 0.3rem; white-space: nowrap; }
+.tracker-status { border-radius: 4px; padding: 0 0.35rem; font-size: 0.85em; background: #eef1f4; white-space: nowrap; }
+.tracker-status.in_progress { background: #dbeafe; }
+.tracker-status.blocked { background: #fee2e2; }
+.tracker-status.done { background: #dcfce7; }
+.tracker-progress { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.85em; }
+.tracker-progress .bar { display: inline-block; width: 4rem; height: 0.4rem; background: #eef1f4; border-radius: 2px; overflow: hidden; }
+.tracker-progress .bar > span { display: block; height: 100%; background: #16a34a; }
+.tracker-detail h1.tracker-title, .tracker-detail input.tracker-title { font-size: 1.5rem; font-weight: 600; margin: 0.25rem 0 1rem; width: 100%; box-sizing: border-box; }
+.tracker-detail h1.tracker-title { cursor: text; }
+.tracker-columns2 { display: grid; grid-template-columns: 1fr 16rem; gap: 2rem; }
+.tracker-fields label, .tracker-fields .field { display: block; margin-bottom: 0.75rem; color: var(--muted); font-size: 0.85em; }
+.tracker-fields select, .tracker-fields input { display: block; width: 100%; box-sizing: border-box; color: initial; font-size: 0.9375rem; }
+.tracker-description textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; }
+.tracker-description .mention { background: #eef1f4; border-radius: 4px; padding: 0 0.2rem; text-decoration: none; }
+.tracker-description img { max-width: 100%; }
+.tracker-children, .tracker-history { padding-left: 1rem; }
+.tracker-history { font-size: 0.9em; }
+.tracker h2 { font-size: 1rem; margin-top: 1.5rem; }
+.tracker-picker ul { list-style: none; padding: 0; margin: 0.25rem 0; border: 1px solid var(--line); }
+.tracker-picker li { padding: 0.15rem 0.4rem; }
+.tracker-overlay { position: fixed; inset: 0; background: rgb(0 0 0 / 0.25); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; }
+.tracker-palette { width: min(36rem, 92vw); background: #fff; border-radius: 8px; box-shadow: 0 10px 40px rgb(0 0 0 / 0.25); overflow: hidden; }
+.tracker-palette input { width: 100%; box-sizing: border-box; border: 0; border-bottom: 1px solid var(--line); padding: 0.75rem 1rem; font-size: 1rem; outline: none; }
+.tracker-palette ul { list-style: none; margin: 0; padding: 0.25rem 0; max-height: 50vh; overflow: auto; }
+.tracker-palette li { padding: 0.4rem 1rem; cursor: pointer; }
+.tracker-palette li[aria-selected="true"] { background: #eef4ff; }
+.tracker-admin section { margin-bottom: 2rem; }
+.tracker-access { margin: 0.5rem 0; padding: 0.5rem; border: 1px solid var(--line); }
+.tracker-signin { max-width: 24rem; }
+.tracker-signin label { display: block; margin: 0.5rem 0; }
+.tracker-signin input { display: block; width: 100%; box-sizing: border-box; }
+@media (max-width: 48rem) { .tracker-columns2 { grid-template-columns: 1fr; } }
