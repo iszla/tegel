@@ -423,3 +423,17 @@ func format(v reflect.Value) string {
 		return fmt.Sprint(v.Interface())
 	}
 }
+
+// CheckPath reports whether value, the config key's URL path, can be
+// routed: it starts with "/", has no trailing "/" (other than "/" itself),
+// no empty segment, and no route syntax, spaces, query or fragment.
+func CheckPath(key, value string) error {
+	bad := !strings.HasPrefix(value, "/") ||
+		(value != "/" && strings.HasSuffix(value, "/")) ||
+		strings.Contains(value, "//") ||
+		strings.ContainsAny(value, "{}*?# \t\r\n")
+	if bad {
+		return fmt.Errorf("%s %q must be a plain URL path like /manage", key, value)
+	}
+	return nil
+}

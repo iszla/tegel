@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/iszla/tegel/core/config"
 	"github.com/iszla/tegel/core/middleware"
 )
 
@@ -79,6 +80,17 @@ type ManagementConfig struct {
 	Addr     string `koanf:"addr"`
 	BasePath string `koanf:"base_path"`
 	Pprof    bool   `koanf:"pprof"`
+}
+
+// Validate checks the base path, which is routed on the main server.
+func (c ManagementConfig) Validate() error {
+	if err := config.CheckPath("base_path", c.BasePath); err != nil {
+		return err
+	}
+	if c.BasePath == "/" {
+		return errors.New(`base_path "/" would hide the app's own routes`)
+	}
+	return nil
 }
 
 func defaultManagementConfig() ManagementConfig {

@@ -328,3 +328,16 @@ func TestFailedSectionIsNotUnused(t *testing.T) {
 		t.Fatalf("unused = %v", got)
 	}
 }
+
+func TestCheckPath(t *testing.T) {
+	for _, ok := range []string{"/manage", "/a/b-c_d.e", "/"} {
+		if err := config.CheckPath("x.path", ok); err != nil {
+			t.Errorf("%q: %v", ok, err)
+		}
+	}
+	for _, bad := range []string{"", "manage", "/manage/", "/a/{id}", "/a/*", "/a b", "/a?b", "/a#b", "//a"} {
+		if err := config.CheckPath("x.path", bad); err == nil || !strings.Contains(err.Error(), "x.path") {
+			t.Errorf("%q: %v", bad, err)
+		}
+	}
+}

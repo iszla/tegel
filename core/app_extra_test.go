@@ -16,6 +16,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -383,4 +384,12 @@ func writeSelfSigned(t *testing.T, certFile, keyFile string) *x509.CertPool {
 	pool := x509.NewCertPool()
 	pool.AddCert(c)
 	return pool
+}
+
+// A mistyped management.base_path is a config error, not a chi panic.
+func TestBadManagementBasePathIsAConfigError(t *testing.T) {
+	app := core.New(core.WithArgs(nil), core.WithEnviron(append(slices.Clone(testEnv), "TEGEL_MANAGEMENT_ADDR=", "TEGEL_MANAGEMENT_BASE_PATH=manage")), core.WithStderr(io.Discard))
+	if err := app.Err(); err == nil || !strings.Contains(err.Error(), "base_path") {
+		t.Fatalf("err = %v", err)
+	}
 }
