@@ -252,6 +252,7 @@ func (t *Tracker) CreateTask(ctx context.Context, nt NewTask) (Task, error) {
 			if parent, err = t.visible(ctx, tx, tenantID, nt.ParentID); err != nil {
 				return err
 			}
+			nt.ParentID = parent.ID
 			if parent.Archived {
 				return fmt.Errorf("%w: %w", ErrInvalid, errArchivedParent)
 			}

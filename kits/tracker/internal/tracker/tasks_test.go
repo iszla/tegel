@@ -228,3 +228,15 @@ func TestUpdateNeedsEditRights(t *testing.T) {
 		t.Fatalf("viewer: %v", err)
 	}
 }
+
+func TestCreateWithParentKey(t *testing.T) {
+	w := newWorld(t)
+	epic := w.create("olle", tracker.NewTask{ProjectID: w.be.ID, TypeID: "epic", Title: "E"})
+	child := w.create("olle", tracker.NewTask{TypeID: "task", Title: "T", ParentID: epic.Key})
+	if child.ParentID != epic.ID || w.get("olle", child.Key).ParentID != epic.ID {
+		t.Fatalf("parent stored as %q", child.ParentID)
+	}
+	if p := w.get("olle", epic.Key).Progress; p.Total != 1 {
+		t.Fatalf("progress %+v", p)
+	}
+}
