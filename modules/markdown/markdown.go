@@ -9,6 +9,7 @@ import (
 	"context"
 	"fmt"
 	"html"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -412,12 +413,26 @@ func boundary(b []byte, start, end int) bool {
 	return true
 }
 
+// browserURL is dest as a browser reads it: entities decoded, and the tabs
+// and newlines it drops removed (so "java&#x09;script:" is "javascript:").
+func browserURL(dest string) string {
+	d := html.UnescapeString(dest)
+	d = strings.Map(func(r rune) rune {
+		if r == '\t' || r == '\n' || r == '\r' {
+			return -1
+		}
+		return r
+	}, d)
+	return strings.TrimLeftFunc(d, func(r rune) bool { return r <= ' ' })
+}
+
 func safeLink(dest string) bool {
-	i := strings.IndexAny(dest, ":/?#")
-	if i < 0 || dest[i] != ':' {
+	d := browserURL(dest)
+	i := strings.IndexAny(d, ":/?#")
+	if i < 0 || d[i] != ':' {
 		return true // relative
 	}
-	switch strings.ToLower(dest[:i]) {
+	switch strings.ToLower(d[:i]) {
 	case "http", "https", "mailto":
 		return true
 	}
@@ -425,11 +440,25 @@ func safeLink(dest string) bool {
 }
 
 func (m *Markdown) safeImage(dest string) bool {
-	if strings.Contains(dest, "..") || strings.Contains(dest, `\`) {
+	d := browserURL(dest)
+	// Undo %-escapes (repeatedly, for double-encoding) before looking for
+	// a way out of the allowed prefix.
+	plain := d
+	for range 3 {
+		next, err := url.PathUnescape(plain)
+		if err != nil {
+			return false
+		}
+		if next == plain {
+			break
+		}
+		plain = next
+	}
+	if strings.Contains(plain, "..") || strings.Contains(plain, `\`) || strings.Contains(plain, "%") {
 		return false
 	}
 	for _, p := range m.imageOrigins {
-		if strings.HasPrefix(dest, p) {
+		if strings.HasPrefix(d, p) {
 			return true
 		}
 	}

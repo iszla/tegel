@@ -175,3 +175,11 @@ func TestReadme(t *testing.T) {
 		t.Fatalf("%+v", doc)
 	}
 }
+
+// Entities and escapes are decoded by the browser, so the checks look at
+// the decoded URL.
+func TestEncodedURLsAreCheckedDecoded(t *testing.T) {
+	md := markdown.New(markdown.WithImageOrigins("/files/"))
+	html := render(t, md, "[a](ms-officecmd&#58;foo) [b](java&#x09;script:alert(1)) [c](javascript&colon;alert(2))\n\n![x](/files/&#46;&#46;/secret) ![y](/files/%2e%2e/secret) ![z](/files/%252e%252e/secret)", markdown.Resolvers{})
+	lacks(t, html, `href="ms-officecmd`, `href="java`, "../secret", "%2e%2e", "%252e")
+}
