@@ -83,43 +83,45 @@ export function Boards() {
         ) : boards.length === 0 ? (
           <p className="empty">No boards yet.</p>
         ) : (
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th>Board</th>
-                <th>Project</th>
-                <th>Columns</th>
-                <th>Rows</th>
-              </tr>
-            </thead>
-            <tbody>
-              {boards.map((b) => {
-                const p = projectOf.get(b.projectId);
-                return (
-                  <tr key={b.id}>
-                    <td>
-                      <a href={href({ name: "board", id: b.id })} className="row-link">
-                        <Columns3 className="ic" />
-                        {b.name}
-                      </a>
-                    </td>
-                    <td>
-                      {p && (
-                        <span className="row-link">
-                          <span className="proj" style={{ background: projectColour(p.id) }}>
-                            {p.key.slice(0, 3)}
+          <div className="tbl-scroll">
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th>Board</th>
+                  <th>Project</th>
+                  <th>Columns</th>
+                  <th>Rows</th>
+                </tr>
+              </thead>
+              <tbody>
+                {boards.map((b) => {
+                  const p = projectOf.get(b.projectId);
+                  return (
+                    <tr key={b.id}>
+                      <td>
+                        <a href={href({ name: "board", id: b.id })} className="row-link">
+                          <Columns3 className="ic" />
+                          {b.name}
+                        </a>
+                      </td>
+                      <td>
+                        {p && (
+                          <span className="row-link">
+                            <span className="proj" style={{ background: projectColour(p.id) }}>
+                              {p.key.slice(0, 3)}
+                            </span>
+                            {p.name}
                           </span>
-                          {p.name}
-                        </span>
-                      )}
-                    </td>
-                    <td className="muted">{(b.columns ?? []).map((c) => c.name).join(" · ")}</td>
-                    <td className="muted">{grouping[b.groupBy ?? ""] ?? "None"}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                        )}
+                      </td>
+                      <td className="muted">{(b.columns ?? []).map((c) => c.name).join(" · ")}</td>
+                      <td className="muted">{grouping[b.groupBy ?? ""] ?? "None"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </>

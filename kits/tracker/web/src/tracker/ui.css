@@ -229,6 +229,7 @@
   .bset-col { border: 1px solid var(--line); border-radius: var(--r); padding: 10px; display: flex; flex-direction: column; gap: 10px; }
   .bset-col-head { display: flex; gap: 6px; align-items: center; }
   .bset-foot { display: flex; align-items: center; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .tbl-scroll { overflow-x: auto; }
   .empty-row { padding: 14px 16px; font-size: 13px; }
   a.act:hover, a.ini:hover { background: var(--surface-2); }
   .act { display: flex; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--line); font-size: 13px; }
