@@ -24,6 +24,9 @@ func TestOpenAPIServed(t *testing.T) {
 	wire(app, fstest.MapFS{"index.html": {Data: []byte("<div id=root></div>")}})
 	srv := tegeltest.Start(t, app)
 	res := srv.Get("/openapi.json")
+	if res := srv.Get("/live?topics=tasks"); res.Status != http.StatusUnauthorized {
+		t.Fatalf("live without a session: %d", res.Status)
+	}
 	if res.Status != 200 || !strings.Contains(res.Body, "trackerQueryTasks") {
 		t.Fatalf("%d %.200s", res.Status, res.Body)
 	}

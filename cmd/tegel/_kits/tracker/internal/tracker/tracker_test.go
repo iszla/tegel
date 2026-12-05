@@ -13,6 +13,7 @@ import (
 	"github.com/iszla/tegel/modules/authz"
 	"github.com/iszla/tegel/modules/db"
 	"github.com/iszla/tegel/modules/db/sqlite"
+	"github.com/iszla/tegel/modules/live"
 	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/tenant"
 	"github.com/iszla/tegel/tegeltest"
@@ -49,7 +50,9 @@ func startWith(t *testing.T, app *core.App, d *db.DB) *env {
 	t.Helper()
 	migrate.New(app, d, migrations.FS)
 	az := authz.New(app, d)
-	tr := tracker.New(app, tracker.Deps{DB: d, Authz: az, People: fakePeople{"olle": "Olle", "anna": "Anna", "bert": "Bert"}})
+	l := live.New(app, d, az)
+	az.OnChange(l.Invalidate)
+	tr := tracker.New(app, tracker.Deps{DB: d, Authz: az, Live: l, People: fakePeople{"olle": "Olle", "anna": "Anna", "bert": "Bert"}})
 	tegeltest.Start(t, app)
 	e := &env{t: t, tr: tr, az: az, db: d}
 	// olle owns acme; anna and bert are members.
@@ -176,4 +179,25 @@ func (e *env) corrupt(t *testing.T, query string) {
 	if _, err := e.db.ExecContext(context.Background(), query); err != nil {
 		t.Fatal(err)
 	}
+}
+
+type published struct{ Topic, Scope, Payload string }
+
+// published returns the live events written so far, oldest first.
+func (e *env) published(t *testing.T) []published {
+	t.Helper()
+	rows, err := e.db.QueryContext(context.Background(), `SELECT topic, scope, payload FROM tegel_live_events ORDER BY tenant_id, seq`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []published
+	for rows.Next() {
+		var p published
+		if err := rows.Scan(&p.Topic, &p.Scope, &p.Payload); err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, p)
+	}
+	return out
 }

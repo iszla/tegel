@@ -1,0 +1,15 @@
+id: live
+title: Live updates
+description: Server-sent event streams by topic, published inside transactions, filtered per user by scope.
+path: modules/live
+requires: ["group:database", "authz"]
+order: 31
+imports:
+  - github.com/iszla/tegel/modules/live
+wire: |
+  lv := live.New(app, db, az)
+  az.OnChange(lv.Invalidate)
+config: |
+  # live:
+  #   poll: 250ms
+  #   max_stream: 15m

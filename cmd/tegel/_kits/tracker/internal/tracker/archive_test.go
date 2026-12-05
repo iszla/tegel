@@ -70,7 +70,7 @@ func TestArchiveProject(t *testing.T) {
 func TestTenantIsolation(t *testing.T) {
 	e := start(t)
 	tenanttest.Schema(t, e.db, "tracker_tenants", "tracker_types", "tracker_statuses", "tracker_projects", "tracker_project_keys",
-		"tracker_tasks", "tracker_task_moves", "tracker_closure", "tracker_rollups", "tracker_history", "tracker_intervals")
+		"tracker_tasks", "tracker_task_moves", "tracker_closure", "tracker_rollups", "tracker_history", "tracker_intervals", "tracker_boards")
 	// The same owner in both tenants, so only tenant filtering can keep them apart.
 	for _, ctx := range []context.Context{tenanttest.A(context.Background()), tenanttest.B(context.Background())} {
 		e.must(e.az.AddMember(ctx, "olle"))
@@ -93,6 +93,10 @@ func TestTenantIsolation(t *testing.T) {
 		},
 		"projects": func(ctx context.Context) (bool, error) {
 			list, err := e.tr.Projects(as(ctx), true)
+			return len(list) > 0, err
+		},
+		"boards": func(ctx context.Context) (bool, error) {
+			list, err := e.tr.Boards(as(ctx))
 			return len(list) > 0, err
 		},
 		"task by key": func(ctx context.Context) (bool, error) {

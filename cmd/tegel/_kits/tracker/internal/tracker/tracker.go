@@ -24,6 +24,7 @@ import (
 	"github.com/iszla/tegel/modules/authz"
 	"github.com/iszla/tegel/modules/db"
 	"github.com/iszla/tegel/modules/jobs"
+	"github.com/iszla/tegel/modules/live"
 	"github.com/iszla/tegel/modules/markdown"
 	"github.com/iszla/tegel/modules/openapi"
 	"github.com/iszla/tegel/modules/tenant"
@@ -72,6 +73,9 @@ type Deps struct {
 	People People
 	// API gets the tracker's endpoints under /api/tracker.
 	API *openapi.API
+	// Live publishes changes to open views (optional); the tracker
+	// registers its topics.
+	Live *live.Live
 	// Jobs runs the hourly reconcile (optional; without it, run Reconcile
 	// yourself).
 	Jobs *jobs.Jobs
@@ -81,6 +85,7 @@ type Deps struct {
 type Tracker struct {
 	db     *db.DB
 	az     *authz.Authz
+	live   *live.Live
 	people People
 	md     *markdown.Markdown
 	log    *slog.Logger
@@ -91,11 +96,14 @@ type Tracker struct {
 // New wires the tracker.
 func New(app *core.App, d Deps) *Tracker {
 	t := &Tracker{
-		db: d.DB, az: d.Authz, people: d.People, log: app.Logger("tracker"), now: time.Now,
+		db: d.DB, az: d.Authz, live: d.Live, people: d.People, log: app.Logger("tracker"), now: time.Now,
 		md: markdown.New(markdown.WithReferences(markdown.Reference{Pattern: taskKeyPattern})),
 	}
 	if d.API != nil {
 		t.registerAPI(d.API)
+	}
+	if d.Live != nil {
+		d.Live.Topics(liveTopics()...)
 	}
 	if d.Jobs != nil {
 		d.Jobs.Every("tracker-reconcile", time.Hour, t.reconcileAll)

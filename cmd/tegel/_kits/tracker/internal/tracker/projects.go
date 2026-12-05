@@ -53,9 +53,11 @@ func (t *Tracker) CreateProject(ctx context.Context, np NewProject) (Project, er
 		if err := t.reserveKey(ctx, tx, tenantID, p.Key, p.ID); err != nil {
 			return err
 		}
-		_, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_projects (tenant_id, id, key, name, private, created_ms) VALUES ($1, $2, $3, $4, $5, $6)`),
-			tenantID, p.ID, p.Key, p.Name, flag(p.Private), p.Created.UnixMilli())
-		return err
+		if _, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_projects (tenant_id, id, key, name, private, created_ms) VALUES ($1, $2, $3, $4, $5, $6)`),
+			tenantID, p.ID, p.Key, p.Name, flag(p.Private), p.Created.UnixMilli()); err != nil {
+			return err
+		}
+		return t.defaultBoard(ctx, tx, tenantID, p)
 	})
 	if err != nil {
 		return Project{}, err

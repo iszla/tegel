@@ -52,6 +52,13 @@ func TestPostgres(t *testing.T) {
 	if fixed, err := w.tr.Reconcile(w.in("acme")); err != nil || fixed != 0 {
 		t.Fatalf("reconcile after remap %d %v", fixed, err)
 	}
+	boards, err := w.tr.Boards(w.as("olle"))
+	if err != nil || len(boards) == 0 {
+		t.Fatalf("boards %v %v", boards, err)
+	}
+	if v, err := w.tr.BoardView(w.as("olle"), boards[0].ID); err != nil || len(v.Columns) < 4 {
+		t.Fatalf("view %+v %v", v, err)
+	}
 	w.corrupt(t, `UPDATE tracker_rollups SET count = 9`)
 	if fixed, err := w.tr.Reconcile(w.in("acme")); err != nil || fixed == 0 {
 		t.Fatalf("reconcile %d %v", fixed, err)
