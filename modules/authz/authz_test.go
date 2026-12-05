@@ -75,12 +75,17 @@ func (e *env) changed() []change {
 
 func setup(t *testing.T, envVars ...string) *env {
 	t.Helper()
+	return setupWith(t, nil, envVars...)
+}
+
+func setupWith(t *testing.T, opts []authz.Option, envVars ...string) *env {
+	t.Helper()
 	e := &env{}
 	app := tegeltest.New(t, tegeltest.WithEnv(envVars...))
 	app.Use(tenantFromHeader)
 	database := sqlite.New(app, sqlite.WithPath(t.TempDir()+"/a.db"))
 	a := auth.New(app, bearer{})
-	e.az = authz.New(app, database)
+	e.az = authz.New(app, database, opts...)
 	e.az.OnChange(func(_ context.Context, tenant string, users []string) {
 		e.mu.Lock()
 		defer e.mu.Unlock()
@@ -329,6 +334,17 @@ func TestBootstrapOwnerOncePerTenant(t *testing.T) {
 	}
 	if ok, _ := e.az.IsMember(acme, "root"); !ok {
 		t.Fatal("bootstrapped owner is not a member")
+	}
+}
+
+func TestBootstrapRoleOption(t *testing.T) {
+	e := setupWith(t, []authz.Option{authz.WithBootstrapRole("admin")})
+	if got := e.can(t, "acme", "root:admin", "anything", "project:be"); got != "yes" {
+		t.Fatalf("option: %q", got)
+	}
+	e = setupWith(t, []authz.Option{authz.WithBootstrapRole("admin")}, "TEGEL_AUTHZ_BOOTSTRAP_ROLE=boss")
+	if got := e.can(t, "acme", "root:admin", "anything", "project:be"); got != "no" {
+		t.Fatalf("env doesn't override the option: %q", got)
 	}
 }
 

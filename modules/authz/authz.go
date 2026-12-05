@@ -101,6 +101,11 @@ type Option func(*Authz)
 // WithAudit records every change in log.
 func WithAudit(log *audit.Log) Option { return func(a *Authz) { a.audit = log } }
 
+// WithBootstrapRole sets the default of bootstrap_role: the first user
+// with this auth role to use a tenant without an owner becomes its owner.
+// Config and env still override it.
+func WithBootstrapRole(role string) Option { return func(a *Authz) { a.cfg.BootstrapRole = role } }
+
 // Authz stores membership, groups, roles and grants, and checks them.
 type Authz struct {
 	db       *db.DB
