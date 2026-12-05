@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/iszla/tegel/core"
 	"github.com/iszla/tegel/kits/tracker/internal/tracker"
 	"github.com/iszla/tegel/kits/tracker/migrations"
-	"github.com/iszla/tegel/core"
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/authz"
 	"github.com/iszla/tegel/modules/db"
