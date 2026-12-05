@@ -8,8 +8,10 @@ import (
 
 	"github.com/iszla/tegel/kits/tracker/internal/tracker"
 	"github.com/iszla/tegel/kits/tracker/migrations"
+	"github.com/iszla/tegel/core"
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/authz"
+	"github.com/iszla/tegel/modules/db"
 	"github.com/iszla/tegel/modules/db/sqlite"
 	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/tenant"
@@ -39,7 +41,11 @@ func (f fakePeople) Search(context.Context, string, int) ([]tracker.Person, erro
 func start(t *testing.T) *env {
 	t.Helper()
 	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_PATH="+filepath.Join(t.TempDir(), "tracker.db")))
-	d := sqlite.New(app)
+	return startWith(t, app, sqlite.New(app))
+}
+
+func startWith(t *testing.T, app *core.App, d *db.DB) *env {
+	t.Helper()
 	migrate.New(app, d, migrations.FS)
 	az := authz.New(app, d)
 	tr := tracker.New(app, tracker.Deps{DB: d, Authz: az, People: fakePeople{"olle": "Olle", "anna": "Anna", "bert": "Bert"}})

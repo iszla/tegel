@@ -54,7 +54,7 @@ func (t *Tracker) CreateProject(ctx context.Context, np NewProject) (Project, er
 			return err
 		}
 		_, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_projects (tenant_id, id, key, name, private, created_ms) VALUES ($1, $2, $3, $4, $5, $6)`),
-			tenantID, p.ID, p.Key, p.Name, p.Private, p.Created.UnixMilli())
+			tenantID, p.ID, p.Key, p.Name, flag(p.Private), p.Created.UnixMilli())
 		return err
 	})
 	if err != nil {
@@ -188,11 +188,12 @@ type scanner interface{ Scan(dest ...any) error }
 
 func scanProject(s scanner) (Project, error) {
 	var p Project
+	var private int
 	var archived, created int64
-	if err := s.Scan(&p.ID, &p.Key, &p.Name, &p.Private, &archived, &created); err != nil {
+	if err := s.Scan(&p.ID, &p.Key, &p.Name, &private, &archived, &created); err != nil {
 		return p, err
 	}
-	p.Archived, p.Created = archived != 0, time.UnixMilli(created).UTC()
+	p.Private, p.Archived, p.Created = private != 0, archived != 0, time.UnixMilli(created).UTC()
 	return p, nil
 }
 

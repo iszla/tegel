@@ -23,6 +23,7 @@ import (
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/authz"
 	"github.com/iszla/tegel/modules/db"
+	"github.com/iszla/tegel/modules/markdown"
 	"github.com/iszla/tegel/modules/tenant"
 )
 
@@ -74,6 +75,7 @@ type Tracker struct {
 	db     *db.DB
 	az     *authz.Authz
 	people People
+	md     *markdown.Markdown
 	log    *slog.Logger
 	now    func() time.Time
 	seeded sync.Map // tenant -> true
@@ -81,10 +83,16 @@ type Tracker struct {
 
 // New wires the tracker.
 func New(app *core.App, d Deps) *Tracker {
-	return &Tracker{db: d.DB, az: d.Authz, people: d.People, log: app.Logger("tracker"), now: time.Now}
+	return &Tracker{
+		db: d.DB, az: d.Authz, people: d.People, log: app.Logger("tracker"), now: time.Now,
+		md: markdown.New(markdown.WithReferences(markdown.Reference{Pattern: taskKeyPattern})),
+	}
 }
 
-var placeholder = regexp.MustCompile(`\$\d+`)
+var (
+	placeholder    = regexp.MustCompile(`\$\d+`)
+	taskKeyPattern = regexp.MustCompile(`[A-Z][A-Z0-9]{1,9}-[1-9][0-9]*`)
+)
 
 // q rewrites $n placeholders for SQLite. Placeholders must appear in
 // argument order.
@@ -192,7 +200,7 @@ ON CONFLICT (tenant_id) DO NOTHING`), tenantID, t.millis())
 		}
 		for i, ty := range defaultTypes() {
 			if _, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_types (tenant_id, id, name, icon, color, level, planning, position)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`), tenantID, ty.ID, ty.Name, ty.Icon, ty.Color, ty.Level, ty.Planning, i); err != nil {
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`), tenantID, ty.ID, ty.Name, ty.Icon, ty.Color, ty.Level, flag(ty.Planning), i); err != nil {
 				return err
 			}
 		}
@@ -209,4 +217,13 @@ VALUES ($1, $2, $3, $4, $5)`), tenantID, s.ID, s.Name, s.Category, i); err != ni
 	}
 	t.seeded.Store(tenantID, true)
 	return nil
+}
+
+// flag stores a bool as 0 or 1: INTEGER columns are portable, booleans
+// are not.
+func flag(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }

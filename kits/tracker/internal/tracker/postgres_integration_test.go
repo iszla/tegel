@@ -1,0 +1,43 @@
+//go:build integration
+
+package tracker_test
+
+import (
+	"testing"
+
+	"github.com/iszla/tegel/kits/tracker/internal/tracker"
+	"github.com/iszla/tegel/modules/db/postgres"
+	"github.com/iszla/tegel/tegeltest"
+	"github.com/iszla/tegel/tegeltest/containers"
+)
+
+// TestPostgres runs the task model's main paths on Postgres: parameter
+// types, RETURNING, upserts from INSERT … SELECT.
+func TestPostgres(t *testing.T) {
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_URL="+containers.Postgres(t)))
+	w := newWorldOn(t, startWith(t, app, postgres.New(app)))
+
+	epic := w.create("olle", tracker.NewTask{ProjectID: w.be.ID, TypeID: "epic", Title: "Sending"})
+	task := w.create("anna", tracker.NewTask{TypeID: "task", Title: "API", ParentID: epic.ID, Estimate: 3})
+	w.create("olle", tracker.NewTask{ProjectID: w.sec.ID, TypeID: "task", Title: "Review", ParentID: epic.ID, Estimate: 8})
+	other := w.create("olle", tracker.NewTask{ProjectID: w.fe.ID, TypeID: "epic", Title: "Other"})
+
+	_, err := w.tr.Update(w.as("anna"), task.ID, tracker.Patch{StatusID: new("done"), Estimate: new(5.0)})
+	w.must(err)
+	if p := w.get("anna", epic.Key).Progress; p.Total != 1 || p.Done != 1 || p.DonePoints != 5 || p.Hidden != 1 {
+		t.Fatalf("progress %+v", p)
+	}
+	_, err = w.tr.Update(w.as("olle"), task.ID, tracker.Patch{ParentID: new(other.ID), ProjectID: new(w.fe.ID)})
+	w.must(err)
+	if p := w.get("olle", other.Key).Progress; p.Total != 1 || p.Points != 5 {
+		t.Fatalf("after move %+v", p)
+	}
+	if got := w.get("anna", "BE-2"); got.Key != "FE-2" {
+		t.Fatalf("old key %+v", got)
+	}
+	h, err := w.tr.History(w.as("anna"), task.ID)
+	w.must(err)
+	if len(h) != 5 {
+		t.Fatalf("history %+v", h)
+	}
+}

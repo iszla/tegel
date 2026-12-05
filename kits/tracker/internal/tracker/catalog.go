@@ -75,9 +75,11 @@ WHERE tenant_id = $1 ORDER BY position, id`), tenant.From(ctx))
 	out := []Type{}
 	for rows.Next() {
 		var ty Type
-		if err := rows.Scan(&ty.ID, &ty.Name, &ty.Icon, &ty.Color, &ty.Level, &ty.Planning); err != nil {
+		var planning int
+		if err := rows.Scan(&ty.ID, &ty.Name, &ty.Icon, &ty.Color, &ty.Level, &planning); err != nil {
 			return nil, err
 		}
+		ty.Planning = planning != 0
 		out = append(out, ty)
 	}
 	return out, rows.Err()
