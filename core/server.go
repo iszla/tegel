@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -82,8 +83,14 @@ func (a *App) Start(ctx context.Context) error {
 	}
 	a.build()
 	a.mu.Lock()
-	a.running = &runState{stopping: make(chan struct{})}
-	a.stopping = a.running.stopping
+	// Keep a channel handed out before Start (constructors may take it);
+	// after a Stop it is closed, so a restart gets a new one.
+	stopping := a.stopping
+	if stopping == nil || closed(stopping) {
+		stopping = make(chan struct{})
+	}
+	a.running = &runState{stopping: stopping}
+	a.stopping = stopping
 	a.mu.Unlock()
 	if err := a.startHooks(ctx); err != nil {
 		return err
@@ -132,7 +139,26 @@ func (a *App) stopHooks(ctx context.Context) error {
 	return errors.Join(errs...)
 }
 
+func closed(ch chan struct{}) bool {
+	select {
+	case <-ch:
+		return true
+	default:
+		return false
+	}
+}
+
 func (a *App) listen(ctx context.Context, name, addr string, h http.Handler, tlsCfg TLSConfig) error {
+	// Load the certificate before binding, so a bad one fails Start rather
+	// than leaving a port that never answers.
+	var certs []tls.Certificate
+	if tlsCfg.CertFile != "" {
+		cert, err := tls.LoadX509KeyPair(tlsCfg.CertFile, tlsCfg.KeyFile)
+		if err != nil {
+			return fmt.Errorf("%s server: tls: %w", name, err)
+		}
+		certs = []tls.Certificate{cert}
+	}
 	var lc net.ListenConfig
 	ln, err := lc.Listen(ctx, "tcp", addr)
 	if err != nil {
@@ -154,12 +180,15 @@ func (a *App) listen(ctx context.Context, name, addr string, h http.Handler, tls
 		IdleTimeout:       a.server.IdleTimeout,
 		ErrorLog:          slog.NewLogLogger(a.Logger("http.server").Handler(), slog.LevelWarn),
 	}
+	if certs != nil {
+		srv.TLSConfig = &tls.Config{Certificates: certs, MinVersion: tls.VersionTLS12}
+	}
 	rs := &runningServer{name: name, srv: srv, ln: ln, done: make(chan struct{})}
 	go func() {
 		defer close(rs.done)
 		var err error
 		if tlsCfg.CertFile != "" {
-			err = srv.ServeTLS(ln, tlsCfg.CertFile, tlsCfg.KeyFile)
+			err = srv.ServeTLS(ln, "", "")
 		} else {
 			err = srv.Serve(ln)
 		}

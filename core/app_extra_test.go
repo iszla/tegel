@@ -2,8 +2,16 @@ package core_test
 
 import (
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
+	"encoding/pem"
 	"errors"
 	"io"
+	"math/big"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -279,4 +287,100 @@ func TestStoppingEndsLongLivedRequests(t *testing.T) {
 	if d := time.Since(started); d > 2*time.Second {
 		t.Fatalf("Stop took %v", d)
 	}
+}
+
+// A certificate that can't be loaded fails Start, instead of leaving a
+// bound port that never answers while readiness says yes.
+func TestStartFailsOnBadTLSFiles(t *testing.T) {
+	dir := t.TempDir()
+	cert, key := filepath.Join(dir, "c.pem"), filepath.Join(dir, "k.pem")
+	for _, p := range []string{cert, key} {
+		if err := os.WriteFile(p, []byte("not a pem"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h := newApp(t, nil, "TEGEL_SERVER_TLS_CERT_FILE="+cert, "TEGEL_SERVER_TLS_KEY_FILE="+key)
+	if err := h.app.Start(context.Background()); err == nil || !strings.Contains(err.Error(), "tls") {
+		_ = h.app.Stop(context.Background())
+		t.Fatalf("err = %v", err)
+	}
+}
+
+// A Stopping channel taken before Start (in a constructor) still closes.
+func TestStoppingTakenBeforeStartCloses(t *testing.T) {
+	h := newApp(t, nil)
+	early := h.app.Stopping()
+	if err := h.app.Start(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.app.Stop(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-early:
+	case <-time.After(time.Second):
+		t.Fatal("Stopping from before Start never closed")
+	}
+}
+
+func TestServesTLSWithHTTP2(t *testing.T) {
+	dir := t.TempDir()
+	cert, key := filepath.Join(dir, "c.pem"), filepath.Join(dir, "k.pem")
+	pool := writeSelfSigned(t, cert, key)
+	h := newApp(t, nil, "TEGEL_SERVER_TLS_CERT_FILE="+cert, "TEGEL_SERVER_TLS_KEY_FILE="+key)
+	h.app.Routes(func(r chi.Router) {
+		r.Get("/proto", func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, r.Proto) })
+	})
+	if err := h.app.Start(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = h.app.Stop(context.Background()) })
+	client := &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}, ForceAttemptHTTP2: true}}
+	res, err := client.Get("https://" + h.app.Addr() + "/proto") //nolint:noctx // test
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	body, _ := io.ReadAll(res.Body)
+	if string(body) != "HTTP/2.0" {
+		t.Fatalf("proto %q", body)
+	}
+}
+
+func writeSelfSigned(t *testing.T, certFile, keyFile string) *x509.CertPool {
+	t.Helper()
+	priv, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmpl := &x509.Certificate{
+		SerialNumber: big.NewInt(1),
+		NotBefore:    time.Now().Add(-time.Hour),
+		NotAfter:     time.Now().Add(time.Hour),
+		IPAddresses:  []net.IP{net.ParseIP("127.0.0.1"), net.IPv6loopback},
+		DNSNames:     []string{"localhost"},
+		KeyUsage:     x509.KeyUsageDigitalSignature,
+		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &priv.PublicKey, priv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	keyDER, err := x509.MarshalECPrivateKey(priv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(certFile, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(keyFile, pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: keyDER}), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	c, err := x509.ParseCertificate(der)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pool := x509.NewCertPool()
+	pool.AddCert(c)
+	return pool
 }
