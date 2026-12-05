@@ -69,6 +69,25 @@ func ContentType(name string) string {
 	return mime.TypeByExtension(ext)
 }
 
+func mediaType(ct string) string {
+	mt, _, err := mime.ParseMediaType(ct)
+	if err != nil {
+		return strings.ToLower(ct)
+	}
+	return mt
+}
+
+// scriptable reports whether a browser may run script in ct when it is
+// opened directly.
+func scriptable(ct string) bool {
+	switch mt := mediaType(ct); mt {
+	case "text/html", "application/xhtml+xml", "image/svg+xml", "text/xml", "application/xml", "text/xsl", "application/xslt+xml":
+		return true
+	default:
+		return strings.HasSuffix(mt, "+xml")
+	}
+}
+
 // ServeFile serves the file at path. Missing files and directories get a
 // 404 problem.
 func ServeFile(w http.ResponseWriter, r *http.Request, path string, opts Options) {
@@ -151,8 +170,19 @@ func ServeContent(w http.ResponseWriter, r *http.Request, content io.ReadSeeker,
 	if ct == "" {
 		ct = ContentType(opts.Name)
 	}
-	if ct != "" {
-		h.Set("Content-Type", ct)
+	if ct == "" {
+		// Never let http.ServeContent sniff an upload into text/html.
+		ct = "application/octet-stream"
+	}
+	h.Set("Content-Type", ct)
+	// Files are often uploads served from the app's own origin: types a
+	// browser runs script in are only downloaded, and everything else gets
+	// a CSP sandbox (except PDFs, whose built-in viewer a sandbox breaks).
+	if scriptable(ct) {
+		opts.Inline = false
+	}
+	if mediaType(ct) != "application/pdf" {
+		h.Set("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; sandbox")
 	}
 	if opts.ETag != "" {
 		h.Set("ETag", opts.ETag)

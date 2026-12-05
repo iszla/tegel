@@ -32,7 +32,7 @@ app.Routes(func(r chi.Router) {
 **Serving**
 - Range requests (206) and conditional requests (`If-None-Match`, `If-Modified-Since`, `If-Range`) via `http.ServeContent`.
 - The default ETag comes from size and mtime. `Cache-Control: no-cache` by default: clients revalidate, and unchanged files cost a 304.
-- `Content-Disposition` is `attachment` (or `inline`), with RFC 6266 `filename*` encoding for non-ASCII names.
+- `Content-Disposition` is `attachment` (or `inline`), with RFC 6266 `filename*` encoding for non-ASCII names. Types a browser runs script in (HTML, SVG, XML) are always `attachment`; unknown types are `application/octet-stream`; everything but PDFs gets a `Content-Security-Policy` sandbox, so uploads served from the app's origin cannot run script.
 - Content types come from a built-in table for common document, image and archive types (correct on alpine/distroless images without `/etc/mime.types`), then the extension, then sniffing. `X-Content-Type-Options: nosniff` is always sent.
 - Missing files and directories get a 404 problem. `ServeFS` rejects paths that escape the FS.
 - The server's `write_timeout` is lifted for the response, so slow clients can finish large downloads.

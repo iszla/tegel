@@ -231,3 +231,42 @@ func TestReceiveRawBody(t *testing.T) {
 		t.Fatal("not removed")
 	}
 }
+
+// Uploads served from the app's origin must not run script: no sniffing,
+// scriptable types only as attachments, and a CSP sandbox.
+func TestServedFilesCantRunScript(t *testing.T) {
+	dir := t.TempDir()
+	for name, body := range map[string]string{
+		"x.svg":  `<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>`,
+		"x.html": `<script>alert(1)</script>`,
+		"noext":  `<html><script>alert(1)</script></html>`,
+		"a.png":  "\x89PNG\r\n\x1a\n",
+		"r.pdf":  "%PDF-1.4",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	app := tegeltest.New(t)
+	app.Routes(func(r chi.Router) {
+		r.Get("/f/{name}", func(w http.ResponseWriter, r *http.Request) {
+			files.ServeFile(w, r, filepath.Join(dir, chi.URLParam(r, "name")), files.Options{Inline: true})
+		})
+	})
+	srv := tegeltest.Start(t, app)
+	for _, name := range []string{"x.svg", "x.html"} {
+		res := srv.Get("/f/" + name)
+		if !strings.HasPrefix(res.Header.Get("Content-Disposition"), "attachment") || !strings.Contains(res.Header.Get("Content-Security-Policy"), "sandbox") {
+			t.Errorf("%s served inline or unsandboxed: %v", name, res.Header)
+		}
+	}
+	if res := srv.Get("/f/noext"); strings.Contains(res.Header.Get("Content-Type"), "html") {
+		t.Errorf("sniffed as %s", res.Header.Get("Content-Type"))
+	}
+	if res := srv.Get("/f/a.png"); !strings.HasPrefix(res.Header.Get("Content-Disposition"), "inline") || !strings.Contains(res.Header.Get("Content-Security-Policy"), "sandbox") {
+		t.Errorf("png: %v", res.Header)
+	}
+	if res := srv.Get("/f/r.pdf"); !strings.HasPrefix(res.Header.Get("Content-Disposition"), "inline") {
+		t.Errorf("pdf: %v", res.Header)
+	}
+}
