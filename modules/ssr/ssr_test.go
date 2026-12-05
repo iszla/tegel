@@ -2,6 +2,8 @@ package ssr_test
 
 import (
 	"context"
+	"io"
+	"mime/multipart"
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
@@ -63,6 +65,24 @@ func start(t *testing.T, fsys func() any, env ...string) *tegeltest.Server {
 			})
 			r.Get("/account", func(w http.ResponseWriter, r *http.Request) { pages.Render(w, r, "account/home", "anna") })
 			r.Get("/missing", func(w http.ResponseWriter, r *http.Request) { pages.Render(w, r, "nope", nil) })
+			// An upload handler that streams the body itself, as files.Receive does.
+			r.Post("/upload", func(w http.ResponseWriter, r *http.Request) {
+				mr, err := r.MultipartReader()
+				if err != nil {
+					http.Error(w, err.Error(), http.StatusBadRequest)
+					return
+				}
+				for {
+					part, err := mr.NextPart()
+					if err != nil {
+						break
+					}
+					if part.FileName() != "" {
+						b, _ := io.ReadAll(part)
+						_, _ = w.Write(b)
+					}
+				}
+			})
 		})
 	})
 	srv := tegeltest.Start(t, app)
@@ -260,5 +280,46 @@ func TestDevReload(t *testing.T) {
 	}
 	if res := srv.Get("/static/css/app.css"); res.Body != "changed" {
 		t.Fatalf("static not reloaded: %q", res.Body)
+	}
+}
+
+func multipartBody(t *testing.T, fields [][2]string) (string, string) {
+	t.Helper()
+	var buf strings.Builder
+	mw := multipart.NewWriter(&buf)
+	for _, f := range fields {
+		if f[0] == "file" {
+			fw, err := mw.CreateFormFile("file", "a.txt")
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, _ = io.WriteString(fw, f[1])
+			continue
+		}
+		_ = mw.WriteField(f[0], f[1])
+	}
+	_ = mw.Close()
+	return buf.String(), mw.FormDataContentType()
+}
+
+// Protect reads the token from a multipart form without consuming the
+// upload, so the handler can still stream it.
+func TestProtectMultipart(t *testing.T) {
+	srv := start(t, testdata)
+	tok := token(t, srv)
+	send := func(fields [][2]string) tegeltest.Response {
+		body, ct := multipartBody(t, fields)
+		req := srv.NewRequest(http.MethodPost, "/upload", strings.NewReader(body))
+		req.Header.Set("Content-Type", ct)
+		return srv.Do(req)
+	}
+	if res := send([][2]string{{"_csrf", tok}, {"file", "hello upload"}}); res.Status != http.StatusOK || res.Body != "hello upload" {
+		t.Fatalf("upload: %d %q", res.Status, res.Body)
+	}
+	if res := send([][2]string{{"file", "no token"}}); res.Status != http.StatusForbidden {
+		t.Fatalf("no token: %d", res.Status)
+	}
+	if res := send([][2]string{{"_csrf", tok + "x"}, {"file", "bad"}}); res.Status != http.StatusForbidden {
+		t.Fatalf("wrong token: %d", res.Status)
 	}
 }

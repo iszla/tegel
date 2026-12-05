@@ -17,9 +17,12 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
+	"io"
 	"io/fs"
 	"log/slog"
 	"maps"
+	"mime"
+	"mime/multipart"
 	"net/http"
 	"os"
 	"path"
@@ -323,7 +326,7 @@ func (p *Pages) Protect(next http.Handler) http.Handler {
 		c, err := r.Cookie(p.cookieName("csrf"))
 		sent := r.Header.Get("X-CSRF-Token")
 		if sent == "" {
-			sent = r.FormValue(FormTokenField)
+			sent = formToken(r)
 		}
 		if err != nil || !tokenPattern.MatchString(c.Value) || subtle.ConstantTimeCompare([]byte(sent), []byte(c.Value)) != 1 {
 			deny(w, r)
@@ -331,6 +334,39 @@ func (p *Pages) Protect(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	}))
+}
+
+// maxTokenPeek is how much of a multipart body Protect reads to find the
+// token: .CSRFField comes first in a form, before any file.
+const maxTokenPeek = 64 << 10
+
+// formToken reads the _csrf field. For a multipart form it reads only up
+// to the token (which must come before any file) and puts what it read
+// back, so the handler can still stream the upload.
+func formToken(r *http.Request) string {
+	mediaType, params, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if err != nil || mediaType != "multipart/form-data" || params["boundary"] == "" {
+		return r.FormValue(FormTokenField)
+	}
+	var seen bytes.Buffer
+	mr := multipart.NewReader(io.TeeReader(io.LimitReader(r.Body, maxTokenPeek), &seen), params["boundary"])
+	token := ""
+	for {
+		part, err := mr.NextPart()
+		if err != nil || part.FileName() != "" {
+			break
+		}
+		if part.FormName() == FormTokenField {
+			b, _ := io.ReadAll(io.LimitReader(part, 128))
+			token = string(b)
+			break
+		}
+	}
+	r.Body = struct {
+		io.Reader
+		io.Closer
+	}{io.MultiReader(&seen, r.Body), r.Body}
+	return token
 }
 
 // FlashMessage is a one-time message.

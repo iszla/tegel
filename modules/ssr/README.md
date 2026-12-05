@@ -56,7 +56,7 @@ Dot in a template is a `View`:
 
 - **Content-Security-Policy:** a new nonce on every response. `DefaultCSP` allows no inline script without the nonce, no framing (`frame-ancestors 'none'`), and forms only to the same site (`form-action 'self'`). Change it with `WithCSP` or the `csp` key; `{nonce}` is replaced. Chrome also applies `form-action` to redirects after a form POST, so an app that posts a login form and then redirects to another origin (an OIDC provider) must drop or widen `form-action`.
 - **Caching:** pages are sent with `Cache-Control: no-store`, so they never sit in shared caches.
-- **`Protect`:** blocks cross-origin browser requests using Go's `CrossOriginProtection` (Fetch Metadata / Origin). It also requires the form token, which covers old browsers. The token is a double-submit cookie (`__Host-csrf`, HttpOnly, SameSite=Lax), stable for the browser session so several tabs work. Safe methods pass through.
+- **`Protect`:** blocks cross-origin browser requests using Go's `CrossOriginProtection` (Fetch Metadata / Origin). It also requires the form token, which covers old browsers. The token is a double-submit cookie (`__Host-csrf`, HttpOnly, SameSite=Lax), stable for the browser session so several tabs work. Safe methods pass through. In an upload form (`multipart/form-data`), put `.CSRFField` before the file inputs: `Protect` reads only up to the token and leaves the upload for the handler to stream.
 - **Cookies:** use the `__Host-` prefix, so sibling subdomains can't set or overwrite them.
 
 ## Forms and flashes
