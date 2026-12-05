@@ -231,6 +231,7 @@ const groups: { title: string; keys: [string, string[]][] }[] = [
       ["Boards", ["G", "B"]],
       ["Planning", ["G", "P"]],
       ["Roadmap", ["G", "R"]],
+      ["My week", ["G", "W"]],
       ["This list", ["?"]],
     ],
   },

@@ -26,6 +26,7 @@ import type {
   TypeDto,
   PeriodDto,
   PlanDto,
+  WorklogDto,
 } from "../client";
 
 // Types from the generated client, so they follow the Go DTOs.
@@ -44,6 +45,7 @@ export type Comment = CommentDto;
 export type SavedView = SavedViewDto;
 export type Period = PeriodDto;
 export type Plan = PlanDto;
+export type Worklog = WorklogDto;
 export type Attachment = AttachmentDto;
 export type InboxEntry = InboxEntryDto;
 export type InboxPref = InboxPrefDto;
@@ -135,6 +137,11 @@ export const api = {
   renamePeriod: (id: string, name: string) => unwrap(sdk.trackerRenamePeriod({ path: { id }, body: { name } })),
   deletePeriod: (id: string) => unwrap(sdk.trackerDeletePeriod({ path: { id } })),
   plan: (id: string) => unwrap(sdk.trackerPlan({ path: { id } })),
+  setWorklogs: (ref: string, worklogs: boolean) => unwrap(sdk.trackerSetProjectWorklogs({ path: { ref }, body: { worklogs } })),
+  logTime: (body: { day: string; taskId?: string; projectId?: string; minutes: number }) => unwrap(sdk.trackerLogTime({ body: body as Worklog })),
+  myWorklogs: (from: string, to: string) => unwrap(sdk.trackerMyWorklogs({ query: { from, to } })).then((l) => l ?? []),
+  projectWorklogs: (ref: string, from: string, to: string) => unwrap(sdk.trackerProjectWorklogs({ path: { ref }, query: { from, to } })).then((l) => l ?? []),
+  worklogTotal: (ref: string) => unwrap(sdk.trackerWorklogTotal({ path: { ref } })),
   saveView: (body: SavedView) => unwrap(sdk.trackerSaveView({ body })),
   deleteView: (id: string) => unwrap(sdk.trackerDeleteView({ path: { id } })),
   inbox: (unread: boolean, after?: string) => unwrap(sdk.trackerInbox({ query: { unread, after } })),

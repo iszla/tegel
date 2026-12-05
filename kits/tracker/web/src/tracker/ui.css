@@ -533,4 +533,13 @@
   .rm-bar.dragging { cursor: grabbing; box-shadow: var(--shadow-pop); }
   .rm-deps { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* My week */
+  .week-grid td.week-cell { padding: 4px 6px; width: 104px; }
+  .week-input { height: 28px; width: 88px; text-align: right; font-variant-numeric: tabular-nums; border-color: transparent; background: transparent; }
+  .week-input:hover { border-color: var(--line-strong); }
+  .week-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); background: var(--surface); outline: none; }
+  .week-input.bad { border-color: var(--blocked); }
+  .week-grid tfoot td { height: 40px; padding: 0 10px; font-weight: 600; color: var(--muted); background: var(--bg); }
+  .week-grid tfoot td.num, .week-grid td.num, .week-grid th.num { text-align: right; }
+  .week-grid th.num, .week-grid td.num { padding-right: 16px; }
 }

@@ -2,13 +2,13 @@
 
 Work tracking: tasks nested to any depth (initiatives → epics → tasks → sub-tasks, or whatever types you define), projects with keys (`BE-42`), statuses mapped to four categories, progress rolled up through the tree, history, filters and search. It was copied into this service by `tegel add kit tracker` (or `tegel new --kit tracker`) and is this service's own code now. Change anything; there are no updates to merge.
 
-Worklogs and reports arrive in later versions of the kit (see ADR-0013 in tegel).
+Reports arrive in a later version of the kit (see ADR-0013 in tegel).
 
 ## Where things are
 
 | | |
 |---|---|
-| `internal/tracker/` | Go: types and statuses (`catalog.go`, `statuses.go`), projects (`projects.go`), the task tree (`tasks.go`), archiving (`archive.go`), filters and lists (`filter.go`), custom fields (`fields.go`), links (`links.go`), comments, watchers, labels and inbox notifications (`collab.go`), attachments (`attachments.go`), estimates and sizes (`estimates.go`), planning periods (`planning.go`), view preferences (`prefs.go`), boards (`boards.go`), live events (`events.go`), members and project roles (`members.go`), the counter check (`reconcile.go`), the API (`api.go`), wiring (`tracker.go`) |
+| `internal/tracker/` | Go: types and statuses (`catalog.go`, `statuses.go`), projects (`projects.go`), the task tree (`tasks.go`), archiving (`archive.go`), filters and lists (`filter.go`), custom fields (`fields.go`), links (`links.go`), comments, watchers, labels and inbox notifications (`collab.go`), attachments (`attachments.go`), estimates and sizes (`estimates.go`), planning periods (`planning.go`), worklogs (`worklogs.go`), view preferences (`prefs.go`), boards (`boards.go`), live events (`events.go`), members and project roles (`members.go`), the counter check (`reconcile.go`), the API (`api.go`), wiring (`tracker.go`) |
 | `migrations/V<n>__tracker_init.sql` | the tables, numbered after this service's migrations |
 | `web/src/tracker/` | the app (React), mounted at `/tracker` in `web/src/App.tsx`: task list with filter chips and your own columns, task detail, boards, command palette (Ctrl/Cmd+K), admin; `live.ts` holds the tab's one event stream. Styles: `tokens.css` (every colour, font and radius, light and dark; rebrand here), `ui.css` (components, scoped to `.t-app`), `tracker.css` (screens not yet moved to `ui.css`). The theme follows the system unless the user picks one in the sidebar. |
 
@@ -31,6 +31,7 @@ Worklogs and reports arrive in later versions of the kit (see ADR-0013 in tegel)
 - **Attachments** (optional, `Deps.Attachments`, a `storage` directory): up to 25 MiB a file, stored under `<tenant>/<id>`. Uploading needs edit rights; authors delete their own, leads any. Raster images show inline; everything else downloads as `application/octet-stream`, so an uploaded HTML or SVG file can't run on the app's origin.
 - **Labels:** lowercase words (`a-z`, digits, `. _ : / -`), at most 20 per task, filtered with `{"field": "label"}`.
 - **Planning periods** ("engineering quarters"): tenant-wide, named, any length, back to back. Admins add one right before the first or after the last, and delete only the first or last, and only when no task targets it, so no gap ever opens. A task has at most one target period plus optional planned start and due dates (`YYYY-MM-DD`); a due date after the period's end is flagged (`late` in the plan), never refused. Changing a task's period writes history and starts a new interval; history rows and intervals carry the period. `GET /periods/{id}/plan` returns the period's tasks the caller can see, with committed and done points per project and an advisory **capacity**: the points the project first finished in up to three earlier periods, per day, times this period's days. The hourly `tracker-period-start` job records, once, which tasks target a period when it starts (`/periods/{id}/start`), for "planned vs. delivered".
+- **Worklogs**, switched on per project by its leads: time per person, **epic** (any task of a planning type) and day, or on "no epic" in a project; no notes, one entry per person, epic and day, replaced by each write (0 minutes removes it). Logging needs edit rights in the project. Everyone sees their own week (`/worklogs/mine`) and an epic's total (`/tasks/{ref}/worklogs/total`); leads see everyone's time in their project (`/projects/{ref}/worklogs`). An epic's time moves with it to another project. The app's My week is an editable grid (`90m`, `1.5h`, `1h 30m`, `1:30`).
 - **Descriptions** are markdown (`modules/markdown`): no raw HTML, `@[Name](user:id)` mentions, task keys become links for readers who can see them.
 
 ## The app
@@ -55,7 +56,7 @@ Users come from `People` (`tracker.LocalPeople(users)` for tegel's local users);
 
 ## API
 
-Under `/api/tracker` (see `/docs`): types, statuses, projects (+ `/key`, `/archive`, `/access`, `/fields`, `/estimates`), sizes, fields, field groups (+ `/access`), periods (+ `/plan`, `/start`), boards (+ `/view`), tasks (+ `/links`, `/comments`, `/watchers`, `/watch`, `/labels`, `/attachments`), attachments, comments, labels, inbox (+ `/unread`, `/read`, `/prefs`) (`POST /tasks/query` takes a filter tree), task history, members, people search. Every handler uses the DTOs in `api.go`.
+Under `/api/tracker` (see `/docs`): types, statuses, projects (+ `/key`, `/archive`, `/access`, `/fields`, `/estimates`), sizes, fields, field groups (+ `/access`), periods (+ `/plan`, `/start`), worklogs (+ `/mine`), boards (+ `/view`), tasks (+ `/links`, `/comments`, `/watchers`, `/watch`, `/labels`, `/attachments`), attachments, comments, labels, inbox (+ `/unread`, `/read`, `/prefs`) (`POST /tasks/query` takes a filter tree), task history, members, people search. Every handler uses the DTOs in `api.go`.
 
 A filter is a tree: leaves `{"field": "...", "values": [...]}` (any value matches) on `project`, `type`, `status`, `category`, `assignee` (`""` is unassigned), `reporter`, `parent` (`""` is top level), `descendant_of`, `id`, `label`, `period` (`""` is no period), `field:<id>` (`""` matches empty) and `text` (every word must appear in the title or description, case-insensitively, with `LIKE`), combined with `{"op": "and" | "or" | "not", "children": [...]}`.
 

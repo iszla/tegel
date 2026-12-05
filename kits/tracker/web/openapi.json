@@ -1070,6 +1070,10 @@
           },
           "private": {
             "type": "boolean"
+          },
+          "worklogs": {
+            "description": "members log time on its epics",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1079,7 +1083,8 @@
           "private",
           "archived",
           "created",
-          "estimates"
+          "estimates",
+          "worklogs"
         ],
         "type": "object"
       },
@@ -1396,6 +1401,19 @@
         ],
         "type": "object"
       },
+      "TotalOutBody": {
+        "additionalProperties": false,
+        "properties": {
+          "minutes": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "minutes"
+        ],
+        "type": "object"
+      },
       "TrackerAddMemberRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1496,6 +1514,18 @@
         },
         "required": [
           "on"
+        ],
+        "type": "object"
+      },
+      "TrackerSetProjectWorklogsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "worklogs": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "worklogs"
         ],
         "type": "object"
       },
@@ -1603,6 +1633,40 @@
         "required": [
           "watchers",
           "watching"
+        ],
+        "type": "object"
+      },
+      "WorklogDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "day": {
+            "description": "YYYY-MM-DD",
+            "type": "string"
+          },
+          "minutes": {
+            "description": "0 removes the entry",
+            "format": "int64",
+            "maximum": 1440,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "projectId": {
+            "description": "for no-epic time; set from the epic otherwise",
+            "type": "string"
+          },
+          "taskId": {
+            "description": "the epic (id or key); empty: no epic",
+            "type": "string"
+          },
+          "userId": {
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "day",
+          "minutes"
         ],
         "type": "object"
       }
@@ -3555,6 +3619,117 @@
         ]
       }
     },
+    "/api/tracker/projects/{ref}/worklogs": {
+      "get": {
+        "operationId": "trackerProjectWorklogs",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "first day, YYYY-MM-DD",
+            "explode": false,
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "description": "first day, YYYY-MM-DD",
+              "type": "string"
+            }
+          },
+          {
+            "description": "last day, YYYY-MM-DD, at most 366 days on",
+            "explode": false,
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "description": "last day, YYYY-MM-DD, at most 366 days on",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorklogDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Everyone's time in a project (leads)",
+        "tags": [
+          "tracker"
+        ]
+      },
+      "put": {
+        "operationId": "trackerSetProjectWorklogs",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackerSetProjectWorklogsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Switch time logging on or off (leads)",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
     "/api/tracker/sizes": {
       "get": {
         "operationId": "trackerSizes",
@@ -4502,6 +4677,47 @@
         ]
       }
     },
+    "/api/tracker/tasks/{ref}/worklogs/total": {
+      "get": {
+        "operationId": "trackerWorklogTotal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TotalOutBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Minutes everyone logged on an epic",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
     "/api/tracker/types": {
       "get": {
         "operationId": "trackerTypes",
@@ -4644,6 +4860,101 @@
           }
         },
         "summary": "Delete a saved view",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/worklogs": {
+      "put": {
+        "operationId": "trackerLogTime",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorklogDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Set your time on an epic, or on no epic in a project, for a day",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/worklogs/mine": {
+      "get": {
+        "operationId": "trackerMyWorklogs",
+        "parameters": [
+          {
+            "description": "first day, YYYY-MM-DD",
+            "explode": false,
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "description": "first day, YYYY-MM-DD",
+              "type": "string"
+            }
+          },
+          {
+            "description": "last day, YYYY-MM-DD, at most 366 days on",
+            "explode": false,
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "description": "last day, YYYY-MM-DD, at most 366 days on",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorklogDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Your time, by day",
         "tags": [
           "tracker"
         ]

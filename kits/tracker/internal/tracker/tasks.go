@@ -510,6 +510,11 @@ func (t *Tracker) Update(ctx context.Context, idOrKey string, p Patch) (Task, er
 				return err
 			}
 		}
+		if u.before.ProjectID != u.cur.ProjectID {
+			if err := t.moveWorklogs(ctx, tx, tenantID, cur.ID, u.cur.ProjectID); err != nil {
+				return err
+			}
+		}
 		ids := []string{cur.ID}
 		if u.before.Category != u.cur.Category {
 			blocked, err := t.touchBlocked(ctx, tx, tenantID, ids)

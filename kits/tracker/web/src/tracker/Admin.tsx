@@ -65,7 +65,16 @@ function Projects() {
                   <option value="points">Points</option>
                   <option value="sizes">T-shirt sizes</option>
                   <option value="none">No estimates</option>
-                </select> {p.archived && <span className="muted">archived</span>}
+                </select>{" "}
+                <label className="inline">
+                  <input
+                    type="checkbox"
+                    checked={p.worklogs}
+                    onChange={(e) => run(async () => (await api.setWorklogs(p.id, e.target.checked), await Promise.all([load(), reload()])))}
+                  />{" "}
+                  Worklogs
+                </label>{" "}
+                {p.archived && <span className="muted">archived</span>}
                 {open === p.id && <ProjectAccess project={p} />}
                 {open === `fields:${p.id}` && <ProjectFields project={p} />}
               </td>
@@ -76,7 +85,11 @@ function Projects() {
                 <button type="button" className="link" onClick={() => setOpen(open === `fields:${p.id}` ? "" : `fields:${p.id}`)}>
                   {open === `fields:${p.id}` ? "Close" : "Fields"}
                 </button>{" "}
-                <button type="button" className="link" onClick={() => run(async () => (await api.archiveProject(p.id, !p.archived), await Promise.all([load(), reload()])))}>
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => run(async () => (await api.archiveProject(p.id, !p.archived), await Promise.all([load(), reload()])))}
+                >
                   {p.archived ? "Restore" : "Archive"}
                 </button>
               </td>
@@ -172,7 +185,11 @@ function Statuses() {
           {statuses.map((s) => (
             <tr key={s.id}>
               <td>
-                <input defaultValue={s.name} aria-label={`Name of ${s.id}`} onBlur={(e) => e.target.value.trim() && e.target.value !== s.name && save({ ...s, name: e.target.value.trim() })} />
+                <input
+                  defaultValue={s.name}
+                  aria-label={`Name of ${s.id}`}
+                  onBlur={(e) => e.target.value.trim() && e.target.value !== s.name && save({ ...s, name: e.target.value.trim() })}
+                />
               </td>
               <td>
                 <CategorySelect value={s.category} onChange={(category) => save({ ...s, category })} />
@@ -193,7 +210,10 @@ function Statuses() {
           const form = e.currentTarget;
           const f = new FormData(form);
           const name = String(f.get("name")).trim();
-          const id = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+          const id = name
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-|-$/g, "");
           if (await save({ id, name, category: String(f.get("category")) as Category })) form.reset();
         }}
       >

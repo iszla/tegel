@@ -13,6 +13,7 @@ import { usePrefs } from "./prefs";
 import { projectColour } from "./Shell";
 import { StatusLabel, statusIcon } from "./Status";
 import { PeriodRail, usePeriods } from "./Planning";
+import { LoggedRail } from "./Week";
 import { TaskLinks } from "./TaskLinks";
 import { Attachments } from "./Attachments";
 import { MarkdownInput } from "./MarkdownInput";
@@ -202,6 +203,7 @@ export function TaskDetail({ taskKey, mode = "page" }: { taskKey: string; mode?:
             <span className="label">Labels</span>
             <Labels task={task} editable={editable} onSave={(labels) => run(() => api.setLabels(task.id, labels))} />
             <PeriodRail task={task} editable={editable} onSave={patch} />
+            <LoggedRail task={task} />
 
             <span className="label rail-more">Type</span>
             <PickVal

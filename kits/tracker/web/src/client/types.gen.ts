@@ -428,6 +428,10 @@ export type ProjectDto = {
   key: string;
   name: string;
   private: boolean;
+  /**
+   * members log time on its epics
+   */
+  worklogs: boolean;
 };
 
 export type ProjectLoadDto = {
@@ -538,6 +542,10 @@ export type TaskDto = {
   version: number;
 };
 
+export type TotalOutBody = {
+  minutes: number;
+};
+
 export type TrackerAddMemberRequest = {
   id: string;
 };
@@ -565,6 +573,10 @@ export type TrackerRenameProjectKeyRequest = {
 
 export type TrackerSetInboxPrefRequest = {
   on: boolean;
+};
+
+export type TrackerSetProjectWorklogsRequest = {
+  worklogs: boolean;
 };
 
 export type TypeDto = {
@@ -599,6 +611,26 @@ export type WatchersDto = {
    * whether the caller watches it
    */
   watching: boolean;
+};
+
+export type WorklogDto = {
+  /**
+   * YYYY-MM-DD
+   */
+  day: string;
+  /**
+   * 0 removes the entry
+   */
+  minutes: number;
+  /**
+   * for no-epic time; set from the epic otherwise
+   */
+  projectId?: string;
+  /**
+   * the epic (id or key); empty: no epic
+   */
+  taskId?: string;
+  readonly userId: string;
 };
 
 export type BoardDtoWritable = {
@@ -688,6 +720,25 @@ export type SavedViewDtoWritable = {
   projectId?: string;
   query: string;
   scope: 'personal' | 'project' | 'tenant';
+};
+
+export type WorklogDtoWritable = {
+  /**
+   * YYYY-MM-DD
+   */
+  day: string;
+  /**
+   * 0 removes the entry
+   */
+  minutes: number;
+  /**
+   * for no-epic time; set from the epic otherwise
+   */
+  projectId?: string;
+  /**
+   * the epic (id or key); empty: no epic
+   */
+  taskId?: string;
 };
 
 export type TrackerDeleteAttachmentData = {
@@ -1952,6 +2003,69 @@ export type TrackerRenameProjectKeyResponses = {
 
 export type TrackerRenameProjectKeyResponse = TrackerRenameProjectKeyResponses[keyof TrackerRenameProjectKeyResponses];
 
+export type TrackerProjectWorklogsData = {
+  body?: never;
+  path: {
+    ref: string;
+  };
+  query: {
+    /**
+     * first day, YYYY-MM-DD
+     */
+    from: string;
+    /**
+     * last day, YYYY-MM-DD, at most 366 days on
+     */
+    to: string;
+  };
+  url: '/api/tracker/projects/{ref}/worklogs';
+};
+
+export type TrackerProjectWorklogsErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerProjectWorklogsError = TrackerProjectWorklogsErrors[keyof TrackerProjectWorklogsErrors];
+
+export type TrackerProjectWorklogsResponses = {
+  /**
+   * OK
+   */
+  200: Array<WorklogDto> | null;
+};
+
+export type TrackerProjectWorklogsResponse = TrackerProjectWorklogsResponses[keyof TrackerProjectWorklogsResponses];
+
+export type TrackerSetProjectWorklogsData = {
+  body: TrackerSetProjectWorklogsRequest;
+  path: {
+    ref: string;
+  };
+  query?: never;
+  url: '/api/tracker/projects/{ref}/worklogs';
+};
+
+export type TrackerSetProjectWorklogsErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerSetProjectWorklogsError = TrackerSetProjectWorklogsErrors[keyof TrackerSetProjectWorklogsErrors];
+
+export type TrackerSetProjectWorklogsResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type TrackerSetProjectWorklogsResponse = TrackerSetProjectWorklogsResponses[keyof TrackerSetProjectWorklogsResponses];
+
 export type TrackerSizesData = {
   body?: never;
   path?: never;
@@ -2567,6 +2681,33 @@ export type TrackerWatchersResponses = {
 
 export type TrackerWatchersResponse = TrackerWatchersResponses[keyof TrackerWatchersResponses];
 
+export type TrackerWorklogTotalData = {
+  body?: never;
+  path: {
+    ref: string;
+  };
+  query?: never;
+  url: '/api/tracker/tasks/{ref}/worklogs/total';
+};
+
+export type TrackerWorklogTotalErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerWorklogTotalError = TrackerWorklogTotalErrors[keyof TrackerWorklogTotalErrors];
+
+export type TrackerWorklogTotalResponses = {
+  /**
+   * OK
+   */
+  200: TotalOutBody;
+};
+
+export type TrackerWorklogTotalResponse = TrackerWorklogTotalResponses[keyof TrackerWorklogTotalResponses];
+
 export type TrackerTypesData = {
   body?: never;
   path?: never;
@@ -2668,3 +2809,62 @@ export type TrackerDeleteViewResponses = {
 };
 
 export type TrackerDeleteViewResponse = TrackerDeleteViewResponses[keyof TrackerDeleteViewResponses];
+
+export type TrackerLogTimeData = {
+  body: WorklogDtoWritable;
+  path?: never;
+  query?: never;
+  url: '/api/tracker/worklogs';
+};
+
+export type TrackerLogTimeErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerLogTimeError = TrackerLogTimeErrors[keyof TrackerLogTimeErrors];
+
+export type TrackerLogTimeResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type TrackerLogTimeResponse = TrackerLogTimeResponses[keyof TrackerLogTimeResponses];
+
+export type TrackerMyWorklogsData = {
+  body?: never;
+  path?: never;
+  query: {
+    /**
+     * first day, YYYY-MM-DD
+     */
+    from: string;
+    /**
+     * last day, YYYY-MM-DD, at most 366 days on
+     */
+    to: string;
+  };
+  url: '/api/tracker/worklogs/mine';
+};
+
+export type TrackerMyWorklogsErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerMyWorklogsError = TrackerMyWorklogsErrors[keyof TrackerMyWorklogsErrors];
+
+export type TrackerMyWorklogsResponses = {
+  /**
+   * OK
+   */
+  200: Array<WorklogDto> | null;
+};
+
+export type TrackerMyWorklogsResponse = TrackerMyWorklogsResponses[keyof TrackerMyWorklogsResponses];

@@ -3,6 +3,7 @@ import {
   Bookmark,
   CalendarRange,
   GanttChart,
+  Timer,
   Columns3,
   Inbox as InboxIcon,
   ListTodo,
@@ -77,6 +78,12 @@ export function Shell({ route, crumbs, onSearch, children }: { route: Route; cru
             <Columns3 className="ic" />
             Boards
           </a>
+          {projects.some((p) => p.worklogs) && (
+            <a href={href({ name: "week" })} className={on(route.name === "week")}>
+              <Timer className="ic" />
+              My week
+            </a>
+          )}
           <a href={href({ name: "planning" })} className={on(route.name === "planning")}>
             <CalendarRange className="ic" />
             Planning

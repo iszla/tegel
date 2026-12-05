@@ -25,6 +25,8 @@ type Project struct {
 	// Estimates is how its tasks are estimated: EstimatePoints (the
 	// default), EstimateSizes or EstimateNone.
 	Estimates string
+	// Worklogs: members log time on its epics (see LogTime).
+	Worklogs bool
 }
 
 // NewProject is what CreateProject needs.
@@ -137,7 +139,7 @@ func (t *Tracker) Projects(ctx context.Context, archived bool) ([]Project, error
 	if err != nil {
 		return nil, err
 	}
-	query := `SELECT id, key, name, private, archived_ms, created_ms, estimate_scheme FROM tracker_projects WHERE tenant_id = $1`
+	query := `SELECT id, key, name, private, archived_ms, created_ms, estimate_scheme, worklogs FROM tracker_projects WHERE tenant_id = $1`
 	args := []any{tenant.From(ctx)}
 	if !archived {
 		query += ` AND archived_ms = 0`
@@ -174,7 +176,7 @@ func (t *Tracker) Project(ctx context.Context, idOrKey string) (Project, error) 
 	if err := t.ensure(ctx); err != nil {
 		return Project{}, err
 	}
-	row := t.db.QueryRowContext(ctx, t.q(`SELECT p.id, p.key, p.name, p.private, p.archived_ms, p.created_ms, p.estimate_scheme FROM tracker_projects p
+	row := t.db.QueryRowContext(ctx, t.q(`SELECT p.id, p.key, p.name, p.private, p.archived_ms, p.created_ms, p.estimate_scheme, p.worklogs FROM tracker_projects p
 WHERE p.tenant_id = $1 AND (p.id = $2 OR p.id = (SELECT project_id FROM tracker_project_keys WHERE tenant_id = $3 AND key = $4))`),
 		tenant.From(ctx), idOrKey, tenant.From(ctx), strings.ToUpper(idOrKey))
 	p, err := scanProject(row)
@@ -194,12 +196,12 @@ type scanner interface{ Scan(dest ...any) error }
 
 func scanProject(s scanner) (Project, error) {
 	var p Project
-	var private int
+	var private, worklogs int
 	var archived, created int64
-	if err := s.Scan(&p.ID, &p.Key, &p.Name, &private, &archived, &created, &p.Estimates); err != nil {
+	if err := s.Scan(&p.ID, &p.Key, &p.Name, &private, &archived, &created, &p.Estimates, &worklogs); err != nil {
 		return p, err
 	}
-	p.Private, p.Archived, p.Created = private != 0, archived != 0, time.UnixMilli(created).UTC()
+	p.Private, p.Archived, p.Created, p.Worklogs = private != 0, archived != 0, time.UnixMilli(created).UTC(), worklogs != 0
 	return p, nil
 }
 

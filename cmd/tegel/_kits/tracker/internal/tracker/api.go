@@ -45,6 +45,7 @@ type (
 		Created  time.Time `json:"created"`
 		// Estimates is how the project's tasks are estimated.
 		Estimates string `json:"estimates" enum:"points,sizes,none"`
+		Worklogs  bool   `json:"worklogs" doc:"members log time on its epics"`
 	}
 	// NewProjectDTO creates a project.
 	NewProjectDTO struct {
@@ -386,6 +387,7 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 	t.registerAttachmentAPI(api)
 	t.registerViewAPI(api)
 	t.registerPlanningAPI(api)
+	t.registerWorklogAPI(api)
 
 	huma.Register(api, op("trackerMe", http.MethodGet, "/me", "The signed-in user"), handle(func(ctx context.Context, _ *struct{}) (*meOut, error) {
 		me, err := t.Me(ctx)
