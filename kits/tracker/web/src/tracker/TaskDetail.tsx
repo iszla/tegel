@@ -9,9 +9,8 @@ import { go, href } from "./nav";
 import { useNames } from "./people";
 import { PersonPicker } from "./PersonPicker";
 import { StatusLabel } from "./Status";
-import { Progress } from "./Progress";
+import { Progress, TypeIcon } from "./bits";
 import { TaskLinks } from "./TaskLinks";
-import { TypeBadge } from "./TaskList";
 
 type Patch = Parameters<typeof api.update>[1];
 
@@ -97,7 +96,7 @@ export function TaskDetail({ taskKey }: { taskKey: string }) {
             <ul className="tracker-children">
               {children.map((c) => (
                 <li key={c.id}>
-                  <TypeBadge id={c.typeId} name={typeOf.get(c.typeId)?.name} color={typeOf.get(c.typeId)?.color} />{" "}
+                  <TypeIcon type={typeOf.get(c.typeId)} />{" "}
                   <a href={href({ name: "task", key: c.key })}>{c.key}</a> {c.title}{" "}
                   <StatusLabel category={c.category} name={statusOf.get(c.statusId)?.name ?? ""} /> <Progress task={c} />
                 </li>

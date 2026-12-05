@@ -10,3 +10,5 @@ export function StatusLabel({ category, name }: { category: string; name: string
     </span>
   );
 }
+
+export const statusIcon = (category: string) => icon[category] ?? "st-todo";

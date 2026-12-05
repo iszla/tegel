@@ -1,16 +1,16 @@
 /* Styles of the screens not yet rebuilt to the UI mocks (ui.css). They use
    the tokens, so they follow the theme; each screen moves to ui.css
    classes as it is rebuilt, and its rules here go. Restyle freely. */
-.t-app .content a { color: var(--accent-text); }
-.t-app .content a.plain { color: inherit; }
+/* Plain links only: component links carry a class and their own colour. */
+:where(.t-app .content) a:not([class]) { color: var(--accent-text); }
 .t-app .content h1 { font-size: 22px; line-height: 1.2; font-weight: 650; letter-spacing: -0.015em; margin: 0 0 16px; }
 .t-app .content h2 { font-size: 15px; font-weight: 650; margin: 24px 0 8px; }
 .t-app .content p { margin: 0 0 8px; }
 .t-app button.link { background: none; border: 0; padding: 0; color: var(--accent-text); cursor: pointer; font: inherit; }
 .t-app button.danger { color: var(--blocked); }
-.t-app .content input:not(.input), .t-app .content select, .t-app .content textarea { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-sm); padding: 4px 8px; }
-.t-app .content button:not(.btn, .link, .side-item) { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r); padding: 4px 10px; cursor: pointer; }
-.t-app .content button:not(.btn, .link, .side-item):hover { background: var(--surface-2); }
+:where(.t-app .content) :is(input, select, textarea):not([class]) { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-sm); padding: 4px 8px; }
+:where(.t-app .content) button:not([class]) { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r); padding: 4px 10px; cursor: pointer; }
+:where(.t-app .content) button:not([class]):hover { background: var(--surface-2); }
 .tracker-chips, .tracker-quick { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.5rem 0; }
 .tracker-quick input[name="title"], .tracker-quick input[name="name"] { flex: 1; min-width: 12rem; }
 .tracker-columns { position: relative; }

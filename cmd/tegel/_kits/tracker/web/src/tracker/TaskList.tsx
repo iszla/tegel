@@ -1,29 +1,32 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { ChevronDown, ChevronRight, Columns3, Plus } from "lucide-react";
 import { and, api, categoryLabel, leaf, type Category, type Filter, type Task } from "./api";
+import { Avatar, Progress, TypeIcon } from "./bits";
 import { byId, useCatalog } from "./catalog";
 import { FieldValue } from "./FieldValue";
 import { useFields } from "./fields";
 import { useLive } from "./live";
-import { usePrefs } from "./prefs";
-import { href } from "./nav";
+import { go, href } from "./nav";
 import { useNames } from "./people";
-import { StatusLabel } from "./Status";
-import { Progress } from "./Progress";
+import { Picker, loadPeople, type Choice } from "./Picker";
+import { usePrefs } from "./prefs";
+import { StatusLabel, statusIcon } from "./Status";
 
 // Columns a user can show, plus custom fields ("field:<id>"); the choice is
-// theirs, kept on the server.
+// theirs, kept on the server with the list mode.
 const columns = {
-  type: "Type",
   status: "Status",
   assignee: "Assignee",
   estimate: "Estimate",
   progress: "Progress",
+  type: "Type",
   project: "Project",
   updated: "Updated",
 } as const;
 type Column = keyof typeof columns;
-const defaultColumns: string[] = ["type", "status", "assignee", "progress"];
+const defaultColumns: string[] = ["status", "assignee", "estimate", "progress"];
 const isColumn = (c: string): c is Column => c in columns;
+type Mode = "tree" | "flat";
 
 // The list's filters, kept in the URL so a view can be shared.
 type Chips = { project: string; type: string; category: string; mine: boolean; q: string; top: boolean };
@@ -63,10 +66,38 @@ function toFilter(c: Chips, me: string): Filter {
   return and(...parts);
 }
 
+// A row of the list. In tree mode, ancestors that don't match the filter
+// are shown greyed out (context) so matches keep their place.
+export type Row = { task: Task; depth: number; context: boolean; kids: number };
+
+export function buildRows(tasks: Task[], context: Task[], mode: Mode, collapsed: Set<string>): Row[] {
+  if (mode === "flat") return tasks.map((task) => ({ task, depth: 0, context: false, kids: 0 }));
+  const all = new Map<string, { task: Task; context: boolean }>();
+  for (const t of context) all.set(t.id, { task: t, context: true });
+  for (const t of tasks) all.set(t.id, { task: t, context: false });
+  const children = new Map<string, Task[]>();
+  const roots: Task[] = [];
+  for (const { task } of all.values()) {
+    if (task.parentId && all.has(task.parentId)) children.set(task.parentId, [...(children.get(task.parentId) ?? []), task]);
+    else roots.push(task);
+  }
+  const rows: Row[] = [];
+  const walk = (t: Task, depth: number) => {
+    const kids = children.get(t.id) ?? [];
+    rows.push({ task: t, depth, context: all.get(t.id)!.context, kids: kids.length });
+    if (!collapsed.has(t.id)) for (const k of kids) walk(k, depth + 1);
+  };
+  for (const r of roots) walk(r, 0);
+  return rows;
+}
+
+type Undo = { label: string; run: () => Promise<void> };
+type Patch = Parameters<typeof api.update>[1];
+
 export function TaskList() {
   const { me, types, statuses, projects } = useCatalog();
   const [chips, setChips] = useState(readChips);
-  const [prefs, setPrefs] = usePrefs("list", { columns: defaultColumns });
+  const [prefs, setPrefs] = usePrefs<{ columns: string[]; mode: Mode }>("list", { columns: defaultColumns, mode: "tree" });
   const fields = useFields(useMemo(() => projects.map((p) => p.id), [projects]));
   const projectKey = (id: string) => projects.find((p) => p.id === id)?.key ?? "";
   const label = (c: string) => {
@@ -78,52 +109,166 @@ export function TaskList() {
   const shown = prefs.columns.filter((c) => isColumn(c) || fields.has(c.slice(6)));
   const choices = [...(Object.keys(columns) as string[]), ...[...fields.keys()].map((id) => `field:${id}`)];
   const [tasks, setTasks] = useState<Task[] | null>(null);
+  const [context, setContext] = useState<Task[]>([]);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [focus, setFocus] = useState(-1);
+  const [menu, setMenu] = useState<"" | "status" | "assignee" | "columns">("");
+  const [undo, setUndo] = useState<Undo | null>(null);
   const typeOf = useMemo(() => byId(types), [types]);
   const statusOf = useMemo(() => byId(statuses), [statuses]);
   const projectOf = useMemo(() => byId(projects), [projects]);
   const name = useNames(useMemo(() => [...new Set((tasks ?? []).map((t) => t.assigneeId).filter(Boolean))], [tasks]));
+  const project = projectOf.get(chips.project);
 
   useEffect(() => {
     writeChips(chips);
     let live = true;
-    const timer = window.setTimeout(async () => {
-      try {
-        const found = await api.query({ filter: toFilter(chips, me.id), limit: 500 });
-        if (live) {
-          setTasks(found);
-          setError("");
+    const timer = window.setTimeout(
+      async () => {
+        try {
+          const found = await api.query({ filter: toFilter(chips, me.id), limit: 500 });
+          // Tree mode also loads the ancestors of matches that didn't match.
+          const ids = new Set(found.map((t) => t.id));
+          let missing = [...new Set(found.map((t) => t.parentId).filter((p) => p && !ids.has(p)))];
+          const ctx: Task[] = [];
+          for (let depth = 0; prefs.mode === "tree" && missing.length && depth < 6; depth++) {
+            const more = await api.query({ filter: leaf("id", ...missing), limit: 500 });
+            for (const t of more) (ctx.push(t), ids.add(t.id));
+            missing = [...new Set(more.map((t) => t.parentId).filter((p) => p && !ids.has(p)))];
+          }
+          if (live) (setTasks(found), setContext(ctx), setError(""));
+        } catch (e) {
+          if (live) setError((e as Error).message);
         }
-      } catch (e) {
-        if (live) setError((e as Error).message);
-      }
-    }, chips.q ? 150 : 0);
+      },
+      chips.q ? 150 : 0,
+    );
     return () => {
       live = false;
       window.clearTimeout(timer);
     };
-  }, [chips, me.id, reload]);
+  }, [chips, me.id, reload, prefs.mode]);
 
   // Anyone's change to a task the user can see reloads the list (debounced).
   const timer = useRef<number | undefined>(undefined);
-  const later = () => {
+  const later = useCallback(() => {
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setReload((n) => n + 1), 300);
-  };
+  }, []);
   useLive(["tasks"], later, later);
 
+  const rows = useMemo(() => buildRows(tasks ?? [], context, prefs.mode, collapsed), [tasks, context, prefs.mode, collapsed]);
   const set = (patch: Partial<Chips>) => setChips((c) => ({ ...c, ...patch }));
-  const toggle = (c: string) => {
+  const toggleColumn = (c: string) => {
     const next = shown.includes(c) ? shown.filter((x) => x !== c) : choices.filter((x) => x === c || shown.includes(x));
     setPrefs({ ...prefs, columns: next });
   };
+  const flip = (s: Set<string>, id: string) => {
+    const n = new Set(s);
+    if (n.has(id)) n.delete(id);
+    else n.add(id);
+    return n;
+  };
+
+  // Edits apply to the selection, or else to the focused row, with one undo.
+  const targets = () => {
+    const ids = selected.size ? [...selected] : rows[focus] ? [rows[focus].task.id] : [];
+    return [...(tasks ?? []), ...context].filter((t) => ids.includes(t.id));
+  };
+  async function apply(what: string, change: (t: Task) => Patch, revert: (t: Task) => Patch) {
+    const list = targets();
+    setMenu("");
+    if (!list.length) return;
+    try {
+      await Promise.all(list.map((t) => api.update(t.id, change(t))));
+      setUndo({ label: `${what}: ${count(list.length)}`, run: async () => void (await Promise.all(list.map((t) => api.update(t.id, revert(t))))) });
+      setReload((n) => n + 1);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+  async function archive() {
+    const list = targets();
+    if (!list.length) return;
+    try {
+      await Promise.all(list.map((t) => api.archive(t.id, true)));
+      setUndo({ label: `Archived ${count(list.length)}`, run: async () => void (await Promise.all(list.map((t) => api.archive(t.id, false)))) });
+      setSelected(new Set());
+      setReload((n) => n + 1);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+  useEffect(() => {
+    if (!undo) return;
+    const t = window.setTimeout(() => setUndo(null), 8000);
+    return () => window.clearTimeout(t);
+  }, [undo]);
+
+  // Keyboard: j/k move, Enter opens, x selects, s status, a assignee, Escape clears.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (e.metaKey || e.ctrlKey || e.altKey || el.closest("input, textarea, select, [contenteditable=true], .menu")) return;
+      const row = rows[focus];
+      if (e.key === "j" || e.key === "ArrowDown") setFocus((f) => Math.min(f + 1, rows.length - 1));
+      else if (e.key === "k" || e.key === "ArrowUp") setFocus((f) => Math.max(f - 1, 0));
+      else if (e.key === "Enter" && row) go({ name: "task", key: row.task.key });
+      else if (e.key === "x" && row) setSelected((s) => flip(s, row.task.id));
+      else if (e.key === "s" && (row || selected.size)) setMenu("status");
+      else if (e.key === "a" && (row || selected.size)) setMenu("assignee");
+      else if (e.key === "Escape") (setSelected(new Set()), setMenu(""), setFocus(-1));
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [rows, focus, selected]);
+
+  const statusChoices: Choice[] = statuses.map((s) => ({ id: s.id, label: s.name, icon: <span className={`st ${statusIcon(s.category)}`} /> }));
+  const editing = selected.size > 0 || menu === "status" || menu === "assignee";
 
   return (
     <section>
-      <div className="tracker-chips">
-        <input type="search" placeholder="Filter by text" value={chips.q} onChange={(e) => set({ q: e.target.value })} aria-label="Text" />
-        <select value={chips.project} onChange={(e) => set({ project: e.target.value })} aria-label="Project">
+      <div className="page-head">
+        <div>
+          <h1>{project ? project.name : "All tasks"}</h1>
+          <p className="sub">{tasks === null ? "Loading…" : `${count(tasks.length)}${tasks.length >= 500 ? " (the first 500)" : ""}`}</p>
+        </div>
+        <div className="actions">
+          <div className="seg" role="group" aria-label="List mode">
+            {(["tree", "flat"] as Mode[]).map((m) => (
+              <button key={m} type="button" className={prefs.mode === m ? "on" : ""} aria-pressed={prefs.mode === m} onClick={() => setPrefs({ ...prefs, mode: m })}>
+                {m === "tree" ? "Tree" : "Flat"}
+              </button>
+            ))}
+          </div>
+          <span className="pick">
+            <button type="button" className="btn" onClick={() => setMenu(menu === "columns" ? "" : "columns")} aria-expanded={menu === "columns"}>
+              <Columns3 className="ic" />
+              Columns
+            </button>
+            {menu === "columns" && (
+              <div className="menu" style={{ left: "auto", right: 0 }} role="dialog" aria-label="Columns">
+                <ul>
+                  {choices.map((c) => (
+                    <li key={c} onMouseDown={(e) => (e.preventDefault(), toggleColumn(c))}>
+                      <span className={shown.includes(c) ? "cb on" : "cb"} aria-hidden="true" />
+                      <span className="menu-label">{label(c)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </span>
+        </div>
+      </div>
+      <div className="toolbar">
+        <input type="search" className="chip-search" placeholder="Filter by text" value={chips.q} onChange={(e) => set({ q: e.target.value })} aria-label="Text" />
+        <select className="chip" value={chips.project} onChange={(e) => set({ project: e.target.value })} aria-label="Project">
           <option value="">All projects</option>
           {projects.map((p) => (
             <option key={p.id} value={p.id}>
@@ -131,15 +276,15 @@ export function TaskList() {
             </option>
           ))}
         </select>
-        <select value={chips.type} onChange={(e) => set({ type: e.target.value })} aria-label="Type">
-          <option value="">All types</option>
+        <select className="chip" value={chips.type} onChange={(e) => set({ type: e.target.value })} aria-label="Type">
+          <option value="">Any type</option>
           {types.map((t) => (
             <option key={t.id} value={t.id}>
               {t.name}
             </option>
           ))}
         </select>
-        <select value={chips.category} onChange={(e) => set({ category: e.target.value })} aria-label="Category">
+        <select className="chip" value={chips.category} onChange={(e) => set({ category: e.target.value })} aria-label="State">
           <option value="">Any state</option>
           {(Object.keys(categoryLabel) as Category[]).map((c) => (
             <option key={c} value={c}>
@@ -147,77 +292,164 @@ export function TaskList() {
             </option>
           ))}
         </select>
-        <label>
-          <input type="checkbox" checked={chips.mine} onChange={(e) => set({ mine: e.target.checked })} /> Mine
-        </label>
-        <label>
-          <input type="checkbox" checked={chips.top} onChange={(e) => set({ top: e.target.checked })} /> Top level only
-        </label>
-        <details className="tracker-columns">
-          <summary>Columns</summary>
-          {choices.map((c) => (
-            <label key={c}>
-              <input type="checkbox" checked={shown.includes(c)} onChange={() => toggle(c)} /> {label(c)}
-            </label>
-          ))}
-        </details>
+        <button type="button" className={chips.mine ? "chip on" : "chip"} aria-pressed={chips.mine} onClick={() => set({ mine: !chips.mine })}>
+          Assigned to me
+        </button>
+        <button type="button" className={chips.top ? "chip on" : "chip"} aria-pressed={chips.top} onClick={() => set({ top: !chips.top })}>
+          Top level only
+        </button>
       </div>
       <QuickCreate defaultProject={chips.project} onCreated={() => setReload((n) => n + 1)} />
-      {error && <p role="alert">{error}</p>}
-      {tasks === null ? (
-        <p className="muted">Loading…</p>
-      ) : tasks.length === 0 ? (
-        <p className="muted">No tasks match.</p>
+      {error && (
+        <p role="alert" className="form-error">
+          {error}
+        </p>
+      )}
+      {tasks !== null && rows.length === 0 ? (
+        <div className="tbl-wrap empty">No tasks match these filters.</div>
       ) : (
-        <table className="tracker-table">
-          <thead>
-            <tr>
-              <th>Key</th>
-              <th>Title</th>
-              {shown.map((c) => (
-                <th key={c}>{label(c)}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {tasks.map((t) => (
-              <tr key={t.id}>
-                <td className="key">
-                  <a href={href({ name: "task", key: t.key })}>{t.key}</a>
-                </td>
-                <td>
-                  <a href={href({ name: "task", key: t.key })} className="plain">
-                    {t.title}
-                  </a>
-                </td>
+        <div className="tbl-wrap">
+          <table className="tbl">
+            <thead>
+              <tr>
+                <th className="cbcell" aria-label="Select" />
+                <th>Task</th>
                 {shown.map((c) => (
-                  <td key={c}>
-                    {c === "type" && <TypeBadge id={t.typeId} name={typeOf.get(t.typeId)?.name} color={typeOf.get(t.typeId)?.color} />}
-                    {c === "status" && <StatusLabel category={t.category} name={statusOf.get(t.statusId)?.name ?? t.statusId} />}
-                    {c === "assignee" && name(t.assigneeId)}
-                    {c === "estimate" && (t.size || t.estimate || "")}
-                    {c === "progress" && <Progress task={t} />}
-                    {c === "project" && (projectOf.get(t.projectId)?.key ?? "")}
-                    {c === "updated" && new Date(t.updated).toLocaleDateString()}
-                    {c.startsWith("field:") && fields.get(c.slice(6)) && <FieldValue field={fields.get(c.slice(6))!} values={t.fields?.[c.slice(6)]} />}
-                  </td>
+                  <th key={c}>{label(c)}</th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map(({ task: t, depth, context: ctx, kids }, i) => (
+                <tr key={t.id} className={[selected.has(t.id) ? "sel" : "", ctx ? "ctx" : "", i === focus ? "focus" : ""].join(" ")} onMouseDown={() => setFocus(i)}>
+                  <td className="cbcell">
+                    <button
+                      type="button"
+                      className={selected.has(t.id) ? "cb on" : "cb"}
+                      aria-label={`Select ${t.key}`}
+                      aria-pressed={selected.has(t.id)}
+                      onClick={() => setSelected((s) => flip(s, t.id))}
+                    />
+                  </td>
+                  <td style={{ maxWidth: 560 }}>
+                    <div className="tcell" style={{ paddingLeft: depth * 22 }}>
+                      {prefs.mode === "tree" &&
+                        (kids ? (
+                          <button
+                            type="button"
+                            className="twist"
+                            aria-label={collapsed.has(t.id) ? "Expand" : "Collapse"}
+                            aria-expanded={!collapsed.has(t.id)}
+                            onClick={() => setCollapsed((c) => flip(c, t.id))}
+                          >
+                            {collapsed.has(t.id) ? <ChevronRight className="ic" /> : <ChevronDown className="ic" />}
+                          </button>
+                        ) : (
+                          <span className="twist" />
+                        ))}
+                      <TypeIcon type={typeOf.get(t.typeId)} />
+                      <span className="key">{t.key}</span>
+                      <a href={href({ name: "task", key: t.key })} className="title">
+                        {t.title}
+                      </a>
+                      {t.blockers > 0 && <span className="hint-blocked">blocked by {t.blockers}</span>}
+                      {collapsed.has(t.id) && kids > 0 && <span className="hidden-more">+{kids}</span>}
+                    </div>
+                  </td>
+                  {shown.map((c) => (
+                    <td key={c}>
+                      {c === "type" && (typeOf.get(t.typeId)?.name ?? t.typeId)}
+                      {c === "status" && <StatusLabel category={t.category} name={statusOf.get(t.statusId)?.name ?? t.statusId} />}
+                      {c === "assignee" && (
+                        <span className="tcell">
+                          <Avatar id={t.assigneeId} name={name(t.assigneeId)} />
+                          {t.assigneeId && name(t.assigneeId)}
+                        </span>
+                      )}
+                      {c === "estimate" && <span className="num">{t.size || t.estimate || ""}</span>}
+                      {c === "progress" && <Progress task={t} />}
+                      {c === "project" && (projectOf.get(t.projectId)?.key ?? "")}
+                      {c === "updated" && new Date(t.updated).toLocaleDateString()}
+                      {c.startsWith("field:") && fields.get(c.slice(6)) && <FieldValue field={fields.get(c.slice(6))!} values={t.fields?.[c.slice(6)]} />}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {editing && (
+        <div className="bulkbar fixed" role="toolbar" aria-label="Edit tasks">
+          <span className="bulk-count">{selected.size ? `${selected.size} selected` : rows[focus]?.task.key}</span>
+          <span className="sep" />
+          <span className="pick">
+            <button type="button" className="btn" onClick={() => setMenu(menu === "status" ? "" : "status")}>
+              Status <span className="kbd">S</span>
+            </button>
+            {menu === "status" && (
+              <Picker
+                up
+                choices={statusChoices}
+                placeholder="Set status"
+                onClose={() => setMenu("")}
+                onPick={(id) =>
+                  void apply(
+                    `Status ${statusOf.get(id)?.name}`,
+                    () => ({ statusId: id }),
+                    (t) => ({ statusId: t.statusId }),
+                  )
+                }
+              />
+            )}
+          </span>
+          <span className="pick">
+            <button type="button" className="btn" onClick={() => setMenu(menu === "assignee" ? "" : "assignee")}>
+              Assignee <span className="kbd">A</span>
+            </button>
+            {menu === "assignee" && (
+              <Picker
+                up
+                choices={[]}
+                load={loadPeople}
+                placeholder="Assign to"
+                onClose={() => setMenu("")}
+                onPick={(id) =>
+                  void apply(
+                    id ? "Assigned" : "Unassigned",
+                    () => ({ assigneeId: id }),
+                    (t) => ({ assigneeId: t.assigneeId }),
+                  )
+                }
+              />
+            )}
+          </span>
+          {selected.size > 0 && (
+            <>
+              <button type="button" className="btn" onClick={() => void archive()}>
+                Archive
+              </button>
+              <span className="sep" />
+              <button type="button" className="btn" onClick={() => setSelected(new Set())}>
+                Clear <span className="kbd">Esc</span>
+              </button>
+            </>
+          )}
+        </div>
+      )}
+      {undo && (
+        <div className="toast fixed" role="status">
+          {undo.label}
+          <button type="button" className="btn btn-ghost" onClick={() => void undo.run().then(() => (setUndo(null), setReload((n) => n + 1)))}>
+            Undo
+          </button>
+        </div>
       )}
     </section>
   );
 }
 
-export function TypeBadge({ id, name, color }: { id: string; name?: string; color?: string }) {
-  return (
-    <span className="tracker-type" style={{ borderColor: color }}>
-      {name ?? id}
-    </span>
-  );
-}
+const count = (n: number) => `${n} ${n === 1 ? "task" : "tasks"}`;
 
 // QuickCreate adds a task from one line: project, type and title.
 function QuickCreate({ defaultProject, onCreated }: { defaultProject: string; onCreated: () => void }) {
@@ -246,23 +478,28 @@ function QuickCreate({ defaultProject, onCreated }: { defaultProject: string; on
   }
 
   return (
-    <form className="tracker-quick" onSubmit={submit}>
-      <select value={project} onChange={(e) => setProject(e.target.value)} aria-label="New task's project">
+    <form className="quick" onSubmit={submit}>
+      <Plus className="ic" style={{ color: "var(--icon)" }} aria-hidden="true" />
+      <select className="chip" value={project} onChange={(e) => setProject(e.target.value)} aria-label="New task's project">
         {projects.map((p) => (
           <option key={p.id} value={p.id}>
             {p.key}
           </option>
         ))}
       </select>
-      <select value={type} onChange={(e) => setType(e.target.value)} aria-label="New task's type">
+      <select className="chip" value={type} onChange={(e) => setType(e.target.value)} aria-label="New task's type">
         {types.map((t) => (
           <option key={t.id} value={t.id}>
             {t.name}
           </option>
         ))}
       </select>
-      <input name="title" placeholder="New task: type a title and press Enter" aria-label="New task's title" />
-      {error && <span role="alert">{error}</span>}
+      <input name="title" className="input" placeholder="New task: type a title and press Enter" aria-label="New task's title" />
+      {error && (
+        <span role="alert" className="form-error">
+          {error}
+        </span>
+      )}
     </form>
   );
 }

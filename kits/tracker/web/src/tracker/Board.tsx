@@ -7,7 +7,7 @@ import { useLive, type LiveEvent } from "./live";
 import { usePrefs } from "./prefs";
 import { href } from "./nav";
 import { useNames } from "./people";
-import { Progress } from "./Progress";
+import { Progress } from "./bits";
 import { BoardSettings } from "./BoardSettings";
 
 type ViewColumn = BoardView["columns"] extends (infer C)[] | null ? C : never;

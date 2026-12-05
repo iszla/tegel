@@ -393,4 +393,35 @@
   .brand .logo { width: 32px; height: 32px; font-size: 15px; }
   .auth-submit { width: 100%; justify-content: center; margin-top: 18px; height: 36px; }
   .form-error { color: var(--blocked); font-size: 13px; margin-top: 12px; }
+
+  /* Picker menus */
+  .pick { position: relative; display: inline-flex; }
+  .menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 35; width: 260px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--r-lg); box-shadow: var(--shadow-pop); overflow: hidden; }
+  .menu.up { top: auto; bottom: calc(100% + 6px); }
+  .menu-input { width: 100%; height: 36px; border: 0; border-bottom: 1px solid var(--line); padding: 0 12px; font: inherit; color: inherit; background: transparent; outline: none; }
+  .menu ul { list-style: none; margin: 0; padding: 4px; max-height: 280px; overflow: auto; }
+  .menu li { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px; border-radius: var(--r); cursor: pointer; font-size: 13.5px; }
+  .menu li.on { background: var(--surface-2); }
+  .menu li.muted { cursor: default; }
+  .menu-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Chips that are controls */
+  button.chip { cursor: pointer; font: inherit; color: inherit; }
+  button.chip.on { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); color: var(--accent-text); }
+  select.chip { appearance: none; padding-right: 26px; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%237A808A' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center; font: inherit; font-size: 13px; color: inherit; cursor: pointer; }
+  .chip-search { height: 28px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); padding: 0 12px; font: inherit; font-size: 13px; color: inherit; width: 200px; }
+  .tbl tr.focus td { box-shadow: inset 0 1px 0 var(--accent), inset 0 -1px 0 var(--accent); }
+  .tbl tr.focus td:first-child { box-shadow: inset 2px 0 0 var(--accent), inset 0 1px 0 var(--accent), inset 0 -1px 0 var(--accent); }
+  .tbl a.title { color: var(--ink); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+  .tbl .cbcell { width: 36px; padding-right: 0; }
+  .tbl-wrap { border: 1px solid var(--line); border-radius: var(--r-lg); overflow-x: auto; background: var(--surface); }
+  .bulkbar.fixed { position: fixed; z-index: 30; }
+  .toast.fixed { position: fixed; z-index: 30; }
+  .quick { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .quick .input { flex: 1; }
+  .empty { padding: 40px 16px; text-align: center; color: var(--muted); }
+  .seg button { height: 26px; padding: 0 10px; display: inline-flex; align-items: center; border: 0; border-radius: 4px; background: none; font: inherit; font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; }
+  .seg button.on { background: var(--surface); color: var(--ink); box-shadow: var(--shadow), inset 0 0 0 1px var(--line); }
+  button.twist { border: 0; background: none; padding: 0; cursor: pointer; }
+  button.cb { padding: 0; cursor: pointer; }
+  .bulk-count { padding: 0 8px; font-size: 13px; font-weight: 600; }
 }
