@@ -3,7 +3,9 @@ package tracker
 import (
 	"context"
 	"errors"
+	"maps"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -502,13 +504,22 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 			return nil, t.SetProjectRole(ctx, p.ID, in.Body.Subject, in.Body.Role)
 		}))
 
-	huma.Register(api, op("trackerPeople", http.MethodGet, "/people", "Find people by name"),
+	huma.Register(api, op("trackerPeople", http.MethodGet, "/people", "Find people by name, or look them up by id"),
 		handle(func(ctx context.Context, in *struct {
-			Q string `query:"q" maxLength:"100"`
+			Q   string   `query:"q" maxLength:"100"`
+			IDs []string `query:"ids" maxItems:"200" doc:"look these up instead of searching"`
 		},
 		) (*peopleOut, error) {
-			people, err := t.people.Search(ctx, in.Q, 20)
 			out := &peopleOut{Body: []PersonDTO{}}
+			if len(in.IDs) > 0 {
+				found, err := t.people.Get(ctx, in.IDs)
+				ids := slices.Sorted(maps.Keys(found))
+				for _, id := range ids {
+					out.Body = append(out.Body, PersonDTO(found[id]))
+				}
+				return out, err
+			}
+			people, err := t.people.Search(ctx, in.Q, 20)
 			for _, p := range people {
 				out.Body = append(out.Body, PersonDTO(p))
 			}

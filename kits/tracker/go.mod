@@ -17,6 +17,7 @@ require (
 	github.com/iszla/tegel/modules/migrate v0.0.0
 	github.com/iszla/tegel/modules/openapi v0.2.0
 	github.com/iszla/tegel/modules/session v0.3.0
+	github.com/iszla/tegel/modules/spa v0.0.0
 	github.com/iszla/tegel/modules/tenant v0.0.0
 	github.com/iszla/tegel/tegeltest v0.2.0
 	github.com/iszla/tegel/tegeltest/containers v0.2.0
@@ -130,3 +131,5 @@ replace github.com/iszla/tegel/modules/openapi => ../../modules/openapi
 replace github.com/iszla/tegel/modules/session => ../../modules/session
 
 replace github.com/iszla/tegel/modules/jobs => ../../modules/jobs
+
+replace github.com/iszla/tegel/modules/spa => ../../modules/spa

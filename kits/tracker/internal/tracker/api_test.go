@@ -96,6 +96,10 @@ func TestAPI(t *testing.T) {
 	if s := a.do(http.MethodGet, "/api/tracker/me", "anna", nil, &me); s != 200 || me.Admin || me.CanCreateProjects {
 		t.Fatalf("me anna %d %+v", s, me)
 	}
+	var people []tracker.PersonDTO
+	if s := a.do(http.MethodGet, "/api/tracker/people?ids=olle,anna,ghost", "anna", nil, &people); s != 200 || len(people) != 2 || people[0].ID != "anna" || people[1].Name != "Olle" {
+		t.Fatalf("people by ids %d %+v", s, people)
+	}
 	var types []tracker.TypeDTO
 	if s := a.do(http.MethodGet, "/api/tracker/types", "anna", nil, &types); s != 200 || len(types) != 5 {
 		t.Fatalf("types %d %+v", s, types)
