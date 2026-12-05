@@ -1,0 +1,84 @@
+import * as sdk from "../client";
+import type {
+  AccessDto,
+  ChangeDto,
+  FilterDto,
+  MeDto,
+  MemberDto,
+  NewTaskDto,
+  PatchDto,
+  PersonDto,
+  ProjectDto,
+  QueryDto,
+  StatusDto,
+  TaskDto,
+  TypeDto,
+} from "../client";
+
+// Types from the generated client, so they follow the Go DTOs.
+export type Task = TaskDto;
+export type Project = ProjectDto;
+export type Status = StatusDto;
+export type TaskType = TypeDto;
+export type Person = PersonDto;
+export type Member = MemberDto;
+export type Access = AccessDto;
+export type Change = ChangeDto;
+export type Me = MeDto;
+export type Filter = FilterDto;
+export type Category = Status["category"];
+
+type Result<T> = { data?: T; error?: { detail?: string; status?: number } };
+
+// unwrap returns the data or throws the problem's detail. Lists are typed
+// nullable (Go slices), but the handlers always send arrays.
+async function unwrap<T>(p: Promise<Result<T>>): Promise<NonNullable<T>> {
+  const { data, error } = await p;
+  if (error) throw new Error(error.detail || "The server said no.");
+  return data as NonNullable<T>;
+}
+
+export const api = {
+  me: async (): Promise<Me | null> => {
+    const { data } = await sdk.trackerMe();
+    return data ?? null;
+  },
+  types: () => unwrap(sdk.trackerTypes()),
+  statuses: () => unwrap(sdk.trackerStatuses()),
+  putStatus: (s: Status) => unwrap(sdk.trackerPutStatus({ path: { id: s.id }, body: { name: s.name, category: s.category } })),
+  deleteStatus: (id: string) => unwrap(sdk.trackerDeleteStatus({ path: { id } })),
+  projects: (archived = false) => unwrap(sdk.trackerProjects({ query: { archived } })),
+  createProject: (key: string, name: string, priv: boolean) => unwrap(sdk.trackerCreateProject({ body: { key, name, private: priv } })),
+  archiveProject: (ref: string, archived: boolean) => unwrap(sdk.trackerArchiveProject({ path: { ref }, body: { archived } })),
+  access: (ref: string) => unwrap(sdk.trackerProjectAccess({ path: { ref } })),
+  setRole: (ref: string, subject: string, role: string) => unwrap(sdk.trackerSetProjectRole({ path: { ref }, body: { subject, role } })),
+  query: (body: QueryDto) => unwrap(sdk.trackerQueryTasks({ body })),
+  task: (ref: string) => unwrap(sdk.trackerTask({ path: { ref } })),
+  create: (body: NewTaskDto) => unwrap(sdk.trackerCreateTask({ body })),
+  update: (ref: string, body: PatchDto) => unwrap(sdk.trackerUpdateTask({ path: { ref }, body })),
+  archive: (ref: string, archived: boolean) => unwrap(sdk.trackerArchiveTask({ path: { ref }, body: { archived } })),
+  history: (ref: string) => unwrap(sdk.trackerTaskHistory({ path: { ref } })),
+  people: (q: string, ids?: string[]) => unwrap(sdk.trackerPeople({ query: ids ? { ids } : { q } })),
+  members: () => unwrap(sdk.trackerMembers()),
+  addMember: (id: string) => unwrap(sdk.trackerAddMember({ body: { id } })),
+  removeMember: (id: string) => unwrap(sdk.trackerRemoveMember({ path: { id } })),
+  signIn: async (username: string, password: string) => {
+    const res = await fetch("/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password }),
+    });
+    if (!res.ok) throw new Error("Wrong username or password.");
+  },
+};
+
+// leaf is a filter on one field.
+export const leaf = (field: string, ...values: string[]): Filter => ({ field, values });
+export const and = (...children: Filter[]): Filter => ({ op: "and", children });
+
+export const categoryLabel: Record<Category, string> = {
+  todo: "To do",
+  in_progress: "In progress",
+  blocked: "Blocked",
+  done: "Done",
+};

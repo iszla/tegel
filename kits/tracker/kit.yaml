@@ -2,10 +2,19 @@ id: tracker
 title: Tracker
 description: Work tracking with tasks nested to any depth, projects, boards, planning periods, reports and worklogs.
 requires:
-  modules: [migrate, openapi, tenant, auth-local, audit, authz, markdown, jobs]
+  modules: [migrate, spa, openapi, tenant, auth-local, audit, authz, markdown, jobs]
 copy:
   - internal/tracker
+  - web/src/tracker
 imports: ["{{.Module}}/internal/tracker"]
 wire: |
-  az := authz.New(app, db, authz.WithAudit(auditLog))
+  az := authz.New(app, db, authz.WithAudit(auditLog), authz.WithBootstrapRole("admin"))
   tracker.New(app, tracker.Deps{DB: db, Authz: az, People: tracker.LocalPeople(users), API: api, Jobs: j})
+web: |
+  // The tracker at /tracker, loaded only there:
+  import { lazy, Suspense } from "react";
+  const Tracker = lazy(() => import("./tracker").then((m) => ({ default: m.Tracker })));
+  // first thing in App():
+  if (window.location.pathname.startsWith("/tracker")) {
+    return <Suspense fallback={<p>Loading…</p>}><Tracker /></Suspense>;
+  }

@@ -10,6 +10,7 @@ Boards, live updates, the inbox, planning periods, worklogs and reports arrive i
 |---|---|
 | `internal/tracker/` | Go: types and statuses (`catalog.go`, `statuses.go`), projects (`projects.go`), the task tree (`tasks.go`), archiving (`archive.go`), filters and lists (`filter.go`), members and project roles (`members.go`), the counter check (`reconcile.go`), the API (`api.go`), wiring (`tracker.go`) |
 | `migrations/V<n>__tracker_init.sql` | the tables, numbered after this service's migrations |
+| `web/src/tracker/` | the app (React), mounted at `/tracker` in `web/src/App.tsx`: task list with filter chips and your own columns, task detail, command palette (Ctrl/Cmd+K), admin |
 
 ## The model
 
@@ -20,6 +21,10 @@ Boards, live updates, the inbox, planning periods, worklogs and reports arrive i
 - **History** records every change with a per-tenant sequence; **intervals** record how long a task spent in each (category, project, estimate), which reports read.
 - **Archiving** a task archives its subtree: hidden from lists by default, out of its ancestors' progress, history kept.
 - **Descriptions** are markdown (`modules/markdown`): no raw HTML, `@[Name](user:id)` mentions, task keys become links for readers who can see them.
+
+## The app
+
+At `/tracker`. The list's filters live in the URL, so views can be shared; which columns show is each user's choice (kept in their browser). `Ctrl/Cmd+K` jumps to a key, searches, or runs a command. Admin holds projects and their access (for leads), statuses and members (for admins). The first user with the `admin` role (`app users create <name> --role admin`) becomes the tenant's owner (`authz.WithBootstrapRole("admin")` in `main.go`).
 
 ## Who may do what
 

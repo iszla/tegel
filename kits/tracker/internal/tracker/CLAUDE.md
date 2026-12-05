@@ -9,4 +9,5 @@
 - **SQL** must run on SQLite and Postgres: write `$n` placeholders through `t.q()`, in argument order, each used once (SQLite gets `?`); booleans as INTEGER 0/1 (`flag()`); `CAST($n AS BIGINT)` for parameters in a SELECT list; search with `LIKE` on `search_text` (lowercased markdown plain text, kept by `searchText` on every title or description write), never FTS. Build dynamic queries with `sqlBuilder`. Run `task test-integration MODULES=kits/tracker` after SQL changes.
 - **Users aren't ours:** user ids are plain text, no foreign keys; names only through `People`.
 - **API** handlers use the DTOs in `api.go`, never `Task` or `Project`, and go through `handle` (sign-in check, error mapping).
+- **After changing the API**, regenerate the web client: `npm run api` in `web/`. The app uses the generated types through `web/src/tracker/api.ts`.
 - **Schema changes** are new migrations (`migrations/V<next>__tracker_<what>.sql`); never edit an applied one.
