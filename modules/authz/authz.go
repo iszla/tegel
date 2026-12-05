@@ -658,11 +658,25 @@ type requestCache struct {
 }
 
 // cache keeps the request's checkers, so checks load grants once per
-// request.
+// request. It also runs the owner bootstrap before the handler: the
+// bootstrap writes, and a first check inside the handler's own
+// transaction would wait for that transaction on SQLite.
 func (a *Authz) cache(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := r.Context()
+		if t, ok := tenant.Lookup(ctx); ok {
+			if p, ok := auth.From(ctx); ok {
+				if id, user := strings.CutPrefix(SubjectOf(p), "user:"); user {
+					if err := a.bootstrap(ctx, t, id, p.Roles); err != nil {
+						a.log.ErrorContext(ctx, "bootstrapping the tenant's owner", "err", err)
+						problem.Write(w, r, problem.New(http.StatusInternalServerError, ""))
+						return
+					}
+				}
+			}
+		}
 		c := &requestCache{checkers: map[string]*Checker{}}
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), cacheKey{}, c)))
+		next.ServeHTTP(w, r.WithContext(context.WithValue(ctx, cacheKey{}, c)))
 	})
 }
 

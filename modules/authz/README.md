@@ -53,4 +53,4 @@ az.For("acme", "app:github").Can(ctx, "task.view", "project:design")
 
 | Key | Default | |
 |---|---|---|
-| `bootstrap_role` | (none; `WithBootstrapRole` sets a default) | an `auth` role, e.g. `admin`. The first user with it to use a tenant that has no owner becomes a member and owner there. Happens once per tenant; later admins are granted explicitly. |
+| `bootstrap_role` | (none; `WithBootstrapRole` sets a default) | an `auth` role, e.g. `admin`. The first user with it to use a tenant that has no owner becomes a member and owner there. Happens once per tenant, as the request starts (before the handler, so never inside its transaction); later admins are granted explicitly. |

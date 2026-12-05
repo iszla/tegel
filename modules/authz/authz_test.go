@@ -2,12 +2,14 @@ package authz_test
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"net/http"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -95,6 +97,27 @@ func setupWith(t *testing.T, opts []authz.Option, envVars ...string) *env {
 		project := func(r *http.Request) string { return "project:" + chi.URLParam(r, "id") }
 		r.With(a.Require(), e.az.Require("task.edit", project)).Post("/projects/{id}/tasks", func(w http.ResponseWriter, _ *http.Request) {
 			w.WriteHeader(http.StatusNoContent)
+		})
+		// A handler that checks inside its own write transaction, as kits do.
+		r.With(a.Require()).Get("/can-in-tx", func(w http.ResponseWriter, r *http.Request) {
+			var ok bool
+			ctx := r.Context()
+			err := database.Tx(ctx, func(tx *sql.Tx) error {
+				if _, err := tx.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS scratch (n INTEGER)`); err != nil {
+					return err
+				}
+				var err error
+				ok, err = e.az.Can(ctx, r.URL.Query().Get("perm"), r.URL.Query().Get("scope"))
+				return err
+			})
+			switch {
+			case err != nil:
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			case ok:
+				_, _ = w.Write([]byte("yes"))
+			default:
+				_, _ = w.Write([]byte("no"))
+			}
 		})
 		r.With(a.Require()).Get("/can", func(w http.ResponseWriter, r *http.Request) {
 			ok, err := e.az.Can(r.Context(), r.URL.Query().Get("perm"), r.URL.Query().Get("scope"))
@@ -334,6 +357,20 @@ func TestBootstrapOwnerOncePerTenant(t *testing.T) {
 	}
 	if ok, _ := e.az.IsMember(acme, "root"); !ok {
 		t.Fatal("bootstrapped owner is not a member")
+	}
+}
+
+// The bootstrap writes, so it runs as the request starts: a first check
+// inside the handler's own transaction must not wait for itself (SQLite
+// allows one writer).
+func TestBootstrapBeforeTheHandlersTransaction(t *testing.T) {
+	e := setup(t, "TEGEL_AUTHZ_BOOTSTRAP_ROLE=admin")
+	req := e.srv.NewRequest(http.MethodGet, "/can-in-tx?perm=anything&scope=project:be", nil)
+	req.Header.Set("Authorization", "Bearer root:admin")
+	req.Header.Set("X-Tenant", "acme")
+	start := time.Now()
+	if res := e.srv.Do(req); res.Body != "yes" || time.Since(start) > time.Second {
+		t.Fatalf("%d %q after %s", res.Status, res.Body, time.Since(start))
 	}
 }
 
