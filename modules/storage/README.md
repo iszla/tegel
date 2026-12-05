@@ -14,7 +14,7 @@ _ = covers.Touch("ab/123.jpg")                        // keep a popular cover fr
 
 ## Zero-config behaviour
 
-- Directories live under `storage.root` (`./data`, the scaffold's volume), one per `Dir(name)`, and are created at start.
+- Directories live under `storage.root` (`./data`; generated services set `/data/files`, on their data volume), one per `Dir(name)`, and are created at start.
 - **Atomic writes:** data goes to a temp file in the same directory, is fsynced, then renamed over the key. A crash or failing reader never leaves a partial file. In-flight temp files are hidden from `List`.
 - **Confinement:** every operation goes through `os.Root`. Keys are slash-separated relative paths: `..`, absolute paths and symlinks pointing outside the directory are rejected.
 - **Expiry:** directories with a max age lose files not modified for that long. A sweep runs every `cleanup_interval` (1h); `Cleanup(ctx)` runs one now.

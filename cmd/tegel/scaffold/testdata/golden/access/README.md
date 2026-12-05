@@ -17,4 +17,4 @@ Health: `curl localhost:9090/health/ready`.
 
 ## Deploy
 
-`DOMAIN=example.com docker compose up -d --build` on a VPS runs the app behind Caddy with automatic HTTPS.
+`DOMAIN=example.com docker compose up -d --build` on a VPS runs the app behind Caddy with automatic HTTPS. Data lives on the `data` volume (`/data` in the container).

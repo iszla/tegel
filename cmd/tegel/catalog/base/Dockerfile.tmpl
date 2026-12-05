@@ -18,12 +18,24 @@ COPY . .
 COPY --from=web /src/web/dist ./web/dist
 {{- end}}
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/app .
+{{- if or (.Has "sqlite") (.Has "storage")}}
+RUN mkdir -p /out/data
+{{- end}}
 
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /out/app /app
 ENV TEGEL_APP_NAME={{.Name}}
+{{- if or (.Has "sqlite") (.Has "storage")}}
+# The app runs as nonroot (65532): the volume starts out owned by it.
+COPY --from=build --chown=65532:65532 /out/data /data
+{{- end}}
 {{- if .Has "sqlite"}}
 ENV TEGEL_DB_PATH=/data/app.db
+{{- end}}
+{{- if .Has "storage"}}
+ENV TEGEL_STORAGE_ROOT=/data/files
+{{- end}}
+{{- if or (.Has "sqlite") (.Has "storage")}}
 VOLUME /data
 {{- end}}
 EXPOSE 8080 9090

@@ -232,3 +232,28 @@ func TestVerifyBuildsAsACleanClone(t *testing.T) {
 		}
 	}
 }
+
+// The app runs as nonroot, so the data volume must exist in the image
+// owned by it, and every module's data must live on it.
+func TestDataVolumeIsWritableAndHoldsAllData(t *testing.T) {
+	for name, o := range map[string]scaffold.Options{
+		"sqlite":  {Name: "a", Module: "example.com/a", Modules: []string{"sqlite"}},
+		"storage": {Name: "b", Module: "example.com/b", Modules: []string{"postgres", "storage"}},
+	} {
+		files := render(t, o)
+		docker, compose := string(files["Dockerfile"]), string(files["compose.yaml"])
+		if !strings.Contains(docker, "COPY --from=build --chown=65532:65532 /out/data /data") || !strings.Contains(docker, "VOLUME /data") {
+			t.Errorf("%s: /data not created for nonroot:\n%s", name, docker)
+		}
+		if !strings.Contains(compose, "- data:/data") {
+			t.Errorf("%s: compose mounts no data volume", name)
+		}
+		if name == "storage" && !strings.Contains(docker, "TEGEL_STORAGE_ROOT=/data/files") {
+			t.Errorf("storage root is off the volume:\n%s", docker)
+		}
+	}
+	files := render(t, scaffold.Options{Name: "c", Module: "example.com/c", Modules: []string{"postgres"}})
+	if c := string(files["compose.yaml"]); strings.Contains(c, "POSTGRES_PASSWORD:-") {
+		t.Errorf("production compose falls back to a default database password:\n%s", c)
+	}
+}
