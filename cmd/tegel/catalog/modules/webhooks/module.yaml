@@ -1,0 +1,18 @@
+id: webhooks
+title: Webhooks
+description: Signed outgoing events per subscription, emitted in transactions, retried on the jobs queue, access checked per attempt.
+path: modules/webhooks
+requires: ["group:database", "authz", "jobs", "keyring"]
+order: 36
+imports:
+  - github.com/iszla/tegel/modules/webhooks
+wire: |
+  hooks := webhooks.New(app, db, j, keys, webhooks.AuthzAccess(az, "webhooks.receive"))
+  _ = hooks // hooks.Subscribe(ctx, webhooks.NewSubscription{...}); in a write: hooks.Emit(ctx, tx, webhooks.Event{...}, build)
+config: |
+  # webhooks:
+  #   disable_after: 120h   # no success for this long disables a subscription
+  #   retry_for: 24h
+  #   retention: 720h
+  # httpclient_webhooks:
+  #   allow_private: []     # the SSRF guard blocks private addresses

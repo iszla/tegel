@@ -7,9 +7,9 @@ imports:
   - github.com/iszla/tegel/modules/jobs
 wire: |
   {{- if or (.Has "sqlite") (.Has "postgres")}}
-  j := jobs.New(app, jobs.WithStore(jobs.NewSQLStore(db)))
+  j := jobs.New(app, jobs.WithStore(jobs.NewSQLStore(db)){{if .Has "tenant"}}, jobs.WithTenant(tenant.Lookup, tenant.With){{end}})
   {{- else}}
-  j := jobs.New(app)
+  j := jobs.New(app{{if .Has "tenant"}}, jobs.WithTenant(tenant.Lookup, tenant.With){{end}})
   {{- end}}
   _ = j // j.Every("cleanup", time.Hour, fn), j.Cron("report", "0 3 * * *", fn)
 config: |

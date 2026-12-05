@@ -7,6 +7,10 @@ services:
       TEGEL_LOG_FORMAT: json
       # Caddy reaches the app over the compose network; the app port is not published.
       TEGEL_SERVER_TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+      # Create once: docker compose run --rm app keyring generate > secrets/keyring
+      # and back it up apart from the data volume.
+      TEGEL_KEYRING_KEYS_FILE: /run/secrets/keyring
+    secrets: [keyring]
     volumes:
       - data:/data
 
@@ -29,3 +33,7 @@ volumes:
   caddy_data:
   caddy_config:
   data:
+
+secrets:
+  keyring:
+    file: ./secrets/keyring

@@ -8,13 +8,20 @@ tasks:
 
   run:
     desc: Run the service (http://localhost:8080, management on :9090)
-    env: { TEGEL_LOG_FORMAT: pretty }
+    env: { TEGEL_LOG_FORMAT: pretty, TEGEL_KEYRING_KEYS_FILE: keyring.key }
+    deps: [keys]
     cmds: [go run .]
 
   dev:
     desc: Run with live reload (air)
-    env: { TEGEL_LOG_FORMAT: pretty }
+    env: { TEGEL_LOG_FORMAT: pretty, TEGEL_KEYRING_KEYS_FILE: keyring.key }
+    deps: [keys]
     cmds: [go run github.com/air-verse/air@v1.67.4]
+
+  keys:
+    desc: Create a development keyring key in keyring.key (git-ignored; never use it in production)
+    status: [test -f keyring.key]
+    cmds: [go run . keyring generate > keyring.key]
 
   test:
     desc: Run the tests

@@ -9,10 +9,16 @@ import (
 	"github.com/iszla/tegel/tegeltest"
 )
 
+// testKey is a fixed keyring key for tests only.
+const testKey = "dGVnZWwgdGVzdCBrZXksIG5vdCBmb3IgcHJvZCB1c2U"
+
 // start runs the whole service in-process on random ports.
 func start(t *testing.T) *tegeltest.Server {
 	t.Helper()
-	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_PATH="+filepath.Join(t.TempDir(), "test.db")))
+	app := tegeltest.New(t, tegeltest.WithEnv(
+		"TEGEL_KEYRING_KEYS=test="+testKey,
+		"TEGEL_DB_PATH="+filepath.Join(t.TempDir(), "test.db"),
+	))
 	wire(app)
 	return tegeltest.Start(t, app)
 }

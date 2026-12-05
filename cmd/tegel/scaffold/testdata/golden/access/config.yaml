@@ -15,6 +15,10 @@ app:
 # migrate:
 #   on_start: true
 
+# keyring:                 # `task keys` writes a dev key to keyring.key (git-ignored)
+#   keys: {k1: <key>}      # production: TEGEL_KEYRING_KEYS_FILE=/run/secrets/keyring
+#   primary: k1
+
 # audit:
 #   retention: 8760h
 
@@ -42,3 +46,13 @@ openapi:
 
 # inbox:
 #   retention: 2160h
+
+# jobs:
+#   schedules: {cleanup: 30m}
+
+# webhooks:
+#   disable_after: 120h   # no success for this long disables a subscription
+#   retry_for: 24h
+#   retention: 720h
+# httpclient_webhooks:
+#   allow_private: []     # the SSRF guard blocks private addresses

@@ -56,7 +56,7 @@ func wire(app *core.App, frontend fs.FS) {
 	_ = authn // r.With(authn.Require(auth.Roles("admin"))).Get(...)
 	api := openapi.New(app)
 	hello.Register(api)
-	j := jobs.New(app, jobs.WithStore(jobs.NewSQLStore(db)))
+	j := jobs.New(app, jobs.WithStore(jobs.NewSQLStore(db)), jobs.WithTenant(tenant.Lookup, tenant.With))
 	_ = j // j.Every("cleanup", time.Hour, fn), j.Cron("report", "0 3 * * *", fn)
 	pages := ssr.New(app, views.FS)
 	views.Register(app, pages)

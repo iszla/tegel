@@ -40,6 +40,7 @@ use (
 	./modules/storage
 	./modules/telemetry
 	./modules/tenant
+	./modules/webhooks
 	./tegeltest
 	./tegeltest/containers
 	./tools/repo
