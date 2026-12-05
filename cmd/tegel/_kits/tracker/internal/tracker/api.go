@@ -373,6 +373,7 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 	t.registerLinkAPI(api)
 	t.registerEstimateAPI(api)
 	t.registerCollabAPI(api)
+	t.registerAttachmentAPI(api)
 
 	huma.Register(api, op("trackerMe", http.MethodGet, "/me", "The signed-in user"), handle(func(ctx context.Context, _ *struct{}) (*meOut, error) {
 		me, err := t.Me(ctx)

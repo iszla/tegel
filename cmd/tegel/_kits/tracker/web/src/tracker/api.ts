@@ -4,6 +4,7 @@ import type {
   BoardDto,
   BoardViewDto,
   ChangeDto,
+  AttachmentDto,
   CommentDto,
   InboxEntryDto,
   InboxPrefDto,
@@ -37,6 +38,7 @@ export type Access = AccessDto;
 export type Change = ChangeDto;
 export type Me = MeDto;
 export type Comment = CommentDto;
+export type Attachment = AttachmentDto;
 export type InboxEntry = InboxEntryDto;
 export type InboxPref = InboxPrefDto;
 export type Filter = FilterDto;
@@ -86,7 +88,8 @@ export const api = {
   links: (ref: string) => unwrap(sdk.trackerTaskLinks({ path: { ref } })),
   link: (ref: string, kind: LinkKind, taskId: string) => unwrap(sdk.trackerLinkTask({ path: { ref }, body: { kind, taskId } })),
   unlink: (ref: string, kind: LinkKind, other: string) => unwrap(sdk.trackerUnlinkTask({ path: { ref, kind, other } })),
-  people: (q: string, ids?: string[]) => unwrap(sdk.trackerPeople({ query: ids ? { ids } : { q } })),
+  // ids go as one comma-separated value: the server reads ids=a,b, not ids=a&ids=b.
+  people: (q: string, ids?: string[]) => unwrap(sdk.trackerPeople({ query: ids ? { ids: [ids.join(",")] } : { q } })),
   boards: () => unwrap(sdk.trackerBoards()),
   boardView: (id: string) => unwrap(sdk.trackerBoardView({ path: { id } })),
   createBoard: (body: Board) => unwrap(sdk.trackerCreateBoard({ body })),
@@ -112,6 +115,14 @@ export const api = {
   watch: (ref: string, on: boolean) => unwrap(on ? sdk.trackerWatch({ path: { ref } }) : sdk.trackerUnwatch({ path: { ref } })),
   setLabels: (ref: string, labels: string[]) => unwrap(sdk.trackerSetLabels({ path: { ref }, body: { labels } })),
   labels: () => unwrap(sdk.trackerLabels()),
+  attachments: (ref: string) => unwrap(sdk.trackerAttachments({ path: { ref } })),
+  deleteAttachment: (id: string) => unwrap(sdk.trackerDeleteAttachment({ path: { id } })),
+  upload: async (ref: string, files: File[]) => {
+    const form = new FormData();
+    for (const f of files) form.append("file", f, f.name);
+    const res = await fetch(`/api/tracker/tasks/${encodeURIComponent(ref)}/attachments`, { method: "POST", body: form });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.detail || "The upload failed.");
+  },
   inbox: (unread: boolean, after?: string) => unwrap(sdk.trackerInbox({ query: { unread, after } })),
   unread: async () => (await unwrap(sdk.trackerInboxUnread())).unread,
   markRead: (id: string) => unwrap(sdk.trackerInboxRead({ path: { id } })),

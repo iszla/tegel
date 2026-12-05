@@ -28,6 +28,7 @@ import (
 	"github.com/iszla/tegel/modules/live"
 	"github.com/iszla/tegel/modules/markdown"
 	"github.com/iszla/tegel/modules/openapi"
+	"github.com/iszla/tegel/modules/storage"
 	"github.com/iszla/tegel/modules/tenant"
 )
 
@@ -86,6 +87,9 @@ type Deps struct {
 	// Inbox gets mentions, assignments and changes to watched tasks
 	// (optional); the tracker registers its kinds and resolver.
 	Inbox *inbox.Inbox
+	// Attachments holds files attached to tasks (optional; without it,
+	// tasks take no attachments): storage.New(app).Dir("attachments").
+	Attachments *storage.Dir
 }
 
 // Tracker is the wired tracker.
@@ -94,6 +98,7 @@ type Tracker struct {
 	az     *authz.Authz
 	live   *live.Live
 	inbox  *inbox.Inbox
+	files  *storage.Dir
 	people People
 	md     *markdown.Markdown
 	log    *slog.Logger
@@ -104,11 +109,14 @@ type Tracker struct {
 // New wires the tracker.
 func New(app *core.App, d Deps) *Tracker {
 	t := &Tracker{
-		db: d.DB, az: d.Authz, live: d.Live, inbox: d.Inbox, people: d.People, log: app.Logger("tracker"), now: time.Now,
+		db: d.DB, az: d.Authz, live: d.Live, inbox: d.Inbox, files: d.Attachments, people: d.People, log: app.Logger("tracker"), now: time.Now,
 		md: markdown.New(markdown.WithReferences(markdown.Reference{Pattern: taskKeyPattern})),
 	}
 	if d.API != nil {
 		t.registerAPI(d.API)
+		if d.Attachments != nil {
+			app.Routes(t.uploadRoute)
+		}
 	}
 	if d.Live != nil {
 		d.Live.Topics(liveTopics()...)

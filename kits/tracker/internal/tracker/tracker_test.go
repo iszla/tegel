@@ -16,6 +16,7 @@ import (
 	"github.com/iszla/tegel/modules/inbox"
 	"github.com/iszla/tegel/modules/live"
 	"github.com/iszla/tegel/modules/migrate"
+	"github.com/iszla/tegel/modules/storage"
 	"github.com/iszla/tegel/modules/tenant"
 	"github.com/iszla/tegel/tegeltest"
 )
@@ -44,7 +45,8 @@ func (f fakePeople) Search(context.Context, string, int) ([]tracker.Person, erro
 
 func start(t testing.TB) *env {
 	t.Helper()
-	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_PATH="+filepath.Join(t.TempDir(), "tracker.db")))
+	dir := t.TempDir()
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_PATH="+filepath.Join(dir, "tracker.db"), "TEGEL_STORAGE_ROOT="+filepath.Join(dir, "data")))
 	return startWith(t, app, sqlite.New(app))
 }
 
@@ -55,7 +57,8 @@ func startWith(t testing.TB, app *core.App, d *db.DB) *env {
 	l := live.New(app, d, az)
 	az.OnChange(l.Invalidate)
 	ib := inbox.New(app, d, az, inbox.WithLive(l))
-	tr := tracker.New(app, tracker.Deps{DB: d, Authz: az, Live: l, Inbox: ib, People: fakePeople{"olle": "Olle", "anna": "Anna", "bert": "Bert"}})
+	files := storage.New(app).Dir("attachments")
+	tr := tracker.New(app, tracker.Deps{DB: d, Authz: az, Live: l, Inbox: ib, Attachments: files, People: fakePeople{"olle": "Olle", "anna": "Anna", "bert": "Bert"}})
 	tegeltest.Start(t, app)
 	e := &env{t: t, tr: tr, az: az, db: d, ib: ib}
 	// olle owns acme; anna and bert are members.

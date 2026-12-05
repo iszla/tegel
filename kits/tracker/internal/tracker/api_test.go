@@ -19,6 +19,7 @@ import (
 	"github.com/iszla/tegel/modules/inbox"
 	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/openapi"
+	"github.com/iszla/tegel/modules/storage"
 	"github.com/iszla/tegel/modules/tenant"
 	"github.com/iszla/tegel/tegeltest"
 )
@@ -69,14 +70,15 @@ func (a api) do(method, path, user string, body any, out any) int {
 
 func startAPI(t *testing.T) api {
 	t.Helper()
-	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_PATH="+filepath.Join(t.TempDir(), "tracker.db")))
+	dir := t.TempDir()
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_PATH="+filepath.Join(dir, "tracker.db"), "TEGEL_STORAGE_ROOT="+filepath.Join(dir, "data")))
 	d := sqlite.New(app)
 	migrate.New(app, d, migrations.FS)
 	tenant.New(app)
 	auth.New(app, bearer{})
 	az := authz.New(app, d)
 	ib := inbox.New(app, d, az)
-	tracker.New(app, tracker.Deps{DB: d, Authz: az, Inbox: ib, People: fakePeople{"olle": "Olle", "anna": "Anna"}, API: openapi.New(app)})
+	tracker.New(app, tracker.Deps{DB: d, Authz: az, Inbox: ib, Attachments: storage.New(app).Dir("attachments"), People: fakePeople{"olle": "Olle", "anna": "Anna"}, API: openapi.New(app)})
 	srv := tegeltest.Start(t, app)
 	ctx := tenant.With(context.Background(), "default")
 	for _, u := range []string{"olle", "anna"} {

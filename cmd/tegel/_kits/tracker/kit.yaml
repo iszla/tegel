@@ -2,7 +2,7 @@ id: tracker
 title: Tracker
 description: Work tracking with tasks nested to any depth, projects, boards, planning periods, reports and worklogs.
 requires:
-  modules: [migrate, spa, openapi, tenant, auth-local, audit, authz, live, inbox, markdown, jobs]
+  modules: [migrate, spa, openapi, tenant, auth-local, audit, authz, live, inbox, markdown, jobs, storage]
 copy:
   - internal/tracker
   - web/src/tracker
@@ -12,7 +12,7 @@ npm:
   - "lucide-react@^1.88.0"
 imports: ["{{.Module}}/internal/tracker"]
 wire: |
-  tracker.New(app, tracker.Deps{DB: db, Authz: az, People: tracker.LocalPeople(users), API: api, Live: lv, Jobs: j, Inbox: ib})
+  tracker.New(app, tracker.Deps{DB: db, Authz: az, People: tracker.LocalPeople(users), API: api, Live: lv, Jobs: j, Inbox: ib, Attachments: store.Dir("attachments")})
 web: |
   // The tracker at /tracker, loaded only there:
   import { lazy, Suspense } from "react";

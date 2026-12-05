@@ -19,6 +19,17 @@ export type ArchiveInBody = {
   archived: boolean;
 };
 
+export type AttachmentDto = {
+  author: string;
+  contentType: string;
+  created: string;
+  id: string;
+  name: string;
+  size: number;
+  taskId: string;
+  url: string;
+};
+
 export type BoardDto = {
   columns: Array<ColumnDto> | null;
   /**
@@ -543,6 +554,33 @@ export type FieldGroupDtoWritable = {
    */
   restricted: boolean;
 };
+
+export type TrackerDeleteAttachmentData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/attachments/{id}';
+};
+
+export type TrackerDeleteAttachmentErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerDeleteAttachmentError = TrackerDeleteAttachmentErrors[keyof TrackerDeleteAttachmentErrors];
+
+export type TrackerDeleteAttachmentResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type TrackerDeleteAttachmentResponse = TrackerDeleteAttachmentResponses[keyof TrackerDeleteAttachmentResponses];
 
 export type TrackerBoardsData = {
   body?: never;
@@ -1915,6 +1953,36 @@ export type TrackerArchiveTaskResponses = {
 };
 
 export type TrackerArchiveTaskResponse = TrackerArchiveTaskResponses[keyof TrackerArchiveTaskResponses];
+
+export type TrackerAttachmentsData = {
+  body?: never;
+  path: {
+    /**
+     * id or key
+     */
+    ref: string;
+  };
+  query?: never;
+  url: '/api/tracker/tasks/{ref}/attachments';
+};
+
+export type TrackerAttachmentsErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerAttachmentsError = TrackerAttachmentsErrors[keyof TrackerAttachmentsErrors];
+
+export type TrackerAttachmentsResponses = {
+  /**
+   * OK
+   */
+  200: Array<AttachmentDto> | null;
+};
+
+export type TrackerAttachmentsResponse = TrackerAttachmentsResponses[keyof TrackerAttachmentsResponses];
 
 export type TrackerCommentsData = {
   body?: never;

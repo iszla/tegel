@@ -4,6 +4,7 @@ go 1.27
 
 require (
 	github.com/danielgtaylor/huma/v2 v2.41.0
+	github.com/go-chi/chi/v5 v5.5.0
 	github.com/iszla/tegel/core v0.2.0
 	github.com/iszla/tegel/modules/audit v0.0.0
 	github.com/iszla/tegel/modules/auth v0.2.0
@@ -12,6 +13,7 @@ require (
 	github.com/iszla/tegel/modules/db v0.2.0
 	github.com/iszla/tegel/modules/db/postgres v0.2.0
 	github.com/iszla/tegel/modules/db/sqlite v0.3.0
+	github.com/iszla/tegel/modules/files v0.0.0
 	github.com/iszla/tegel/modules/inbox v0.0.0
 	github.com/iszla/tegel/modules/jobs v0.0.0
 	github.com/iszla/tegel/modules/live v0.0.0
@@ -20,6 +22,7 @@ require (
 	github.com/iszla/tegel/modules/openapi v0.2.0
 	github.com/iszla/tegel/modules/session v0.3.0
 	github.com/iszla/tegel/modules/spa v0.0.0
+	github.com/iszla/tegel/modules/storage v0.0.0
 	github.com/iszla/tegel/modules/tenant v0.0.0
 	github.com/iszla/tegel/tegeltest v0.2.0
 	github.com/iszla/tegel/tegeltest/containers v0.2.0
@@ -42,7 +45,6 @@ require (
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/ebitengine/purego v0.10.1 // indirect
 	github.com/felixge/httpsnoop v1.1.0 // indirect
-	github.com/go-chi/chi/v5 v5.5.0 // indirect
 	github.com/go-chi/cors v1.2.2 // indirect
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
@@ -142,3 +144,7 @@ replace github.com/iszla/tegel/modules/inbox => ../../modules/inbox
 replace github.com/iszla/tegel/modules/live => ../../modules/live
 
 replace github.com/iszla/tegel/modules/telemetry => ../../modules/telemetry
+
+replace github.com/iszla/tegel/modules/files => ../../modules/files
+
+replace github.com/iszla/tegel/modules/storage => ../../modules/storage

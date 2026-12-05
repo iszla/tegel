@@ -13,6 +13,7 @@ import { usePrefs } from "./prefs";
 import { projectColour } from "./Shell";
 import { StatusLabel, statusIcon } from "./Status";
 import { TaskLinks } from "./TaskLinks";
+import { Attachments } from "./Attachments";
 import { MarkdownInput } from "./MarkdownInput";
 
 type Patch = Parameters<typeof api.update>[1];
@@ -160,6 +161,7 @@ export function TaskDetail({ taskKey, mode = "page" }: { taskKey: string; mode?:
           {editable && <AddChild task={task} onAdded={load} />}
 
           <TaskLinks task={task} editable={editable} />
+          <Attachments task={task} editable={editable} version={history.length} />
 
           <Activity
             task={task}
@@ -888,6 +890,8 @@ function describe(h: Change, label: (id: string) => string, fieldName: (id: stri
       return h.field + " this";
     case "description":
       return "changed the description";
+    case "attachment":
+      return h.new ? `attached ${h.new}` : `removed ${h.old}`;
     case "labels":
       return h.new ? `set the labels to ${h.new}` : "removed the labels";
     default:

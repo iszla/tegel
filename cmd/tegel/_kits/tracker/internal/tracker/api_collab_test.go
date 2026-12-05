@@ -1,7 +1,11 @@
 package tracker_test
 
 import (
+	"bytes"
+	"encoding/json"
+	"mime/multipart"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/iszla/tegel/kits/tracker/internal/tracker"
@@ -61,5 +65,46 @@ func TestCollaborationAPI(t *testing.T) {
 	}
 	if s := a.do(http.MethodPut, "/api/tracker/inbox/prefs/nope", "olle", map[string]any{"on": true}, nil); s != 422 {
 		t.Fatalf("unknown kind %d", s)
+	}
+}
+
+func TestAttachmentAPI(t *testing.T) {
+	a := startAPI(t)
+	var be tracker.ProjectDTO
+	a.do(http.MethodPost, "/api/tracker/projects", "olle", map[string]any{"key": "BE", "name": "Backend"}, &be)
+	a.do(http.MethodPost, "/api/tracker/tasks", "olle", map[string]any{"projectId": be.ID, "typeId": "task", "title": "Login"}, nil)
+
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	fw, _ := mw.CreateFormFile("file", "page.html")
+	_, _ = fw.Write([]byte("<script>alert(1)</script>"))
+	_ = mw.Close()
+	req := a.srv.NewRequest(http.MethodPost, "/api/tracker/tasks/BE-1/attachments", &body)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	req.Header.Set("Authorization", "Bearer anna")
+	res := a.srv.Do(req)
+	var got []tracker.AttachmentDTO
+	if res.Status != 201 || json.Unmarshal([]byte(res.Body), &got) != nil || len(got) != 1 || got[0].Name != "page.html" {
+		t.Fatalf("upload %d %s", res.Status, res.Body)
+	}
+
+	req = a.srv.NewRequest(http.MethodGet, got[0].URL, nil)
+	req.Header.Set("Authorization", "Bearer olle")
+	res = a.srv.Do(req)
+	if res.Status != 200 || res.Body != "<script>alert(1)</script>" {
+		t.Fatalf("download %d %s", res.Status, res.Body)
+	}
+	if ct := res.Header.Get("Content-Type"); ct != "application/octet-stream" || !strings.HasPrefix(res.Header.Get("Content-Disposition"), "attachment") {
+		t.Fatalf("html must download: %s %s", ct, res.Header.Get("Content-Disposition"))
+	}
+	if s := a.do(http.MethodGet, got[0].URL, "", nil, nil); s != http.StatusUnauthorized {
+		t.Fatalf("anonymous download %d", s)
+	}
+	var list []tracker.AttachmentDTO
+	if s := a.do(http.MethodGet, "/api/tracker/tasks/BE-1/attachments", "olle", nil, &list); s != 200 || len(list) != 1 {
+		t.Fatalf("list %d %+v", s, list)
+	}
+	if s := a.do(http.MethodDelete, "/api/tracker/attachments/"+got[0].ID, "anna", nil, nil); s != http.StatusNoContent {
+		t.Fatalf("delete %d", s)
 	}
 }

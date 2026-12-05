@@ -8,7 +8,7 @@ Planning periods, worklogs and reports arrive in later versions of the kit (see 
 
 | | |
 |---|---|
-| `internal/tracker/` | Go: types and statuses (`catalog.go`, `statuses.go`), projects (`projects.go`), the task tree (`tasks.go`), archiving (`archive.go`), filters and lists (`filter.go`), custom fields (`fields.go`), links (`links.go`), comments, watchers, labels and inbox notifications (`collab.go`), estimates and sizes (`estimates.go`), view preferences (`prefs.go`), boards (`boards.go`), live events (`events.go`), members and project roles (`members.go`), the counter check (`reconcile.go`), the API (`api.go`), wiring (`tracker.go`) |
+| `internal/tracker/` | Go: types and statuses (`catalog.go`, `statuses.go`), projects (`projects.go`), the task tree (`tasks.go`), archiving (`archive.go`), filters and lists (`filter.go`), custom fields (`fields.go`), links (`links.go`), comments, watchers, labels and inbox notifications (`collab.go`), attachments (`attachments.go`), estimates and sizes (`estimates.go`), view preferences (`prefs.go`), boards (`boards.go`), live events (`events.go`), members and project roles (`members.go`), the counter check (`reconcile.go`), the API (`api.go`), wiring (`tracker.go`) |
 | `migrations/V<n>__tracker_init.sql` | the tables, numbered after this service's migrations |
 | `web/src/tracker/` | the app (React), mounted at `/tracker` in `web/src/App.tsx`: task list with filter chips and your own columns, task detail, boards, command palette (Ctrl/Cmd+K), admin; `live.ts` holds the tab's one event stream. Styles: `tokens.css` (every colour, font and radius, light and dark; rebrand here), `ui.css` (components, scoped to `.t-app`), `tracker.css` (screens not yet moved to `ui.css`). The theme follows the system unless the user picks one in the sidebar. |
 
@@ -28,6 +28,7 @@ Planning periods, worklogs and reports arrive in later versions of the kit (see 
 - **Comments** are markdown, with one level of replies. Authors edit their own; deleting (the author, or a lead) keeps the comment's place and replies. Commenting needs edit rights on the task.
 - **Watchers:** the reporter, each assignee and everyone who comments watch a task; anyone who sees it can watch or stop.
 - **Inbox** (`modules/inbox`, optional): mentions (in descriptions and comments), assignments, comments on watched tasks, and other changes to watched tasks (off until a user turns it on). Nobody is told about their own changes; recipients who can't see the project get nothing. Entries name the task as the reader may see it when they read it.
+- **Attachments** (optional, `Deps.Attachments`, a `storage` directory): up to 25 MiB a file, stored under `<tenant>/<id>`. Uploading needs edit rights; authors delete their own, leads any. Raster images show inline; everything else downloads as `application/octet-stream`, so an uploaded HTML or SVG file can't run on the app's origin.
 - **Labels:** lowercase words (`a-z`, digits, `. _ : / -`), at most 20 per task, filtered with `{"field": "label"}`.
 - **Descriptions** are markdown (`modules/markdown`): no raw HTML, `@[Name](user:id)` mentions, task keys become links for readers who can see them.
 
@@ -53,7 +54,7 @@ Users come from `People` (`tracker.LocalPeople(users)` for tegel's local users);
 
 ## API
 
-Under `/api/tracker` (see `/docs`): types, statuses, projects (+ `/key`, `/archive`, `/access`, `/fields`, `/estimates`), sizes, fields, field groups (+ `/access`), boards (+ `/view`), tasks (+ `/links`, `/comments`, `/watchers`, `/watch`, `/labels`), comments, labels, inbox (+ `/unread`, `/read`, `/prefs`) (`POST /tasks/query` takes a filter tree), task history, members, people search. Every handler uses the DTOs in `api.go`.
+Under `/api/tracker` (see `/docs`): types, statuses, projects (+ `/key`, `/archive`, `/access`, `/fields`, `/estimates`), sizes, fields, field groups (+ `/access`), boards (+ `/view`), tasks (+ `/links`, `/comments`, `/watchers`, `/watch`, `/labels`, `/attachments`), attachments, comments, labels, inbox (+ `/unread`, `/read`, `/prefs`) (`POST /tasks/query` takes a filter tree), task history, members, people search. Every handler uses the DTOs in `api.go`.
 
 A filter is a tree: leaves `{"field": "...", "values": [...]}` (any value matches) on `project`, `type`, `status`, `category`, `assignee` (`""` is unassigned), `reporter`, `parent` (`""` is top level), `descendant_of`, `id`, `label`, `field:<id>` (`""` matches empty) and `text` (every word must appear in the title or description, case-insensitively, with `LIKE`), combined with `{"op": "and" | "or" | "not", "children": [...]}`.
 
@@ -63,4 +64,4 @@ A filter is a tree: leaves `{"field": "...", "values": [...]}` (any value matche
 
 ## Configuration
 
-None of its own. It uses the `db`, `inbox` (optional: without it, nobody is notified), `live` (optional: without it, nothing is pushed), `jobs` (optional: without it, run `Reconcile` yourself) and `openapi` sections of the modules it's wired with.
+None of its own. It uses the `db`, `storage` (`storage_attachments.path` to put files on another volume), `inbox` (optional: without it, nobody is notified), `live` (optional: without it, nothing is pushed), `jobs` (optional: without it, run `Reconcile` yourself) and `openapi` sections of the modules it's wired with.

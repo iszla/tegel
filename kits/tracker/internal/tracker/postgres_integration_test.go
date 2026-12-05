@@ -15,7 +15,7 @@ import (
 // TestPostgres runs the task model's main paths on Postgres: parameter
 // types, RETURNING, upserts from INSERT … SELECT.
 func TestPostgres(t *testing.T) {
-	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_URL="+containers.Postgres(t)))
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_URL="+containers.Postgres(t), "TEGEL_STORAGE_ROOT="+t.TempDir()))
 	w := newWorldOn(t, startWith(t, app, postgres.New(app)))
 
 	epic := w.create("olle", tracker.NewTask{ProjectID: w.be.ID, TypeID: "epic", Title: "Sending"})

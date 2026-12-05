@@ -478,4 +478,11 @@
   .inbox-prefs { padding: 12px 16px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; background: var(--surface-2); }
   .check { display: flex; gap: 8px; align-items: center; font-size: 13px; }
   .side-count { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 650; display: inline-grid; place-items: center; }
+  /* Attachments */
+  .files { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  img.file-thumb { object-fit: cover; }
+  .file-name { color: var(--ink); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .drop { border-radius: var(--r-lg); }
+  .drop.over { outline: 2px dashed var(--accent); outline-offset: 4px; }
+  .drop-hint { font-size: 13px; padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: var(--r-lg); }
 }

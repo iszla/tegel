@@ -31,6 +31,48 @@
         ],
         "type": "object"
       },
+      "AttachmentDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "author": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "created": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "taskId": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "taskId",
+          "name",
+          "contentType",
+          "size",
+          "author",
+          "created",
+          "url"
+        ],
+        "type": "object"
+      },
       "BoardDTO": {
         "additionalProperties": false,
         "properties": {
@@ -1337,6 +1379,40 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/tracker/attachments/{id}": {
+      "delete": {
+        "operationId": "trackerDeleteAttachment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete your file (leads: any file)",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
     "/api/tracker/boards": {
       "get": {
         "operationId": "trackerBoards",
@@ -3451,6 +3527,55 @@
           }
         },
         "summary": "Archive or restore a task and its subtree",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/tasks/{ref}/attachments": {
+      "get": {
+        "operationId": "trackerAttachments",
+        "parameters": [
+          {
+            "description": "id or key",
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "description": "id or key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AttachmentDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "A task's files (upload with a multipart POST to the same path)",
         "tags": [
           "tracker"
         ]
