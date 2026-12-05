@@ -12,6 +12,10 @@
 - `modules/auth/local`: cached Basic checks don't count against the login limit.
 - `modules/auth`: `Auth.CheckSubjects`; with `users.Active` (auth/local), disabled and deleted users lose their sessions and tokens at once. Wired in scaffolds and kits.
 - `modules/auth/oidc`: ID tokens are refused as bearer tokens.
+- `modules/authz`: bootstrap only in `bootstrap_tenants` (default `[default]`); `app authz grant-owner <tenant> <user-id>`.
+- core: **breaking** the management port listens on `127.0.0.1:9090` and pprof is off (`management.pprof`). Scaffolded Dockerfiles and compose.dev set `TEGEL_MANAGEMENT_ADDR=:9090`; existing services running in containers must set it too.
+- `modules/messaging/nats`: streams keep messages for `max_age` (7d), also existing streams; a new consumer group starts at new messages instead of replaying history.
+- `modules/webhooks`, `modules/inbox`: documented that access checks and builders see committed data only.
 - `modules/audit`: `List` inside a tenant sees only that tenant (`AllTenants` for operators).
 - `modules/ssr`: `Protect` reads a multipart form only up to the token.
 - `modules/files`: HTML/SVG/XML only as attachments, no sniffing, CSP sandbox.
