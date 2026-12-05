@@ -83,9 +83,13 @@ func TestBlockersHearOfTheirBlockersStatus(t *testing.T) {
 	a := w.create("olle", tracker.NewTask{ProjectID: w.be.ID, TypeID: "task", Title: "A"})
 	b := w.create("olle", tracker.NewTask{ProjectID: w.be.ID, TypeID: "task", Title: "B"})
 	w.must(w.tr.Link(w.as("olle"), a.ID, tracker.LinkBlocks, b.ID))
-	before := len(w.published(t))
+	before, version := len(w.published(t)), w.get("olle", b.Key).Version
 	_, err := w.tr.Update(w.as("olle"), a.ID, tracker.Patch{StatusID: new("done")})
 	w.must(err)
+	// Its version goes up too, so views that hold it refetch it.
+	if v := w.get("olle", b.Key).Version; v <= version {
+		t.Fatalf("blocked task's version %d, was %d", v, version)
+	}
 	found := false
 	for _, p := range w.published(t)[before:] {
 		found = found || (p.Topic == "task:"+b.ID)

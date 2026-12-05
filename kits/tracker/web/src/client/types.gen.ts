@@ -147,6 +147,22 @@ export type FilterDto = {
   values?: Array<string> | null;
 };
 
+export type LinkDto = {
+  kind: 'blocks' | 'blocked_by' | 'relates' | 'duplicates' | 'duplicated_by';
+  /**
+   * the other task; an id or key when linking
+   */
+  taskId: string;
+};
+
+export type LinksDto = {
+  /**
+   * links to tasks the caller can't see
+   */
+  hidden: number;
+  links: Array<LinkDto> | null;
+};
+
 export type MeDto = {
   /**
    * may manage statuses and members
@@ -275,6 +291,10 @@ export type StatusDto = {
 export type TaskDto = {
   archived: boolean;
   assigneeId: string;
+  /**
+   * tasks blocking this one that aren't done, in any project
+   */
+  blockers: number;
   category: 'todo' | 'in_progress' | 'blocked' | 'done';
   created: string;
   /**
@@ -1455,6 +1475,92 @@ export type TrackerTaskHistoryResponses = {
 };
 
 export type TrackerTaskHistoryResponse = TrackerTaskHistoryResponses[keyof TrackerTaskHistoryResponses];
+
+export type TrackerTaskLinksData = {
+  body?: never;
+  path: {
+    /**
+     * id or key
+     */
+    ref: string;
+  };
+  query?: never;
+  url: '/api/tracker/tasks/{ref}/links';
+};
+
+export type TrackerTaskLinksErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerTaskLinksError = TrackerTaskLinksErrors[keyof TrackerTaskLinksErrors];
+
+export type TrackerTaskLinksResponses = {
+  /**
+   * OK
+   */
+  200: LinksDto;
+};
+
+export type TrackerTaskLinksResponse = TrackerTaskLinksResponses[keyof TrackerTaskLinksResponses];
+
+export type TrackerLinkTaskData = {
+  body: LinkDto;
+  path: {
+    ref: string;
+  };
+  query?: never;
+  url: '/api/tracker/tasks/{ref}/links';
+};
+
+export type TrackerLinkTaskErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerLinkTaskError = TrackerLinkTaskErrors[keyof TrackerLinkTaskErrors];
+
+export type TrackerLinkTaskResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type TrackerLinkTaskResponse = TrackerLinkTaskResponses[keyof TrackerLinkTaskResponses];
+
+export type TrackerUnlinkTaskData = {
+  body?: never;
+  path: {
+    ref: string;
+    kind: string;
+    other: string;
+  };
+  query?: never;
+  url: '/api/tracker/tasks/{ref}/links/{kind}/{other}';
+};
+
+export type TrackerUnlinkTaskErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerUnlinkTaskError = TrackerUnlinkTaskErrors[keyof TrackerUnlinkTaskErrors];
+
+export type TrackerUnlinkTaskResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type TrackerUnlinkTaskResponse = TrackerUnlinkTaskResponses[keyof TrackerUnlinkTaskResponses];
 
 export type TrackerTypesData = {
   body?: never;

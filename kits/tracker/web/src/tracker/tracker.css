@@ -79,3 +79,4 @@
 .tracker-fields .tracker-multi { display: block; color: initial; font-size: 0.9375rem; }
 .tracker-fields .tracker-multi label.inline { display: inline-flex; align-items: center; gap: 0.25rem; margin: 0.2rem 0.75rem 0 0; color: initial; font-size: inherit; }
 .tracker-fields .tracker-multi input[type="checkbox"] { display: inline; width: auto; }
+.tracker-blocked { color: #b42318; font-weight: 600; }

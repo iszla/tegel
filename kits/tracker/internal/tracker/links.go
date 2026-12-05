@@ -219,20 +219,31 @@ AND l.to_id IN (` + b.args(ids) + `) GROUP BY l.to_id`
 	return rows.Err()
 }
 
-// blocked returns the ids of the tasks id blocks.
-func (t *Tracker) blocked(ctx context.Context, tx *sql.Tx, tenantID, id string) ([]string, error) {
-	rows, err := tx.QueryContext(ctx, t.q(`SELECT to_id FROM tracker_links WHERE tenant_id = $1 AND from_id = $2 AND kind = 'blocks'`), tenantID, id)
+// touchBlocked bumps the versions of the tasks that ids block, whose
+// blocker counts just changed, and returns them, so that views holding them
+// refetch them.
+func (t *Tracker) touchBlocked(ctx context.Context, tx *sql.Tx, tenantID string, ids []string) ([]string, error) {
+	b := &sqlBuilder{t: t}
+	query := `SELECT DISTINCT to_id FROM tracker_links WHERE tenant_id = ` + b.arg(tenantID) + ` AND kind = 'blocks' AND from_id IN (` + b.args(ids) + `)`
+	rows, err := tx.QueryContext(ctx, t.q(b.number(query)), b.values...)
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = rows.Close() }()
-	var out []string
+	var blocked []string
 	for rows.Next() {
-		var to string
-		if err := rows.Scan(&to); err != nil {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			_ = rows.Close()
 			return nil, err
 		}
-		out = append(out, to)
+		blocked = append(blocked, id)
 	}
-	return out, rows.Err()
+	_ = rows.Close()
+	if err := rows.Err(); err != nil || len(blocked) == 0 {
+		return nil, err
+	}
+	b = &sqlBuilder{t: t}
+	query = `UPDATE tracker_tasks SET version = version + 1 WHERE tenant_id = ` + b.arg(tenantID) + ` AND id IN (` + b.args(blocked) + `)`
+	_, err = tx.ExecContext(ctx, t.q(b.number(query)), b.values...)
+	return blocked, err
 }

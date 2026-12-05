@@ -484,12 +484,12 @@ func (t *Tracker) Update(ctx context.Context, idOrKey string, p Patch) (Task, er
 			}
 		}
 		ids := []string{cur.ID}
-		if u.before.Category != u.cur.Category || u.before.Archived != u.cur.Archived {
-			blocked, err := t.blocked(ctx, tx, tenantID, cur.ID)
+		if u.before.Category != u.cur.Category {
+			blocked, err := t.touchBlocked(ctx, tx, tenantID, ids)
 			if err != nil {
 				return err
 			}
-			ids = append(ids, blocked...) // their hint changes
+			ids = append(ids, blocked...)
 		}
 		if err := t.announce(ctx, tx, tenantID, ids, before); err != nil {
 			return err

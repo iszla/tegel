@@ -5,6 +5,7 @@ import type {
   BoardViewDto,
   ChangeDto,
   FieldDto,
+  LinkDto,
   FieldGroupDto,
   FilterDto,
   MeDto,
@@ -37,6 +38,7 @@ export type Column = NonNullable<Board["columns"]>[number];
 export type Field = FieldDto;
 export type FieldGroup = FieldGroupDto;
 export type FieldKind = Field["kind"];
+export type LinkKind = LinkDto["kind"];
 
 type Result<T> = { data?: T; error?: { detail?: string; status?: number } };
 
@@ -68,6 +70,9 @@ export const api = {
   update: (ref: string, body: PatchDto) => unwrap(sdk.trackerUpdateTask({ path: { ref }, body })),
   archive: (ref: string, archived: boolean) => unwrap(sdk.trackerArchiveTask({ path: { ref }, body: { archived } })),
   history: (ref: string) => unwrap(sdk.trackerTaskHistory({ path: { ref } })),
+  links: (ref: string) => unwrap(sdk.trackerTaskLinks({ path: { ref } })),
+  link: (ref: string, kind: LinkKind, taskId: string) => unwrap(sdk.trackerLinkTask({ path: { ref }, body: { kind, taskId } })),
+  unlink: (ref: string, kind: LinkKind, other: string) => unwrap(sdk.trackerUnlinkTask({ path: { ref, kind, other } })),
   people: (q: string, ids?: string[]) => unwrap(sdk.trackerPeople({ query: ids ? { ids } : { q } })),
   boards: () => unwrap(sdk.trackerBoards()),
   boardView: (id: string) => unwrap(sdk.trackerBoardView({ path: { id } })),

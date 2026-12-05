@@ -9,6 +9,7 @@ import { go, href } from "./nav";
 import { useNames } from "./people";
 import { PersonPicker } from "./PersonPicker";
 import { Progress } from "./Progress";
+import { TaskLinks } from "./TaskLinks";
 import { TypeBadge } from "./TaskList";
 
 type Patch = Parameters<typeof api.update>[1];
@@ -81,6 +82,7 @@ export function TaskDetail({ taskKey }: { taskKey: string }) {
         )}{" "}
         {task.key}
         {task.archived && <strong> · archived</strong>}
+        {task.blockers > 0 && <strong className="tracker-blocked"> · blocked by {task.blockers}</strong>}
       </nav>
       <Title task={task} onSave={(title) => patch({ title })} />
       {error && <p role="alert">{error}</p>}
@@ -103,6 +105,7 @@ export function TaskDetail({ taskKey }: { taskKey: string }) {
             </ul>
             {!task.archived && <AddChild task={task} onAdded={load} />}
           </section>
+          <TaskLinks task={task} editable={!task.archived} />
           <section>
             <h2>History</h2>
             <ol className="tracker-history">
@@ -217,6 +220,10 @@ function describe(h: Change, label: (id: string) => string, fieldName: (id: stri
     const what = fieldName(h.field.slice(6)) ?? "a field that's gone from this project";
     if (!h.new) return `cleared ${what}${h.old ? ` (was ${h.old})` : ""}`;
     return `set ${what} to ${h.new}`;
+  }
+  if (h.field === "link") {
+    const [kind] = (h.new || h.old).split(":");
+    return `${h.new ? "added" : "removed"} a link (${kind.replace("_", " ")})`;
   }
   switch (h.field) {
     case "created":

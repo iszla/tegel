@@ -81,7 +81,11 @@ WHERE c.tenant_id = $1 AND c.ancestor_id = $2`), tenantID, root.ID)
 		for i, m := range subtree {
 			ids[i] = m.id
 		}
-		return t.announce(ctx, tx, tenantID, ids, nil)
+		blocked, err := t.touchBlocked(ctx, tx, tenantID, ids)
+		if err != nil {
+			return err
+		}
+		return t.announce(ctx, tx, tenantID, append(ids, blocked...), nil)
 	})
 }
 

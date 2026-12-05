@@ -381,6 +381,54 @@
         },
         "type": "object"
       },
+      "LinkDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "blocks",
+              "blocked_by",
+              "relates",
+              "duplicates",
+              "duplicated_by"
+            ],
+            "type": "string"
+          },
+          "taskId": {
+            "description": "the other task; an id or key when linking",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "taskId"
+        ],
+        "type": "object"
+      },
+      "LinksDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "hidden": {
+            "description": "links to tasks the caller can't see",
+            "format": "int64",
+            "type": "integer"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/LinkDTO"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "links",
+          "hidden"
+        ],
+        "type": "object"
+      },
       "MeDTO": {
         "additionalProperties": false,
         "properties": {
@@ -714,6 +762,11 @@
           "assigneeId": {
             "type": "string"
           },
+          "blockers": {
+            "description": "tasks blocking this one that aren't done, in any project",
+            "format": "int64",
+            "type": "integer"
+          },
           "category": {
             "enum": [
               "todo",
@@ -806,7 +859,8 @@
           "updated",
           "version",
           "progress",
-          "fields"
+          "fields",
+          "blockers"
         ],
         "type": "object"
       },
@@ -2594,6 +2648,141 @@
           }
         },
         "summary": "A task's changes, oldest first",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/tasks/{ref}/links": {
+      "get": {
+        "operationId": "trackerTaskLinks",
+        "parameters": [
+          {
+            "description": "id or key",
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "description": "id or key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinksDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "A task's links",
+        "tags": [
+          "tracker"
+        ]
+      },
+      "post": {
+        "operationId": "trackerLinkTask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Link a task to another (editors of the task)",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/tasks/{ref}/links/{kind}/{other}": {
+      "delete": {
+        "operationId": "trackerUnlinkTask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "other",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Remove a link (editors of the task)",
         "tags": [
           "tracker"
         ]

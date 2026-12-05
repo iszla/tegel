@@ -276,6 +276,11 @@ function Card({ task, onDrag }: { task: Task; onDrag: (id: string) => void }) {
         {type && <span className="muted">{type.name}</span>}
         {task.estimate > 0 && <span className="muted">{task.estimate}</span>}
         <Progress task={task} />
+        {task.blockers > 0 && (
+          <span className="tracker-blocked" title="Tasks blocking this one aren't done">
+            blocked by {task.blockers}
+          </span>
+        )}
         {task.assigneeId && <span className="tracker-avatar">{name(task.assigneeId)}</span>}
       </span>
       {shown.length > 0 && (
