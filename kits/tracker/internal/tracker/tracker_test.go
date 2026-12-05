@@ -1,0 +1,164 @@
+package tracker_test
+
+import (
+	"context"
+	"errors"
+	"path/filepath"
+	"testing"
+
+	"github.com/iszla/tegel/kits/tracker/internal/tracker"
+	"github.com/iszla/tegel/kits/tracker/migrations"
+	"github.com/iszla/tegel/modules/auth"
+	"github.com/iszla/tegel/modules/authz"
+	"github.com/iszla/tegel/modules/db/sqlite"
+	"github.com/iszla/tegel/modules/migrate"
+	"github.com/iszla/tegel/modules/tenant"
+	"github.com/iszla/tegel/tegeltest"
+)
+
+type env struct {
+	t  *testing.T
+	tr *tracker.Tracker
+	az *authz.Authz
+}
+
+type fakePeople map[string]string
+
+func (f fakePeople) Get(_ context.Context, ids []string) (map[string]tracker.Person, error) {
+	out := map[string]tracker.Person{}
+	for _, id := range ids {
+		if n, ok := f[id]; ok {
+			out[id] = tracker.Person{ID: id, Name: n}
+		}
+	}
+	return out, nil
+}
+
+func (f fakePeople) Search(context.Context, string, int) ([]tracker.Person, error) { return nil, nil }
+
+func start(t *testing.T) *env {
+	t.Helper()
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_PATH="+filepath.Join(t.TempDir(), "tracker.db")))
+	d := sqlite.New(app)
+	migrate.New(app, d, migrations.FS)
+	az := authz.New(app, d)
+	tr := tracker.New(app, tracker.Deps{DB: d, Authz: az, People: fakePeople{"olle": "Olle", "anna": "Anna", "bert": "Bert"}})
+	tegeltest.Start(t, app)
+	e := &env{t: t, tr: tr, az: az}
+	// olle owns acme; anna and bert are members.
+	e.must(az.AddMember(e.in("acme"), "olle"))
+	e.must(az.Grant(e.in("acme"), "user:olle", authz.Owner, authz.All))
+	e.must(az.AddMember(e.in("acme"), "anna"))
+	e.must(az.AddMember(e.in("acme"), "bert"))
+	return e
+}
+
+func (e *env) must(err error) {
+	e.t.Helper()
+	if err != nil {
+		e.t.Fatal(err)
+	}
+}
+
+// in is a context in tenant id without a caller.
+func (e *env) in(id string) context.Context { return tenant.With(context.Background(), id) }
+
+// as is a context for user in acme.
+func (e *env) as(user string) context.Context { return e.asIn("acme", user) }
+
+func (e *env) asIn(tenantID, user string) context.Context {
+	return auth.WithPrincipal(e.in(tenantID), &auth.Principal{Subject: user})
+}
+
+func TestDefaultsPerTenant(t *testing.T) {
+	e := start(t)
+	types, err := e.tr.Types(e.as("anna"))
+	if err != nil || len(types) != 5 || types[0].ID != "initiative" || types[0].Level != 1 || !types[0].Planning || types[4].Level != 4 {
+		t.Fatalf("types %+v %v", types, err)
+	}
+	statuses, err := e.tr.Statuses(e.as("anna"))
+	if err != nil || len(statuses) != 4 || statuses[2].Category != tracker.Blocked {
+		t.Fatalf("statuses %+v %v", statuses, err)
+	}
+	roles, _ := e.az.Roles(e.in("acme"))
+	if len(roles) != 3 {
+		t.Fatalf("roles %+v", roles)
+	}
+	if other, _ := e.tr.Types(e.asIn("globex", "anna")); len(other) != 5 {
+		t.Fatalf("globex types %+v", other)
+	}
+}
+
+func TestCreateProject(t *testing.T) {
+	e := start(t)
+	if _, err := e.tr.CreateProject(e.as("anna"), tracker.NewProject{Key: "BE", Name: "Backend"}); !errors.Is(err, tracker.ErrForbidden) {
+		t.Fatalf("member creates project: %v", err)
+	}
+	for _, key := range []string{"B", "1BE", "TOOLONGKEY1", "B-E"} {
+		if _, err := e.tr.CreateProject(e.as("olle"), tracker.NewProject{Key: key, Name: "x"}); !errors.Is(err, tracker.ErrInvalid) {
+			t.Fatalf("key %q: %v", key, err)
+		}
+	}
+	be, err := e.tr.CreateProject(e.as("olle"), tracker.NewProject{Key: "be", Name: "Backend"})
+	if err != nil || be.Key != "BE" {
+		t.Fatalf("%+v %v", be, err)
+	}
+	if _, err := e.tr.CreateProject(e.as("olle"), tracker.NewProject{Key: "BE", Name: "Again"}); !errors.Is(err, tracker.ErrConflict) {
+		t.Fatalf("duplicate key: %v", err)
+	}
+	// Public: every member can view and edit; the creator leads it.
+	if ok, _ := e.az.Can(e.as("anna"), tracker.PermEdit, "project:"+be.ID); !ok {
+		t.Fatal("member can't edit a public project")
+	}
+	if ok, _ := e.az.Can(e.as("olle"), tracker.PermManage, "project:"+be.ID); !ok {
+		t.Fatal("creator doesn't lead")
+	}
+}
+
+func TestPrivateProjectsAreHidden(t *testing.T) {
+	e := start(t)
+	sec, err := e.tr.CreateProject(e.as("olle"), tracker.NewProject{Key: "SEC", Name: "Security", Private: true})
+	e.must(err)
+	_, err = e.tr.CreateProject(e.as("olle"), tracker.NewProject{Key: "PUB", Name: "Public"})
+	e.must(err)
+
+	list, err := e.tr.Projects(e.as("anna"), false)
+	if err != nil || len(list) != 1 || list[0].Key != "PUB" {
+		t.Fatalf("anna sees %+v %v", list, err)
+	}
+	if _, err := e.tr.Project(e.as("anna"), "SEC"); !errors.Is(err, tracker.ErrNotFound) {
+		t.Fatalf("private project by key: %v", err)
+	}
+	e.must(e.az.Grant(e.in("acme"), "user:anna", "tracker-viewer", "project:"+sec.ID))
+	if p, err := e.tr.Project(e.as("anna"), "sec"); err != nil || p.ID != sec.ID || !p.Private {
+		t.Fatalf("after grant: %+v %v", p, err)
+	}
+	if list, _ := e.tr.Projects(e.as("olle"), false); len(list) != 2 {
+		t.Fatalf("owner sees %+v", list)
+	}
+	if list, _ := e.tr.Projects(e.asIn("acme", "stranger"), false); len(list) != 0 {
+		t.Fatalf("non-member sees %+v", list)
+	}
+}
+
+func TestProjectKeysAreReservedForever(t *testing.T) {
+	e := start(t)
+	be, err := e.tr.CreateProject(e.as("olle"), tracker.NewProject{Key: "BE", Name: "Backend"})
+	e.must(err)
+	e.must(e.tr.RenameProjectKey(e.as("olle"), be.ID, "API"))
+	if p, err := e.tr.Project(e.as("anna"), "BE"); err != nil || p.Key != "API" {
+		t.Fatalf("old key: %+v %v", p, err)
+	}
+	if _, err := e.tr.CreateProject(e.as("olle"), tracker.NewProject{Key: "BE", Name: "New"}); !errors.Is(err, tracker.ErrConflict) {
+		t.Fatalf("reusing an old key: %v", err)
+	}
+	other, err := e.tr.CreateProject(e.as("olle"), tracker.NewProject{Key: "FE", Name: "Frontend"})
+	e.must(err)
+	if err := e.tr.RenameProjectKey(e.as("olle"), other.ID, "BE"); !errors.Is(err, tracker.ErrConflict) {
+		t.Fatalf("taking another project's old key: %v", err)
+	}
+	e.must(e.tr.RenameProjectKey(e.as("olle"), be.ID, "BE")) // its own old key
+	if err := e.tr.RenameProjectKey(e.as("anna"), be.ID, "X1"); !errors.Is(err, tracker.ErrForbidden) {
+		t.Fatalf("member renames: %v", err)
+	}
+}

@@ -1,0 +1,212 @@
+// Package tracker is the tracker kit: tasks nested to any depth with typed
+// levels, projects, statuses mapped to four categories, boards, planning
+// periods, reports and worklogs (ADR-0013).
+//
+// This code was copied into the service by `tegel add kit tracker` and is
+// the service's own: change it freely. See README.md and CLAUDE.md.
+package tracker
+
+import (
+	"context"
+	"crypto/rand"
+	"database/sql"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"log/slog"
+	"regexp"
+	"slices"
+	"sync"
+	"time"
+
+	"github.com/iszla/tegel/core"
+	"github.com/iszla/tegel/modules/auth"
+	"github.com/iszla/tegel/modules/authz"
+	"github.com/iszla/tegel/modules/db"
+	"github.com/iszla/tegel/modules/tenant"
+)
+
+// Errors.
+var (
+	ErrNotFound  = errors.New("tracker: not found")
+	ErrForbidden = errors.New("tracker: forbidden")
+	ErrInvalid   = errors.New("tracker: invalid")
+	ErrConflict  = errors.New("tracker: conflict")
+)
+
+// Permissions the tracker checks, on a project's scope ("project:<id>") or
+// on authz.All.
+const (
+	PermView          = "tracker.task.view"
+	PermCreate        = "tracker.task.create"
+	PermEdit          = "tracker.task.edit"
+	PermManage        = "tracker.project.manage"
+	PermCreateProject = "tracker.project.create"
+	PermAdmin         = "tracker.admin" // types, statuses, roles
+)
+
+// defaultRoles are created the first time a tenant uses the tracker.
+// Tenant admins can change them afterwards.
+func defaultRoles() []authz.Role {
+	return []authz.Role{
+		{ID: "tracker-viewer", Name: "Viewer", Permissions: []string{PermView}},
+		{ID: "tracker-member", Name: "Member", Permissions: []string{PermView, PermCreate, PermEdit}},
+		{ID: "tracker-lead", Name: "Lead", Permissions: []string{PermView, PermCreate, PermEdit, PermManage}},
+	}
+}
+
+// Roles given on new projects: the creator leads it, and every member of
+// the tenant is a member of a public project.
+const (
+	creatorRole = "tracker-lead"
+	publicRole  = "tracker-member"
+)
+
+// Deps are the modules the tracker runs on, as main.go wires them.
+type Deps struct {
+	DB     *db.DB
+	Authz  *authz.Authz
+	People People
+}
+
+// Tracker is the wired tracker.
+type Tracker struct {
+	db     *db.DB
+	az     *authz.Authz
+	people People
+	log    *slog.Logger
+	now    func() time.Time
+	seeded sync.Map // tenant -> true
+}
+
+// New wires the tracker.
+func New(app *core.App, d Deps) *Tracker {
+	return &Tracker{db: d.DB, az: d.Authz, people: d.People, log: app.Logger("tracker"), now: time.Now}
+}
+
+var placeholder = regexp.MustCompile(`\$\d+`)
+
+// q rewrites $n placeholders for SQLite. Placeholders must appear in
+// argument order.
+func (t *Tracker) q(query string) string {
+	if t.db.Dialect() == db.Postgres {
+		return query
+	}
+	return placeholder.ReplaceAllString(query, "?")
+}
+
+func newID(prefix string) string {
+	b := make([]byte, 10)
+	_, _ = rand.Read(b)
+	return prefix + hex.EncodeToString(b)
+}
+
+func (t *Tracker) millis() int64 { return t.now().UnixMilli() }
+
+// actor is the signed-in user's id, or "" for none.
+func actor(ctx context.Context) string {
+	if p, ok := auth.From(ctx); ok {
+		return p.Subject
+	}
+	return ""
+}
+
+// can checks perm on scope for the caller, as an error.
+func (t *Tracker) can(ctx context.Context, perm, scope string) error {
+	ok, err := t.az.Can(ctx, perm, scope)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return ErrForbidden
+	}
+	return nil
+}
+
+func projectScope(id string) string { return "project:" + id }
+
+// tx runs fn in a transaction holding the tenant's tracker lock, after
+// making sure the tenant has its default data.
+func (t *Tracker) tx(ctx context.Context, fn func(tx *sql.Tx, tenantID string) error) error {
+	if err := t.ensure(ctx); err != nil {
+		return err
+	}
+	tenantID := tenant.From(ctx)
+	return t.db.Tx(ctx, func(tx *sql.Tx) error {
+		if err := t.lock(ctx, tx, tenantID); err != nil {
+			return err
+		}
+		return fn(tx, tenantID)
+	})
+}
+
+// lock takes the tenant's tracker lock: a row lock on Postgres; on SQLite
+// the transaction already holds the write lock (_txlock=immediate).
+func (t *Tracker) lock(ctx context.Context, tx *sql.Tx, tenantID string) error {
+	res, err := tx.ExecContext(ctx, t.q(`UPDATE tracker_tenants SET history_seq = history_seq WHERE tenant_id = $1`), tenantID)
+	if err != nil {
+		return fmt.Errorf("tracker: lock: %w", err)
+	}
+	if n, _ := res.RowsAffected(); n != 1 {
+		return fmt.Errorf("tracker: lock: tenant %q not set up", tenantID)
+	}
+	return nil
+}
+
+// ensure creates the tenant's default roles, types and statuses the first
+// time the tenant uses the tracker. Roles go first and only when missing,
+// so a crash half-way is repaired by the next call.
+func (t *Tracker) ensure(ctx context.Context) error {
+	tenantID := tenant.From(ctx)
+	if _, ok := t.seeded.Load(tenantID); ok {
+		return nil
+	}
+	var one int
+	err := t.db.QueryRowContext(ctx, t.q(`SELECT 1 FROM tracker_tenants WHERE tenant_id = $1`), tenantID).Scan(&one)
+	if err == nil {
+		t.seeded.Store(tenantID, true)
+		return nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	roles, err := t.az.Roles(ctx)
+	if err != nil {
+		return err
+	}
+	for _, r := range defaultRoles() {
+		if !slices.ContainsFunc(roles, func(have authz.Role) bool { return have.ID == r.ID }) {
+			if err := t.az.PutRole(ctx, r); err != nil {
+				return err
+			}
+		}
+	}
+	err = t.db.Tx(ctx, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_tenants (tenant_id, created_ms) VALUES ($1, $2)
+ON CONFLICT (tenant_id) DO NOTHING`), tenantID, t.millis())
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return nil // set up concurrently
+		}
+		for i, ty := range defaultTypes() {
+			if _, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_types (tenant_id, id, name, icon, color, level, planning, position)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`), tenantID, ty.ID, ty.Name, ty.Icon, ty.Color, ty.Level, ty.Planning, i); err != nil {
+				return err
+			}
+		}
+		for i, s := range defaultStatuses() {
+			if _, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_statuses (tenant_id, id, name, category, position)
+VALUES ($1, $2, $3, $4, $5)`), tenantID, s.ID, s.Name, s.Category, i); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("tracker: setting up tenant: %w", err)
+	}
+	t.seeded.Store(tenantID, true)
+	return nil
+}

@@ -5,6 +5,7 @@ use (
 	./core
 	./examples/todo
 	./kits/blog
+	./kits/tracker
 	./modules/audit
 	./modules/auth
 	./modules/auth/local
