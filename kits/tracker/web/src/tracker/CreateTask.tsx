@@ -229,6 +229,8 @@ const groups: { title: string; keys: [string, string[]][] }[] = [
       ["Inbox", ["G", "I"]],
       ["Task list", ["G", "L"]],
       ["Boards", ["G", "B"]],
+      ["Planning", ["G", "P"]],
+      ["Roadmap", ["G", "R"]],
       ["This list", ["?"]],
     ],
   },

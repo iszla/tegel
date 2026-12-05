@@ -524,4 +524,13 @@
   .period-form { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .period-form .input { width: auto; flex: none; }
   .period-form .input:not([type]) { width: 220px; }
+  .rm-title { color: var(--ink); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .rm-row .twist { width: 16px; height: 16px; display: inline-grid; place-items: center; color: var(--icon); background: none; border: 0; padding: 0; cursor: pointer; flex: none; }
+  .rm-bar { cursor: grab; touch-action: none; user-select: none; }
+  .rm-bar::before, .rm-bar::after { content: ""; position: absolute; top: 0; bottom: 0; width: 8px; cursor: ew-resize; z-index: 1; }
+  .rm-bar::before { left: 0; }
+  .rm-bar::after { right: 0; }
+  .rm-bar.dragging { cursor: grabbing; box-shadow: var(--shadow-pop); }
+  .rm-deps { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }

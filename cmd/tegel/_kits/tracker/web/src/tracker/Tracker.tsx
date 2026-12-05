@@ -14,6 +14,7 @@ import { SignIn } from "./SignIn";
 import { TaskDetail } from "./TaskDetail";
 import { Inbox } from "./Inbox";
 import { Planning } from "./Planning";
+import { Roadmap } from "./Roadmap";
 import { TaskList } from "./TaskList";
 import { Shell } from "./Shell";
 import "@fontsource-variable/inter";
@@ -81,7 +82,13 @@ export function Tracker() {
       if (e.metaKey || e.ctrlKey || e.altKey || t.closest("input, textarea, select, [contenteditable], .overlay")) return;
       if (Date.now() - g < 1000) {
         g = 0;
-        const to = { i: href({ name: "inbox" }), l: href({ name: "list" }), b: href({ name: "boards" }) }[e.key];
+        const to = {
+          i: href({ name: "inbox" }),
+          l: href({ name: "list" }),
+          b: href({ name: "boards" }),
+          p: href({ name: "planning" }),
+          r: href({ name: "roadmap" }),
+        }[e.key];
         if (to) go(to);
         return;
       }
@@ -111,8 +118,9 @@ export function Tracker() {
           {route.name === "board" && <Board key={route.id} id={route.id} />}
           {route.name === "admin" && <Admin />}
           {route.name === "inbox" && <Inbox />}
+          {route.name === "roadmap" && <Roadmap />}
           {route.name === "planning" && <Planning key={route.id ?? ""} id={route.id} />}
-          {peek && (route.name === "list" || route.name === "board" || route.name === "planning") && <Peek taskKey={peek} />}
+          {peek && (route.name === "list" || route.name === "board" || route.name === "planning" || route.name === "roadmap") && <Peek taskKey={peek} />}
           {overlay === "palette" && (
             <CommandPalette
               onClose={() => setOverlay("")}
@@ -159,6 +167,12 @@ function Crumbs({ route }: { route: Route }) {
       return <b>Inbox</b>;
     case "planning":
       return <b>Planning</b>;
+    case "roadmap":
+      return (
+        <>
+          <a href={href({ name: "planning" })}>Planning</a> <span aria-hidden="true">/</span> <b>Roadmap</b>
+        </>
+      );
     default: {
       const id = new URLSearchParams(window.location.search).get("project");
       const p = projects.find((x) => x.id === id);

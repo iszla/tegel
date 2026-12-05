@@ -1,5 +1,20 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Bookmark, CalendarRange, Columns3, Inbox as InboxIcon, ListTodo, Menu, Monitor, Moon, Search, SlidersHorizontal, Sun, Users, X } from "lucide-react";
+import {
+  Bookmark,
+  CalendarRange,
+  GanttChart,
+  Columns3,
+  Inbox as InboxIcon,
+  ListTodo,
+  Menu,
+  Monitor,
+  Moon,
+  Search,
+  SlidersHorizontal,
+  Sun,
+  Users,
+  X,
+} from "lucide-react";
 import { api, type Board, type SavedView } from "./api";
 import { useCatalog } from "./catalog";
 import { href, type Route } from "./nav";
@@ -65,6 +80,10 @@ export function Shell({ route, crumbs, onSearch, children }: { route: Route; cru
           <a href={href({ name: "planning" })} className={on(route.name === "planning")}>
             <CalendarRange className="ic" />
             Planning
+          </a>
+          <a href={href({ name: "roadmap" })} className={on(route.name === "roadmap")}>
+            <GanttChart className="ic" />
+            Roadmap
           </a>
           <button type="button" className="side-item" onClick={onSearch}>
             <Search className="ic" />

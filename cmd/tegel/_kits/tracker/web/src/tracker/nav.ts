@@ -11,7 +11,8 @@ export type Route =
   | { name: "board"; id: string }
   | { name: "admin" }
   | { name: "inbox" }
-  | { name: "planning"; id?: string };
+  | { name: "planning"; id?: string }
+  | { name: "roadmap" };
 
 export function parse(path: string): Route {
   const rest = path.slice(BASE.length).replace(/\/+$/, "");
@@ -22,6 +23,7 @@ export function parse(path: string): Route {
   if (rest === "/boards") return { name: "boards" };
   if (rest === "/admin") return { name: "admin" };
   if (rest === "/inbox") return { name: "inbox" };
+  if (rest === "/roadmap") return { name: "roadmap" };
   const planning = rest.match(/^\/planning(?:\/([^/]+))?$/);
   if (planning) return { name: "planning", id: planning[1] && decodeURIComponent(planning[1]) };
   return { name: "list" };
@@ -39,6 +41,8 @@ export function href(r: Route): string {
       return `${BASE}/admin`;
     case "inbox":
       return `${BASE}/inbox`;
+    case "roadmap":
+      return `${BASE}/roadmap`;
     case "planning":
       return `${BASE}/planning${r.id ? `/${encodeURIComponent(r.id)}` : ""}`;
     default:
