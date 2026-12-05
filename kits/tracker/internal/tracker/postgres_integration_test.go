@@ -48,6 +48,10 @@ func TestPostgres(t *testing.T) {
 	if err != nil || len(list) != 1 || list[0].ID != task.ID || list[0].Progress.ByCategory == nil {
 		t.Fatalf("list %+v %v", list, err)
 	}
+	w.must(w.tr.PutStatus(w.as("olle"), tracker.Status{ID: "done", Name: "Shipped", Category: tracker.InProgress}))
+	if fixed, err := w.tr.Reconcile(w.in("acme")); err != nil || fixed != 0 {
+		t.Fatalf("reconcile after remap %d %v", fixed, err)
+	}
 	w.corrupt(t, `UPDATE tracker_rollups SET count = 9`)
 	if fixed, err := w.tr.Reconcile(w.in("acme")); err != nil || fixed == 0 {
 		t.Fatalf("reconcile %d %v", fixed, err)

@@ -145,6 +145,7 @@ type (
 	accessOut   struct{ Body []AccessDTO }
 	typesOut    struct{ Body []TypeDTO }
 	statusesOut struct{ Body []StatusDTO }
+	statusOut   struct{ Body StatusDTO }
 	projectOut  struct{ Body ProjectDTO }
 	projectsOut struct{ Body []ProjectDTO }
 	taskOut     struct{ Body TaskDTO }
@@ -292,6 +293,30 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 		}
 		return out, err
 	}))
+
+	huma.Register(api, op("trackerPutStatus", http.MethodPut, "/statuses/{id}", "Create or change a status; a new category applies to its tasks from now on (admins)"),
+		handle(func(ctx context.Context, in *struct {
+			ID   string `path:"id"`
+			Body struct {
+				Name     string `json:"name" minLength:"1" maxLength:"60"`
+				Category string `json:"category" enum:"todo,in_progress,blocked,done"`
+			}
+		},
+		) (*statusOut, error) {
+			s := Status{ID: in.ID, Name: in.Body.Name, Category: Category(in.Body.Category)}
+			if err := t.PutStatus(ctx, s); err != nil {
+				return nil, err
+			}
+			return &statusOut{Body: StatusDTO{ID: s.ID, Name: s.Name, Category: string(s.Category)}}, nil
+		}))
+
+	huma.Register(api, op("trackerDeleteStatus", http.MethodDelete, "/statuses/{id}", "Delete a status no task uses (admins)"),
+		handle(func(ctx context.Context, in *struct {
+			ID string `path:"id"`
+		},
+		) (*struct{}, error) {
+			return nil, t.DeleteStatus(ctx, in.ID)
+		}))
 
 	huma.Register(api, op("trackerProjects", http.MethodGet, "/projects", "Projects the caller can see"),
 		handle(func(ctx context.Context, in *struct {

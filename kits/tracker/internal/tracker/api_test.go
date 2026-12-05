@@ -94,6 +94,17 @@ func TestAPI(t *testing.T) {
 		t.Fatalf("types %d %+v", s, types)
 	}
 
+	if s := a.do(http.MethodPut, "/api/tracker/statuses/review", "anna", map[string]any{"name": "Review", "category": "in_progress"}, nil); s != http.StatusForbidden {
+		t.Fatalf("member puts status: %d", s)
+	}
+	var review tracker.StatusDTO
+	if s := a.do(http.MethodPut, "/api/tracker/statuses/review", "olle", map[string]any{"name": "Review", "category": "in_progress"}, &review); s != 200 || review.ID != "review" {
+		t.Fatalf("put status %d %+v", s, review)
+	}
+	if s := a.do(http.MethodDelete, "/api/tracker/statuses/review", "olle", nil, nil); s != http.StatusNoContent {
+		t.Fatalf("delete status %d", s)
+	}
+
 	var be tracker.ProjectDTO
 	if s := a.do(http.MethodPost, "/api/tracker/projects", "anna", map[string]any{"key": "BE", "name": "Backend"}, nil); s != http.StatusForbidden {
 		t.Fatalf("member creates project: %d", s)
