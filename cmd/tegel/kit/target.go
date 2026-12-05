@@ -93,6 +93,21 @@ func (t *Target) requires(modPath string) (string, bool) {
 	return "", false
 }
 
+// GoGet lists what `go get` needs for k: its direct third-party
+// requirements, except those the service already has at the same or a
+// newer version (go get would downgrade them).
+func (t *Target) GoGet(k *Kit) []string {
+	var out []string
+	for _, pv := range k.GoGet() {
+		path, want, _ := strings.Cut(pv, "@")
+		if have, ok := t.requires(path); ok && (t.replaced(path) || semver.Compare(have, want) >= 0) {
+			continue
+		}
+		out = append(out, pv)
+	}
+	return out
+}
+
 func (t *Target) replaced(modPath string) bool {
 	return slices.ContainsFunc(t.gomod.Replace, func(r *modfile.Replace) bool { return r.Old.Path == modPath })
 }

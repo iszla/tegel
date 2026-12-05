@@ -139,3 +139,27 @@ func TestWiring(t *testing.T) {
 		}
 	}
 }
+
+// Adding a kit never downgrades what the service already requires.
+func TestGoGetKeepsNewerServiceVersions(t *testing.T) {
+	k, _ := load(t).Get("greet") // requires github.com/google/uuid v1.6.0
+	for have, want := range map[string]string{
+		"":       "github.com/google/uuid@v1.6.0",
+		"v1.5.0": "github.com/google/uuid@v1.6.0",
+		"v1.6.0": "",
+		"v1.7.0": "",
+	} {
+		dir := service(t, "v0.3.0", greetModules)
+		if have != "" {
+			b, _ := os.ReadFile(filepath.Join(dir, "go.mod"))
+			write(t, dir, "go.mod", string(b)+"require github.com/google/uuid "+have+"\n")
+		}
+		tg, err := kit.Open(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Join(tg.GoGet(k), " "); got != want {
+			t.Errorf("service has %q: GoGet = %q, want %q", have, got, want)
+		}
+	}
+}

@@ -205,7 +205,7 @@ func runNew(c *catalog.Catalog, args []string, stdin io.Reader, stdout, stderr i
 			if err := tg.Add(k, trainName(c)); err != nil {
 				return err
 			}
-			goGet, npmPkgs = append(goGet, k.GoGet()...), append(npmPkgs, k.NPM...)
+			goGet, npmPkgs = append(goGet, tg.GoGet(k)...), append(npmPkgs, k.NPM...)
 		}
 	}
 	if !skipInstall {
@@ -303,7 +303,7 @@ func runAddKit(c *catalog.Catalog, args []string, stdout, stderr io.Writer, tty 
 		if err := tg.Add(k, trainName(c)); err != nil {
 			return err
 		}
-		goGet, npmPkgs = append(goGet, k.GoGet()...), append(npmPkgs, k.NPM...)
+		goGet, npmPkgs = append(goGet, tg.GoGet(k)...), append(npmPkgs, k.NPM...)
 		fmt.Fprintf(stdout, "Copied kit %s into %s (recorded in %s).\n", k.ID, *dir, kit.RecordPath)
 	}
 	if !*skipInstall {
