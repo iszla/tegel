@@ -79,7 +79,7 @@ export function CommandPalette(props: { onClose: () => void; onPick: (to: string
           {v.scope === "project" ? `${projects.find((p) => p.id === v.projectId)?.name ?? ""} view` : v.scope === "tenant" ? "Shared view" : "Your view"}
         </span>
       ),
-      to: `${BASE}${v.query ? `?${v.query}` : ""}`,
+      to: `${BASE}/tasks${v.query ? `?${v.query}` : ""}`,
     })),
     ...projects.map((p) => ({
       key: p.id,
@@ -91,7 +91,7 @@ export function CommandPalette(props: { onClose: () => void; onPick: (to: string
           {p.key}
         </span>
       ),
-      to: `${BASE}?project=${encodeURIComponent(p.id)}`,
+      to: `${BASE}/tasks?project=${encodeURIComponent(p.id)}`,
     })),
   ];
   const kbd = (k: string) => <span className="kbd">{k}</span>;
@@ -105,8 +105,8 @@ export function CommandPalette(props: { onClose: () => void; onPick: (to: string
       run: () => onCreate(keyLike.test(text) ? "" : text),
     },
     { key: "inbox", group: "Commands", text: "go to inbox", label: "Go to inbox", hint: kbd("G I"), to: href({ name: "inbox" }) },
-    { key: "list", group: "Commands", text: "go to all tasks", label: "Go to all tasks", hint: kbd("G L"), to: BASE },
-    { key: "mine", group: "Commands", text: "my open tasks", label: "My open tasks", to: `${BASE}?mine=1&category=in_progress` },
+    { key: "list", group: "Commands", text: "go to all tasks", label: "Go to all tasks", hint: kbd("G L"), to: `${BASE}/tasks` },
+    { key: "mine", group: "Commands", text: "my open tasks", label: "My open tasks", to: `${BASE}/tasks?mine=1&category=in_progress` },
     { key: "boards", group: "Commands", text: "go to boards", label: "Go to boards", hint: kbd("G B"), to: href({ name: "boards" }) },
     { key: "keys", group: "Commands", text: "keyboard shortcuts", label: "Keyboard shortcuts", hint: kbd("?"), run: onShortcuts },
   ];

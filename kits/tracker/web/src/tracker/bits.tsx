@@ -32,7 +32,8 @@ export function Progress({ task }: { task: Task }) {
   const p = task.progress;
   if (p.total === 0 && p.hidden === 0) return null;
   const pct = p.total ? Math.round((p.done / p.total) * 100) : 0;
-  const label = `${p.done} of ${p.total} done` + (p.points ? `, ${p.donePoints} of ${p.points} points` : "") + (p.hidden ? `, ${p.hidden} more you can't see` : "");
+  const label =
+    `${p.done} of ${p.total} done` + (p.points ? `, ${p.donePoints} of ${p.points} points` : "") + (p.hidden ? `, ${p.hidden} more you can't see` : "");
   return (
     <span className="progress" title={label}>
       <span className="bar">

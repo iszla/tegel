@@ -28,9 +28,9 @@ import { statusIcon } from "./Status";
 // Settings: the tenant's (Admin) and a project's, as a list of sections on
 // the left and one section at a time on the right (see the mocks).
 
-type NavItem = { id: string; name: string; group?: string };
+export type NavItem = { id: string; name: string; group?: string };
 
-function SettingsNav({ items, current, link }: { items: NavItem[]; current: string; link: (id: string) => string }) {
+export function SettingsNav({ items, current, link }: { items: NavItem[]; current: string; link: (id: string) => string }) {
   return (
     <nav className="rep-nav" aria-label="Settings">
       {items.map((it, i) => (
@@ -51,7 +51,7 @@ function SettingsNav({ items, current, link }: { items: NavItem[]; current: stri
 }
 
 // Sec is one settings section: a heading, what it does, then rows.
-function Sec(props: { title: string; text?: ReactNode; actions?: ReactNode; error?: string; children?: ReactNode }) {
+export function Sec(props: { title: string; text?: ReactNode; actions?: ReactNode; error?: string; children?: ReactNode }) {
   return (
     <section className="set-section">
       <header>

@@ -49,7 +49,12 @@ export function FieldEditor({ field, values, onSave }: { field: Field; values: s
         <span className="tracker-multi">
           {(field.options ?? []).map((o) => (
             <label key={o} className="inline">
-              <input type="checkbox" checked={values.includes(o)} onChange={() => onSave(values.includes(o) ? values.filter((v) => v !== o) : [...values, o])} /> {o}
+              <input
+                type="checkbox"
+                checked={values.includes(o)}
+                onChange={() => onSave(values.includes(o) ? values.filter((v) => v !== o) : [...values, o])}
+              />{" "}
+              {o}
             </label>
           ))}
         </span>

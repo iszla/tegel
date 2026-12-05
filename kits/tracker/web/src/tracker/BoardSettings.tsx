@@ -54,7 +54,12 @@ export function BoardSettings({ board, onSaved }: { board: Board; onSaved: () =>
           <legend>Projects on this board</legend>
           {projects.map((p) => (
             <label key={p.id} className="inline">
-              <input type="checkbox" checked={shown.includes(p.id)} onChange={() => setShown(shown.includes(p.id) ? shown.filter((x) => x !== p.id) : [...shown, p.id])} /> {p.key}
+              <input
+                type="checkbox"
+                checked={shown.includes(p.id)}
+                onChange={() => setShown(shown.includes(p.id) ? shown.filter((x) => x !== p.id) : [...shown, p.id])}
+              />{" "}
+              {p.key}
             </label>
           ))}
         </fieldset>
@@ -91,8 +96,8 @@ export function BoardSettings({ board, onSaved }: { board: Board; onSaved: () =>
         </select>
       </label>
       <label>
-        Hide done tasks after{" "}
-        <input type="number" min={0} value={doneDays} onChange={(e) => setDoneDays(Number(e.target.value))} style={{ width: "5em" }} /> days (0: never)
+        Hide done tasks after <input type="number" min={0} value={doneDays} onChange={(e) => setDoneDays(Number(e.target.value))} style={{ width: "5em" }} />{" "}
+        days (0: never)
       </label>
       <button type="submit">Save board</button>{" "}
       <button

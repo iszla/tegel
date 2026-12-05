@@ -11,7 +11,7 @@ import { TaskDetail } from "./TaskDetail";
 // Marking read here pushes nothing over live, so the badge hears it this way.
 const unreadChanged = "tracker:unread";
 
-const what: Record<string, string> = {
+export const what: Record<string, string> = {
   "tracker.mention": "mentioned you",
   "tracker.assigned": "assigned this to you",
   "tracker.comment": "commented",
@@ -19,7 +19,7 @@ const what: Record<string, string> = {
 };
 
 // keyOf splits "BE-12 Title" (the resolver's title) into key and title.
-const keyOf = (t: string) => {
+export const keyOf = (t: string) => {
   const i = t.indexOf(" ");
   return i > 0 ? [t.slice(0, i), t.slice(i + 1)] : [t, ""];
 };
@@ -244,7 +244,7 @@ export function Inbox() {
   );
 }
 
-function time(iso: string): string {
+export function time(iso: string): string {
   const d = new Date(iso);
   if (d.toDateString() === new Date().toDateString()) return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
   return d.toLocaleDateString(undefined, { day: "numeric", month: "short" });

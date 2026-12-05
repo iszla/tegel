@@ -9,7 +9,7 @@ import { projectColour } from "./Shell";
 
 const day = 86_400_000;
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-const monday = (ms: number) => {
+export const monday = (ms: number) => {
   const d = new Date(ms);
   const start = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
   return start - ((new Date(start).getUTCDay() + 6) % 7) * day;

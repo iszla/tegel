@@ -221,11 +221,12 @@ export function CreateTask({ initialTitle = "", onClose }: { initialTitle?: stri
   );
 }
 
-const groups: { title: string; keys: [string, string[]][] }[] = [
+export const shortcutGroups: { title: string; keys: [string, string[]][] }[] = [
   {
     title: "Go to",
     keys: [
       ["Command palette", ["Ctrl", "K"]],
+      ["Home", ["G", "H"]],
       ["Inbox", ["G", "I"]],
       ["Task list", ["G", "L"]],
       ["Boards", ["G", "B"]],
@@ -275,7 +276,7 @@ export function Shortcuts({ onClose }: { onClose: () => void }) {
           </span>
         </div>
         <div className="keys">
-          {groups.map((g) => (
+          {shortcutGroups.map((g) => (
             <div key={g.title}>
               <div className="keys-title">{g.title}</div>
               {g.keys.map(([what, ks]) => (

@@ -3,6 +3,8 @@ import { api } from "./api";
 import { CatalogContext, useCatalog, type Catalog } from "./catalog";
 import { CommandPalette } from "./CommandPalette";
 import { CreateTask, Shortcuts } from "./CreateTask";
+import { Home } from "./Home";
+import { UserSettings, meSectionName } from "./UserSettings";
 import { Admin, adminSectionName, ProjectSettings, projectSectionName } from "./Settings";
 import { Board } from "./Board";
 import { Boards } from "./Boards";
@@ -88,6 +90,7 @@ export function Tracker() {
           i: href({ name: "inbox" }),
           l: href({ name: "list" }),
           b: href({ name: "boards" }),
+          h: href({ name: "home" }),
           p: href({ name: "planning" }),
           r: href({ name: "roadmap" }),
         }[e.key];
@@ -114,6 +117,8 @@ export function Tracker() {
     <CatalogContext.Provider value={catalog}>
       <div onClick={onLinkClick}>
         <Shell route={route} crumbs={<Crumbs route={route} />} onSearch={() => setOverlay("palette")}>
+          {route.name === "home" && <Home />}
+          {route.name === "me" && <UserSettings section={route.section} />}
           {route.name === "list" && <TaskList key={visit} />}
           {route.name === "task" && <TaskDetail key={route.key} taskKey={route.key} />}
           {route.name === "boards" && <Boards />}
@@ -154,6 +159,14 @@ export function Tracker() {
 function Crumbs({ route }: { route: Route }) {
   const { projects } = useCatalog();
   switch (route.name) {
+    case "home":
+      return <b>Home</b>;
+    case "me":
+      return (
+        <>
+          Your settings <span aria-hidden="true">/</span> <b>{meSectionName(route.section)}</b>
+        </>
+      );
     case "task":
       return (
         <>

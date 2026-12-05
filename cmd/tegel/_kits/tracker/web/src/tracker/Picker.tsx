@@ -66,7 +66,14 @@ export function Picker({
       />
       <ul role="listbox">
         {shown.map((c, i) => (
-          <li key={c.id} role="option" aria-selected={i === at} className={i === at ? "on" : ""} onMouseEnter={() => setAt(i)} onMouseDown={(e) => (e.preventDefault(), onPick(c.id))}>
+          <li
+            key={c.id}
+            role="option"
+            aria-selected={i === at}
+            className={i === at ? "on" : ""}
+            onMouseEnter={() => setAt(i)}
+            onMouseDown={(e) => (e.preventDefault(), onPick(c.id))}
+          >
             {c.icon}
             <span className="menu-label">{c.label}</span>
             {c.hint && <span className="kbd">{c.hint}</span>}

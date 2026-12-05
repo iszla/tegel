@@ -5,7 +5,9 @@ import { useEffect, useState } from "react";
 export const BASE = "/tracker";
 
 export type Route =
+  | { name: "home" }
   | { name: "list" }
+  | { name: "me"; section?: string }
   | { name: "task"; key: string }
   | { name: "boards" }
   | { name: "board"; id: string }
@@ -29,13 +31,17 @@ export function parse(path: string): Route {
   const settings = rest.match(/^\/projects\/([^/]+)\/settings(?:\/([a-z-]+))?$/);
   if (settings) return { name: "settings", key: decodeURIComponent(settings[1]).toUpperCase(), section: settings[2] };
   if (rest === "/inbox") return { name: "inbox" };
+  if (rest === "/tasks") return { name: "list" };
+  const me = rest.match(/^\/me(?:\/([a-z-]+))?$/);
+  if (me) return { name: "me", section: me[1] };
   if (rest === "/roadmap") return { name: "roadmap" };
   if (rest === "/week") return { name: "week" };
   const reports = rest.match(/^\/reports(?:\/([a-z]+))?$/);
   if (reports) return { name: "reports", kind: reports[1] };
   const planning = rest.match(/^\/planning(?:\/([^/]+))?$/);
   if (planning) return { name: "planning", id: planning[1] && decodeURIComponent(planning[1]) };
-  return { name: "list" };
+  // Before Home, the list was at the base: keep its filtered links working.
+  return rest === "" && !window.location.search ? { name: "home" } : { name: "list" };
 }
 
 export function href(r: Route): string {
@@ -52,6 +58,10 @@ export function href(r: Route): string {
       return `${BASE}/projects/${encodeURIComponent(r.key)}/settings${r.section ? `/${r.section}` : ""}`;
     case "inbox":
       return `${BASE}/inbox`;
+    case "list":
+      return `${BASE}/tasks`;
+    case "me":
+      return `${BASE}/me${r.section ? `/${r.section}` : ""}`;
     case "roadmap":
       return `${BASE}/roadmap`;
     case "week":
