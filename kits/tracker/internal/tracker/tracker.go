@@ -73,8 +73,8 @@ type Deps struct {
 	People People
 	// API gets the tracker's endpoints under /api/tracker.
 	API *openapi.API
-	// Live publishes changes to open views (optional). Construct it with
-	// live.WithTopics(tracker.Topics) and live.WithViewPermission(PermView).
+	// Live publishes changes to open views (optional); the tracker
+	// registers its topics.
 	Live *live.Live
 	// Jobs runs the hourly reconcile (optional; without it, run Reconcile
 	// yourself).
@@ -101,6 +101,9 @@ func New(app *core.App, d Deps) *Tracker {
 	}
 	if d.API != nil {
 		t.registerAPI(d.API)
+	}
+	if d.Live != nil {
+		d.Live.Topics(liveTopics()...)
 	}
 	if d.Jobs != nil {
 		d.Jobs.Every("tracker-reconcile", time.Hour, t.reconcileAll)

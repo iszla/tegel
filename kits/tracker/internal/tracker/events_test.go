@@ -1,12 +1,10 @@
 package tracker_test
 
 import (
-	"context"
 	"strings"
 	"testing"
 
 	"github.com/iszla/tegel/kits/tracker/internal/tracker"
-	"github.com/iszla/tegel/modules/auth"
 )
 
 func TestWritesPublishLiveEvents(t *testing.T) {
@@ -59,18 +57,6 @@ func check(t *testing.T, got []published, want map[string]string) {
 	for id, scope := range want {
 		if seen[id] != scope {
 			t.Errorf("%s: scope %q want %q (all: %+v)", id, seen[id], scope, got)
-		}
-	}
-}
-
-func TestTopics(t *testing.T) {
-	ctx := auth.WithPrincipal(context.Background(), &auth.Principal{Subject: "anna"})
-	for topic, want := range map[string]bool{
-		"tasks": true, "task:tsk_1": true, "statuses": true, "user:anna": true,
-		"user:bert": false, "board:x": true, "other": false, "task:": false,
-	} {
-		if got, err := tracker.Topics(ctx, topic); err != nil || got != want {
-			t.Errorf("%s: %v %v", topic, got, err)
 		}
 	}
 }

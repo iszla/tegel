@@ -3,9 +3,7 @@ package tracker
 import (
 	"context"
 	"database/sql"
-	"strings"
 
-	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/live"
 )
 
@@ -20,20 +18,15 @@ const (
 // TopicTask is one task's topic (its detail view).
 func TopicTask(id string) string { return "task:" + id }
 
-// Topics is the live topic check for the tracker: anyone may subscribe,
-// because every event is filtered by its scope; only user topics are
-// private. Pass it to live.WithTopics.
-func Topics(ctx context.Context, topic string) (bool, error) {
-	switch {
-	case topic == TopicTasks, topic == TopicStatuses:
-		return true, nil
-	case strings.HasPrefix(topic, "task:"), strings.HasPrefix(topic, "board:"):
-		return len(topic) > strings.Index(topic, ":")+1, nil
-	case strings.HasPrefix(topic, "user:"):
-		p, ok := auth.From(ctx)
-		return ok && topic == "user:"+p.Subject, nil
+// liveTopics are the topic families the tracker publishes on. Anyone may
+// subscribe: every event is scoped to a project and checked with PermView.
+func liveTopics() []live.Family {
+	return []live.Family{
+		{Prefix: TopicTasks, ViewPermission: PermView},
+		{Prefix: "task:", ViewPermission: PermView},
+		{Prefix: "board:", ViewPermission: PermView},
+		{Prefix: TopicStatuses},
 	}
-	return false, nil
 }
 
 type touched struct{ project string }

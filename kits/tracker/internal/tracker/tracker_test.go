@@ -50,7 +50,7 @@ func startWith(t *testing.T, app *core.App, d *db.DB) *env {
 	t.Helper()
 	migrate.New(app, d, migrations.FS)
 	az := authz.New(app, d)
-	l := live.New(app, d, az, live.WithTopics(tracker.Topics), live.WithViewPermission(tracker.PermView))
+	l := live.New(app, d, az)
 	az.OnChange(l.Invalidate)
 	tr := tracker.New(app, tracker.Deps{DB: d, Authz: az, Live: l, People: fakePeople{"olle": "Olle", "anna": "Anna", "bert": "Bert"}})
 	tegeltest.Start(t, app)
