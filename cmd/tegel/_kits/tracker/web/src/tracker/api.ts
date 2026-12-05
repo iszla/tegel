@@ -4,6 +4,9 @@ import type {
   BoardDto,
   BoardViewDto,
   ChangeDto,
+  CommentDto,
+  InboxEntryDto,
+  InboxPrefDto,
   FieldDto,
   LinkDto,
   FieldGroupDto,
@@ -33,6 +36,9 @@ export type Member = MemberDto;
 export type Access = AccessDto;
 export type Change = ChangeDto;
 export type Me = MeDto;
+export type Comment = CommentDto;
+export type InboxEntry = InboxEntryDto;
+export type InboxPref = InboxPrefDto;
 export type Filter = FilterDto;
 export type Category = Status["category"];
 export type Board = BoardDto;
@@ -98,6 +104,20 @@ export const api = {
   setFieldGroupRole: (id: string, subject: string, role: string) => unwrap(sdk.trackerSetFieldGroupRole({ path: { id }, body: { subject, role } })),
   prefs: async (view: string) => (await unwrap(sdk.trackerViewPrefs({ path: { view } }))).prefs,
   setPrefs: (view: string, prefs: unknown) => unwrap(sdk.trackerSetViewPrefs({ path: { view }, body: { prefs } })),
+  comments: (ref: string) => unwrap(sdk.trackerComments({ path: { ref } })),
+  addComment: (ref: string, body: string, parentId?: string) => unwrap(sdk.trackerAddComment({ path: { ref }, body: { body, parentId } })),
+  editComment: (id: string, body: string) => unwrap(sdk.trackerEditComment({ path: { id }, body: { body } })),
+  deleteComment: (id: string) => unwrap(sdk.trackerDeleteComment({ path: { id } })),
+  watchers: (ref: string) => unwrap(sdk.trackerWatchers({ path: { ref } })),
+  watch: (ref: string, on: boolean) => unwrap(on ? sdk.trackerWatch({ path: { ref } }) : sdk.trackerUnwatch({ path: { ref } })),
+  setLabels: (ref: string, labels: string[]) => unwrap(sdk.trackerSetLabels({ path: { ref }, body: { labels } })),
+  labels: () => unwrap(sdk.trackerLabels()),
+  inbox: (unread: boolean, after?: string) => unwrap(sdk.trackerInbox({ query: { unread, after } })),
+  unread: async () => (await unwrap(sdk.trackerInboxUnread())).unread,
+  markRead: (id: string) => unwrap(sdk.trackerInboxRead({ path: { id } })),
+  markAllRead: () => unwrap(sdk.trackerInboxReadAll()),
+  inboxPrefs: () => unwrap(sdk.trackerInboxPrefs()),
+  setInboxPref: (id: string, on: boolean) => unwrap(sdk.trackerSetInboxPref({ path: { id }, body: { on } })),
   members: () => unwrap(sdk.trackerMembers()),
   addMember: (id: string) => unwrap(sdk.trackerAddMember({ body: { id } })),
   removeMember: (id: string) => unwrap(sdk.trackerRemoveMember({ path: { id } })),

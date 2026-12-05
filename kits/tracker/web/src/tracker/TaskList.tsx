@@ -29,7 +29,7 @@ const isColumn = (c: string): c is Column => c in columns;
 type Mode = "tree" | "flat";
 
 // The list's filters, kept in the URL so a view can be shared.
-type Chips = { project: string; type: string; category: string; mine: boolean; q: string; top: boolean };
+type Chips = { project: string; type: string; category: string; label: string; mine: boolean; q: string; top: boolean };
 
 function readChips(): Chips {
   const s = new URLSearchParams(window.location.search);
@@ -37,6 +37,7 @@ function readChips(): Chips {
     project: s.get("project") ?? "",
     type: s.get("type") ?? "",
     category: s.get("category") ?? "",
+    label: s.get("label") ?? "",
     mine: s.get("mine") === "1",
     q: s.get("q") ?? "",
     top: s.get("top") === "1",
@@ -48,6 +49,7 @@ function writeChips(c: Chips) {
   if (c.project) s.set("project", c.project);
   if (c.type) s.set("type", c.type);
   if (c.category) s.set("category", c.category);
+  if (c.label) s.set("label", c.label);
   if (c.mine) s.set("mine", "1");
   if (c.q) s.set("q", c.q);
   if (c.top) s.set("top", "1");
@@ -60,6 +62,7 @@ function toFilter(c: Chips, me: string): Filter {
   if (c.project) parts.push(leaf("project", c.project));
   if (c.type) parts.push(leaf("type", c.type));
   if (c.category) parts.push(leaf("category", c.category));
+  if (c.label) parts.push(leaf("label", c.label));
   if (c.mine) parts.push(leaf("assignee", me));
   if (c.q.trim()) parts.push(leaf("text", c.q.trim()));
   if (c.top) parts.push(leaf("parent", ""));
@@ -292,6 +295,7 @@ export function TaskList() {
             </option>
           ))}
         </select>
+        <LabelChip value={chips.label} onChange={(label) => set({ label })} />
         <button type="button" className={chips.mine ? "chip on" : "chip"} aria-pressed={chips.mine} onClick={() => set({ mine: !chips.mine })}>
           Assigned to me
         </button>
@@ -501,5 +505,24 @@ function QuickCreate({ defaultProject, onCreated }: { defaultProject: string; on
         </span>
       )}
     </form>
+  );
+}
+
+// LabelChip filters by one label, from those in use.
+function LabelChip({ value, onChange }: { value: string; onChange: (label: string) => void }) {
+  const [labels, setLabels] = useState<string[]>([]);
+  useEffect(() => {
+    api.labels().then((l) => setLabels(l.map((x) => x.label)), () => undefined);
+  }, []);
+  if (labels.length === 0 && !value) return null;
+  return (
+    <select className={value ? "chip on" : "chip"} value={value} onChange={(e) => onChange(e.target.value)} aria-label="Label">
+      <option value="">Any label</option>
+      {[...new Set([value, ...labels].filter(Boolean))].map((l) => (
+        <option key={l} value={l}>
+          {l}
+        </option>
+      ))}
+    </select>
   );
 }

@@ -173,7 +173,13 @@ export function Board({ id }: { id: string }) {
         <div className="actions">
           <div className="seg" role="group" aria-label="Rows">
             {(["", "parent", "assignee"] as Rows[]).map((r) => (
-              <button key={r || "none"} type="button" className={rows === r ? "on" : ""} aria-pressed={rows === r} onClick={() => setPrefs({ ...prefs, rows: r })}>
+              <button
+                key={r || "none"}
+                type="button"
+                className={rows === r ? "on" : ""}
+                aria-pressed={rows === r}
+                onClick={() => setPrefs({ ...prefs, rows: r })}
+              >
                 {rowLabels[r]}
               </button>
             ))}
@@ -183,7 +189,14 @@ export function Board({ id }: { id: string }) {
               <SlidersHorizontal className="ic" />
               Card fields
             </button>
-            {menu && <CardFields projects={fieldProjects} chosen={prefs.cardFields} onChange={(cardFields) => setPrefs({ ...prefs, cardFields })} onClose={() => setMenu(false)} />}
+            {menu && (
+              <CardFields
+                projects={fieldProjects}
+                chosen={prefs.cardFields}
+                onChange={(cardFields) => setPrefs({ ...prefs, cardFields })}
+                onClose={() => setMenu(false)}
+              />
+            )}
           </span>
           <button type="button" className="btn" onClick={() => setSettings(true)}>
             <Settings2 className="ic" />
@@ -205,7 +218,11 @@ export function Board({ id }: { id: string }) {
               <span className={`st ${statusIcon(category)}`} aria-hidden="true" />
               {col.name}
               <span className="n">{n}</span>
-              {col.fallback && <span className="muted" title="Tasks in statuses with no column of their own">(other)</span>}
+              {col.fallback && (
+                <span className="muted" title="Tasks in statuses with no column of their own">
+                  (other)
+                </span>
+              )}
             </div>
           );
         })}
@@ -216,7 +233,13 @@ export function Board({ id }: { id: string }) {
             line++;
             parts.push(
               <div key={`band-${g}`} className="band" style={{ gridRow: line }}>
-                <button type="button" className="twist" aria-expanded={!collapsed.has(g)} aria-label={collapsed.has(g) ? "Expand" : "Collapse"} onClick={() => toggle(g)}>
+                <button
+                  type="button"
+                  className="twist"
+                  aria-expanded={!collapsed.has(g)}
+                  aria-label={collapsed.has(g) ? "Expand" : "Collapse"}
+                  onClick={() => toggle(g)}
+                >
                   {collapsed.has(g) ? <ChevronRight className="ic" /> : <ChevronDown className="ic" />}
                 </button>
                 {rows === "assignee" && <Avatar id={g} name={name(g)} />}
