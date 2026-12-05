@@ -83,6 +83,15 @@ func TestPostgres(t *testing.T) {
 	if v, err := w.tr.BoardView(w.as("olle"), boards[0].ID); err != nil || len(v.Columns) < 4 {
 		t.Fatalf("view %+v %v", v, err)
 	}
+	w.must(w.tr.SetProjectEstimates(w.as("olle"), w.fe.ID, tracker.EstimateSizes))
+	sized := w.create("olle", tracker.NewTask{ProjectID: w.fe.ID, ParentID: other.ID, TypeID: "task", Title: "Sized", Size: "M"})
+	w.must(w.tr.PutSize(w.as("olle"), tracker.Size{ID: "M", Value: 4}))
+	if got := w.get("olle", sized.Key); got.Estimate != 4 {
+		t.Fatalf("revalued %+v", got)
+	}
+	if fixed, err := w.tr.Reconcile(w.in("acme")); err != nil || fixed != 0 {
+		t.Fatalf("reconcile after revalue %d %v", fixed, err)
+	}
 	w.corrupt(t, `UPDATE tracker_rollups SET count = 9`)
 	if fixed, err := w.tr.Reconcile(w.in("acme")); err != nil || fixed == 0 {
 		t.Fatalf("reconcile %d %v", fixed, err)

@@ -254,6 +254,23 @@
         },
         "type": "object"
       },
+      "EstimatesDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "estimates": {
+            "enum": [
+              "points",
+              "sizes",
+              "none"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "estimates"
+        ],
+        "type": "object"
+      },
       "FieldDTO": {
         "additionalProperties": false,
         "properties": {
@@ -506,6 +523,7 @@
             "type": "string"
           },
           "estimate": {
+            "description": "in projects that estimate in points",
             "format": "double",
             "minimum": 0,
             "type": "number"
@@ -529,6 +547,10 @@
           },
           "projectId": {
             "description": "default: the parent's project",
+            "type": "string"
+          },
+          "size": {
+            "description": "in projects that estimate in sizes",
             "type": "string"
           },
           "statusId": {
@@ -561,6 +583,7 @@
             "type": "string"
           },
           "estimate": {
+            "description": "in projects that estimate in points",
             "format": "double",
             "minimum": 0,
             "type": "number"
@@ -583,6 +606,10 @@
             "type": "string"
           },
           "projectId": {
+            "type": "string"
+          },
+          "size": {
+            "description": "in projects that estimate in sizes; empty clears it",
             "type": "string"
           },
           "statusId": {
@@ -681,6 +708,14 @@
             "format": "date-time",
             "type": "string"
           },
+          "estimates": {
+            "enum": [
+              "points",
+              "sizes",
+              "none"
+            ],
+            "type": "string"
+          },
           "id": {
             "type": "string"
           },
@@ -700,7 +735,8 @@
           "name",
           "private",
           "archived",
-          "created"
+          "created",
+          "estimates"
         ],
         "type": "object"
       },
@@ -725,6 +761,25 @@
             "type": "integer"
           }
         },
+        "type": "object"
+      },
+      "SizeDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[A-Za-z0-9]{1,8}$",
+            "type": "string"
+          },
+          "value": {
+            "format": "double",
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "value"
+        ],
         "type": "object"
       },
       "StatusDTO": {
@@ -823,6 +878,10 @@
           "reporterId": {
             "type": "string"
           },
+          "size": {
+            "description": "in projects that estimate in sizes; estimate is then its value",
+            "type": "string"
+          },
           "statusId": {
             "type": "string"
           },
@@ -860,6 +919,7 @@
           "version",
           "progress",
           "fields",
+          "size",
           "blockers"
         ],
         "type": "object"
@@ -874,6 +934,20 @@
         },
         "required": [
           "id"
+        ],
+        "type": "object"
+      },
+      "TrackerPutSizeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "format": "double",
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "value"
         ],
         "type": "object"
       },
@@ -2109,6 +2183,50 @@
         ]
       }
     },
+    "/api/tracker/projects/{ref}/estimates": {
+      "put": {
+        "operationId": "trackerSetProjectEstimates",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EstimatesDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Set how a project's tasks are estimated (leads)",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
     "/api/tracker/projects/{ref}/fields": {
       "get": {
         "operationId": "trackerFields",
@@ -2253,6 +2371,119 @@
           }
         },
         "summary": "Change a project's key; old keys keep working",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/sizes": {
+      "get": {
+        "operationId": "trackerSizes",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SizeDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "The tenant's T-shirt sizes",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/sizes/{id}": {
+      "delete": {
+        "operationId": "trackerDeleteSize",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete an unused size (admins)",
+        "tags": [
+          "tracker"
+        ]
+      },
+      "put": {
+        "operationId": "trackerPutSize",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackerPutSizeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Add a size or change its value; its tasks follow (admins)",
         "tags": [
           "tracker"
         ]

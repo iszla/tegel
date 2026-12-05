@@ -105,6 +105,10 @@ export type ErrorModel = {
   type?: string;
 };
 
+export type EstimatesDto = {
+  estimates: 'points' | 'sizes' | 'none';
+};
+
 export type FieldDto = {
   /**
    * empty: everyone who sees the task sees the field
@@ -196,6 +200,9 @@ export type NewTaskDto = {
    * markdown
    */
   description?: string;
+  /**
+   * in projects that estimate in points
+   */
   estimate?: number;
   /**
    * custom field values by field id
@@ -211,6 +218,10 @@ export type NewTaskDto = {
    * default: the parent's project
    */
   projectId?: string;
+  /**
+   * in projects that estimate in sizes
+   */
+  size?: string;
   statusId?: string;
   title: string;
   typeId: string;
@@ -222,6 +233,9 @@ export type PatchDto = {
    */
   assigneeId?: string;
   description?: string;
+  /**
+   * in projects that estimate in points
+   */
   estimate?: number;
   /**
    * custom field values by field id; an empty list clears one
@@ -234,6 +248,10 @@ export type PatchDto = {
    */
   parentId?: string;
   projectId?: string;
+  /**
+   * in projects that estimate in sizes; empty clears it
+   */
+  size?: string;
   statusId?: string;
   title?: string;
   typeId?: string;
@@ -269,6 +287,7 @@ export type ProgressDto = {
 export type ProjectDto = {
   archived: boolean;
   created: string;
+  estimates: 'points' | 'sizes' | 'none';
   id: string;
   key: string;
   name: string;
@@ -280,6 +299,11 @@ export type QueryDto = {
   filter?: FilterDto;
   limit?: number;
   offset?: number;
+};
+
+export type SizeDto = {
+  id: string;
+  value: number;
 };
 
 export type StatusDto = {
@@ -318,6 +342,10 @@ export type TaskDto = {
   progress: ProgressDto;
   projectId: string;
   reporterId: string;
+  /**
+   * in projects that estimate in sizes; estimate is then its value
+   */
+  size: string;
   statusId: string;
   title: string;
   typeId: string;
@@ -327,6 +355,10 @@ export type TaskDto = {
 
 export type TrackerAddMemberRequest = {
   id: string;
+};
+
+export type TrackerPutSizeRequest = {
+  value: number;
 };
 
 export type TrackerPutStatusRequest = {
@@ -1146,6 +1178,33 @@ export type TrackerArchiveProjectResponses = {
 
 export type TrackerArchiveProjectResponse = TrackerArchiveProjectResponses[keyof TrackerArchiveProjectResponses];
 
+export type TrackerSetProjectEstimatesData = {
+  body: EstimatesDto;
+  path: {
+    ref: string;
+  };
+  query?: never;
+  url: '/api/tracker/projects/{ref}/estimates';
+};
+
+export type TrackerSetProjectEstimatesErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerSetProjectEstimatesError = TrackerSetProjectEstimatesErrors[keyof TrackerSetProjectEstimatesErrors];
+
+export type TrackerSetProjectEstimatesResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type TrackerSetProjectEstimatesResponse = TrackerSetProjectEstimatesResponses[keyof TrackerSetProjectEstimatesResponses];
+
 export type TrackerFieldsData = {
   body?: never;
   path: {
@@ -1229,6 +1288,85 @@ export type TrackerRenameProjectKeyResponses = {
 };
 
 export type TrackerRenameProjectKeyResponse = TrackerRenameProjectKeyResponses[keyof TrackerRenameProjectKeyResponses];
+
+export type TrackerSizesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/tracker/sizes';
+};
+
+export type TrackerSizesErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerSizesError = TrackerSizesErrors[keyof TrackerSizesErrors];
+
+export type TrackerSizesResponses = {
+  /**
+   * OK
+   */
+  200: Array<SizeDto> | null;
+};
+
+export type TrackerSizesResponse = TrackerSizesResponses[keyof TrackerSizesResponses];
+
+export type TrackerDeleteSizeData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/sizes/{id}';
+};
+
+export type TrackerDeleteSizeErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerDeleteSizeError = TrackerDeleteSizeErrors[keyof TrackerDeleteSizeErrors];
+
+export type TrackerDeleteSizeResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type TrackerDeleteSizeResponse = TrackerDeleteSizeResponses[keyof TrackerDeleteSizeResponses];
+
+export type TrackerPutSizeData = {
+  body: TrackerPutSizeRequest;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/sizes/{id}';
+};
+
+export type TrackerPutSizeErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerPutSizeError = TrackerPutSizeErrors[keyof TrackerPutSizeErrors];
+
+export type TrackerPutSizeResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type TrackerPutSizeResponse = TrackerPutSizeResponses[keyof TrackerPutSizeResponses];
 
 export type TrackerStatusesData = {
   body?: never;

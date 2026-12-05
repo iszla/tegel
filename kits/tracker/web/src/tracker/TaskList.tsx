@@ -194,7 +194,7 @@ export function TaskList() {
                     {c === "type" && <TypeBadge id={t.typeId} name={typeOf.get(t.typeId)?.name} color={typeOf.get(t.typeId)?.color} />}
                     {c === "status" && <span className={`tracker-status ${t.category}`}>{statusOf.get(t.statusId)?.name ?? t.statusId}</span>}
                     {c === "assignee" && name(t.assigneeId)}
-                    {c === "estimate" && (t.estimate || "")}
+                    {c === "estimate" && (t.size || t.estimate || "")}
                     {c === "progress" && <Progress task={t} />}
                     {c === "project" && (projectOf.get(t.projectId)?.key ?? "")}
                     {c === "updated" && new Date(t.updated).toLocaleDateString()}

@@ -15,7 +15,7 @@ import { TypeBadge } from "./TaskList";
 type Patch = Parameters<typeof api.update>[1];
 
 export function TaskDetail({ taskKey }: { taskKey: string }) {
-  const { types, statuses, projects } = useCatalog();
+  const { types, statuses, projects, sizes } = useCatalog();
   const [task, setTask] = useState<Task | null>(null);
   const [parent, setParent] = useState<Task | null>(null);
   const [children, setChildren] = useState<Task[]>([]);
@@ -144,17 +144,31 @@ export function TaskDetail({ taskKey }: { taskKey: string }) {
           <div className="field">
             Assignee <PersonPicker value={task.assigneeId} label={name(task.assigneeId)} onPick={(assigneeId) => patch({ assigneeId })} />
           </div>
-          <label>
-            Estimate
-            <input
-              type="number"
-              min={0}
-              step="any"
-              defaultValue={task.estimate || ""}
-              key={`est-${task.version}`}
-              onBlur={(e) => Number(e.target.value || 0) !== task.estimate && patch({ estimate: Number(e.target.value || 0) })}
-            />
-          </label>
+          {projectOf.get(task.projectId)?.estimates === "sizes" ? (
+            <label>
+              Size
+              <select value={task.size} onChange={(e) => patch({ size: e.target.value })}>
+                <option value="">–</option>
+                {sizes.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.id} ({s.value})
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : projectOf.get(task.projectId)?.estimates !== "none" ? (
+            <label>
+              Estimate
+              <input
+                type="number"
+                min={0}
+                step="any"
+                defaultValue={task.estimate || ""}
+                key={`est-${task.version}`}
+                onBlur={(e) => Number(e.target.value || 0) !== task.estimate && patch({ estimate: Number(e.target.value || 0) })}
+              />
+            </label>
+          ) : null}
           <label>
             Project
             <select value={task.projectId} onChange={(e) => patch({ projectId: e.target.value })}>

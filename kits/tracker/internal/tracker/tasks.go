@@ -39,6 +39,9 @@ type Task struct {
 	Progress Progress
 	// Fields are the custom field values the caller may see, by field id.
 	Fields map[string][]string
+	// Size is set in projects that estimate in sizes; Estimate is then its
+	// value.
+	Size string
 	// Blockers counts the tasks blocking this one that aren't done, in any
 	// project.
 	Blockers int
@@ -67,7 +70,9 @@ type NewTask struct {
 	// StatusID defaults to the first status in the To do category.
 	StatusID   string
 	AssigneeID string
-	Estimate   float64
+	// Estimate in points, or Size in projects that use sizes.
+	Estimate float64
+	Size     string
 	// Fields are custom field values by field id.
 	Fields map[string][]string
 }
@@ -77,6 +82,8 @@ type NewTask struct {
 type Patch struct {
 	Title, Description, StatusID, AssigneeID, TypeID, ParentID, ProjectID *string
 	Estimate                                                              *float64
+	// Size sets a size in projects that use sizes; "" clears it.
+	Size *string
 	// Fields sets custom fields by id; an empty list clears one.
 	Fields map[string][]string
 }
@@ -111,7 +118,7 @@ type row struct {
 }
 
 const taskColumns = `t.id, p.key, t.number, t.project_id, t.type_id, t.parent_id, t.title, t.description, t.status_id, s.category,
-t.assignee_id, t.reporter_id, t.estimate, t.archived_ms, t.created_ms, t.updated_ms, t.version, ty.level`
+t.assignee_id, t.reporter_id, t.estimate, t.archived_ms, t.created_ms, t.updated_ms, t.version, t.size, ty.level`
 
 const taskFrom = `FROM tracker_tasks t
 JOIN tracker_projects p ON p.tenant_id = t.tenant_id AND p.id = t.project_id
@@ -123,7 +130,7 @@ func scanTask(s scanner) (row, error) {
 	var key string
 	var archived, created, updated int64
 	err := s.Scan(&r.ID, &key, &r.number, &r.ProjectID, &r.TypeID, &r.ParentID, &r.Title, &r.Description, &r.StatusID, &r.Category,
-		&r.AssigneeID, &r.ReporterID, &r.Estimate, &archived, &created, &updated, &r.Version, &r.level)
+		&r.AssigneeID, &r.ReporterID, &r.Estimate, &archived, &created, &updated, &r.Version, &r.Size, &r.level)
 	if err != nil {
 		return r, err
 	}
@@ -301,6 +308,9 @@ func (t *Tracker) CreateTask(ctx context.Context, nt NewTask) (Task, error) {
 		if _, err := t.category(ctx, tx, tenantID, nt.StatusID); err != nil {
 			return err
 		}
+		if nt.Estimate, err = t.checkEstimate(ctx, tx, tenantID, nt.ProjectID, nt.Estimate, nt.Size); err != nil {
+			return err
+		}
 		var number int64
 		if err := tx.QueryRowContext(ctx, t.q(`UPDATE tracker_projects SET next_number = next_number + 1 WHERE tenant_id = $1 AND id = $2
 RETURNING next_number - 1`), tenantID, nt.ProjectID).Scan(&number); err != nil {
@@ -308,10 +318,10 @@ RETURNING next_number - 1`), tenantID, nt.ProjectID).Scan(&number); err != nil {
 		}
 		id, now := newID("tsk_"), t.millis()
 		if _, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_tasks (tenant_id, id, project_id, number, type_id, parent_id, title, description,
-	search_text, status_id, assignee_id, reporter_id, estimate, created_ms, updated_ms)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`),
+	search_text, status_id, assignee_id, reporter_id, estimate, size, created_ms, updated_ms)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`),
 			tenantID, id, nt.ProjectID, number, nt.TypeID, nt.ParentID, nt.Title, nt.Description,
-			t.searchText(nt.Title, nt.Description), nt.StatusID, nt.AssigneeID, actor(ctx), nt.Estimate, now, now); err != nil {
+			t.searchText(nt.Title, nt.Description), nt.StatusID, nt.AssigneeID, actor(ctx), nt.Estimate, nt.Size, now, now); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_closure (tenant_id, ancestor_id, descendant_id, depth) VALUES ($1, $2, $3, 0)`),
@@ -701,18 +711,62 @@ func (u *update) status(ctx context.Context, p Patch) error {
 }
 
 func (u *update) estimate(ctx context.Context, p Patch) error {
-	if p.Estimate == nil || *p.Estimate == u.cur.Estimate {
+	moved := u.cur.ProjectID != u.before.ProjectID
+	if p.Estimate == nil && p.Size == nil && !moved {
 		return nil
 	}
-	if *p.Estimate < 0 {
-		return fmt.Errorf("%w: negative estimate", ErrInvalid)
+	est, size := u.cur.Estimate, u.cur.Size
+	if p.Estimate != nil {
+		est = *p.Estimate
+		if p.Size == nil {
+			size = ""
+		}
 	}
-	from := u.cur.Estimate
-	if err := u.selfChange(ctx, func() error { return u.set(ctx, "estimate", *p.Estimate) }); err != nil {
+	if p.Size != nil {
+		size = *p.Size
+		if p.Estimate == nil {
+			est = 0
+		}
+	}
+	if moved && p.Estimate == nil && p.Size == nil {
+		// Fit the estimate to the new project's scheme.
+		scheme, err := u.t.scheme(ctx, u.tx, u.tenantID, u.cur.ProjectID)
+		if err != nil {
+			return err
+		}
+		switch {
+		case scheme == EstimateNone:
+			est, size = 0, ""
+		case scheme == EstimatePoints:
+			size = ""
+		case size == "":
+			est = 0
+		}
+	}
+	est, err := u.t.checkEstimate(ctx, u.tx, u.tenantID, u.cur.ProjectID, est, size)
+	if err != nil {
 		return err
 	}
-	u.cur.Estimate = *p.Estimate
-	return u.record(ctx, "estimate", strconv.FormatFloat(from, 'g', -1, 64), strconv.FormatFloat(*p.Estimate, 'g', -1, 64), true)
+	if est == u.cur.Estimate && size == u.cur.Size {
+		return nil
+	}
+	from, fromSize := u.cur.Estimate, u.cur.Size
+	if err := u.selfChange(ctx, func() error {
+		_, err := u.tx.ExecContext(ctx, u.t.q(`UPDATE tracker_tasks SET estimate = $1, size = $2 WHERE tenant_id = $3 AND id = $4`), est, size, u.tenantID, u.cur.ID)
+		return err
+	}); err != nil {
+		return err
+	}
+	u.cur.Estimate, u.cur.Size = est, size
+	if size != fromSize {
+		if err := u.record(ctx, "size", fromSize, size, false); err != nil {
+			return err
+		}
+	}
+	if est == from {
+		return nil
+	}
+	return u.record(ctx, "estimate", strconv.FormatFloat(from, 'g', -1, 64), strconv.FormatFloat(est, 'g', -1, 64), true)
 }
 
 func (u *update) text(ctx context.Context, p Patch) error {

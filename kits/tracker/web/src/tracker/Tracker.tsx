@@ -24,8 +24,8 @@ export function Tracker() {
     try {
       const me = await api.me();
       if (!me) return setCatalog(null);
-      const [types, statuses, projects] = await Promise.all([api.types(), api.statuses(), api.projects()]);
-      setCatalog({ me, types, statuses, projects, reload: load });
+      const [types, statuses, projects, sizes] = await Promise.all([api.types(), api.statuses(), api.projects(), api.sizes()]);
+      setCatalog({ me, types, statuses, projects, sizes, reload: load });
     } catch (e) {
       setError((e as Error).message);
     }

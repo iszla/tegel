@@ -42,6 +42,8 @@ type (
 		Private  bool      `json:"private"`
 		Archived bool      `json:"archived"`
 		Created  time.Time `json:"created"`
+		// Estimates is how the project's tasks are estimated.
+		Estimates string `json:"estimates" enum:"points,sizes,none"`
 	}
 	// NewProjectDTO creates a project.
 	NewProjectDTO struct {
@@ -79,6 +81,7 @@ type (
 		Version         int64               `json:"version"`
 		Progress        ProgressDTO         `json:"progress"`
 		Fields          map[string][]string `json:"fields" doc:"custom field values the caller may see, by field id"`
+		Size            string              `json:"size" doc:"in projects that estimate in sizes; estimate is then its value"`
 		Blockers        int                 `json:"blockers" doc:"tasks blocking this one that aren't done, in any project"`
 	}
 	// NewTaskDTO creates a task.
@@ -90,7 +93,8 @@ type (
 		Description string              `json:"description,omitempty" maxLength:"100000" doc:"markdown"`
 		StatusID    string              `json:"statusId,omitempty"`
 		AssigneeID  string              `json:"assigneeId,omitempty"`
-		Estimate    float64             `json:"estimate,omitempty" minimum:"0"`
+		Estimate    float64             `json:"estimate,omitempty" minimum:"0" doc:"in projects that estimate in points"`
+		Size        string              `json:"size,omitempty" doc:"in projects that estimate in sizes"`
 		Fields      map[string][]string `json:"fields,omitempty" doc:"custom field values by field id"`
 	}
 	// PatchDTO changes a task; absent fields stay.
@@ -102,7 +106,8 @@ type (
 		TypeID      *string             `json:"typeId,omitempty"`
 		ParentID    *string             `json:"parentId,omitempty" doc:"id or key; empty: top level"`
 		ProjectID   *string             `json:"projectId,omitempty"`
-		Estimate    *float64            `json:"estimate,omitempty" minimum:"0"`
+		Estimate    *float64            `json:"estimate,omitempty" minimum:"0" doc:"in projects that estimate in points"`
+		Size        *string             `json:"size,omitempty" doc:"in projects that estimate in sizes; empty clears it"`
 		Fields      map[string][]string `json:"fields,omitempty" doc:"custom field values by field id; an empty list clears one"`
 	}
 	// FilterDTO selects tasks: a leaf (field + values) or an op over children.
@@ -222,7 +227,7 @@ func taskDTO(t Task) TaskDTO {
 	return TaskDTO{
 		ID: t.ID, Key: t.Key, ProjectID: t.ProjectID, TypeID: t.TypeID, ParentID: t.ParentID, Title: t.Title, Description: t.Description,
 		StatusID: t.StatusID, Category: string(t.Category), AssigneeID: t.AssigneeID, ReporterID: t.ReporterID, Estimate: t.Estimate,
-		Archived: t.Archived, Created: t.Created, Updated: t.Updated, Version: t.Version, Fields: fieldsOrEmpty(t.Fields), Blockers: t.Blockers,
+		Archived: t.Archived, Created: t.Created, Updated: t.Updated, Version: t.Version, Fields: fieldsOrEmpty(t.Fields), Size: t.Size, Blockers: t.Blockers,
 		Progress: ProgressDTO{
 			Total: t.Progress.Total, Done: t.Progress.Done, Hidden: t.Progress.Hidden,
 			Points: t.Progress.Points, DonePoints: t.Progress.DonePoints, ByCategory: by,
@@ -364,6 +369,7 @@ func noContent(o huma.Operation) huma.Operation {
 func (t *Tracker) registerAPI(api *openapi.API) {
 	t.registerFieldAPI(api)
 	t.registerLinkAPI(api)
+	t.registerEstimateAPI(api)
 
 	huma.Register(api, op("trackerMe", http.MethodGet, "/me", "The signed-in user"), handle(func(ctx context.Context, _ *struct{}) (*meOut, error) {
 		me, err := t.Me(ctx)

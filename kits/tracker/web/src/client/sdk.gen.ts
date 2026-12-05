@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { TrackerAddMemberData, TrackerAddMemberErrors, TrackerAddMemberResponses, TrackerArchiveFieldData, TrackerArchiveFieldErrors, TrackerArchiveFieldResponses, TrackerArchiveProjectData, TrackerArchiveProjectErrors, TrackerArchiveProjectResponses, TrackerArchiveTaskData, TrackerArchiveTaskErrors, TrackerArchiveTaskResponses, TrackerBoardData, TrackerBoardErrors, TrackerBoardResponses, TrackerBoardsData, TrackerBoardsErrors, TrackerBoardsResponses, TrackerBoardViewData, TrackerBoardViewErrors, TrackerBoardViewResponses, TrackerCreateBoardData, TrackerCreateBoardErrors, TrackerCreateBoardResponses, TrackerCreateFieldData, TrackerCreateFieldErrors, TrackerCreateFieldGroupData, TrackerCreateFieldGroupErrors, TrackerCreateFieldGroupResponses, TrackerCreateFieldResponses, TrackerCreateProjectData, TrackerCreateProjectErrors, TrackerCreateProjectResponses, TrackerCreateTaskData, TrackerCreateTaskErrors, TrackerCreateTaskResponses, TrackerDeleteBoardData, TrackerDeleteBoardErrors, TrackerDeleteBoardResponses, TrackerDeleteFieldGroupData, TrackerDeleteFieldGroupErrors, TrackerDeleteFieldGroupResponses, TrackerDeleteStatusData, TrackerDeleteStatusErrors, TrackerDeleteStatusResponses, TrackerFieldGroupAccessData, TrackerFieldGroupAccessErrors, TrackerFieldGroupAccessResponses, TrackerFieldGroupsData, TrackerFieldGroupsErrors, TrackerFieldGroupsResponses, TrackerFieldsData, TrackerFieldsErrors, TrackerFieldsResponses, TrackerLinkTaskData, TrackerLinkTaskErrors, TrackerLinkTaskResponses, TrackerMeData, TrackerMeErrors, TrackerMembersData, TrackerMembersErrors, TrackerMembersResponses, TrackerMeResponses, TrackerPeopleData, TrackerPeopleErrors, TrackerPeopleResponses, TrackerProjectAccessData, TrackerProjectAccessErrors, TrackerProjectAccessResponses, TrackerProjectData, TrackerProjectErrors, TrackerProjectResponses, TrackerProjectsData, TrackerProjectsErrors, TrackerProjectsResponses, TrackerPutStatusData, TrackerPutStatusErrors, TrackerPutStatusResponses, TrackerQueryTasksData, TrackerQueryTasksErrors, TrackerQueryTasksResponses, TrackerRemoveMemberData, TrackerRemoveMemberErrors, TrackerRemoveMemberResponses, TrackerRenameProjectKeyData, TrackerRenameProjectKeyErrors, TrackerRenameProjectKeyResponses, TrackerSetFieldGroupRoleData, TrackerSetFieldGroupRoleErrors, TrackerSetFieldGroupRoleResponses, TrackerSetProjectRoleData, TrackerSetProjectRoleErrors, TrackerSetProjectRoleResponses, TrackerSetViewPrefsData, TrackerSetViewPrefsErrors, TrackerSetViewPrefsResponses, TrackerStatusesData, TrackerStatusesErrors, TrackerStatusesResponses, TrackerTaskData, TrackerTaskErrors, TrackerTaskHistoryData, TrackerTaskHistoryErrors, TrackerTaskHistoryResponses, TrackerTaskLinksData, TrackerTaskLinksErrors, TrackerTaskLinksResponses, TrackerTaskResponses, TrackerTypesData, TrackerTypesErrors, TrackerTypesResponses, TrackerUnlinkTaskData, TrackerUnlinkTaskErrors, TrackerUnlinkTaskResponses, TrackerUpdateBoardData, TrackerUpdateBoardErrors, TrackerUpdateBoardResponses, TrackerUpdateFieldData, TrackerUpdateFieldErrors, TrackerUpdateFieldGroupData, TrackerUpdateFieldGroupErrors, TrackerUpdateFieldGroupResponses, TrackerUpdateFieldResponses, TrackerUpdateTaskData, TrackerUpdateTaskErrors, TrackerUpdateTaskResponses, TrackerViewPrefsData, TrackerViewPrefsErrors, TrackerViewPrefsResponses } from './types.gen';
+import type { TrackerAddMemberData, TrackerAddMemberErrors, TrackerAddMemberResponses, TrackerArchiveFieldData, TrackerArchiveFieldErrors, TrackerArchiveFieldResponses, TrackerArchiveProjectData, TrackerArchiveProjectErrors, TrackerArchiveProjectResponses, TrackerArchiveTaskData, TrackerArchiveTaskErrors, TrackerArchiveTaskResponses, TrackerBoardData, TrackerBoardErrors, TrackerBoardResponses, TrackerBoardsData, TrackerBoardsErrors, TrackerBoardsResponses, TrackerBoardViewData, TrackerBoardViewErrors, TrackerBoardViewResponses, TrackerCreateBoardData, TrackerCreateBoardErrors, TrackerCreateBoardResponses, TrackerCreateFieldData, TrackerCreateFieldErrors, TrackerCreateFieldGroupData, TrackerCreateFieldGroupErrors, TrackerCreateFieldGroupResponses, TrackerCreateFieldResponses, TrackerCreateProjectData, TrackerCreateProjectErrors, TrackerCreateProjectResponses, TrackerCreateTaskData, TrackerCreateTaskErrors, TrackerCreateTaskResponses, TrackerDeleteBoardData, TrackerDeleteBoardErrors, TrackerDeleteBoardResponses, TrackerDeleteFieldGroupData, TrackerDeleteFieldGroupErrors, TrackerDeleteFieldGroupResponses, TrackerDeleteSizeData, TrackerDeleteSizeErrors, TrackerDeleteSizeResponses, TrackerDeleteStatusData, TrackerDeleteStatusErrors, TrackerDeleteStatusResponses, TrackerFieldGroupAccessData, TrackerFieldGroupAccessErrors, TrackerFieldGroupAccessResponses, TrackerFieldGroupsData, TrackerFieldGroupsErrors, TrackerFieldGroupsResponses, TrackerFieldsData, TrackerFieldsErrors, TrackerFieldsResponses, TrackerLinkTaskData, TrackerLinkTaskErrors, TrackerLinkTaskResponses, TrackerMeData, TrackerMeErrors, TrackerMembersData, TrackerMembersErrors, TrackerMembersResponses, TrackerMeResponses, TrackerPeopleData, TrackerPeopleErrors, TrackerPeopleResponses, TrackerProjectAccessData, TrackerProjectAccessErrors, TrackerProjectAccessResponses, TrackerProjectData, TrackerProjectErrors, TrackerProjectResponses, TrackerProjectsData, TrackerProjectsErrors, TrackerProjectsResponses, TrackerPutSizeData, TrackerPutSizeErrors, TrackerPutSizeResponses, TrackerPutStatusData, TrackerPutStatusErrors, TrackerPutStatusResponses, TrackerQueryTasksData, TrackerQueryTasksErrors, TrackerQueryTasksResponses, TrackerRemoveMemberData, TrackerRemoveMemberErrors, TrackerRemoveMemberResponses, TrackerRenameProjectKeyData, TrackerRenameProjectKeyErrors, TrackerRenameProjectKeyResponses, TrackerSetFieldGroupRoleData, TrackerSetFieldGroupRoleErrors, TrackerSetFieldGroupRoleResponses, TrackerSetProjectEstimatesData, TrackerSetProjectEstimatesErrors, TrackerSetProjectEstimatesResponses, TrackerSetProjectRoleData, TrackerSetProjectRoleErrors, TrackerSetProjectRoleResponses, TrackerSetViewPrefsData, TrackerSetViewPrefsErrors, TrackerSetViewPrefsResponses, TrackerSizesData, TrackerSizesErrors, TrackerSizesResponses, TrackerStatusesData, TrackerStatusesErrors, TrackerStatusesResponses, TrackerTaskData, TrackerTaskErrors, TrackerTaskHistoryData, TrackerTaskHistoryErrors, TrackerTaskHistoryResponses, TrackerTaskLinksData, TrackerTaskLinksErrors, TrackerTaskLinksResponses, TrackerTaskResponses, TrackerTypesData, TrackerTypesErrors, TrackerTypesResponses, TrackerUnlinkTaskData, TrackerUnlinkTaskErrors, TrackerUnlinkTaskResponses, TrackerUpdateBoardData, TrackerUpdateBoardErrors, TrackerUpdateBoardResponses, TrackerUpdateFieldData, TrackerUpdateFieldErrors, TrackerUpdateFieldGroupData, TrackerUpdateFieldGroupErrors, TrackerUpdateFieldGroupResponses, TrackerUpdateFieldResponses, TrackerUpdateTaskData, TrackerUpdateTaskErrors, TrackerUpdateTaskResponses, TrackerViewPrefsData, TrackerViewPrefsErrors, TrackerViewPrefsResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
   /**
@@ -231,6 +231,18 @@ export const trackerArchiveProject = <ThrowOnError extends boolean = false>(opti
 });
 
 /**
+ * Set how a project's tasks are estimated (leads)
+ */
+export const trackerSetProjectEstimates = <ThrowOnError extends boolean = false>(options: Options<TrackerSetProjectEstimatesData, ThrowOnError>): RequestResult<TrackerSetProjectEstimatesResponses, TrackerSetProjectEstimatesErrors, ThrowOnError> => (options.client ?? client).put<TrackerSetProjectEstimatesResponses, TrackerSetProjectEstimatesErrors, ThrowOnError>({
+  url: '/api/tracker/projects/{ref}/estimates',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
+});
+
+/**
  * A project's fields that the caller may see
  */
 export const trackerFields = <ThrowOnError extends boolean = false>(options: Options<TrackerFieldsData, ThrowOnError>): RequestResult<TrackerFieldsResponses, TrackerFieldsErrors, ThrowOnError> => (options.client ?? client).get<TrackerFieldsResponses, TrackerFieldsErrors, ThrowOnError>({ url: '/api/tracker/projects/{ref}/fields', ...options });
@@ -252,6 +264,28 @@ export const trackerCreateField = <ThrowOnError extends boolean = false>(options
  */
 export const trackerRenameProjectKey = <ThrowOnError extends boolean = false>(options: Options<TrackerRenameProjectKeyData, ThrowOnError>): RequestResult<TrackerRenameProjectKeyResponses, TrackerRenameProjectKeyErrors, ThrowOnError> => (options.client ?? client).put<TrackerRenameProjectKeyResponses, TrackerRenameProjectKeyErrors, ThrowOnError>({
   url: '/api/tracker/projects/{ref}/key',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
+});
+
+/**
+ * The tenant's T-shirt sizes
+ */
+export const trackerSizes = <ThrowOnError extends boolean = false>(options?: Options<TrackerSizesData, ThrowOnError>): RequestResult<TrackerSizesResponses, TrackerSizesErrors, ThrowOnError> => (options?.client ?? client).get<TrackerSizesResponses, TrackerSizesErrors, ThrowOnError>({ url: '/api/tracker/sizes', ...options });
+
+/**
+ * Delete an unused size (admins)
+ */
+export const trackerDeleteSize = <ThrowOnError extends boolean = false>(options: Options<TrackerDeleteSizeData, ThrowOnError>): RequestResult<TrackerDeleteSizeResponses, TrackerDeleteSizeErrors, ThrowOnError> => (options.client ?? client).delete<TrackerDeleteSizeResponses, TrackerDeleteSizeErrors, ThrowOnError>({ url: '/api/tracker/sizes/{id}', ...options });
+
+/**
+ * Add a size or change its value; its tasks follow (admins)
+ */
+export const trackerPutSize = <ThrowOnError extends boolean = false>(options: Options<TrackerPutSizeData, ThrowOnError>): RequestResult<TrackerPutSizeResponses, TrackerPutSizeErrors, ThrowOnError> => (options.client ?? client).put<TrackerPutSizeResponses, TrackerPutSizeErrors, ThrowOnError>({
+  url: '/api/tracker/sizes/{id}',
   ...options,
   headers: {
     'Content-Type': 'application/json',

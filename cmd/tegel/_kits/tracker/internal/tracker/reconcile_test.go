@@ -15,18 +15,25 @@ func TestCountersStayConsistent(t *testing.T) {
 	projects := []string{w.be.ID, w.fe.ID, w.sec.ID}
 	statuses := []string{"todo", "in-progress", "blocked", "done"}
 	types := []string{"initiative", "epic", "task", "subtask"}
+	sizes := []string{"XS", "S", "M", "L", "XL"}
+	w.must(w.tr.SetProjectEstimates(w.as("olle"), w.fe.ID, tracker.EstimateSizes)) // moves between schemes refit estimates
 	var tasks []tracker.Task
 	for i := range 300 {
 		ctx := w.as("olle")
-		switch op := rng.IntN(6); {
+		switch op := rng.IntN(8); {
 		case op == 0 || len(tasks) < 5:
 			nt := tracker.NewTask{ProjectID: projects[rng.IntN(3)], TypeID: types[rng.IntN(4)], Title: "t", Estimate: float64(rng.IntN(5))}
+			if nt.ProjectID == w.fe.ID {
+				nt.Estimate, nt.Size = 0, sizes[rng.IntN(5)]
+			}
 			if len(tasks) > 0 && rng.IntN(3) > 0 {
 				nt.ParentID = tasks[rng.IntN(len(tasks))].ID
 			}
 			if task, err := w.tr.CreateTask(ctx, nt); err == nil {
 				tasks = append(tasks, task)
 			}
+		case op == 7:
+			w.must(w.tr.PutSize(ctx, tracker.Size{ID: sizes[rng.IntN(5)], Value: float64(rng.IntN(13))}))
 		default:
 			task := tasks[rng.IntN(len(tasks))]
 			var p tracker.Patch
@@ -45,6 +52,8 @@ func TestCountersStayConsistent(t *testing.T) {
 				p.ProjectID = new(projects[rng.IntN(3)])
 			case 5:
 				p.TypeID = new(types[rng.IntN(4)])
+			case 6:
+				p.Size = new(sizes[rng.IntN(5)])
 			}
 			_, _ = w.tr.Update(ctx, task.ID, p) // invalid moves are refused; that's part of the test
 		}

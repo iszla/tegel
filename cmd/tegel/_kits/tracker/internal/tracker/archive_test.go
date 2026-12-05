@@ -3,6 +3,7 @@ package tracker_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/iszla/tegel/kits/tracker/internal/tracker"
@@ -70,7 +71,7 @@ func TestArchiveProject(t *testing.T) {
 func TestTenantIsolation(t *testing.T) {
 	e := start(t)
 	tenanttest.Schema(t, e.db, "tracker_tenants", "tracker_types", "tracker_statuses", "tracker_projects", "tracker_project_keys",
-		"tracker_tasks", "tracker_task_moves", "tracker_closure", "tracker_rollups", "tracker_history", "tracker_intervals", "tracker_boards", "tracker_field_groups", "tracker_fields", "tracker_field_values", "tracker_view_prefs", "tracker_links")
+		"tracker_tasks", "tracker_task_moves", "tracker_closure", "tracker_rollups", "tracker_history", "tracker_intervals", "tracker_boards", "tracker_field_groups", "tracker_fields", "tracker_field_values", "tracker_view_prefs", "tracker_links", "tracker_sizes")
 	// The same owner in both tenants, so only tenant filtering can keep them apart.
 	for _, ctx := range []context.Context{tenanttest.A(context.Background()), tenanttest.B(context.Background())} {
 		e.must(e.az.AddMember(ctx, "olle"))
@@ -102,11 +103,18 @@ func TestTenantIsolation(t *testing.T) {
 		if err := e.tr.Link(as(ctx), "BE-1", tracker.LinkBlocks, second.ID); err != nil {
 			return err
 		}
+		if err := e.tr.PutSize(as(ctx), tracker.Size{ID: "XXL", Value: 13}); err != nil {
+			return err
+		}
 		return e.tr.SetViewPrefs(as(ctx), "list", "{}")
 	}, map[string]tenanttest.Probe{
 		"links": func(ctx context.Context) (bool, error) {
 			l, err := e.tr.Links(as(ctx), "BE-1")
 			return len(l.Links)+l.Hidden > 0, ignoreNotFound(err)
+		},
+		"sizes": func(ctx context.Context) (bool, error) {
+			s, err := e.tr.Sizes(as(ctx)) // every tenant has the defaults; only the seeded one has XXL
+			return slices.ContainsFunc(s, func(x tracker.Size) bool { return x.ID == "XXL" }), err
 		},
 		"view prefs": func(ctx context.Context) (bool, error) {
 			p, err := e.tr.ViewPrefs(as(ctx), "list")

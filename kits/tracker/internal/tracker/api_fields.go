@@ -207,3 +207,57 @@ func (t *Tracker) registerLinkAPI(api *openapi.API) {
 			return nil, t.Unlink(ctx, in.Ref, in.Kind, in.Other)
 		}))
 }
+
+type (
+	// SizeDTO is a T-shirt size and its value in points.
+	SizeDTO struct {
+		ID    string  `json:"id" pattern:"^[A-Za-z0-9]{1,8}$"`
+		Value float64 `json:"value" minimum:"0"`
+	}
+	sizesOut struct{ Body []SizeDTO }
+	// EstimatesDTO sets a project's estimate scheme.
+	EstimatesDTO struct {
+		Estimates string `json:"estimates" enum:"points,sizes,none"`
+	}
+)
+
+func (t *Tracker) registerEstimateAPI(api *openapi.API) {
+	huma.Register(api, op("trackerSizes", http.MethodGet, "/sizes", "The tenant's T-shirt sizes"),
+		handle(func(ctx context.Context, _ *struct{}) (*sizesOut, error) {
+			sizes, err := t.Sizes(ctx)
+			out := &sizesOut{Body: []SizeDTO{}}
+			for _, s := range sizes {
+				out.Body = append(out.Body, SizeDTO(s))
+			}
+			return out, err
+		}))
+
+	huma.Register(api, noContent(op("trackerPutSize", http.MethodPut, "/sizes/{id}", "Add a size or change its value; its tasks follow (admins)")),
+		handle(func(ctx context.Context, in *struct {
+			ID   string `path:"id"`
+			Body struct {
+				Value float64 `json:"value" minimum:"0"`
+			}
+		},
+		) (*struct{}, error) {
+			return nil, t.PutSize(ctx, Size{ID: in.ID, Value: in.Body.Value})
+		}))
+
+	huma.Register(api, noContent(op("trackerDeleteSize", http.MethodDelete, "/sizes/{id}", "Delete an unused size (admins)")),
+		handle(func(ctx context.Context, in *idIn) (*struct{}, error) {
+			return nil, t.DeleteSize(ctx, in.ID)
+		}))
+
+	huma.Register(api, noContent(op("trackerSetProjectEstimates", http.MethodPut, "/projects/{ref}/estimates", "Set how a project's tasks are estimated (leads)")),
+		handle(func(ctx context.Context, in *struct {
+			Ref  string `path:"ref"`
+			Body EstimatesDTO
+		},
+		) (*struct{}, error) {
+			p, err := t.Project(ctx, in.Ref)
+			if err != nil {
+				return nil, err
+			}
+			return nil, t.SetProjectEstimates(ctx, p.ID, in.Body.Estimates)
+		}))
+}

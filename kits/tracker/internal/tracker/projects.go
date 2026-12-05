@@ -22,6 +22,9 @@ type Project struct {
 	Private  bool
 	Archived bool
 	Created  time.Time
+	// Estimates is how its tasks are estimated: EstimatePoints (the
+	// default), EstimateSizes or EstimateNone.
+	Estimates string
 }
 
 // NewProject is what CreateProject needs.
@@ -48,13 +51,14 @@ func (t *Tracker) CreateProject(ctx context.Context, np NewProject) (Project, er
 	if err := t.can(ctx, PermCreateProject, authz.All); err != nil {
 		return Project{}, err
 	}
-	p := Project{ID: newID("prj_"), Key: np.Key, Name: np.Name, Private: np.Private, Created: time.UnixMilli(t.millis()).UTC()}
+	p := Project{ID: newID("prj_"), Key: np.Key, Name: np.Name, Private: np.Private, Created: time.UnixMilli(t.millis()).UTC(), Estimates: EstimatePoints}
 	err := t.tx(ctx, func(tx *sql.Tx, tenantID string) error {
 		if err := t.reserveKey(ctx, tx, tenantID, p.Key, p.ID); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_projects (tenant_id, id, key, name, private, created_ms) VALUES ($1, $2, $3, $4, $5, $6)`),
-			tenantID, p.ID, p.Key, p.Name, flag(p.Private), p.Created.UnixMilli()); err != nil {
+		if _, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_projects (tenant_id, id, key, name, private, created_ms, estimate_scheme)
+VALUES ($1, $2, $3, $4, $5, $6, $7)`),
+			tenantID, p.ID, p.Key, p.Name, flag(p.Private), p.Created.UnixMilli(), p.Estimates); err != nil {
 			return err
 		}
 		return t.defaultBoard(ctx, tx, tenantID, p)
@@ -133,7 +137,7 @@ func (t *Tracker) Projects(ctx context.Context, archived bool) ([]Project, error
 	if err != nil {
 		return nil, err
 	}
-	query := `SELECT id, key, name, private, archived_ms, created_ms FROM tracker_projects WHERE tenant_id = $1`
+	query := `SELECT id, key, name, private, archived_ms, created_ms, estimate_scheme FROM tracker_projects WHERE tenant_id = $1`
 	args := []any{tenant.From(ctx)}
 	if !archived {
 		query += ` AND archived_ms = 0`
@@ -170,7 +174,7 @@ func (t *Tracker) Project(ctx context.Context, idOrKey string) (Project, error) 
 	if err := t.ensure(ctx); err != nil {
 		return Project{}, err
 	}
-	row := t.db.QueryRowContext(ctx, t.q(`SELECT p.id, p.key, p.name, p.private, p.archived_ms, p.created_ms FROM tracker_projects p
+	row := t.db.QueryRowContext(ctx, t.q(`SELECT p.id, p.key, p.name, p.private, p.archived_ms, p.created_ms, p.estimate_scheme FROM tracker_projects p
 WHERE p.tenant_id = $1 AND (p.id = $2 OR p.id = (SELECT project_id FROM tracker_project_keys WHERE tenant_id = $3 AND key = $4))`),
 		tenant.From(ctx), idOrKey, tenant.From(ctx), strings.ToUpper(idOrKey))
 	p, err := scanProject(row)
@@ -192,7 +196,7 @@ func scanProject(s scanner) (Project, error) {
 	var p Project
 	var private int
 	var archived, created int64
-	if err := s.Scan(&p.ID, &p.Key, &p.Name, &private, &archived, &created); err != nil {
+	if err := s.Scan(&p.ID, &p.Key, &p.Name, &private, &archived, &created, &p.Estimates); err != nil {
 		return p, err
 	}
 	p.Private, p.Archived, p.Created = private != 0, archived != 0, time.UnixMilli(created).UTC()

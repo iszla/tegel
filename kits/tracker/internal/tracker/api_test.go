@@ -261,6 +261,27 @@ func TestAPI(t *testing.T) {
 		t.Fatalf("archive %d", s) // out of the way of the lists below
 	}
 
+	if s := a.do(http.MethodPut, "/api/tracker/projects/BE/estimates", "olle", map[string]any{"estimates": "sizes"}, nil); s != 204 {
+		t.Fatalf("scheme %d", s)
+	}
+	var sizes []tracker.SizeDTO
+	if s := a.do(http.MethodGet, "/api/tracker/sizes", "anna", nil, &sizes); s != 200 || len(sizes) != 5 {
+		t.Fatalf("sizes %d %+v", s, sizes)
+	}
+	var sized tracker.TaskDTO
+	if s := a.do(http.MethodPost, "/api/tracker/tasks", "olle", map[string]any{"projectId": be.ID, "typeId": "task", "title": "Sized", "size": "M"}, &sized); s != 201 || sized.Estimate != 3 {
+		t.Fatalf("sized %d %+v", s, sized)
+	}
+	if s := a.do(http.MethodPut, "/api/tracker/sizes/M", "olle", map[string]any{"value": 4}, nil); s != 204 {
+		t.Fatalf("put size %d", s)
+	}
+	if s := a.do(http.MethodPost, "/api/tracker/tasks/"+sized.Key+"/archive", "olle", map[string]any{"archived": true}, nil); s >= 300 {
+		t.Fatalf("archive %d", s)
+	}
+	if s := a.do(http.MethodPut, "/api/tracker/projects/BE/estimates", "olle", map[string]any{"estimates": "points"}, nil); s != 204 {
+		t.Fatalf("scheme back %d", s)
+	}
+
 	var history []tracker.ChangeDTO
 	if s := a.do(http.MethodGet, "/api/tracker/tasks/"+task.ID+"/history", "anna", nil, &history); s != 200 || len(history) != 3 || history[1].Field != "status" {
 		t.Fatalf("history %d %+v", s, history)

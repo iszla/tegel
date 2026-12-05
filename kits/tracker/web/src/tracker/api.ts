@@ -14,6 +14,7 @@ import type {
   PatchDto,
   PersonDto,
   ProjectDto,
+  SizeDto,
   QueryDto,
   StatusDto,
   TaskDto,
@@ -23,6 +24,8 @@ import type {
 // Types from the generated client, so they follow the Go DTOs.
 export type Task = TaskDto;
 export type Project = ProjectDto;
+export type Size = SizeDto;
+export type EstimateScheme = ProjectDto["estimates"];
 export type Status = StatusDto;
 export type TaskType = TypeDto;
 export type Person = PersonDto;
@@ -61,6 +64,10 @@ export const api = {
   deleteStatus: (id: string) => unwrap(sdk.trackerDeleteStatus({ path: { id } })),
   projects: (archived = false) => unwrap(sdk.trackerProjects({ query: { archived } })),
   createProject: (key: string, name: string, priv: boolean) => unwrap(sdk.trackerCreateProject({ body: { key, name, private: priv } })),
+  setEstimates: (ref: string, estimates: EstimateScheme) => unwrap(sdk.trackerSetProjectEstimates({ path: { ref }, body: { estimates } })),
+  sizes: () => unwrap(sdk.trackerSizes()),
+  putSize: (id: string, value: number) => unwrap(sdk.trackerPutSize({ path: { id }, body: { value } })),
+  deleteSize: (id: string) => unwrap(sdk.trackerDeleteSize({ path: { id } })),
   archiveProject: (ref: string, archived: boolean) => unwrap(sdk.trackerArchiveProject({ path: { ref }, body: { archived } })),
   access: (ref: string) => unwrap(sdk.trackerProjectAccess({ path: { ref } })),
   setRole: (ref: string, subject: string, role: string) => unwrap(sdk.trackerSetProjectRole({ path: { ref }, body: { subject, role } })),

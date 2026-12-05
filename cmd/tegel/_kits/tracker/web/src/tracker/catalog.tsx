@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { Me, Project, Status, TaskType } from "./api";
+import type { Me, Project, Size, Status, TaskType } from "./api";
 
 // Catalog is what every screen needs to label tasks, loaded once.
 export type Catalog = {
@@ -7,6 +7,7 @@ export type Catalog = {
   types: TaskType[];
   statuses: Status[];
   projects: Project[];
+  sizes: Size[];
   reload: () => Promise<void>;
 };
 

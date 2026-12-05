@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { api, categoryLabel, type Access, type Category, type Member, type Project, type Status } from "./api";
+import { api, categoryLabel, type Access, type Category, type EstimateScheme, type Member, type Project, type Status } from "./api";
 import { FieldGroups, ProjectFields } from "./AdminFields";
 import { useAction } from "./action";
 import { useCatalog } from "./catalog";
@@ -19,6 +19,7 @@ export function Admin() {
       <Projects />
       {me.admin && <Statuses />}
       {me.admin && <FieldGroups />}
+      {me.admin && <Sizes />}
       {me.admin && <Members />}
     </div>
   );
@@ -55,7 +56,16 @@ function Projects() {
             <tr key={p.id}>
               <td className="key">{p.key}</td>
               <td>
-                {p.name} {p.private && <span className="muted">private</span>} {p.archived && <span className="muted">archived</span>}
+                {p.name} {p.private && <span className="muted">private</span>}{" "}
+                <select
+                  value={p.estimates}
+                  aria-label={`${p.key} estimates`}
+                  onChange={(e) => run(async () => (await api.setEstimates(p.id, e.target.value as EstimateScheme), await Promise.all([load(), reload()])))}
+                >
+                  <option value="points">Points</option>
+                  <option value="sizes">T-shirt sizes</option>
+                  <option value="none">No estimates</option>
+                </select> {p.archived && <span className="muted">archived</span>}
                 {open === p.id && <ProjectAccess project={p} />}
                 {open === `fields:${p.id}` && <ProjectFields project={p} />}
               </td>
@@ -247,6 +257,56 @@ function Members() {
       >
         <input name="id" placeholder="User id" required aria-label="User id" />
         <button type="submit">Add member</button>
+      </form>
+    </section>
+  );
+}
+
+// Sizes are the tenant's T-shirt sizes and what each is worth in points, so
+// projects that size tasks still add up with projects that point them.
+function Sizes() {
+  const { sizes, reload } = useCatalog();
+  const { error, run } = useAction();
+  async function add(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const f = new FormData(form);
+    if (await run(async () => (await api.putSize(String(f.get("id")), Number(f.get("value"))), await reload()))) form.reset();
+  }
+  return (
+    <section>
+      <h2>Sizes</h2>
+      <p className="muted">Changing a size's value changes the estimate of every task of that size.</p>
+      {error && <p role="alert">{error}</p>}
+      <table className="tracker-table">
+        <tbody>
+          {sizes.map((s) => (
+            <tr key={s.id}>
+              <td className="key">{s.id}</td>
+              <td>
+                <input
+                  type="number"
+                  min={0}
+                  step="any"
+                  defaultValue={s.value}
+                  key={`${s.id}-${s.value}`}
+                  aria-label={`${s.id} value`}
+                  onBlur={(e) => Number(e.target.value) !== s.value && run(async () => (await api.putSize(s.id, Number(e.target.value)), await reload()))}
+                />
+              </td>
+              <td>
+                <button type="button" className="link danger" onClick={() => run(async () => (await api.deleteSize(s.id), await reload()))}>
+                  Delete
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <form className="tracker-quick" onSubmit={add}>
+        <input name="id" placeholder="XXL" required pattern="[A-Za-z0-9]{1,8}" size={6} aria-label="Size" />
+        <input name="value" type="number" min={0} step="any" required placeholder="Points" aria-label="Points" />
+        <button type="submit">Add size</button>
       </form>
     </section>
   );

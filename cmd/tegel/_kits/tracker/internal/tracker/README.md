@@ -8,7 +8,7 @@ The inbox, planning periods, worklogs and reports arrive in later versions of th
 
 | | |
 |---|---|
-| `internal/tracker/` | Go: types and statuses (`catalog.go`, `statuses.go`), projects (`projects.go`), the task tree (`tasks.go`), archiving (`archive.go`), filters and lists (`filter.go`), custom fields (`fields.go`), links (`links.go`), view preferences (`prefs.go`), boards (`boards.go`), live events (`events.go`), members and project roles (`members.go`), the counter check (`reconcile.go`), the API (`api.go`), wiring (`tracker.go`) |
+| `internal/tracker/` | Go: types and statuses (`catalog.go`, `statuses.go`), projects (`projects.go`), the task tree (`tasks.go`), archiving (`archive.go`), filters and lists (`filter.go`), custom fields (`fields.go`), links (`links.go`), estimates and sizes (`estimates.go`), view preferences (`prefs.go`), boards (`boards.go`), live events (`events.go`), members and project roles (`members.go`), the counter check (`reconcile.go`), the API (`api.go`), wiring (`tracker.go`) |
 | `migrations/V<n>__tracker_init.sql` | the tables, numbered after this service's migrations |
 | `web/src/tracker/` | the app (React), mounted at `/tracker` in `web/src/App.tsx`: task list with filter chips and your own columns, task detail, boards, command palette (Ctrl/Cmd+K), admin; `live.ts` holds the tab's one event stream |
 
@@ -19,6 +19,7 @@ The inbox, planning periods, worklogs and reports arrive in later versions of th
 - **Statuses** are tenant-wide, each in a category: `todo`, `in_progress`, `blocked` or `done`. Reports and progress see categories; boards choose their own columns. Changing a status's category applies to its tasks from now on and writes no history.
 - **Progress** of a task counts its descendants by project and category (`tracker_rollups`, kept by every write, checked hourly by the `tracker-reconcile` job). Descendants in projects the caller can't see show only as a `hidden` count, without points.
 - **History** records every change with a per-tenant sequence; **intervals** record how long a task spent in each (category, project, estimate), which reports read.
+- **Estimates** follow the project's scheme: `points` (a number; the default), `sizes` (a T-shirt size from the tenant's map, worth its value in points) or `none`. Progress adds points across projects whatever their scheme. Changing a size's value changes its tasks' estimates from now on, without history, like a status's category. Moving a task keeps its number in a points project, drops a size there, and drops both in a project without estimates. Leads set the scheme, admins the sizes (defaults XS 1, S 2, M 3, L 5, XL 8).
 - **Archiving** a task archives its subtree: hidden from lists by default, out of its ancestors' progress, history kept.
 - **Custom fields** belong to a project and may be limited to some types. Kinds: text, number, select, multi-select, date (`YYYY-MM-DD`), person, URL. A field in no group, or in an open group, is seen by everyone who sees the task; a **restricted field group**'s fields only by those given `tracker-field-viewer` (or any role with `tracker.field.view`) on `fieldgroup:<id>`. Fields the caller can't see don't exist for them: not on tasks, not in history, not settable, and filtering on them is refused. Moving a task to another project, or changing its type, drops values it no longer has a field for; history keeps them. Leads define fields, admins define field groups and who sees them.
 - **Links:** blocks / blocked by, relates to, duplicates / duplicated by. Linking needs edit rights on the task and sight of the other one. A task's `blockers` counts the tasks blocking it that aren't done, in any project (an anonymous number, like the hidden count); boards show it as a hint, and it never changes a status. Links to tasks the caller can't see show only as a hidden count, and their history rows are left out.
@@ -48,7 +49,7 @@ Users come from `People` (`tracker.LocalPeople(users)` for tegel's local users);
 
 ## API
 
-Under `/api/tracker` (see `/docs`): types, statuses, projects (+ `/key`, `/archive`, `/access`, `/fields`), fields, field groups (+ `/access`), boards (+ `/view`), tasks (+ `/links`) (`POST /tasks/query` takes a filter tree), task history, members, people search. Every handler uses the DTOs in `api.go`.
+Under `/api/tracker` (see `/docs`): types, statuses, projects (+ `/key`, `/archive`, `/access`, `/fields`, `/estimates`), sizes, fields, field groups (+ `/access`), boards (+ `/view`), tasks (+ `/links`) (`POST /tasks/query` takes a filter tree), task history, members, people search. Every handler uses the DTOs in `api.go`.
 
 A filter is a tree: leaves `{"field": "...", "values": [...]}` (any value matches) on `project`, `type`, `status`, `category`, `assignee` (`""` is unassigned), `reporter`, `parent` (`""` is top level), `descendant_of`, `id`, `field:<id>` (`""` matches empty) and `text` (every word must appear in the title or description, case-insensitively, with `LIKE`), combined with `{"op": "and" | "or" | "not", "children": [...]}`.
 

@@ -229,6 +229,12 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`), tenantID, ty.ID, ty.Name, ty.Icon, ty
 				return err
 			}
 		}
+		for i, s := range defaultSizes() {
+			if _, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_sizes (tenant_id, id, value, position) VALUES ($1, $2, $3, $4)`),
+				tenantID, s.ID, s.Value, i); err != nil {
+				return err
+			}
+		}
 		for i, s := range defaultStatuses() {
 			if _, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_statuses (tenant_id, id, name, category, position)
 VALUES ($1, $2, $3, $4, $5)`), tenantID, s.ID, s.Name, s.Category, i); err != nil {
