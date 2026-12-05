@@ -3,6 +3,7 @@ module github.com/iszla/tegel/kits/tracker
 go 1.27
 
 require (
+	github.com/danielgtaylor/huma/v2 v2.41.0
 	github.com/iszla/tegel/core v0.2.0
 	github.com/iszla/tegel/modules/audit v0.0.0
 	github.com/iszla/tegel/modules/auth v0.2.0
@@ -14,6 +15,7 @@ require (
 	github.com/iszla/tegel/modules/jobs v0.0.0
 	github.com/iszla/tegel/modules/markdown v0.0.0-00010101000000-000000000000
 	github.com/iszla/tegel/modules/migrate v0.0.0
+	github.com/iszla/tegel/modules/openapi v0.2.0
 	github.com/iszla/tegel/modules/session v0.3.0
 	github.com/iszla/tegel/modules/tenant v0.0.0
 	github.com/iszla/tegel/tegeltest v0.2.0

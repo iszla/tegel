@@ -25,6 +25,7 @@ import (
 	"github.com/iszla/tegel/modules/db"
 	"github.com/iszla/tegel/modules/jobs"
 	"github.com/iszla/tegel/modules/markdown"
+	"github.com/iszla/tegel/modules/openapi"
 	"github.com/iszla/tegel/modules/tenant"
 )
 
@@ -69,6 +70,8 @@ type Deps struct {
 	DB     *db.DB
 	Authz  *authz.Authz
 	People People
+	// API gets the tracker's endpoints under /api/tracker.
+	API *openapi.API
 	// Jobs runs the hourly reconcile (optional; without it, run Reconcile
 	// yourself).
 	Jobs *jobs.Jobs
@@ -90,6 +93,9 @@ func New(app *core.App, d Deps) *Tracker {
 	t := &Tracker{
 		db: d.DB, az: d.Authz, people: d.People, log: app.Logger("tracker"), now: time.Now,
 		md: markdown.New(markdown.WithReferences(markdown.Reference{Pattern: taskKeyPattern})),
+	}
+	if d.API != nil {
+		t.registerAPI(d.API)
 	}
 	if d.Jobs != nil {
 		d.Jobs.Every("tracker-reconcile", time.Hour, t.reconcileAll)

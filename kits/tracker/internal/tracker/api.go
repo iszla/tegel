@@ -1,0 +1,406 @@
+package tracker
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"time"
+
+	"github.com/danielgtaylor/huma/v2"
+
+	"github.com/iszla/tegel/modules/auth"
+	"github.com/iszla/tegel/modules/markdown"
+	"github.com/iszla/tegel/modules/openapi"
+	"github.com/iszla/tegel/modules/tenant"
+)
+
+// DTOs of the tracker API. They are the API's contract, separate from Task
+// and Project.
+type (
+	// TypeDTO is a task type.
+	TypeDTO struct {
+		ID       string `json:"id"`
+		Name     string `json:"name"`
+		Icon     string `json:"icon"`
+		Color    string `json:"color"`
+		Level    int    `json:"level" doc:"a child's level is equal to or higher than its parent's"`
+		Planning bool   `json:"planning"`
+	}
+	// StatusDTO is a status.
+	StatusDTO struct {
+		ID       string `json:"id"`
+		Name     string `json:"name"`
+		Category string `json:"category" enum:"todo,in_progress,blocked,done"`
+	}
+	// ProjectDTO is a project.
+	ProjectDTO struct {
+		ID       string    `json:"id"`
+		Key      string    `json:"key"`
+		Name     string    `json:"name"`
+		Private  bool      `json:"private"`
+		Archived bool      `json:"archived"`
+		Created  time.Time `json:"created"`
+	}
+	// NewProjectDTO creates a project.
+	NewProjectDTO struct {
+		Key     string `json:"key" pattern:"^[A-Za-z][A-Za-z0-9]{1,9}$" doc:"2-10 letters and digits; reserved forever"`
+		Name    string `json:"name" minLength:"1" maxLength:"100"`
+		Private bool   `json:"private,omitempty"`
+	}
+	// ProgressDTO is a subtree's progress as the caller may see it.
+	ProgressDTO struct {
+		Total      int            `json:"total"`
+		Done       int            `json:"done"`
+		Hidden     int            `json:"hidden" doc:"descendants in projects the caller can't see"`
+		Points     float64        `json:"points"`
+		DonePoints float64        `json:"donePoints"`
+		ByCategory map[string]int `json:"byCategory"`
+	}
+	// TaskDTO is a task.
+	TaskDTO struct {
+		ID              string      `json:"id"`
+		Key             string      `json:"key"`
+		ProjectID       string      `json:"projectId"`
+		TypeID          string      `json:"typeId"`
+		ParentID        string      `json:"parentId"`
+		Title           string      `json:"title"`
+		Description     string      `json:"description" doc:"markdown"`
+		DescriptionHTML string      `json:"descriptionHtml,omitempty" doc:"rendered for the caller; only on single tasks"`
+		StatusID        string      `json:"statusId"`
+		Category        string      `json:"category" enum:"todo,in_progress,blocked,done"`
+		AssigneeID      string      `json:"assigneeId"`
+		ReporterID      string      `json:"reporterId"`
+		Estimate        float64     `json:"estimate"`
+		Archived        bool        `json:"archived"`
+		Created         time.Time   `json:"created"`
+		Updated         time.Time   `json:"updated"`
+		Version         int64       `json:"version"`
+		Progress        ProgressDTO `json:"progress"`
+	}
+	// NewTaskDTO creates a task.
+	NewTaskDTO struct {
+		ProjectID   string  `json:"projectId,omitempty" doc:"default: the parent's project"`
+		TypeID      string  `json:"typeId"`
+		ParentID    string  `json:"parentId,omitempty" doc:"id or key"`
+		Title       string  `json:"title" minLength:"1" maxLength:"300"`
+		Description string  `json:"description,omitempty" maxLength:"100000" doc:"markdown"`
+		StatusID    string  `json:"statusId,omitempty"`
+		AssigneeID  string  `json:"assigneeId,omitempty"`
+		Estimate    float64 `json:"estimate,omitempty" minimum:"0"`
+	}
+	// PatchDTO changes a task; absent fields stay.
+	PatchDTO struct {
+		Title       *string  `json:"title,omitempty" maxLength:"300"`
+		Description *string  `json:"description,omitempty" maxLength:"100000"`
+		StatusID    *string  `json:"statusId,omitempty"`
+		AssigneeID  *string  `json:"assigneeId,omitempty" doc:"empty: unassigned"`
+		TypeID      *string  `json:"typeId,omitempty"`
+		ParentID    *string  `json:"parentId,omitempty" doc:"id or key; empty: top level"`
+		ProjectID   *string  `json:"projectId,omitempty"`
+		Estimate    *float64 `json:"estimate,omitempty" minimum:"0"`
+	}
+	// FilterDTO selects tasks: a leaf (field + values) or an op over children.
+	FilterDTO struct {
+		Op       string      `json:"op,omitempty" enum:"and,or,not"`
+		Children []FilterDTO `json:"children,omitempty"`
+		Field    string      `json:"field,omitempty" doc:"project, type, status, category, assignee, reporter, parent, descendant_of, text"`
+		Values   []string    `json:"values,omitempty"`
+	}
+	// QueryDTO lists tasks.
+	QueryDTO struct {
+		Filter   FilterDTO `json:"filter,omitzero"`
+		Archived bool      `json:"archived,omitempty"`
+		Limit    int       `json:"limit,omitempty" minimum:"0" maximum:"2000"`
+		Offset   int       `json:"offset,omitempty" minimum:"0"`
+	}
+	// ChangeDTO is one change in a task's history.
+	ChangeDTO struct {
+		Seq      int64     `json:"seq"`
+		Field    string    `json:"field"`
+		Old      string    `json:"old"`
+		New      string    `json:"new"`
+		Actor    string    `json:"actor"`
+		Time     time.Time `json:"time"`
+		Category string    `json:"category"`
+	}
+	// PersonDTO is a user.
+	PersonDTO struct {
+		ID        string `json:"id"`
+		Name      string `json:"name"`
+		AvatarURL string `json:"avatarUrl,omitempty"`
+	}
+
+	typesOut    struct{ Body []TypeDTO }
+	statusesOut struct{ Body []StatusDTO }
+	projectOut  struct{ Body ProjectDTO }
+	projectsOut struct{ Body []ProjectDTO }
+	taskOut     struct{ Body TaskDTO }
+	tasksOut    struct{ Body []TaskDTO }
+	historyOut  struct{ Body []ChangeDTO }
+	peopleOut   struct{ Body []PersonDTO }
+	refIn       struct {
+		Ref string `path:"ref" doc:"id or key"`
+	}
+	archiveIn struct {
+		Ref  string `path:"ref" doc:"id or key"`
+		Body struct {
+			Archived bool `json:"archived"`
+		}
+	}
+)
+
+func projectDTO(p Project) ProjectDTO {
+	return ProjectDTO(p)
+}
+
+func taskDTO(t Task) TaskDTO {
+	by := map[string]int{}
+	for c, n := range t.Progress.ByCategory {
+		by[string(c)] = n
+	}
+	return TaskDTO{
+		ID: t.ID, Key: t.Key, ProjectID: t.ProjectID, TypeID: t.TypeID, ParentID: t.ParentID, Title: t.Title, Description: t.Description,
+		StatusID: t.StatusID, Category: string(t.Category), AssigneeID: t.AssigneeID, ReporterID: t.ReporterID, Estimate: t.Estimate,
+		Archived: t.Archived, Created: t.Created, Updated: t.Updated, Version: t.Version,
+		Progress: ProgressDTO{
+			Total: t.Progress.Total, Done: t.Progress.Done, Hidden: t.Progress.Hidden,
+			Points: t.Progress.Points, DonePoints: t.Progress.DonePoints, ByCategory: by,
+		},
+	}
+}
+
+func (f FilterDTO) filter() Filter {
+	out := Filter{Op: f.Op, Field: f.Field, Values: f.Values}
+	for _, c := range f.Children {
+		out.Children = append(out.Children, c.filter())
+	}
+	return out
+}
+
+// apiError turns the tracker's errors into HTTP answers.
+func apiError(err error) error {
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, ErrNotFound):
+		return huma.Error404NotFound("not found")
+	case errors.Is(err, ErrForbidden):
+		return huma.Error403Forbidden("not allowed")
+	case errors.Is(err, ErrInvalid):
+		return huma.Error422UnprocessableEntity(err.Error())
+	case errors.Is(err, ErrConflict):
+		return huma.Error409Conflict(err.Error())
+	}
+	return err
+}
+
+// signedIn answers 404 without a tenant and 401 without a user.
+func signedIn(ctx context.Context) error {
+	if _, ok := tenant.Lookup(ctx); !ok {
+		return huma.Error404NotFound("")
+	}
+	if _, ok := auth.From(ctx); !ok {
+		return huma.Error401Unauthorized("sign in")
+	}
+	return nil
+}
+
+// handle wraps a handler with the sign-in check and error mapping.
+func handle[I, O any](fn func(ctx context.Context, in *I) (*O, error)) func(context.Context, *I) (*O, error) {
+	return func(ctx context.Context, in *I) (*O, error) {
+		if err := signedIn(ctx); err != nil {
+			return nil, err
+		}
+		out, err := fn(ctx, in)
+		return out, apiError(err)
+	}
+}
+
+// taskURL is where the UI shows a task.
+func taskURL(ctx context.Context, key string) string {
+	return tenant.Prefix(ctx) + "/tracker/tasks/" + key
+}
+
+// renderDescription renders a task's markdown for the caller: mentions
+// through People, references to tasks they can see as links.
+func (t *Tracker) renderDescription(ctx context.Context, src string) (string, error) {
+	return t.md.Render(ctx, src, markdown.Resolvers{
+		People: func(ctx context.Context, ids []string) (map[string]markdown.Person, error) {
+			people, err := t.people.Get(ctx, ids)
+			if err != nil {
+				return nil, err
+			}
+			out := make(map[string]markdown.Person, len(people))
+			for id, p := range people {
+				out[id] = markdown.Person{Name: p.Name}
+			}
+			return out, nil
+		},
+		References: func(ctx context.Context, keys []string) (map[string]markdown.Link, error) {
+			out := map[string]markdown.Link{}
+			for _, k := range keys {
+				r, err := t.visible(ctx, t.db, tenant.From(ctx), k)
+				if errors.Is(err, ErrNotFound) {
+					continue
+				}
+				if err != nil {
+					return nil, err
+				}
+				out[k] = markdown.Link{URL: taskURL(ctx, r.Key), Title: r.Title}
+			}
+			return out, nil
+		},
+	})
+}
+
+func (t *Tracker) registerAPI(api *openapi.API) {
+	op := func(id, method, path, summary string) huma.Operation {
+		o := huma.Operation{OperationID: id, Method: method, Path: "/api/tracker" + path, Summary: summary, Tags: []string{"tracker"}}
+		if method == http.MethodPost && id != "trackerQueryTasks" {
+			o.DefaultStatus = http.StatusCreated
+		}
+		return o
+	}
+
+	huma.Register(api, op("trackerTypes", http.MethodGet, "/types", "Task types"), handle(func(ctx context.Context, _ *struct{}) (*typesOut, error) {
+		types, err := t.Types(ctx)
+		out := &typesOut{Body: []TypeDTO{}}
+		for _, ty := range types {
+			out.Body = append(out.Body, TypeDTO(ty))
+		}
+		return out, err
+	}))
+
+	huma.Register(api, op("trackerStatuses", http.MethodGet, "/statuses", "Statuses"), handle(func(ctx context.Context, _ *struct{}) (*statusesOut, error) {
+		statuses, err := t.Statuses(ctx)
+		out := &statusesOut{Body: []StatusDTO{}}
+		for _, s := range statuses {
+			out.Body = append(out.Body, StatusDTO{ID: s.ID, Name: s.Name, Category: string(s.Category)})
+		}
+		return out, err
+	}))
+
+	huma.Register(api, op("trackerProjects", http.MethodGet, "/projects", "Projects the caller can see"),
+		handle(func(ctx context.Context, in *struct {
+			Archived bool `query:"archived"`
+		},
+		) (*projectsOut, error) {
+			projects, err := t.Projects(ctx, in.Archived)
+			out := &projectsOut{Body: []ProjectDTO{}}
+			for _, p := range projects {
+				out.Body = append(out.Body, projectDTO(p))
+			}
+			return out, err
+		}))
+
+	huma.Register(api, op("trackerCreateProject", http.MethodPost, "/projects", "Create a project"),
+		handle(func(ctx context.Context, in *struct{ Body NewProjectDTO }) (*projectOut, error) {
+			p, err := t.CreateProject(ctx, NewProject{Key: in.Body.Key, Name: in.Body.Name, Private: in.Body.Private})
+			return &projectOut{Body: projectDTO(p)}, err
+		}))
+
+	huma.Register(api, op("trackerProject", http.MethodGet, "/projects/{ref}", "A project, by id or key"),
+		handle(func(ctx context.Context, in *refIn) (*projectOut, error) {
+			p, err := t.Project(ctx, in.Ref)
+			return &projectOut{Body: projectDTO(p)}, err
+		}))
+
+	huma.Register(api, op("trackerRenameProjectKey", http.MethodPut, "/projects/{ref}/key", "Change a project's key; old keys keep working"),
+		handle(func(ctx context.Context, in *struct {
+			Ref  string `path:"ref"`
+			Body struct {
+				Key string `json:"key"`
+			}
+		},
+		) (*projectOut, error) {
+			p, err := t.Project(ctx, in.Ref)
+			if err != nil {
+				return nil, err
+			}
+			if err := t.RenameProjectKey(ctx, p.ID, in.Body.Key); err != nil {
+				return nil, err
+			}
+			p, err = t.Project(ctx, p.ID)
+			return &projectOut{Body: projectDTO(p)}, err
+		}))
+
+	archiveOp := op("trackerArchiveProject", http.MethodPost, "/projects/{ref}/archive", "Archive or restore a project")
+	archiveOp.DefaultStatus = http.StatusNoContent
+	huma.Register(api, archiveOp, handle(func(ctx context.Context, in *archiveIn) (*struct{}, error) {
+		p, err := t.Project(ctx, in.Ref)
+		if err != nil {
+			return nil, err
+		}
+		return nil, t.ArchiveProject(ctx, p.ID, in.Body.Archived)
+	}))
+
+	huma.Register(api, op("trackerCreateTask", http.MethodPost, "/tasks", "Create a task"),
+		handle(func(ctx context.Context, in *struct{ Body NewTaskDTO }) (*taskOut, error) {
+			task, err := t.CreateTask(ctx, NewTask(in.Body))
+			return &taskOut{Body: taskDTO(task)}, err
+		}))
+
+	huma.Register(api, op("trackerQueryTasks", http.MethodPost, "/tasks/query", "Tasks the caller can see that match a filter"),
+		handle(func(ctx context.Context, in *struct{ Body QueryDTO }) (*tasksOut, error) {
+			tasks, err := t.List(ctx, ListOptions{Filter: in.Body.Filter.filter(), Archived: in.Body.Archived, Limit: in.Body.Limit, Offset: in.Body.Offset})
+			out := &tasksOut{Body: []TaskDTO{}}
+			for _, task := range tasks {
+				out.Body = append(out.Body, taskDTO(task))
+			}
+			return out, err
+		}))
+
+	huma.Register(api, op("trackerTask", http.MethodGet, "/tasks/{ref}", "A task, by id or key (current or old)"),
+		handle(func(ctx context.Context, in *refIn) (*taskOut, error) {
+			task, err := t.Task(ctx, in.Ref)
+			if err != nil {
+				return nil, err
+			}
+			out := &taskOut{Body: taskDTO(task)}
+			out.Body.DescriptionHTML, err = t.renderDescription(ctx, task.Description)
+			return out, err
+		}))
+
+	huma.Register(api, op("trackerUpdateTask", http.MethodPatch, "/tasks/{ref}", "Change a task"),
+		handle(func(ctx context.Context, in *struct {
+			Ref  string `path:"ref"`
+			Body PatchDTO
+		},
+		) (*taskOut, error) {
+			task, err := t.Update(ctx, in.Ref, Patch(in.Body))
+			if err != nil {
+				return nil, err
+			}
+			task, err = t.Task(ctx, task.ID)
+			return &taskOut{Body: taskDTO(task)}, err
+		}))
+
+	archiveTask := op("trackerArchiveTask", http.MethodPost, "/tasks/{ref}/archive", "Archive or restore a task and its subtree")
+	archiveTask.DefaultStatus = http.StatusNoContent
+	huma.Register(api, archiveTask, handle(func(ctx context.Context, in *archiveIn) (*struct{}, error) {
+		return nil, t.Archive(ctx, in.Ref, in.Body.Archived)
+	}))
+
+	huma.Register(api, op("trackerTaskHistory", http.MethodGet, "/tasks/{ref}/history", "A task's changes, oldest first"),
+		handle(func(ctx context.Context, in *refIn) (*historyOut, error) {
+			changes, err := t.History(ctx, in.Ref)
+			out := &historyOut{Body: []ChangeDTO{}}
+			for _, c := range changes {
+				out.Body = append(out.Body, ChangeDTO{Seq: c.Seq, Field: c.Field, Old: c.Old, New: c.New, Actor: c.Actor, Time: c.Time, Category: string(c.Category)})
+			}
+			return out, err
+		}))
+
+	huma.Register(api, op("trackerPeople", http.MethodGet, "/people", "Find people by name"),
+		handle(func(ctx context.Context, in *struct {
+			Q string `query:"q" maxLength:"100"`
+		},
+		) (*peopleOut, error) {
+			people, err := t.people.Search(ctx, in.Q, 20)
+			out := &peopleOut{Body: []PersonDTO{}}
+			for _, p := range people {
+				out.Body = append(out.Body, PersonDTO(p))
+			}
+			return out, err
+		}))
+}

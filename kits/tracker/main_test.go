@@ -3,6 +3,7 @@ package main
 import (
 	"net/http"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/iszla/tegel/tegeltest"
@@ -14,5 +15,15 @@ func TestServiceRuns(t *testing.T) {
 	srv := tegeltest.Start(t, app)
 	if res := srv.GetManagement("/health/ready"); res.Status != http.StatusOK {
 		t.Fatalf("ready: %d %s", res.Status, res.Body)
+	}
+}
+
+func TestOpenAPIServed(t *testing.T) {
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_PATH="+filepath.Join(t.TempDir(), "app.db")))
+	wire(app)
+	srv := tegeltest.Start(t, app)
+	res := srv.Get("/openapi.json")
+	if res.Status != 200 || !strings.Contains(res.Body, "trackerQueryTasks") {
+		t.Fatalf("%d %.200s", res.Status, res.Body)
 	}
 }
