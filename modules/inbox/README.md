@@ -32,7 +32,7 @@ The module has no HTTP API of its own: expose it through your API's DTOs (the tr
 
 ## How it works
 
-- **Checked when notified.** A recipient who turned the kind off, or lacks `Perm` on `Scope` (`authz.For`), gets nothing: no entry, no badge. Recipients are de-duplicated; ones who aren't members of the tenant have no permissions and are dropped.
+- **Checked when notified.** A recipient who turned the kind off, or lacks `Perm` on `Scope` (`authz.For`), gets nothing: no entry, no badge. Recipients are de-duplicated; ones who aren't members of the tenant have no permissions and are dropped. The check reads committed data, not the caller's `tx`: a permission granted in the same transaction as the `Notify` isn't seen yet, so grant first and commit.
 - **References resolved when read.** `List` calls each source's resolver once per page with all its references. References no resolver returns (the reader lost access, the task is gone, no source for the prefix) list with `Available: false` and an empty item.
 - **Grouping.** Unread notifications with the same `Group` collapse into one entry: its count goes up and it shows the latest kind, ref and actor. Once read, the next one starts a new entry. An empty `Group` never collapses.
 - **Live.** With `WithLive`, every entry written publishes `{type: "inbox", id}` on `user:<id>` (scope `user:<id>`), in the same transaction. Rolled back notifications push nothing.
