@@ -2,6 +2,7 @@ package auth_test
 
 import (
 	"context"
+	"database/sql"
 	"net/http"
 	"strings"
 	"testing"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/db/sqlite"
+	"github.com/iszla/tegel/modules/tenant"
 	"github.com/iszla/tegel/tegeltest"
 )
 
@@ -118,5 +120,82 @@ func TestTokensRequirePrincipalSubject(t *testing.T) {
 	e := newTokens(t)
 	if _, _, err := e.tokens.Issue(context.Background(), auth.TokenSpec{}); err == nil {
 		t.Fatal("expected error")
+	}
+}
+
+// tenantFromHeader stands in for modules/tenant's resolver: it must run
+// before auth so tokens can check the request's tenant.
+func tenantFromHeader(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if id := r.Header.Get("X-Tenant"); id != "" {
+			r = r.WithContext(tenant.With(r.Context(), id))
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func newTenantTokens(t *testing.T, path string) (*auth.Tokens, *tegeltest.Server) {
+	t.Helper()
+	app := tegeltest.New(t)
+	app.Use(tenantFromHeader)
+	tokens := auth.NewTokens(app, sqlite.New(app, sqlite.WithPath(path)))
+	a := auth.New(app, tokens)
+	app.Routes(func(r chi.Router) { r.With(a.Require()).Get("/me", whoami) })
+	return tokens, tegeltest.Start(t, app)
+}
+
+func TestTokensAreBoundToTheirTenant(t *testing.T) {
+	tokens, srv := newTenantTokens(t, t.TempDir()+"/a.db")
+	acme := tenant.With(context.Background(), "acme")
+	tok, info, err := tokens.Issue(acme, auth.TokenSpec{Principal: *agent})
+	if err != nil || info.Tenant != "acme" {
+		t.Fatalf("%+v %v", info, err)
+	}
+	if res := get(srv, "/me", "Authorization", "Bearer "+tok, "X-Tenant", "acme"); res.Status != http.StatusOK {
+		t.Fatalf("own tenant: %+v", res)
+	}
+	if res := get(srv, "/me", "Authorization", "Bearer "+tok, "X-Tenant", "globex"); res.Status != http.StatusUnauthorized {
+		t.Fatalf("other tenant: %+v", res)
+	}
+	if res := get(srv, "/me", "Authorization", "Bearer "+tok); res.Status != http.StatusUnauthorized {
+		t.Fatalf("no tenant: %+v", res)
+	}
+
+	// A token issued outside any tenant works everywhere, as before.
+	global, _, _ := tokens.Issue(context.Background(), auth.TokenSpec{Principal: *agent})
+	if res := get(srv, "/me", "Authorization", "Bearer "+global, "X-Tenant", "globex"); res.Status != http.StatusOK {
+		t.Fatalf("global token: %+v", res)
+	}
+
+	// List shows the tokens of the tenant in ctx; without one, all of them.
+	if list, _ := tokens.List(tenant.With(context.Background(), "globex"), "1"); len(list) != 0 {
+		t.Fatalf("globex sees %+v", list)
+	}
+	if list, _ := tokens.List(acme, "1"); len(list) != 1 || list[0].ID != info.ID || list[0].Tenant != "acme" {
+		t.Fatalf("acme sees %+v", list)
+	}
+	if list, _ := tokens.List(context.Background(), "1"); len(list) != 2 {
+		t.Fatalf("all %+v", list)
+	}
+}
+
+func TestTokensAddTenantColumnToExistingTable(t *testing.T) {
+	path := t.TempDir() + "/a.db"
+	old, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := old.Exec(`CREATE TABLE tegel_api_tokens (id TEXT PRIMARY KEY, hash TEXT NOT NULL UNIQUE, subject TEXT NOT NULL,
+label TEXT NOT NULL, principal TEXT NOT NULL, created_ms BIGINT NOT NULL, expires_ms BIGINT NOT NULL, last_used_ms BIGINT NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	_ = old.Close()
+	tokens, srv := newTenantTokens(t, path)
+	tok, _, err := tokens.Issue(tenant.With(context.Background(), "acme"), auth.TokenSpec{Principal: *agent})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res := get(srv, "/me", "Authorization", "Bearer "+tok, "X-Tenant", "acme"); res.Status != http.StatusOK {
+		t.Fatalf("%+v", res)
 	}
 }

@@ -17,11 +17,16 @@ import (
 
 	"github.com/iszla/tegel/core"
 	"github.com/iszla/tegel/modules/db"
+	"github.com/iszla/tegel/modules/tenant"
 )
 
 // Tokens issues long-lived, revocable API tokens (for devices, scripts,
 // integrations) and authenticates them as bearer tokens. Only a SHA-256 hash
 // of each token is stored.
+//
+// A token issued with a tenant in ctx (modules/tenant) only authenticates
+// requests for that tenant, so the tenant resolver must run before auth:
+// construct tenant.New before auth.New.
 type Tokens struct {
 	db     *db.DB
 	table  string
@@ -79,10 +84,18 @@ func (t *Tokens) init(ctx context.Context) error {
 	principal    TEXT NOT NULL,
 	created_ms   BIGINT NOT NULL,
 	expires_ms   BIGINT NOT NULL,
-	last_used_ms BIGINT NOT NULL
+	last_used_ms BIGINT NOT NULL,
+	tenant_id    TEXT NOT NULL DEFAULT ''
 )`))
 	if err != nil {
 		return fmt.Errorf("auth tokens: %w", err)
+	}
+	// Tables created before tenant_id existed get the column; their tokens
+	// stay valid for every tenant.
+	if _, err := t.db.ExecContext(ctx, t.q(`SELECT tenant_id FROM {table} WHERE 1 = 0`)); err != nil {
+		if _, err := t.db.ExecContext(ctx, t.q(`ALTER TABLE {table} ADD COLUMN tenant_id TEXT NOT NULL DEFAULT ''`)); err != nil {
+			return fmt.Errorf("auth tokens: adding tenant_id: %w", err)
+		}
 	}
 	_, err = t.db.ExecContext(ctx, t.q(`CREATE INDEX IF NOT EXISTS {table}_subject ON {table} (subject)`))
 	return err
@@ -96,6 +109,9 @@ type TokenSpec struct {
 	Label string
 	// Expires is when the token stops working; zero means never.
 	Expires time.Time
+	// Tenant binds the token to one tenant. Filled from the tenant in ctx
+	// when empty; a token without a tenant works for every tenant.
+	Tenant string
 }
 
 // TokenInfo describes an issued token, without the token itself.
@@ -103,6 +119,7 @@ type TokenInfo struct {
 	ID       string    `json:"id"`
 	Subject  string    `json:"subject"`
 	Label    string    `json:"label"`
+	Tenant   string    `json:"tenant,omitempty"`
 	Roles    []string  `json:"roles,omitempty"`
 	Created  time.Time `json:"created"`
 	Expires  time.Time `json:"expires,omitzero"`
@@ -146,22 +163,30 @@ func (t *Tokens) Issue(ctx context.Context, spec TokenSpec) (string, TokenInfo, 
 	if err != nil {
 		return "", TokenInfo{}, err
 	}
+	if spec.Tenant == "" {
+		spec.Tenant, _ = tenant.Lookup(ctx)
+	}
 	tok := t.prefix + base64.RawURLEncoding.EncodeToString(random(32))
 	info := TokenInfo{
-		ID: hex.EncodeToString(random(12)), Subject: p.Subject, Label: spec.Label, Roles: p.Roles,
+		ID: hex.EncodeToString(random(12)), Subject: p.Subject, Label: spec.Label, Tenant: spec.Tenant, Roles: p.Roles,
 		Created: t.now().UTC(), Expires: spec.Expires,
 	}
-	_, err = t.db.ExecContext(ctx, t.q(`INSERT INTO {table} (id, hash, subject, label, principal, created_ms, expires_ms, last_used_ms)
-VALUES ($1, $2, $3, $4, $5, $6, $7, 0)`), info.ID, tokenHash(tok), info.Subject, info.Label, string(data), millis(info.Created), millis(info.Expires))
+	_, err = t.db.ExecContext(ctx, t.q(`INSERT INTO {table} (id, hash, subject, label, principal, created_ms, expires_ms, last_used_ms, tenant_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, 0, $8)`), info.ID, tokenHash(tok), info.Subject, info.Label, string(data), millis(info.Created), millis(info.Expires), info.Tenant)
 	if err != nil {
 		return "", TokenInfo{}, fmt.Errorf("auth: issuing token: %w", err)
 	}
 	return tok, info, nil
 }
 
-// List returns subject's tokens, oldest first.
+// List returns subject's tokens, oldest first. With a tenant in ctx it
+// returns only the tokens bound to that tenant.
 func (t *Tokens) List(ctx context.Context, subject string) ([]TokenInfo, error) {
-	rows, err := t.db.QueryContext(ctx, t.q(`SELECT id, label, principal, created_ms, expires_ms, last_used_ms FROM {table} WHERE subject = $1 ORDER BY created_ms, id`), subject)
+	query, args := `SELECT id, label, principal, created_ms, expires_ms, last_used_ms, tenant_id FROM {table} WHERE subject = $1`, []any{subject}
+	if id, ok := tenant.Lookup(ctx); ok {
+		query, args = query+` AND tenant_id = $2`, append(args, id)
+	}
+	rows, err := t.db.QueryContext(ctx, t.q(query+` ORDER BY created_ms, id`), args...)
 	if err != nil {
 		return nil, err
 	}
@@ -171,7 +196,7 @@ func (t *Tokens) List(ctx context.Context, subject string) ([]TokenInfo, error) 
 		var info TokenInfo
 		var principal string
 		var created, expires, used int64
-		if err := rows.Scan(&info.ID, &info.Label, &principal, &created, &expires, &used); err != nil {
+		if err := rows.Scan(&info.ID, &info.Label, &principal, &created, &expires, &used, &info.Tenant); err != nil {
 			return nil, err
 		}
 		var p Principal
@@ -214,15 +239,20 @@ func (t *Tokens) Authenticate(r *http.Request) (*Principal, error) {
 		return nil, nil
 	}
 	ctx := r.Context()
-	var id, principal string
+	var id, principal, bound string
 	var expires, used int64
-	err := t.db.QueryRowContext(ctx, t.q(`SELECT id, principal, expires_ms, last_used_ms FROM {table} WHERE hash = $1`), tokenHash(tok)).
-		Scan(&id, &principal, &expires, &used)
+	err := t.db.QueryRowContext(ctx, t.q(`SELECT id, principal, expires_ms, last_used_ms, tenant_id FROM {table} WHERE hash = $1`), tokenHash(tok)).
+		Scan(&id, &principal, &expires, &used, &bound)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrInvalidCredentials
 	}
 	if err != nil {
 		return nil, err
+	}
+	if bound != "" {
+		if got, ok := tenant.Lookup(ctx); !ok || got != bound {
+			return nil, ErrInvalidCredentials
+		}
 	}
 	now := t.now()
 	if expires != 0 && now.UnixMilli() >= expires {

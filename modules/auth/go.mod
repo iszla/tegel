@@ -11,6 +11,7 @@ require (
 	github.com/iszla/tegel/modules/db/sqlite v0.3.0
 	github.com/iszla/tegel/modules/openapi v0.2.0
 	github.com/iszla/tegel/modules/session v0.3.0
+	github.com/iszla/tegel/modules/tenant v0.0.0
 	github.com/iszla/tegel/tegeltest v0.2.0
 	github.com/iszla/tegel/tegeltest/containers v0.2.0
 )
@@ -100,3 +101,5 @@ replace github.com/iszla/tegel/modules/session => ../session
 replace github.com/iszla/tegel/tegeltest => ../../tegeltest
 
 replace github.com/iszla/tegel/tegeltest/containers => ../../tegeltest/containers
+
+replace github.com/iszla/tegel/modules/tenant => ../tenant

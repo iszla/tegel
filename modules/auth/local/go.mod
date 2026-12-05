@@ -105,3 +105,5 @@ replace github.com/iszla/tegel/modules/session => ../../session
 replace github.com/iszla/tegel/tegeltest => ../../../tegeltest
 
 replace github.com/iszla/tegel/tegeltest/containers => ../../../tegeltest/containers
+
+replace github.com/iszla/tegel/modules/tenant => ../../tenant
