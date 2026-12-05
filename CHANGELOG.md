@@ -10,6 +10,8 @@
 - `modules/live`: streams only for the tenant's members.
 - `modules/ratelimit`: IPv6 clients keyed by /64; a full table forgets idle keys first. `modules/redis`: rate keys expire after one period.
 - `modules/auth/local`: cached Basic checks don't count against the login limit.
+- `modules/auth`: `Auth.CheckSubjects`; with `users.Active` (auth/local), disabled and deleted users lose their sessions and tokens at once. Wired in scaffolds and kits.
+- `modules/auth/oidc`: ID tokens are refused as bearer tokens.
 - `modules/audit`: `List` inside a tenant sees only that tenant (`AllTenants` for operators).
 - `modules/ssr`: `Protect` reads a multipart form only up to the token.
 - `modules/files`: HTML/SVG/XML only as attachments, no sniffing, CSP sandbox.
