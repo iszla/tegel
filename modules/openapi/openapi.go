@@ -19,6 +19,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/iszla/tegel/core"
+	"github.com/iszla/tegel/core/config"
 )
 
 // Config is the "openapi" config section.
@@ -36,14 +37,23 @@ type Config struct {
 	SchemasPath string `koanf:"schemas_path"`
 }
 
-// Validate checks the docs renderer.
+// Validate checks the docs renderer and the paths.
 func (c Config) Validate() error {
+	var errs []error
 	switch c.DocsRenderer {
 	case huma.DocsRendererScalar, huma.DocsRendererStoplightElements, huma.DocsRendererSwaggerUI:
-		return nil
 	default:
-		return fmt.Errorf("docs_renderer %q is not scalar, stoplight or swagger-ui", c.DocsRenderer)
+		errs = append(errs, fmt.Errorf("docs_renderer %q is not scalar, stoplight or swagger-ui", c.DocsRenderer))
 	}
+	for _, p := range [][2]string{{"spec_path", c.SpecPath}, {"docs_path", c.DocsPath}, {"schemas_path", c.SchemasPath}} {
+		if p[1] == "" && p[0] != "spec_path" {
+			continue // empty disables docs and schemas
+		}
+		if err := config.CheckPath(p[0], p[1]); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	return errors.Join(errs...)
 }
 
 // Option sets a code default; config still overrides it.
@@ -70,17 +80,21 @@ type API struct {
 	huma.API
 }
 
-// New creates the API. Register operations before the app starts;
-// registering later panics.
-func New(app *core.App, opts ...Option) *API {
-	cfg := Config{
-		Title:        app.Name(),
+func defaultConfig() Config {
+	return Config{
 		Version:      "0.1.0",
 		SpecPath:     "/openapi",
 		DocsPath:     "/docs",
 		DocsRenderer: huma.DocsRendererScalar,
 		SchemasPath:  "/schemas",
 	}
+}
+
+// New creates the API. Register operations before the app starts;
+// registering later panics.
+func New(app *core.App, opts ...Option) *API {
+	cfg := defaultConfig()
+	cfg.Title = app.Name()
 	for _, o := range opts {
 		o(&cfg)
 	}
@@ -88,12 +102,15 @@ func New(app *core.App, opts ...Option) *API {
 
 	hc := huma.DefaultConfig(cfg.Title, cfg.Version)
 	hc.Info.Description = cfg.Description
+	if cfg.Validate() != nil {
+		// huma and chi panic on bad renderers and paths; the error is
+		// already recorded and Start reports it.
+		def := defaultConfig()
+		cfg.DocsRenderer, cfg.SpecPath, cfg.DocsPath, cfg.SchemasPath = def.DocsRenderer, def.SpecPath, def.DocsPath, def.SchemasPath
+	}
 	hc.OpenAPIPath = cfg.SpecPath
 	hc.DocsPath = cfg.DocsPath
 	hc.DocsRenderer = cfg.DocsRenderer
-	if cfg.Validate() != nil {
-		hc.DocsRenderer = huma.DocsRendererScalar // huma panics on unknown renderers; the error is already recorded
-	}
 	hc.SchemasPath = cfg.SchemasPath
 	hc.CreateHooks = nil // no "$schema" fields or Link headers in responses: DTOs stay exactly as declared
 

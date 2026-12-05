@@ -313,6 +313,7 @@ func TestInvalidConfigIsReported(t *testing.T) {
 		"TEGEL_TELEMETRY_OTLP_PROTOCOL=carrier-pigeon": "protocol",
 		"TEGEL_TELEMETRY_SAMPLE_RATIO=1.5":             "sample_ratio",
 		"TEGEL_TELEMETRY_OTLP_ENDPOINT=localhost:4318": "endpoint",
+		"TEGEL_TELEMETRY_PROMETHEUS_PATH=metrics":      "prometheus.path",
 	} {
 		app := tegeltest.New(t, tegeltest.WithEnv(env))
 		telemetry.New(app)

@@ -110,6 +110,16 @@ func TestCoexistsWithPlainRoutesAndCoreMiddleware(t *testing.T) {
 	}
 }
 
+func TestPathValidation(t *testing.T) {
+	for _, env := range []string{"TEGEL_OPENAPI_SPEC_PATH=openapi", "TEGEL_OPENAPI_DOCS_PATH=/docs/", "TEGEL_OPENAPI_SCHEMAS_PATH=/s/{x}"} {
+		app := tegeltest.New(t, tegeltest.WithEnv(env))
+		openapi.New(app)
+		if err := app.Start(context.Background()); err == nil || !strings.Contains(err.Error(), "_path") {
+			t.Errorf("%s: err = %v", env, err)
+		}
+	}
+}
+
 func TestDocsRendererValidation(t *testing.T) {
 	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_OPENAPI_DOCS_RENDERER=fancy"))
 	openapi.New(app)

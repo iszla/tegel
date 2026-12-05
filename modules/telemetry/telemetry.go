@@ -39,6 +39,7 @@ import (
 	tracenoop "go.opentelemetry.io/otel/trace/noop"
 
 	"github.com/iszla/tegel/core"
+	"github.com/iszla/tegel/core/config"
 )
 
 const scope = "github.com/iszla/tegel/modules/telemetry"
@@ -92,6 +93,11 @@ func (c Config) Validate() error {
 	}
 	if c.OTLP.MetricInterval <= 0 {
 		errs = append(errs, errors.New("otlp.metric_interval must be positive"))
+	}
+	if c.Prometheus.Enabled {
+		if err := config.CheckPath("prometheus.path", c.Prometheus.Path); err != nil {
+			errs = append(errs, err)
+		}
 	}
 	return errors.Join(errs...)
 }
