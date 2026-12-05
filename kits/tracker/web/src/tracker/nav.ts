@@ -62,3 +62,29 @@ export function onLinkClick(e: React.MouseEvent) {
   e.preventDefault();
   go(a.pathname + a.search);
 }
+
+// A task "peeked" opens in the panel over the list or board, keeping the
+// page under it; its key is in the URL (?task=BE-12), so it can be shared.
+export function peekHref(key: string): string {
+  const s = new URLSearchParams(window.location.search);
+  s.set("task", key);
+  return `${window.location.pathname}?${s}`;
+}
+
+export function closePeek() {
+  const s = new URLSearchParams(window.location.search);
+  s.delete("task");
+  const qs = s.toString();
+  go(window.location.pathname + (qs ? `?${qs}` : ""));
+}
+
+export function peeked(): string {
+  return new URLSearchParams(window.location.search).get("task")?.toUpperCase() ?? "";
+}
+
+// pageKey is the URL without the peeked task: a change in it is a new page.
+export function pageKey(): string {
+  const s = new URLSearchParams(window.location.search);
+  s.delete("task");
+  return window.location.pathname + "?" + s;
+}

@@ -7,7 +7,7 @@ import { byId, useCatalog } from "./catalog";
 import { FieldValue } from "./FieldValue";
 import { useFields } from "./fields";
 import { useLive } from "./live";
-import { go, href } from "./nav";
+import { go, peekHref } from "./nav";
 import { useNames } from "./people";
 import { Picker, loadPeople, type Choice } from "./Picker";
 import { usePrefs } from "./prefs";
@@ -220,7 +220,7 @@ export function TaskList() {
       const row = rows[focus];
       if (e.key === "j" || e.key === "ArrowDown") setFocus((f) => Math.min(f + 1, rows.length - 1));
       else if (e.key === "k" || e.key === "ArrowUp") setFocus((f) => Math.max(f - 1, 0));
-      else if (e.key === "Enter" && row) go({ name: "task", key: row.task.key });
+      else if (e.key === "Enter" && row) go(peekHref(row.task.key));
       else if (e.key === "x" && row) setSelected((s) => flip(s, row.task.id));
       else if (e.key === "s" && (row || selected.size)) setMenu("status");
       else if (e.key === "a" && (row || selected.size)) setMenu("assignee");
@@ -372,7 +372,7 @@ export function TaskList() {
                         ))}
                       <TypeIcon type={typeOf.get(t.typeId)} />
                       <span className="key">{t.key}</span>
-                      <a href={href({ name: "task", key: t.key })} className="title">
+                      <a href={peekHref(t.key)} className="title">
                         {t.title}
                       </a>
                       {t.blockers > 0 && <span className="hint-blocked">blocked by {t.blockers}</span>}

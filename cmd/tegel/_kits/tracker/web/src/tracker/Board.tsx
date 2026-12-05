@@ -7,7 +7,7 @@ import { byId, useCatalog } from "./catalog";
 import { FieldValue } from "./FieldValue";
 import { useFields } from "./fields";
 import { useLive, type LiveEvent } from "./live";
-import { href } from "./nav";
+import { peekHref } from "./nav";
 import { useNames } from "./people";
 import { usePrefs } from "./prefs";
 import { statusIcon } from "./Status";
@@ -383,7 +383,7 @@ function Card({ task, live, onDrag, cardFields }: { task: Task; live: boolean; o
   return (
     <a
       className={live ? "card live" : "card"}
-      href={href({ name: "task", key: task.key })}
+      href={peekHref(task.key)}
       draggable
       onDragStart={(e) => {
         e.dataTransfer.setData("text/plain", task.id);

@@ -489,4 +489,8 @@
   .side-view { position: relative; display: block; }
   .side-view-x { position: absolute; right: 4px; top: 50%; translate: 0 -50%; width: 24px; height: 24px; opacity: 0; }
   .side-view:hover .side-view-x, .side-view-x:focus-visible { opacity: 1; }
+  /* Task panel over the list or board */
+  .peek { position: fixed; inset: 0; z-index: 25; }
+  .peek .scrim { position: absolute; z-index: 0; background: rgb(0 0 0 / 0.18); }
+  .peek .panel { z-index: 1; }
 }

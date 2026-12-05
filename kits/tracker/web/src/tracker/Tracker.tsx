@@ -7,7 +7,8 @@ import { Board } from "./Board";
 import { Boards } from "./Boards";
 import { invalidateFields } from "./fields";
 import { useLive } from "./live";
-import { go, href, onLinkClick, useRoute, type Route } from "./nav";
+import { closePeek, go, href, onLinkClick, pageKey, peeked, useRoute, type Route } from "./nav";
+import { ExternalLink, X } from "lucide-react";
 import { SignIn } from "./SignIn";
 import { TaskDetail } from "./TaskDetail";
 import { Inbox } from "./Inbox";
@@ -26,9 +27,18 @@ export function Tracker() {
   const [error, setError] = useState("");
   const [palette, setPalette] = useState(false);
   // Each navigation remounts the list, which reads its filters from the URL.
+  // Opening or closing the task panel isn't a new visit.
   const [visit, setVisit] = useState(0);
+  const [peek, setPeek] = useState(peeked);
   useEffect(() => {
-    const on = () => setVisit((v) => v + 1);
+    let page = pageKey();
+    const on = () => {
+      setPeek(peeked());
+      if (pageKey() !== page) {
+        page = pageKey();
+        setVisit((v) => v + 1);
+      }
+    };
     window.addEventListener("popstate", on);
     return () => window.removeEventListener("popstate", on);
   }, []);
@@ -83,6 +93,7 @@ export function Tracker() {
           {route.name === "board" && <Board key={route.id} id={route.id} />}
           {route.name === "admin" && <Admin />}
           {route.name === "inbox" && <Inbox />}
+          {peek && (route.name === "list" || route.name === "board") && <Peek taskKey={peek} />}
           {palette && (
             <CommandPalette
               onClose={() => setPalette(false)}
@@ -132,4 +143,36 @@ function Crumbs({ route }: { route: Route }) {
       );
     }
   }
+}
+
+// Peek is the task panel over the list or board. Escape closes it.
+function Peek({ taskKey }: { taskKey: string }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !(e.target as HTMLElement).closest("input, textarea, select, .menu")) closePeek();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  return (
+    <div className="peek">
+      <div className="scrim peek-scrim" onClick={closePeek} />
+      <aside className="panel" aria-label={`Task ${taskKey}`}>
+        <div className="panel-top">
+          <span className="key">{taskKey}</span>
+          <div className="actions">
+            <a href={href({ name: "task", key: taskKey })} className="btn btn-ghost btn-icon" aria-label="Open as full page" title="Open as full page">
+              <ExternalLink className="ic" />
+            </a>
+            <button type="button" className="btn btn-ghost btn-icon" aria-label="Close" title="Close (Esc)" onClick={closePeek}>
+              <X className="ic" />
+            </button>
+          </div>
+        </div>
+        <div className="panel-body">
+          <TaskDetail key={taskKey} taskKey={taskKey} mode="panel" />
+        </div>
+      </aside>
+    </div>
+  );
 }
