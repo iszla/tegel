@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { ChevronDown, ChevronRight, Columns3, Plus } from "lucide-react";
-import { and, api, categoryLabel, leaf, type Category, type Filter, type Task } from "./api";
+import { Bookmark, ChevronDown, ChevronRight, Columns3, Plus } from "lucide-react";
+import { and, api, categoryLabel, leaf, type Category, type Filter, type SavedView, type Task } from "./api";
+import { viewsChanged } from "./Shell";
 import { Avatar, Progress, TypeIcon } from "./bits";
 import { byId, useCatalog } from "./catalog";
 import { FieldValue } from "./FieldValue";
@@ -242,9 +243,16 @@ export function TaskList() {
           <p className="sub">{tasks === null ? "Loading…" : `${count(tasks.length)}${tasks.length >= 500 ? " (the first 500)" : ""}`}</p>
         </div>
         <div className="actions">
+          <SaveView project={chips.project} />
           <div className="seg" role="group" aria-label="List mode">
             {(["tree", "flat"] as Mode[]).map((m) => (
-              <button key={m} type="button" className={prefs.mode === m ? "on" : ""} aria-pressed={prefs.mode === m} onClick={() => setPrefs({ ...prefs, mode: m })}>
+              <button
+                key={m}
+                type="button"
+                className={prefs.mode === m ? "on" : ""}
+                aria-pressed={prefs.mode === m}
+                onClick={() => setPrefs({ ...prefs, mode: m })}
+              >
                 {m === "tree" ? "Tree" : "Flat"}
               </button>
             ))}
@@ -270,7 +278,14 @@ export function TaskList() {
         </div>
       </div>
       <div className="toolbar">
-        <input type="search" className="chip-search" placeholder="Filter by text" value={chips.q} onChange={(e) => set({ q: e.target.value })} aria-label="Text" />
+        <input
+          type="search"
+          className="chip-search"
+          placeholder="Filter by text"
+          value={chips.q}
+          onChange={(e) => set({ q: e.target.value })}
+          aria-label="Text"
+        />
         <select className="chip" value={chips.project} onChange={(e) => set({ project: e.target.value })} aria-label="Project">
           <option value="">All projects</option>
           {projects.map((p) => (
@@ -325,7 +340,11 @@ export function TaskList() {
             </thead>
             <tbody>
               {rows.map(({ task: t, depth, context: ctx, kids }, i) => (
-                <tr key={t.id} className={[selected.has(t.id) ? "sel" : "", ctx ? "ctx" : "", i === focus ? "focus" : ""].join(" ")} onMouseDown={() => setFocus(i)}>
+                <tr
+                  key={t.id}
+                  className={[selected.has(t.id) ? "sel" : "", ctx ? "ctx" : "", i === focus ? "focus" : ""].join(" ")}
+                  onMouseDown={() => setFocus(i)}
+                >
                   <td className="cbcell">
                     <button
                       type="button"
@@ -512,7 +531,10 @@ function QuickCreate({ defaultProject, onCreated }: { defaultProject: string; on
 function LabelChip({ value, onChange }: { value: string; onChange: (label: string) => void }) {
   const [labels, setLabels] = useState<string[]>([]);
   useEffect(() => {
-    api.labels().then((l) => setLabels(l.map((x) => x.label)), () => undefined);
+    api.labels().then(
+      (l) => setLabels(l.map((x) => x.label)),
+      () => undefined,
+    );
   }, []);
   if (labels.length === 0 && !value) return null;
   return (
@@ -524,5 +546,87 @@ function LabelChip({ value, onChange }: { value: string; onChange: (label: strin
         </option>
       ))}
     </select>
+  );
+}
+
+// SaveView saves the list's current filters under a name: for the user,
+// for the filtered project (its leads), or for everyone (admins).
+function SaveView({ project }: { project: string }) {
+  const { me, projects } = useCatalog();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [scope, setScope] = useState<"personal" | "project" | "tenant">("personal");
+  const [error, setError] = useState("");
+  const box = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => box.current && !box.current.contains(e.target as Node) && setOpen(false);
+    document.addEventListener("mousedown", away);
+    return () => document.removeEventListener("mousedown", away);
+  }, [open]);
+  const p = projects.find((x) => x.id === project);
+  return (
+    <span className="pick">
+      <button type="button" className="btn" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <Bookmark className="ic" />
+        Save view
+      </button>
+      {open && (
+        <form
+          ref={box}
+          className="menu menu-form"
+          style={{ left: "auto", right: 0 }}
+          onSubmit={async (e) => {
+            e.preventDefault();
+            try {
+              await api.saveView({
+                name,
+                scope,
+                projectId: scope === "project" ? project : undefined,
+                query: window.location.search.replace(/^\?/, ""),
+              } as SavedView);
+              window.dispatchEvent(new Event(viewsChanged));
+              setOpen(false);
+              setName("");
+              setError("");
+            } catch (err) {
+              setError((err as Error).message);
+            }
+          }}
+        >
+          <input
+            className="menu-input"
+            autoFocus
+            required
+            maxLength={80}
+            placeholder="Name of the view"
+            aria-label="Name of the view"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <label className="check">
+            <input type="radio" name="scope" checked={scope === "personal"} onChange={() => setScope("personal")} /> Only me
+          </label>
+          {p && (
+            <label className="check">
+              <input type="radio" name="scope" checked={scope === "project"} onChange={() => setScope("project")} /> Everyone in {p.name}
+            </label>
+          )}
+          {me.admin && (
+            <label className="check">
+              <input type="radio" name="scope" checked={scope === "tenant"} onChange={() => setScope("tenant")} /> Everyone
+            </label>
+          )}
+          {error && (
+            <p role="alert" className="form-error">
+              {error}
+            </p>
+          )}
+          <button type="submit" className="btn btn-primary">
+            Save
+          </button>
+        </form>
+      )}
+    </span>
   );
 }

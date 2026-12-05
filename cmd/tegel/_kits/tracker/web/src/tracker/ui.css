@@ -485,4 +485,8 @@
   .drop { border-radius: var(--r-lg); }
   .drop.over { outline: 2px dashed var(--accent); outline-offset: 4px; }
   .drop-hint { font-size: 13px; padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: var(--r-lg); }
+  .menu-form { display: flex; flex-direction: column; gap: 8px; padding: 10px; min-width: 260px; }
+  .side-view { position: relative; display: block; }
+  .side-view-x { position: absolute; right: 4px; top: 50%; translate: 0 -50%; width: 24px; height: 24px; opacity: 0; }
+  .side-view:hover .side-view-x, .side-view-x:focus-visible { opacity: 1; }
 }

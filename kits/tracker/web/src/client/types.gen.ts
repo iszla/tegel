@@ -386,6 +386,19 @@ export type QueryDto = {
   offset?: number;
 };
 
+export type SavedViewDto = {
+  readonly created: string;
+  readonly id: string;
+  name: string;
+  readonly owner: string;
+  /**
+   * for project views
+   */
+  projectId?: string;
+  query: string;
+  scope: 'personal' | 'project' | 'tenant';
+};
+
 export type SizeDto = {
   id: string;
   value: number;
@@ -553,6 +566,16 @@ export type FieldGroupDtoWritable = {
    * only those given a role on fieldgroup:<id> see its fields
    */
   restricted: boolean;
+};
+
+export type SavedViewDtoWritable = {
+  name: string;
+  /**
+   * for project views
+   */
+  projectId?: string;
+  query: string;
+  scope: 'personal' | 'project' | 'tenant';
 };
 
 export type TrackerDeleteAttachmentData = {
@@ -2298,3 +2321,80 @@ export type TrackerTypesResponses = {
 };
 
 export type TrackerTypesResponse = TrackerTypesResponses[keyof TrackerTypesResponses];
+
+export type TrackerSavedViewsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/tracker/views';
+};
+
+export type TrackerSavedViewsErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerSavedViewsError = TrackerSavedViewsErrors[keyof TrackerSavedViewsErrors];
+
+export type TrackerSavedViewsResponses = {
+  /**
+   * OK
+   */
+  200: Array<SavedViewDto> | null;
+};
+
+export type TrackerSavedViewsResponse = TrackerSavedViewsResponses[keyof TrackerSavedViewsResponses];
+
+export type TrackerSaveViewData = {
+  body: SavedViewDtoWritable;
+  path?: never;
+  query?: never;
+  url: '/api/tracker/views';
+};
+
+export type TrackerSaveViewErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerSaveViewError = TrackerSaveViewErrors[keyof TrackerSaveViewErrors];
+
+export type TrackerSaveViewResponses = {
+  /**
+   * Created
+   */
+  201: SavedViewDto;
+};
+
+export type TrackerSaveViewResponse = TrackerSaveViewResponses[keyof TrackerSaveViewResponses];
+
+export type TrackerDeleteViewData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/views/{id}';
+};
+
+export type TrackerDeleteViewErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerDeleteViewError = TrackerDeleteViewErrors[keyof TrackerDeleteViewErrors];
+
+export type TrackerDeleteViewResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type TrackerDeleteViewResponse = TrackerDeleteViewResponses[keyof TrackerDeleteViewResponses];

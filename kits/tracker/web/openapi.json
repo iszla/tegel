@@ -1004,6 +1004,54 @@
         },
         "type": "object"
       },
+      "SavedViewDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "created": {
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "id": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "owner": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "projectId": {
+            "description": "for project views",
+            "type": "string"
+          },
+          "query": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "personal",
+              "project",
+              "tenant"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "scope",
+          "owner",
+          "query",
+          "created"
+        ],
+        "type": "object"
+      },
       "SizeDTO": {
         "additionalProperties": false,
         "properties": {
@@ -4052,6 +4100,116 @@
           }
         },
         "summary": "Task types",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/views": {
+      "get": {
+        "operationId": "trackerSavedViews",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedViewDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Saved views you can see",
+        "tags": [
+          "tracker"
+        ]
+      },
+      "post": {
+        "operationId": "trackerSaveView",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavedViewDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedViewDTO"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Save a view (project: leads; tenant: admins)",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/views/{id}": {
+      "delete": {
+        "operationId": "trackerDeleteView",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete a saved view",
         "tags": [
           "tracker"
         ]

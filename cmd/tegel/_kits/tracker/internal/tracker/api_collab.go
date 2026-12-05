@@ -221,3 +221,39 @@ func (t *Tracker) registerCollabAPI(api *openapi.API) {
 			return nil, t.inbox.SetPref(ctx, in.ID, in.Body.On)
 		}))
 }
+
+type (
+	// SavedViewDTO is a named list view; query is the list's URL query.
+	SavedViewDTO struct {
+		ID        string    `json:"id" readOnly:"true"`
+		Name      string    `json:"name" minLength:"1" maxLength:"80"`
+		Scope     string    `json:"scope" enum:"personal,project,tenant"`
+		Owner     string    `json:"owner" readOnly:"true"`
+		ProjectID string    `json:"projectId,omitempty" doc:"for project views"`
+		Query     string    `json:"query" maxLength:"4096"`
+		Created   time.Time `json:"created" readOnly:"true"`
+	}
+	savedViewOut  struct{ Body SavedViewDTO }
+	savedViewsOut struct{ Body []SavedViewDTO }
+)
+
+func (t *Tracker) registerViewAPI(api *openapi.API) {
+	huma.Register(api, op("trackerSavedViews", http.MethodGet, "/views", "Saved views you can see"),
+		handle(func(ctx context.Context, _ *struct{}) (*savedViewsOut, error) {
+			list, err := t.SavedViews(ctx)
+			out := &savedViewsOut{Body: []SavedViewDTO{}}
+			for _, v := range list {
+				out.Body = append(out.Body, SavedViewDTO(v))
+			}
+			return out, err
+		}))
+	huma.Register(api, op("trackerSaveView", http.MethodPost, "/views", "Save a view (project: leads; tenant: admins)"),
+		handle(func(ctx context.Context, in *struct{ Body SavedViewDTO }) (*savedViewOut, error) {
+			v, err := t.SaveView(ctx, SavedView(in.Body))
+			return &savedViewOut{Body: SavedViewDTO(v)}, err
+		}))
+	huma.Register(api, noContent(op("trackerDeleteView", http.MethodDelete, "/views/{id}", "Delete a saved view")),
+		handle(func(ctx context.Context, in *idIn) (*struct{}, error) {
+			return nil, t.DeleteView(ctx, in.ID)
+		}))
+}

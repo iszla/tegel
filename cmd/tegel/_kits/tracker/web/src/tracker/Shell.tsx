@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Columns3, Inbox as InboxIcon, ListTodo, Menu, Monitor, Moon, Search, SlidersHorizontal, Sun, X } from "lucide-react";
-import { api, type Board } from "./api";
+import { Bookmark, Columns3, Inbox as InboxIcon, ListTodo, Menu, Monitor, Moon, Search, SlidersHorizontal, Sun, Users, X } from "lucide-react";
+import { api, type Board, type SavedView } from "./api";
 import { useCatalog } from "./catalog";
 import { href, type Route } from "./nav";
 import { usePrefs } from "./prefs";
@@ -19,6 +19,9 @@ export function Shell({ route, crumbs, onSearch, children }: { route: Route; cru
   const [boards, setBoards] = useState<Board[]>([]);
   const [drawer, setDrawer] = useState(false);
   const unread = useUnread(me.id);
+  const views = useViews();
+  const here = window.location.pathname + window.location.search;
+  const viewLink = (v: SavedView) => `${href({ name: "list" })}${v.query ? `?${v.query}` : ""}`;
   useEffect(() => {
     api.boards().then(setBoards, () => undefined);
   }, []);
@@ -51,7 +54,7 @@ export function Shell({ route, crumbs, onSearch, children }: { route: Route; cru
               </span>
             )}
           </a>
-          <a href={href({ name: "list" })} className={on(route.name === "list" && !project)}>
+          <a href={href({ name: "list" })} className={on(route.name === "list" && !window.location.search)}>
             <ListTodo className="ic" />
             All tasks
           </a>
@@ -82,9 +85,41 @@ export function Shell({ route, crumbs, onSearch, children }: { route: Route; cru
                     Board
                   </a>
                 )}
+                {views
+                  .filter((v) => v.scope === "project" && v.projectId === p.id)
+                  .map((v) => (
+                    <a key={v.id} href={viewLink(v)} className={on(here === viewLink(v)) + " side-sub"}>
+                      {v.name}
+                    </a>
+                  ))}
               </div>
             );
           })}
+          {views.some((v) => v.scope !== "project") && <div className="side-head">Views</div>}
+          {views
+            .filter((v) => v.scope !== "project")
+            .map((v) => (
+              <span key={v.id} className="side-view">
+                <a href={viewLink(v)} className={on(here === viewLink(v))} title={v.scope === "tenant" ? "Shared with everyone" : "Only you"}>
+                  {v.scope === "tenant" ? <Users className="ic" /> : <Bookmark className="ic" />}
+                  {v.name}
+                </a>
+                {(v.owner === me.id || me.admin) && (
+                  <button
+                    type="button"
+                    className="btn btn-icon btn-ghost side-view-x"
+                    aria-label={`Delete the view ${v.name}`}
+                    onClick={async () => {
+                      if (!window.confirm(`Delete the view “${v.name}”${v.scope === "tenant" ? " for everyone" : ""}?`)) return;
+                      await api.deleteView(v.id).catch(() => undefined);
+                      window.dispatchEvent(new Event(viewsChanged));
+                    }}
+                  >
+                    <X className="ic" />
+                  </button>
+                )}
+              </span>
+            ))}
           <div className="side-foot">
             {(me.admin || me.canCreateProjects) && (
               <a href={href({ name: "admin" })} className={on(route.name === "admin")}>
@@ -143,4 +178,18 @@ export const avatarClass = (id: string) => `av-${(hash(id) % 5) + 1}`;
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/);
   return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? (parts[parts.length - 1][0] ?? "") : "")).toUpperCase() || "?";
+}
+
+// Saving or deleting a view fires this, so the sidebar reloads its list.
+export const viewsChanged = "tracker:views";
+
+function useViews(): SavedView[] {
+  const [views, setViews] = useState<SavedView[]>([]);
+  useEffect(() => {
+    const load = () => void api.views().then(setViews, () => undefined);
+    load();
+    window.addEventListener(viewsChanged, load);
+    return () => window.removeEventListener(viewsChanged, load);
+  }, []);
+  return views;
 }

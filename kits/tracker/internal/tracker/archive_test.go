@@ -72,7 +72,7 @@ func TestTenantIsolation(t *testing.T) {
 	e := start(t)
 	tenanttest.Schema(t, e.db, "tracker_tenants", "tracker_types", "tracker_statuses", "tracker_projects", "tracker_project_keys",
 		"tracker_tasks", "tracker_task_moves", "tracker_closure", "tracker_rollups", "tracker_history", "tracker_intervals", "tracker_boards", "tracker_field_groups", "tracker_fields", "tracker_field_values", "tracker_view_prefs", "tracker_links", "tracker_sizes",
-		"tracker_comments", "tracker_watchers", "tracker_labels", "tracker_attachments")
+		"tracker_comments", "tracker_watchers", "tracker_labels", "tracker_attachments", "tracker_saved_views")
 	// The same owner in both tenants, so only tenant filtering can keep them apart.
 	for _, ctx := range []context.Context{tenanttest.A(context.Background()), tenanttest.B(context.Background())} {
 		e.must(e.az.AddMember(ctx, "olle"))

@@ -6,6 +6,7 @@ import type {
   ChangeDto,
   AttachmentDto,
   CommentDto,
+  SavedViewDto,
   InboxEntryDto,
   InboxPrefDto,
   FieldDto,
@@ -38,6 +39,7 @@ export type Access = AccessDto;
 export type Change = ChangeDto;
 export type Me = MeDto;
 export type Comment = CommentDto;
+export type SavedView = SavedViewDto;
 export type Attachment = AttachmentDto;
 export type InboxEntry = InboxEntryDto;
 export type InboxPref = InboxPrefDto;
@@ -123,6 +125,9 @@ export const api = {
     const res = await fetch(`/api/tracker/tasks/${encodeURIComponent(ref)}/attachments`, { method: "POST", body: form });
     if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.detail || "The upload failed.");
   },
+  views: () => unwrap(sdk.trackerSavedViews()),
+  saveView: (body: SavedView) => unwrap(sdk.trackerSaveView({ body })),
+  deleteView: (id: string) => unwrap(sdk.trackerDeleteView({ path: { id } })),
   inbox: (unread: boolean, after?: string) => unwrap(sdk.trackerInbox({ query: { unread, after } })),
   unread: async () => (await unwrap(sdk.trackerInboxUnread())).unread,
   markRead: (id: string) => unwrap(sdk.trackerInboxRead({ path: { id } })),
