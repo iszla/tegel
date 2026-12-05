@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -292,7 +293,7 @@ func (t *Telemetry) setup(app *core.App, s *settings) error {
 
 func signalURL(endpoint, path string) string {
 	u, _ := url.Parse(endpoint)
-	u.Path += path
+	u.Path = strings.TrimRight(u.Path, "/") + path
 	return u.String()
 }
 
