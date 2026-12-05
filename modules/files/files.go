@@ -245,8 +245,9 @@ type UploadOptions struct {
 	// MaxFiles is the number of files accepted (default 1).
 	MaxFiles int
 	// Accept lists allowed extensions (".pdf") or content types
-	// ("application/zip", "image/*"), checked against the name and the
-	// sniffed content. Empty accepts everything.
+	// ("application/zip", "image/*"). A type must match by name and by
+	// sniffed content (a generic sniff passes, except for images); HTML
+	// content passes only under an HTML name. Empty accepts everything.
 	Accept []string
 }
 
@@ -435,6 +436,11 @@ func receive(src io.Reader, name string, opts UploadOptions) (Upload, error) {
 	return u, nil
 }
 
+// accepted checks an upload against accept. An extension entry needs the
+// name's extension; a type entry needs the type by name and the sniffed
+// type to match. Sniffing can't name every format, so a generic sniff
+// (octet-stream, zip, plain text) passes, except for images. HTML content
+// passes only under an HTML name.
 func accepted(accept []string, name, sniffed string) bool {
 	if len(accept) == 0 {
 		return true
@@ -442,16 +448,26 @@ func accepted(accept []string, name, sniffed string) bool {
 	ext := strings.ToLower(filepath.Ext(name))
 	sniffed, _, _ = mime.ParseMediaType(sniffed)
 	byName, _, _ := mime.ParseMediaType(ContentType(name))
+	generic := sniffed == "application/octet-stream" || sniffed == "application/zip" || sniffed == "text/plain"
+	htmlInDisguise := sniffed == "text/html" && byName != "text/html"
 	return slices.ContainsFunc(accept, func(a string) bool {
 		a = strings.ToLower(a)
+		match := func(t string) bool {
+			if p, ok := strings.CutSuffix(a, "*"); ok && strings.HasSuffix(p, "/") {
+				return strings.HasPrefix(t, p)
+			}
+			return t == a
+		}
 		switch {
 		case strings.HasPrefix(a, "."):
-			return a == ext
-		case strings.HasSuffix(a, "/*"):
-			p := strings.TrimSuffix(a, "*")
-			return strings.HasPrefix(sniffed, p) || strings.HasPrefix(byName, p)
+			return a == ext && !htmlInDisguise
+		case !match(byName):
+			return false
+		case match(sniffed):
+			return true
+		default:
+			return generic && !strings.HasPrefix(byName, "image/")
 		}
-		return a == sniffed || a == byName
 	})
 }
 
