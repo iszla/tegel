@@ -314,3 +314,17 @@ func TestExplainRedactsSecretMapValues(t *testing.T) {
 		t.Fatalf("headers: %q", e.Value)
 	}
 }
+
+// A section that a module bound but got wrong is reported once, as wrong,
+// not a second time as unknown.
+func TestFailedSectionIsNotUnused(t *testing.T) {
+	f := writeFile(t, "x.yaml", "app:\n  port: 0\nother:\n  nope: 1\n")
+	c := load(t, config.Options{Files: []string{f}})
+	v := validated{}
+	if err := c.Bind("app", &v); err == nil {
+		t.Fatal("validation passed")
+	}
+	if got := c.Unused(); !slices.Equal(got, []string{"other"}) {
+		t.Fatalf("unused = %v", got)
+	}
+}

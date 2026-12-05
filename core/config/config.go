@@ -68,11 +68,13 @@ type Config struct {
 	prefix string
 	env    map[string]string
 	bound  map[string]*boundSection
+	// claimed holds every section a Bind call asked for, bound or not.
+	claimed map[string]bool
 }
 
 // Load reads all files and the environment. It does not bind anything.
 func Load(o Options) (*Config, error) {
-	c := &Config{prefix: o.EnvPrefix, env: map[string]string{}, bound: map[string]*boundSection{}}
+	c := &Config{prefix: o.EnvPrefix, env: map[string]string{}, bound: map[string]*boundSection{}, claimed: map[string]bool{}}
 	for _, f := range o.OptionalFiles {
 		if err := c.addFile(f, true); err != nil {
 			return nil, err
@@ -118,6 +120,7 @@ func (c *Config) Bind(section string, target any) error {
 	if _, dup := c.bound[section]; dup {
 		return fmt.Errorf("config section %q is bound twice", section)
 	}
+	c.claimed[section] = true
 
 	fields := walk(rv.Elem(), nil)
 	values := map[string]any{}
@@ -212,7 +215,7 @@ func (c *Config) Unused() []string {
 	set := map[string]bool{}
 	for _, fl := range c.files {
 		for k := range fl.data {
-			if _, ok := c.bound[k]; !ok {
+			if !c.claimed[k] {
 				set[k] = true
 			}
 		}
