@@ -24,6 +24,8 @@ import type {
   StatusDto,
   TaskDto,
   TypeDto,
+  PeriodDto,
+  PlanDto,
 } from "../client";
 
 // Types from the generated client, so they follow the Go DTOs.
@@ -40,6 +42,8 @@ export type Change = ChangeDto;
 export type Me = MeDto;
 export type Comment = CommentDto;
 export type SavedView = SavedViewDto;
+export type Period = PeriodDto;
+export type Plan = PlanDto;
 export type Attachment = AttachmentDto;
 export type InboxEntry = InboxEntryDto;
 export type InboxPref = InboxPrefDto;
@@ -126,6 +130,11 @@ export const api = {
     if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.detail || "The upload failed.");
   },
   views: () => unwrap(sdk.trackerSavedViews()),
+  periods: () => unwrap(sdk.trackerPeriods()).then((l) => l ?? []),
+  createPeriod: (body: { name: string; start: string; end: string }) => unwrap(sdk.trackerCreatePeriod({ body: body as Period })),
+  renamePeriod: (id: string, name: string) => unwrap(sdk.trackerRenamePeriod({ path: { id }, body: { name } })),
+  deletePeriod: (id: string) => unwrap(sdk.trackerDeletePeriod({ path: { id } })),
+  plan: (id: string) => unwrap(sdk.trackerPlan({ path: { id } })),
   saveView: (body: SavedView) => unwrap(sdk.trackerSaveView({ body })),
   deleteView: (id: string) => unwrap(sdk.trackerDeleteView({ path: { id } })),
   inbox: (unread: boolean, after?: string) => unwrap(sdk.trackerInbox({ query: { unread, after } })),

@@ -13,6 +13,7 @@ import { ExternalLink, X } from "lucide-react";
 import { SignIn } from "./SignIn";
 import { TaskDetail } from "./TaskDetail";
 import { Inbox } from "./Inbox";
+import { Planning } from "./Planning";
 import { TaskList } from "./TaskList";
 import { Shell } from "./Shell";
 import "@fontsource-variable/inter";
@@ -110,7 +111,8 @@ export function Tracker() {
           {route.name === "board" && <Board key={route.id} id={route.id} />}
           {route.name === "admin" && <Admin />}
           {route.name === "inbox" && <Inbox />}
-          {peek && (route.name === "list" || route.name === "board") && <Peek taskKey={peek} />}
+          {route.name === "planning" && <Planning key={route.id ?? ""} id={route.id} />}
+          {peek && (route.name === "list" || route.name === "board" || route.name === "planning") && <Peek taskKey={peek} />}
           {overlay === "palette" && (
             <CommandPalette
               onClose={() => setOverlay("")}
@@ -155,6 +157,8 @@ function Crumbs({ route }: { route: Route }) {
       return <b>Admin</b>;
     case "inbox":
       return <b>Inbox</b>;
+    case "planning":
+      return <b>Planning</b>;
     default: {
       const id = new URLSearchParams(window.location.search).get("project");
       const p = projects.find((x) => x.id === id);

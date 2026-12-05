@@ -5,7 +5,13 @@ import { useEffect, useState } from "react";
 export const BASE = "/tracker";
 
 export type Route =
-  { name: "list" } | { name: "task"; key: string } | { name: "boards" } | { name: "board"; id: string } | { name: "admin" } | { name: "inbox" };
+  | { name: "list" }
+  | { name: "task"; key: string }
+  | { name: "boards" }
+  | { name: "board"; id: string }
+  | { name: "admin" }
+  | { name: "inbox" }
+  | { name: "planning"; id?: string };
 
 export function parse(path: string): Route {
   const rest = path.slice(BASE.length).replace(/\/+$/, "");
@@ -16,6 +22,8 @@ export function parse(path: string): Route {
   if (rest === "/boards") return { name: "boards" };
   if (rest === "/admin") return { name: "admin" };
   if (rest === "/inbox") return { name: "inbox" };
+  const planning = rest.match(/^\/planning(?:\/([^/]+))?$/);
+  if (planning) return { name: "planning", id: planning[1] && decodeURIComponent(planning[1]) };
   return { name: "list" };
 }
 
@@ -31,6 +39,8 @@ export function href(r: Route): string {
       return `${BASE}/admin`;
     case "inbox":
       return `${BASE}/inbox`;
+    case "planning":
+      return `${BASE}/planning${r.id ? `/${encodeURIComponent(r.id)}` : ""}`;
     default:
       return BASE;
   }

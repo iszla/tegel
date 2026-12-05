@@ -70,8 +70,8 @@ func (t *Tracker) remap(ctx context.Context, tx *sql.Tx, tenantID, status string
 AND task_id IN (SELECT id FROM tracker_tasks WHERE tenant_id = $3 AND status_id = $4)`), now, tenantID, tenantID, status); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_intervals (tenant_id, task_id, from_seq, from_ms, category, project_id, estimate)
-SELECT tk.tenant_id, tk.id, CAST($1 AS BIGINT), CAST($2 AS BIGINT), s.category, tk.project_id, tk.estimate
+	if _, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_intervals (tenant_id, task_id, from_seq, from_ms, category, project_id, estimate, period_id)
+SELECT tk.tenant_id, tk.id, CAST($1 AS BIGINT), CAST($2 AS BIGINT), s.category, tk.project_id, tk.estimate, tk.period_id
 FROM tracker_tasks tk JOIN tracker_statuses s ON s.tenant_id = tk.tenant_id AND s.id = tk.status_id
 WHERE tk.tenant_id = $3 AND tk.status_id = $4`), seq, now, tenantID, status); err != nil {
 		return err

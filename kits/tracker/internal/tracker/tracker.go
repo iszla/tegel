@@ -127,6 +127,7 @@ func New(app *core.App, d Deps) *Tracker {
 	}
 	if d.Jobs != nil {
 		d.Jobs.Every("tracker-reconcile", time.Hour, t.reconcileAll)
+		d.Jobs.Every("tracker-period-start", time.Hour, t.periodStartsAll)
 	}
 	return t
 }

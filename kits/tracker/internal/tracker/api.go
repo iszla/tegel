@@ -85,6 +85,9 @@ type (
 		Size            string              `json:"size" doc:"in projects that estimate in sizes; estimate is then its value"`
 		Blockers        int                 `json:"blockers" doc:"tasks blocking this one that aren't done, in any project"`
 		Labels          []string            `json:"labels"`
+		PeriodID        string              `json:"periodId" doc:"target period; empty: none"`
+		Start           string              `json:"start" doc:"planned start, YYYY-MM-DD; empty: none"`
+		Due             string              `json:"due" doc:"due date, YYYY-MM-DD; empty: none"`
 	}
 	// NewTaskDTO creates a task.
 	NewTaskDTO struct {
@@ -98,6 +101,9 @@ type (
 		Estimate    float64             `json:"estimate,omitempty" minimum:"0" doc:"in projects that estimate in points"`
 		Size        string              `json:"size,omitempty" doc:"in projects that estimate in sizes"`
 		Fields      map[string][]string `json:"fields,omitempty" doc:"custom field values by field id"`
+		PeriodID    string              `json:"periodId,omitempty" doc:"target period"`
+		Start       string              `json:"start,omitempty" doc:"planned start, YYYY-MM-DD"`
+		Due         string              `json:"due,omitempty" doc:"due date, YYYY-MM-DD"`
 	}
 	// PatchDTO changes a task; absent fields stay.
 	PatchDTO struct {
@@ -111,6 +117,9 @@ type (
 		Estimate    *float64            `json:"estimate,omitempty" minimum:"0" doc:"in projects that estimate in points"`
 		Size        *string             `json:"size,omitempty" doc:"in projects that estimate in sizes; empty clears it"`
 		Fields      map[string][]string `json:"fields,omitempty" doc:"custom field values by field id; an empty list clears one"`
+		PeriodID    *string             `json:"periodId,omitempty" doc:"target period; empty clears it"`
+		Start       *string             `json:"start,omitempty" doc:"planned start, YYYY-MM-DD; empty clears it"`
+		Due         *string             `json:"due,omitempty" doc:"due date, YYYY-MM-DD; empty clears it"`
 	}
 	// FilterDTO selects tasks: a leaf (field + values) or an op over children.
 	FilterDTO struct {
@@ -230,6 +239,7 @@ func taskDTO(t Task) TaskDTO {
 		ID: t.ID, Key: t.Key, ProjectID: t.ProjectID, TypeID: t.TypeID, ParentID: t.ParentID, Title: t.Title, Description: t.Description,
 		StatusID: t.StatusID, Category: string(t.Category), AssigneeID: t.AssigneeID, ReporterID: t.ReporterID, Estimate: t.Estimate,
 		Archived: t.Archived, Created: t.Created, Updated: t.Updated, Version: t.Version, Fields: fieldsOrEmpty(t.Fields), Size: t.Size, Blockers: t.Blockers, Labels: orEmpty(t.Labels),
+		PeriodID: t.PeriodID, Start: t.Start, Due: t.Due,
 		Progress: ProgressDTO{
 			Total: t.Progress.Total, Done: t.Progress.Done, Hidden: t.Progress.Hidden,
 			Points: t.Progress.Points, DonePoints: t.Progress.DonePoints, ByCategory: by,
@@ -375,6 +385,7 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 	t.registerCollabAPI(api)
 	t.registerAttachmentAPI(api)
 	t.registerViewAPI(api)
+	t.registerPlanningAPI(api)
 
 	huma.Register(api, op("trackerMe", http.MethodGet, "/me", "The signed-in user"), handle(func(ctx context.Context, _ *struct{}) (*meOut, error) {
 		me, err := t.Me(ctx)

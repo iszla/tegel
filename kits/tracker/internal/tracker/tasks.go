@@ -47,6 +47,9 @@ type Task struct {
 	Blockers int
 	// Labels, sorted.
 	Labels []string
+	// PeriodID is the target period; Start and Due are planned dates
+	// (YYYY-MM-DD). All "" when unset.
+	PeriodID, Start, Due string
 }
 
 // Progress of a task's subtree (its descendants, not itself), across all
@@ -77,6 +80,8 @@ type NewTask struct {
 	Size     string
 	// Fields are custom field values by field id.
 	Fields map[string][]string
+	// PeriodID, Start and Due plan the task (see Task).
+	PeriodID, Start, Due string
 }
 
 // Patch changes a task; nil fields stay as they are. ParentID "" moves the
@@ -88,6 +93,8 @@ type Patch struct {
 	Size *string
 	// Fields sets custom fields by id; an empty list clears one.
 	Fields map[string][]string
+	// PeriodID, Start and Due plan the task; "" clears one.
+	PeriodID, Start, Due *string
 }
 
 // Change is one row of a task's history.
@@ -101,6 +108,7 @@ type Change struct {
 	// Category and ProjectID are the task's at the time of the change.
 	Category  Category
 	ProjectID string
+	PeriodID  string
 }
 
 // Interval is a span of time in which a task's category, project and
@@ -120,7 +128,7 @@ type row struct {
 }
 
 const taskColumns = `t.id, p.key, t.number, t.project_id, t.type_id, t.parent_id, t.title, t.description, t.status_id, s.category,
-t.assignee_id, t.reporter_id, t.estimate, t.archived_ms, t.created_ms, t.updated_ms, t.version, t.size, ty.level`
+t.assignee_id, t.reporter_id, t.estimate, t.archived_ms, t.created_ms, t.updated_ms, t.version, t.size, ty.level, t.period_id, t.start_date, t.due_date`
 
 const taskFrom = `FROM tracker_tasks t
 JOIN tracker_projects p ON p.tenant_id = t.tenant_id AND p.id = t.project_id
@@ -132,7 +140,7 @@ func scanTask(s scanner) (row, error) {
 	var key string
 	var archived, created, updated int64
 	err := s.Scan(&r.ID, &key, &r.number, &r.ProjectID, &r.TypeID, &r.ParentID, &r.Title, &r.Description, &r.StatusID, &r.Category,
-		&r.AssigneeID, &r.ReporterID, &r.Estimate, &archived, &created, &updated, &r.Version, &r.Size, &r.level)
+		&r.AssigneeID, &r.ReporterID, &r.Estimate, &archived, &created, &updated, &r.Version, &r.Size, &r.level, &r.PeriodID, &r.Start, &r.Due)
 	if err != nil {
 		return r, err
 	}
@@ -313,6 +321,9 @@ func (t *Tracker) CreateTask(ctx context.Context, nt NewTask) (Task, error) {
 		if nt.Estimate, err = t.checkEstimate(ctx, tx, tenantID, nt.ProjectID, nt.Estimate, nt.Size); err != nil {
 			return err
 		}
+		if err := t.checkPlan(ctx, tx, tenantID, nt.PeriodID, nt.Start, nt.Due); err != nil {
+			return err
+		}
 		var number int64
 		if err := tx.QueryRowContext(ctx, t.q(`UPDATE tracker_projects SET next_number = next_number + 1 WHERE tenant_id = $1 AND id = $2
 RETURNING next_number - 1`), tenantID, nt.ProjectID).Scan(&number); err != nil {
@@ -320,10 +331,11 @@ RETURNING next_number - 1`), tenantID, nt.ProjectID).Scan(&number); err != nil {
 		}
 		id, now := newID("tsk_"), t.millis()
 		if _, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_tasks (tenant_id, id, project_id, number, type_id, parent_id, title, description,
-	search_text, status_id, assignee_id, reporter_id, estimate, size, created_ms, updated_ms)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`),
+	search_text, status_id, assignee_id, reporter_id, estimate, size, created_ms, updated_ms, period_id, start_date, due_date)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)`),
 			tenantID, id, nt.ProjectID, number, nt.TypeID, nt.ParentID, nt.Title, nt.Description,
-			t.searchText(nt.Title, nt.Description), nt.StatusID, nt.AssigneeID, actor(ctx), nt.Estimate, nt.Size, now, now); err != nil {
+			t.searchText(nt.Title, nt.Description), nt.StatusID, nt.AssigneeID, actor(ctx), nt.Estimate, nt.Size, now, now,
+			nt.PeriodID, nt.Start, nt.Due); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_closure (tenant_id, ancestor_id, descendant_id, depth) VALUES ($1, $2, $3, 0)`),
@@ -444,14 +456,14 @@ func (t *Tracker) record(ctx context.Context, tx *sql.Tx, r row, field, oldValue
 		tenantID).Scan(&seq); err != nil {
 		return 0, err
 	}
-	_, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_history (tenant_id, seq, task_id, field, old_value, new_value, actor, time_ms, category, project_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`), tenantID, seq, r.ID, field, oldValue, newValue, actor(ctx), t.millis(), r.Category, r.ProjectID)
+	_, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_history (tenant_id, seq, task_id, field, old_value, new_value, actor, time_ms, category, project_id, period_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`), tenantID, seq, r.ID, field, oldValue, newValue, actor(ctx), t.millis(), r.Category, r.ProjectID, r.PeriodID)
 	return seq, err
 }
 
 func (t *Tracker) openInterval(ctx context.Context, tx *sql.Tx, r row, seq int64) error {
-	_, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_intervals (tenant_id, task_id, from_seq, from_ms, category, project_id, estimate)
-VALUES ($1, $2, $3, $4, $5, $6, $7)`), tenant.From(ctx), r.ID, seq, t.millis(), r.Category, r.ProjectID, r.Estimate)
+	_, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_intervals (tenant_id, task_id, from_seq, from_ms, category, project_id, estimate, period_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`), tenant.From(ctx), r.ID, seq, t.millis(), r.Category, r.ProjectID, r.Estimate, r.PeriodID)
 	return err
 }
 
@@ -473,7 +485,7 @@ func (t *Tracker) Update(ctx context.Context, idOrKey string, p Patch) (Task, er
 			return err
 		}
 		u := &update{t: t, tx: tx, tenantID: tenantID, cur: cur, before: cur.Task}
-		for _, step := range []func(context.Context, Patch) error{u.project, u.parent, u.typ, u.fields, u.status, u.estimate, u.text, u.assignee} {
+		for _, step := range []func(context.Context, Patch) error{u.project, u.parent, u.typ, u.fields, u.status, u.estimate, u.text, u.assignee, u.plan} {
 			if err := step(ctx, p); err != nil {
 				return err
 			}
@@ -531,7 +543,7 @@ type update struct {
 	cur      row
 	before   Task // the task as it was
 	changed  bool
-	stateSeq int64 // seq of the last change to category, project or estimate
+	stateSeq int64 // seq of the last change to category, project, estimate or period
 }
 
 // fields drops values the task lost by moving or changing type, then
@@ -835,7 +847,7 @@ func (t *Tracker) History(ctx context.Context, idOrKey string) ([]Change, error)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := t.db.QueryContext(ctx, t.q(`SELECT seq, field, old_value, new_value, actor, time_ms, category, project_id FROM tracker_history
+	rows, err := t.db.QueryContext(ctx, t.q(`SELECT seq, field, old_value, new_value, actor, time_ms, category, project_id, period_id FROM tracker_history
 WHERE tenant_id = $1 AND task_id = $2 ORDER BY seq`), tenantID, r.ID)
 	if err != nil {
 		return nil, err
@@ -845,7 +857,7 @@ WHERE tenant_id = $1 AND task_id = $2 ORDER BY seq`), tenantID, r.ID)
 	for rows.Next() {
 		c := Change{TaskID: r.ID}
 		var ms int64
-		if err := rows.Scan(&c.Seq, &c.Field, &c.Old, &c.New, &c.Actor, &ms, &c.Category, &c.ProjectID); err != nil {
+		if err := rows.Scan(&c.Seq, &c.Field, &c.Old, &c.New, &c.Actor, &ms, &c.Category, &c.ProjectID, &c.PeriodID); err != nil {
 			return nil, err
 		}
 		c.Time = time.UnixMilli(ms).UTC()

@@ -763,6 +763,10 @@
             "maxLength": 100000,
             "type": "string"
           },
+          "due": {
+            "description": "due date, YYYY-MM-DD",
+            "type": "string"
+          },
           "estimate": {
             "description": "in projects that estimate in points",
             "format": "double",
@@ -786,12 +790,20 @@
             "description": "id or key",
             "type": "string"
           },
+          "periodId": {
+            "description": "target period",
+            "type": "string"
+          },
           "projectId": {
             "description": "default: the parent's project",
             "type": "string"
           },
           "size": {
             "description": "in projects that estimate in sizes",
+            "type": "string"
+          },
+          "start": {
+            "description": "planned start, YYYY-MM-DD",
             "type": "string"
           },
           "statusId": {
@@ -823,6 +835,10 @@
             "maxLength": 100000,
             "type": "string"
           },
+          "due": {
+            "description": "due date, YYYY-MM-DD; empty clears it",
+            "type": "string"
+          },
           "estimate": {
             "description": "in projects that estimate in points",
             "format": "double",
@@ -846,11 +862,19 @@
             "description": "id or key; empty: top level",
             "type": "string"
           },
+          "periodId": {
+            "description": "target period; empty clears it",
+            "type": "string"
+          },
           "projectId": {
             "type": "string"
           },
           "size": {
             "description": "in projects that estimate in sizes; empty clears it",
+            "type": "string"
+          },
+          "start": {
+            "description": "planned start, YYYY-MM-DD; empty clears it",
             "type": "string"
           },
           "statusId": {
@@ -864,6 +888,41 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "PeriodDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "description": "YYYY-MM-DD, inclusive",
+            "type": "string"
+          },
+          "id": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "start": {
+            "description": "YYYY-MM-DD",
+            "type": "string"
+          },
+          "started": {
+            "description": "when the period-start record was taken",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "start",
+          "end"
+        ],
         "type": "object"
       },
       "PersonDTO": {
@@ -882,6 +941,49 @@
         "required": [
           "id",
           "name"
+        ],
+        "type": "object"
+      },
+      "PlanDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "late": {
+            "description": "ids of tasks due after the period ends",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "period": {
+            "$ref": "#/components/schemas/PeriodDTO"
+          },
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectLoadDTO"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/TaskDTO"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "period",
+          "tasks",
+          "projects",
+          "late"
         ],
         "type": "object"
       },
@@ -981,6 +1083,41 @@
         ],
         "type": "object"
       },
+      "ProjectLoadDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "capacity": {
+            "description": "advisory: points finished per day in up to three earlier periods, times this period's days; 0 without history",
+            "format": "double",
+            "type": "number"
+          },
+          "committed": {
+            "description": "points targeting the period",
+            "format": "double",
+            "type": "number"
+          },
+          "done": {
+            "description": "of those, points done",
+            "format": "double",
+            "type": "number"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "tasks": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "projectId",
+          "tasks",
+          "committed",
+          "done",
+          "capacity"
+        ],
+        "type": "object"
+      },
       "QueryDTO": {
         "additionalProperties": false,
         "properties": {
@@ -1071,6 +1208,27 @@
         ],
         "type": "object"
       },
+      "StartEntryDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "estimate": {
+            "format": "double",
+            "type": "number"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "taskId",
+          "projectId",
+          "estimate"
+        ],
+        "type": "object"
+      },
       "StatusDTO": {
         "additionalProperties": false,
         "properties": {
@@ -1132,6 +1290,10 @@
             "description": "rendered for the caller; only on single tasks",
             "type": "string"
           },
+          "due": {
+            "description": "due date, YYYY-MM-DD; empty: none",
+            "type": "string"
+          },
           "estimate": {
             "format": "double",
             "type": "number"
@@ -1167,6 +1329,10 @@
           "parentId": {
             "type": "string"
           },
+          "periodId": {
+            "description": "target period; empty: none",
+            "type": "string"
+          },
           "progress": {
             "$ref": "#/components/schemas/ProgressDTO"
           },
@@ -1178,6 +1344,10 @@
           },
           "size": {
             "description": "in projects that estimate in sizes; estimate is then its value",
+            "type": "string"
+          },
+          "start": {
+            "description": "planned start, YYYY-MM-DD; empty: none",
             "type": "string"
           },
           "statusId": {
@@ -1219,7 +1389,10 @@
           "fields",
           "size",
           "blockers",
-          "labels"
+          "labels",
+          "periodId",
+          "start",
+          "due"
         ],
         "type": "object"
       },
@@ -1285,6 +1458,20 @@
         "required": [
           "name",
           "category"
+        ],
+        "type": "object"
+      },
+      "TrackerRenamePeriodRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
         ],
         "type": "object"
       },
@@ -2570,6 +2757,253 @@
           }
         },
         "summary": "Find people by name, or look them up by id",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/periods": {
+      "get": {
+        "operationId": "trackerPeriods",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PeriodDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Planning periods, by start",
+        "tags": [
+          "tracker"
+        ]
+      },
+      "post": {
+        "operationId": "trackerCreatePeriod",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PeriodDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeriodDTO"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Add a period before the first or after the last (admins)",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/periods/{id}": {
+      "delete": {
+        "operationId": "trackerDeletePeriod",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete the first or last period, if no task targets it (admins)",
+        "tags": [
+          "tracker"
+        ]
+      },
+      "patch": {
+        "operationId": "trackerRenamePeriod",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackerRenamePeriodRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeriodDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Rename a period (admins)",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/periods/{id}/plan": {
+      "get": {
+        "operationId": "trackerPlan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "A period's tasks, committed points and capacity per project",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/periods/{id}/start": {
+      "get": {
+        "operationId": "trackerPeriodStart",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StartEntryDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "The tasks that were in a period when it started",
         "tags": [
           "tracker"
         ]

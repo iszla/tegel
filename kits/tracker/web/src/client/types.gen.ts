@@ -286,6 +286,10 @@ export type NewTaskDto = {
    */
   description?: string;
   /**
+   * due date, YYYY-MM-DD
+   */
+  due?: string;
+  /**
    * in projects that estimate in points
    */
   estimate?: number;
@@ -300,6 +304,10 @@ export type NewTaskDto = {
    */
   parentId?: string;
   /**
+   * target period
+   */
+  periodId?: string;
+  /**
    * default: the parent's project
    */
   projectId?: string;
@@ -307,6 +315,10 @@ export type NewTaskDto = {
    * in projects that estimate in sizes
    */
   size?: string;
+  /**
+   * planned start, YYYY-MM-DD
+   */
+  start?: string;
   statusId?: string;
   title: string;
   typeId: string;
@@ -318,6 +330,10 @@ export type PatchDto = {
    */
   assigneeId?: string;
   description?: string;
+  /**
+   * due date, YYYY-MM-DD; empty clears it
+   */
+  due?: string;
   /**
    * in projects that estimate in points
    */
@@ -332,20 +348,55 @@ export type PatchDto = {
    * id or key; empty: top level
    */
   parentId?: string;
+  /**
+   * target period; empty clears it
+   */
+  periodId?: string;
   projectId?: string;
   /**
    * in projects that estimate in sizes; empty clears it
    */
   size?: string;
+  /**
+   * planned start, YYYY-MM-DD; empty clears it
+   */
+  start?: string;
   statusId?: string;
   title?: string;
   typeId?: string;
+};
+
+export type PeriodDto = {
+  /**
+   * YYYY-MM-DD, inclusive
+   */
+  end: string;
+  readonly id: string;
+  name: string;
+  /**
+   * YYYY-MM-DD
+   */
+  start: string;
+  /**
+   * when the period-start record was taken
+   */
+  readonly started?: string;
 };
 
 export type PersonDto = {
   avatarUrl?: string;
   id: string;
   name: string;
+};
+
+export type PlanDto = {
+  /**
+   * ids of tasks due after the period ends
+   */
+  late: Array<string> | null;
+  period: PeriodDto;
+  projects: Array<ProjectLoadDto> | null;
+  tasks: Array<TaskDto> | null;
 };
 
 export type PrefsDto = {
@@ -379,6 +430,23 @@ export type ProjectDto = {
   private: boolean;
 };
 
+export type ProjectLoadDto = {
+  /**
+   * advisory: points finished per day in up to three earlier periods, times this period's days; 0 without history
+   */
+  capacity: number;
+  /**
+   * points targeting the period
+   */
+  committed: number;
+  /**
+   * of those, points done
+   */
+  done: number;
+  projectId: string;
+  tasks: number;
+};
+
 export type QueryDto = {
   archived?: boolean;
   filter?: FilterDto;
@@ -404,6 +472,12 @@ export type SizeDto = {
   value: number;
 };
 
+export type StartEntryDto = {
+  estimate: number;
+  projectId: string;
+  taskId: string;
+};
+
 export type StatusDto = {
   category: 'todo' | 'in_progress' | 'blocked' | 'done';
   id: string;
@@ -427,6 +501,10 @@ export type TaskDto = {
    * rendered for the caller; only on single tasks
    */
   descriptionHtml?: string;
+  /**
+   * due date, YYYY-MM-DD; empty: none
+   */
+  due: string;
   estimate: number;
   /**
    * custom field values the caller may see, by field id
@@ -438,6 +516,10 @@ export type TaskDto = {
   key: string;
   labels: Array<string> | null;
   parentId: string;
+  /**
+   * target period; empty: none
+   */
+  periodId: string;
   progress: ProgressDto;
   projectId: string;
   reporterId: string;
@@ -445,6 +527,10 @@ export type TaskDto = {
    * in projects that estimate in sizes; estimate is then its value
    */
   size: string;
+  /**
+   * planned start, YYYY-MM-DD; empty: none
+   */
+  start: string;
   statusId: string;
   title: string;
   typeId: string;
@@ -466,6 +552,10 @@ export type TrackerPutSizeRequest = {
 
 export type TrackerPutStatusRequest = {
   category: 'todo' | 'in_progress' | 'blocked' | 'done';
+  name: string;
+};
+
+export type TrackerRenamePeriodRequest = {
   name: string;
 };
 
@@ -566,6 +656,28 @@ export type FieldGroupDtoWritable = {
    * only those given a role on fieldgroup:<id> see its fields
    */
   restricted: boolean;
+};
+
+export type PeriodDtoWritable = {
+  /**
+   * YYYY-MM-DD, inclusive
+   */
+  end: string;
+  name: string;
+  /**
+   * YYYY-MM-DD
+   */
+  start: string;
+};
+
+export type PlanDtoWritable = {
+  /**
+   * ids of tasks due after the period ends
+   */
+  late: Array<string> | null;
+  period: PeriodDtoWritable;
+  projects: Array<ProjectLoadDto> | null;
+  tasks: Array<TaskDto> | null;
 };
 
 export type SavedViewDtoWritable = {
@@ -1344,6 +1456,164 @@ export type TrackerPeopleResponses = {
 };
 
 export type TrackerPeopleResponse = TrackerPeopleResponses[keyof TrackerPeopleResponses];
+
+export type TrackerPeriodsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/tracker/periods';
+};
+
+export type TrackerPeriodsErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerPeriodsError = TrackerPeriodsErrors[keyof TrackerPeriodsErrors];
+
+export type TrackerPeriodsResponses = {
+  /**
+   * OK
+   */
+  200: Array<PeriodDto> | null;
+};
+
+export type TrackerPeriodsResponse = TrackerPeriodsResponses[keyof TrackerPeriodsResponses];
+
+export type TrackerCreatePeriodData = {
+  body: PeriodDtoWritable;
+  path?: never;
+  query?: never;
+  url: '/api/tracker/periods';
+};
+
+export type TrackerCreatePeriodErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerCreatePeriodError = TrackerCreatePeriodErrors[keyof TrackerCreatePeriodErrors];
+
+export type TrackerCreatePeriodResponses = {
+  /**
+   * Created
+   */
+  201: PeriodDto;
+};
+
+export type TrackerCreatePeriodResponse = TrackerCreatePeriodResponses[keyof TrackerCreatePeriodResponses];
+
+export type TrackerDeletePeriodData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/periods/{id}';
+};
+
+export type TrackerDeletePeriodErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerDeletePeriodError = TrackerDeletePeriodErrors[keyof TrackerDeletePeriodErrors];
+
+export type TrackerDeletePeriodResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type TrackerDeletePeriodResponse = TrackerDeletePeriodResponses[keyof TrackerDeletePeriodResponses];
+
+export type TrackerRenamePeriodData = {
+  body: TrackerRenamePeriodRequest;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/periods/{id}';
+};
+
+export type TrackerRenamePeriodErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerRenamePeriodError = TrackerRenamePeriodErrors[keyof TrackerRenamePeriodErrors];
+
+export type TrackerRenamePeriodResponses = {
+  /**
+   * OK
+   */
+  200: PeriodDto;
+};
+
+export type TrackerRenamePeriodResponse = TrackerRenamePeriodResponses[keyof TrackerRenamePeriodResponses];
+
+export type TrackerPlanData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/periods/{id}/plan';
+};
+
+export type TrackerPlanErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerPlanError = TrackerPlanErrors[keyof TrackerPlanErrors];
+
+export type TrackerPlanResponses = {
+  /**
+   * OK
+   */
+  200: PlanDto;
+};
+
+export type TrackerPlanResponse = TrackerPlanResponses[keyof TrackerPlanResponses];
+
+export type TrackerPeriodStartData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/periods/{id}/start';
+};
+
+export type TrackerPeriodStartErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerPeriodStartError = TrackerPeriodStartErrors[keyof TrackerPeriodStartErrors];
+
+export type TrackerPeriodStartResponses = {
+  /**
+   * OK
+   */
+  200: Array<StartEntryDto> | null;
+};
+
+export type TrackerPeriodStartResponse = TrackerPeriodStartResponses[keyof TrackerPeriodStartResponses];
 
 export type TrackerViewPrefsData = {
   body?: never;

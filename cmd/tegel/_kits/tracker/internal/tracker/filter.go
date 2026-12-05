@@ -34,6 +34,7 @@ const (
 	FieldText         = "text"          // every word must appear in the title or description
 	FieldID           = "id"            // task ids
 	FieldLabel        = "label"         // labels; a task matches with any of them
+	FieldPeriod       = "period"        // target period ids; "" is no period
 	// "field:<id>" filters on a custom field's values; "" is empty.
 )
 
@@ -253,6 +254,8 @@ func (b *sqlBuilder) compile(ctx context.Context, f Filter, depth int) (string, 
 		return `s.category IN (` + b.args(f.Values) + `)`, nil
 	case FieldAssignee:
 		return `t.assignee_id IN (` + b.args(f.Values) + `)`, nil
+	case FieldPeriod:
+		return `t.period_id IN (` + b.args(f.Values) + `)`, nil
 	case FieldReporter:
 		return `t.reporter_id IN (` + b.args(f.Values) + `)`, nil
 	case FieldLabel:

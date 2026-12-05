@@ -12,6 +12,7 @@ import { Picker, loadPeople, type Choice } from "./Picker";
 import { usePrefs } from "./prefs";
 import { projectColour } from "./Shell";
 import { StatusLabel, statusIcon } from "./Status";
+import { PeriodRail, usePeriods } from "./Planning";
 import { TaskLinks } from "./TaskLinks";
 import { Attachments } from "./Attachments";
 import { MarkdownInput } from "./MarkdownInput";
@@ -33,6 +34,7 @@ export function TaskDetail({ taskKey, mode = "page" }: { taskKey: string; mode?:
   const [missing, setMissing] = useState(false);
   const typeOf = useMemo(() => byId(types), [types]);
   const statusOf = useMemo(() => byId(statuses), [statuses]);
+  const periods = usePeriods();
   const projectOf = useMemo(() => byId(projects), [projects]);
 
   const loadComments = useCallback(async (id: string) => {
@@ -170,7 +172,7 @@ export function TaskDetail({ taskKey, mode = "page" }: { taskKey: string; mode?:
             name={name}
             me={me.id}
             editable={editable}
-            label={(id) => statusOf.get(id)?.name ?? typeOf.get(id)?.name ?? id}
+            label={(id) => statusOf.get(id)?.name ?? typeOf.get(id)?.name ?? periods.find((p) => p.id === id)?.name ?? id}
             fieldName={(id) => allFields.get(id)?.name}
             run={run}
           />
@@ -199,6 +201,7 @@ export function TaskDetail({ taskKey, mode = "page" }: { taskKey: string; mode?:
             <Estimate task={task} editable={editable} onSave={patch} />
             <span className="label">Labels</span>
             <Labels task={task} editable={editable} onSave={(labels) => run(() => api.setLabels(task.id, labels))} />
+            <PeriodRail task={task} editable={editable} onSave={patch} />
 
             <span className="label rail-more">Type</span>
             <PickVal
@@ -894,6 +897,11 @@ function describe(h: Change, label: (id: string) => string, fieldName: (id: stri
       return h.new ? `attached ${h.new}` : `removed ${h.old}`;
     case "labels":
       return h.new ? `set the labels to ${h.new}` : "removed the labels";
+    case "period":
+      return h.new ? `planned this for ${label(h.new)}` : `took this out of ${label(h.old)}`;
+    case "start":
+    case "due":
+      return h.new ? `set the ${h.field === "due" ? "due date" : "start"} to ${h.new}` : `cleared the ${h.field === "due" ? "due date" : "start"}`;
     default:
       if (h.field === "status" || h.field === "type") return `changed ${h.field} from ${label(h.old)} to ${label(h.new)}`;
       return `changed ${h.field}${h.old ? ` from ${h.old}` : ""}${h.new ? ` to ${h.new}` : ""}`;
