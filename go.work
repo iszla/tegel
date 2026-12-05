@@ -4,6 +4,7 @@ use (
 	./cmd/tegel
 	./core
 	./examples/todo
+	./examples/tracker-app
 	./kits/blog
 	./kits/tracker
 	./modules/audit

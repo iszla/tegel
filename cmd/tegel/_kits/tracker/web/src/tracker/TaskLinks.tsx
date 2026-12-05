@@ -132,9 +132,11 @@ export function RemoteLinks({ task, editable }: { task: Task; editable: boolean 
       setError((e as Error).message);
     }
   }, [task.id]);
+  // Every live event about the task refetches it (a new object), and
+  // apps' link changes come as such events without a new version.
   useEffect(() => {
     void load();
-  }, [load, task.version]);
+  }, [load, task]);
   const run = async (fn: () => Promise<unknown>) => {
     try {
       await fn();
