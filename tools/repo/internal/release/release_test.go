@@ -1,6 +1,7 @@
 package release_test
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -215,5 +216,42 @@ replace github.com/iszla/tegel/core => ../../core
 	}
 	if strings.Contains(s, "modules/db") {
 		t.Errorf("added unrequired module:\n%s", s)
+	}
+}
+
+// The module that ships the train (the CLI, which pins generated services
+// to it) gets a new version in every train, even without changes of its own.
+func TestPlanAlwaysReleasesTheTrainShipper(t *testing.T) {
+	r := repo()
+	r.Modules = append(r.Modules, monorepo.Module{Dir: "cmd/tegel", Path: p + "/cmd/tegel"})
+	plan, err := release.MakePlan(release.Input{
+		Repo:        r,
+		Current:     map[string]string{"core": "v0.1.0", "modules/db": "v0.1.0", "modules/spa": "v0.2.0", "cmd/tegel": "v0.3.0"},
+		Commits:     map[string][]string{"modules/spa": {"fix: cache header"}},
+		PrevTrain:   "v0.3.0",
+		TrainHolder: "cmd/tegel",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e := entry(t, plan, "cmd/tegel"); e.To != "v0.3.1" || !strings.Contains(e.Reason, "train") {
+		t.Errorf("cmd/tegel -> %s (%s)", e.To, e.Reason)
+	}
+	if plan.BOM[p+"/cmd/tegel"] != "v0.3.1" {
+		t.Errorf("bom = %v", plan.BOM)
+	}
+}
+
+func TestPlanWithOnlyTheTrainHolderIsNothing(t *testing.T) {
+	r := repo()
+	r.Modules = append(r.Modules, monorepo.Module{Dir: "cmd/tegel", Path: p + "/cmd/tegel"})
+	_, err := release.MakePlan(release.Input{
+		Repo:        r,
+		Current:     map[string]string{"core": "v0.1.0", "modules/db": "v0.1.0", "modules/spa": "v0.2.0", "cmd/tegel": "v0.3.0"},
+		PrevTrain:   "v0.3.0",
+		TrainHolder: "cmd/tegel",
+	})
+	if !errors.Is(err, release.ErrNothingToRelease) {
+		t.Fatalf("err %v", err)
 	}
 }

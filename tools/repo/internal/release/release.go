@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -105,6 +106,10 @@ type Input struct {
 	PrevTrain string
 	// Train overrides the computed train version when non-empty.
 	Train string
+	// TrainHolder is the Dir of the module that ships the train's BOM (the
+	// CLI pins generated services to it). It is released in every train,
+	// so the latest version always carries the latest train.
+	TrainHolder string
 }
 
 // Entry is one module getting a new version.
@@ -174,6 +179,9 @@ func MakePlan(in Input) (Plan, error) {
 	if len(plan.Entries) == 0 {
 		return Plan{}, ErrNothingToRelease
 	}
+	if err := plan.releaseHolder(in); err != nil {
+		return Plan{}, err
+	}
 	plan.Train = in.Train
 	if plan.Train == "" {
 		if plan.Train, err = Next(in.PrevTrain, trainBump); err != nil {
@@ -181,6 +189,27 @@ func MakePlan(in Input) (Plan, error) {
 		}
 	}
 	return plan, nil
+}
+
+// releaseHolder adds a patch release of the train holder when the train
+// releases other modules but not it.
+func (plan *Plan) releaseHolder(in Input) error {
+	if in.TrainHolder == "" || slices.ContainsFunc(plan.Entries, func(e Entry) bool { return e.Dir == in.TrainHolder }) {
+		return nil
+	}
+	for _, m := range in.Repo.Modules {
+		if m.Dir != in.TrainHolder || !m.Releasable() {
+			continue
+		}
+		cur := in.Current[m.Dir]
+		to, err := Next(cur, Patch)
+		if err != nil {
+			return fmt.Errorf("%s: %w", m.Dir, err)
+		}
+		plan.Entries = append(plan.Entries, Entry{Dir: m.Dir, Path: m.Path, From: cur, To: to, Reason: "ships the new train", bump: Patch})
+		plan.BOM[m.Path] = to
+	}
+	return nil
 }
 
 // SetRequireVersions rewrites the versions of already-required modules

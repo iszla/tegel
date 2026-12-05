@@ -156,6 +156,8 @@ func makePlan(repo monorepo.Repo, g gitx.Git, train string) (release.Plan, error
 		Current: map[string]string{},
 		Commits: map[string][]string{},
 		Train:   train,
+		// The CLI ships the train (catalog/train.json), so it is in every one.
+		TrainHolder: "cmd/tegel",
 	}
 	var err error
 	if in.PrevTrain, err = g.LatestTag(""); err != nil {
