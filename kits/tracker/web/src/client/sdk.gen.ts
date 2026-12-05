@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { TrackerAddMemberData, TrackerAddMemberErrors, TrackerAddMemberResponses, TrackerArchiveProjectData, TrackerArchiveProjectErrors, TrackerArchiveProjectResponses, TrackerArchiveTaskData, TrackerArchiveTaskErrors, TrackerArchiveTaskResponses, TrackerCreateProjectData, TrackerCreateProjectErrors, TrackerCreateProjectResponses, TrackerCreateTaskData, TrackerCreateTaskErrors, TrackerCreateTaskResponses, TrackerDeleteStatusData, TrackerDeleteStatusErrors, TrackerDeleteStatusResponses, TrackerMeData, TrackerMeErrors, TrackerMembersData, TrackerMembersErrors, TrackerMembersResponses, TrackerMeResponses, TrackerPeopleData, TrackerPeopleErrors, TrackerPeopleResponses, TrackerProjectAccessData, TrackerProjectAccessErrors, TrackerProjectAccessResponses, TrackerProjectData, TrackerProjectErrors, TrackerProjectResponses, TrackerProjectsData, TrackerProjectsErrors, TrackerProjectsResponses, TrackerPutStatusData, TrackerPutStatusErrors, TrackerPutStatusResponses, TrackerQueryTasksData, TrackerQueryTasksErrors, TrackerQueryTasksResponses, TrackerRemoveMemberData, TrackerRemoveMemberErrors, TrackerRemoveMemberResponses, TrackerRenameProjectKeyData, TrackerRenameProjectKeyErrors, TrackerRenameProjectKeyResponses, TrackerSetProjectRoleData, TrackerSetProjectRoleErrors, TrackerSetProjectRoleResponses, TrackerStatusesData, TrackerStatusesErrors, TrackerStatusesResponses, TrackerTaskData, TrackerTaskErrors, TrackerTaskHistoryData, TrackerTaskHistoryErrors, TrackerTaskHistoryResponses, TrackerTaskResponses, TrackerTypesData, TrackerTypesErrors, TrackerTypesResponses, TrackerUpdateTaskData, TrackerUpdateTaskErrors, TrackerUpdateTaskResponses } from './types.gen';
+import type { TrackerAddMemberData, TrackerAddMemberErrors, TrackerAddMemberResponses, TrackerArchiveProjectData, TrackerArchiveProjectErrors, TrackerArchiveProjectResponses, TrackerArchiveTaskData, TrackerArchiveTaskErrors, TrackerArchiveTaskResponses, TrackerBoardData, TrackerBoardErrors, TrackerBoardResponses, TrackerBoardsData, TrackerBoardsErrors, TrackerBoardsResponses, TrackerBoardViewData, TrackerBoardViewErrors, TrackerBoardViewResponses, TrackerCreateBoardData, TrackerCreateBoardErrors, TrackerCreateBoardResponses, TrackerCreateProjectData, TrackerCreateProjectErrors, TrackerCreateProjectResponses, TrackerCreateTaskData, TrackerCreateTaskErrors, TrackerCreateTaskResponses, TrackerDeleteBoardData, TrackerDeleteBoardErrors, TrackerDeleteBoardResponses, TrackerDeleteStatusData, TrackerDeleteStatusErrors, TrackerDeleteStatusResponses, TrackerMeData, TrackerMeErrors, TrackerMembersData, TrackerMembersErrors, TrackerMembersResponses, TrackerMeResponses, TrackerPeopleData, TrackerPeopleErrors, TrackerPeopleResponses, TrackerProjectAccessData, TrackerProjectAccessErrors, TrackerProjectAccessResponses, TrackerProjectData, TrackerProjectErrors, TrackerProjectResponses, TrackerProjectsData, TrackerProjectsErrors, TrackerProjectsResponses, TrackerPutStatusData, TrackerPutStatusErrors, TrackerPutStatusResponses, TrackerQueryTasksData, TrackerQueryTasksErrors, TrackerQueryTasksResponses, TrackerRemoveMemberData, TrackerRemoveMemberErrors, TrackerRemoveMemberResponses, TrackerRenameProjectKeyData, TrackerRenameProjectKeyErrors, TrackerRenameProjectKeyResponses, TrackerSetProjectRoleData, TrackerSetProjectRoleErrors, TrackerSetProjectRoleResponses, TrackerStatusesData, TrackerStatusesErrors, TrackerStatusesResponses, TrackerTaskData, TrackerTaskErrors, TrackerTaskHistoryData, TrackerTaskHistoryErrors, TrackerTaskHistoryResponses, TrackerTaskResponses, TrackerTypesData, TrackerTypesErrors, TrackerTypesResponses, TrackerUpdateBoardData, TrackerUpdateBoardErrors, TrackerUpdateBoardResponses, TrackerUpdateTaskData, TrackerUpdateTaskErrors, TrackerUpdateTaskResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
   /**
@@ -17,6 +17,50 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
    */
   meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
+
+/**
+ * Boards of projects the caller can see
+ */
+export const trackerBoards = <ThrowOnError extends boolean = false>(options?: Options<TrackerBoardsData, ThrowOnError>): RequestResult<TrackerBoardsResponses, TrackerBoardsErrors, ThrowOnError> => (options?.client ?? client).get<TrackerBoardsResponses, TrackerBoardsErrors, ThrowOnError>({ url: '/api/tracker/boards', ...options });
+
+/**
+ * Create a board (project leads)
+ */
+export const trackerCreateBoard = <ThrowOnError extends boolean = false>(options: Options<TrackerCreateBoardData, ThrowOnError>): RequestResult<TrackerCreateBoardResponses, TrackerCreateBoardErrors, ThrowOnError> => (options.client ?? client).post<TrackerCreateBoardResponses, TrackerCreateBoardErrors, ThrowOnError>({
+  url: '/api/tracker/boards',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
+});
+
+/**
+ * Delete a board (project leads)
+ */
+export const trackerDeleteBoard = <ThrowOnError extends boolean = false>(options: Options<TrackerDeleteBoardData, ThrowOnError>): RequestResult<TrackerDeleteBoardResponses, TrackerDeleteBoardErrors, ThrowOnError> => (options.client ?? client).delete<TrackerDeleteBoardResponses, TrackerDeleteBoardErrors, ThrowOnError>({ url: '/api/tracker/boards/{id}', ...options });
+
+/**
+ * A board
+ */
+export const trackerBoard = <ThrowOnError extends boolean = false>(options: Options<TrackerBoardData, ThrowOnError>): RequestResult<TrackerBoardResponses, TrackerBoardErrors, ThrowOnError> => (options.client ?? client).get<TrackerBoardResponses, TrackerBoardErrors, ThrowOnError>({ url: '/api/tracker/boards/{id}', ...options });
+
+/**
+ * Change a board (project leads)
+ */
+export const trackerUpdateBoard = <ThrowOnError extends boolean = false>(options: Options<TrackerUpdateBoardData, ThrowOnError>): RequestResult<TrackerUpdateBoardResponses, TrackerUpdateBoardErrors, ThrowOnError> => (options.client ?? client).put<TrackerUpdateBoardResponses, TrackerUpdateBoardErrors, ThrowOnError>({
+  url: '/api/tracker/boards/{id}',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
+});
+
+/**
+ * A board with its cards and the live sequence
+ */
+export const trackerBoardView = <ThrowOnError extends boolean = false>(options: Options<TrackerBoardViewData, ThrowOnError>): RequestResult<TrackerBoardViewResponses, TrackerBoardViewErrors, ThrowOnError> => (options.client ?? client).get<TrackerBoardViewResponses, TrackerBoardViewErrors, ThrowOnError>({ url: '/api/tracker/boards/{id}/view', ...options });
 
 /**
  * The signed-in user

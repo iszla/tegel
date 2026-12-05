@@ -3,6 +3,9 @@ import { api } from "./api";
 import { CatalogContext, type Catalog } from "./catalog";
 import { CommandPalette } from "./CommandPalette";
 import { Admin } from "./Admin";
+import { Board } from "./Board";
+import { Boards } from "./Boards";
+import { useLive } from "./live";
 import { go, href, onLinkClick, useRoute } from "./nav";
 import { SignIn } from "./SignIn";
 import { TaskDetail } from "./TaskDetail";
@@ -30,6 +33,9 @@ export function Tracker() {
     void load();
   }, [load]);
 
+  // Statuses or types changed somewhere: reload them.
+  useLive(catalog ? ["statuses"] : [], () => void load(), () => void load());
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -52,12 +58,15 @@ export function Tracker() {
           <button type="button" className="tracker-search" onClick={() => setPalette(true)}>
             Search or jump to… <kbd>Ctrl K</kbd>
           </button>
+          <a href={href({ name: "boards" })}>Boards</a>
           {(catalog.me.admin || catalog.me.canCreateProjects) && <a href={href({ name: "admin" })}>Admin</a>}
           <span className="muted">{catalog.me.name || catalog.me.id}</span>
         </header>
         <main>
           {route.name === "list" && <TaskList />}
           {route.name === "task" && <TaskDetail key={route.key} taskKey={route.key} />}
+          {route.name === "boards" && <Boards />}
+          {route.name === "board" && <Board key={route.id} id={route.id} />}
           {route.name === "admin" && <Admin />}
         </main>
         {palette && (

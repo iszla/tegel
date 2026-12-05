@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { api, leaf, type Change, type Task } from "./api";
 import { byId, useCatalog } from "./catalog";
+import { useLive } from "./live";
 import { go, href } from "./nav";
 import { useNames } from "./people";
 import { PersonPicker } from "./PersonPicker";
@@ -44,6 +45,8 @@ export function TaskDetail({ taskKey }: { taskKey: string }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useLive(task ? [`task:${task.id}`] : [], () => void load(), () => void load());
 
   const name = useNames(useMemo(() => (task ? [task.assigneeId, task.reporterId, ...history.map((h) => h.actor)].filter(Boolean) : []), [task, history]));
 

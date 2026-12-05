@@ -31,6 +31,94 @@
         ],
         "type": "object"
       },
+      "BoardDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnDTO"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "doneDays": {
+            "description": "hide done tasks not updated for this many days (default 14; 0 on create means 14)",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "filter": {
+            "$ref": "#/components/schemas/FilterDTO"
+          },
+          "groupBy": {
+            "enum": [
+              "",
+              "assignee",
+              "parent",
+              "type"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "projectId": {
+            "description": "who may see and change the board; its filter may span any projects",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "projectId",
+          "name",
+          "filter",
+          "columns"
+        ],
+        "type": "object"
+      },
+      "BoardViewDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "board": {
+            "$ref": "#/components/schemas/BoardDTO"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ViewColumnDTO"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "seq": {
+            "description": "connect to /live with since=seq",
+            "format": "int64",
+            "type": "integer"
+          },
+          "truncated": {
+            "description": "more than 2000 cards matched",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "board",
+          "columns",
+          "seq",
+          "truncated"
+        ],
+        "type": "object"
+      },
       "ChangeDTO": {
         "additionalProperties": false,
         "properties": {
@@ -66,6 +154,31 @@
           "actor",
           "time",
           "category"
+        ],
+        "type": "object"
+      },
+      "ColumnDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          },
+          "statuses": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "statuses"
         ],
         "type": "object"
       },
@@ -154,7 +267,7 @@
             ]
           },
           "field": {
-            "description": "project, type, status, category, assignee, reporter, parent, descendant_of, text",
+            "description": "project, type, status, category, assignee, reporter, parent, descendant_of, text, id",
             "type": "string"
           },
           "op": {
@@ -636,6 +749,43 @@
           "planning"
         ],
         "type": "object"
+      },
+      "ViewColumnDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/TaskDTO"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "fallback": {
+            "description": "holds tasks whose status isn't on the board",
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "statuses": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "statuses",
+          "fallback",
+          "cards"
+        ],
+        "type": "object"
       }
     }
   },
@@ -645,6 +795,245 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/tracker/boards": {
+      "get": {
+        "operationId": "trackerBoards",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BoardDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Boards of projects the caller can see",
+        "tags": [
+          "tracker"
+        ]
+      },
+      "post": {
+        "operationId": "trackerCreateBoard",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BoardDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardDTO"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Create a board (project leads)",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/boards/{id}": {
+      "delete": {
+        "operationId": "trackerDeleteBoard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete a board (project leads)",
+        "tags": [
+          "tracker"
+        ]
+      },
+      "get": {
+        "operationId": "trackerBoard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "A board",
+        "tags": [
+          "tracker"
+        ]
+      },
+      "put": {
+        "operationId": "trackerUpdateBoard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BoardDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change a board (project leads)",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/boards/{id}/view": {
+      "get": {
+        "operationId": "trackerBoardView",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardViewDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "A board with its cards and the live sequence",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
     "/api/tracker/me": {
       "get": {
         "operationId": "trackerMe",

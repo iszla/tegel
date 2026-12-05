@@ -41,6 +41,7 @@ export function CommandPalette({ onClose, onPick }: { onClose: () => void; onPic
     { label: "All tasks", to: BASE },
     { label: "My open tasks", to: `${BASE}?mine=1&category=in_progress` },
     { label: "Top-level work", to: `${BASE}?top=1` },
+    { label: "Boards", to: href({ name: "boards" }) },
   ];
   if (me.admin || me.canCreateProjects) commands.push({ label: "Admin", hint: "projects, statuses, members", to: href({ name: "admin" }) });
   items.push(...commands.filter((c) => !text || c.label.toLowerCase().includes(text.toLowerCase())));

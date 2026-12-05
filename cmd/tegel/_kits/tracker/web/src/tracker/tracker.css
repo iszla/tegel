@@ -51,3 +51,23 @@
 .tracker-signin label { display: block; margin: 0.5rem 0; }
 .tracker-signin input { display: block; width: 100%; box-sizing: border-box; }
 @media (max-width: 48rem) { .tracker-columns2 { grid-template-columns: 1fr; } }
+.tracker:has(.tracker-board) { max-width: none; }
+.tracker-board-head { display: flex; align-items: baseline; gap: 1rem; }
+.tracker-board-head h1 { font-size: 1.25rem; margin: 0.25rem 0 0.75rem; }
+.tracker-lane h2 { font-size: 0.9rem; margin: 0.75rem 0 0.25rem; color: var(--muted); }
+.tracker-columns-row { display: flex; gap: 0.75rem; overflow-x: auto; align-items: flex-start; }
+.tracker-col { flex: 0 0 17rem; background: #f6f8fa; border-radius: 6px; padding: 0.5rem; min-height: 4rem; }
+.tracker-col.over { outline: 2px dashed var(--accent); }
+.tracker-col.fallback { background: #fff8e6; }
+.tracker-col h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; margin: 0 0 0.5rem; color: var(--muted); }
+/* Off-screen cards skip layout and paint: cheap virtualisation for big boards. */
+.tracker-card { display: block; background: #fff; border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: 4px; padding: 0.4rem 0.5rem; margin-bottom: 0.4rem; color: inherit !important; text-decoration: none; content-visibility: auto; contain-intrinsic-size: auto 3.5rem; cursor: grab; }
+.tracker-card:hover { border-color: #9aa6b2; }
+.tracker-card-foot { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.3rem; font-size: 0.8rem; flex-wrap: wrap; }
+.tracker-avatar { margin-left: auto; background: #eef1f4; border-radius: 999px; padding: 0 0.4rem; }
+.tracker-board-settings { border: 1px solid var(--line); border-radius: 6px; padding: 0.75rem; margin-bottom: 1rem; }
+.tracker-board-settings label { display: block; margin: 0.4rem 0; }
+.tracker-board-settings label.inline { display: inline-block; margin-right: 0.6rem; }
+.tracker-board-settings fieldset { border: 0; padding: 0; margin: 0.5rem 0; }
+.tracker-col-edit { margin: 0.3rem 0; }
+.tracker-col-edit > input { width: 10rem; margin-right: 0.5rem; }

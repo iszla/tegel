@@ -19,6 +19,35 @@ export type ArchiveInBody = {
   archived: boolean;
 };
 
+export type BoardDto = {
+  columns: Array<ColumnDto> | null;
+  /**
+   * hide done tasks not updated for this many days (default 14; 0 on create means 14)
+   */
+  doneDays?: number;
+  filter: FilterDto;
+  groupBy?: '' | 'assignee' | 'parent' | 'type';
+  readonly id: string;
+  name: string;
+  /**
+   * who may see and change the board; its filter may span any projects
+   */
+  projectId: string;
+};
+
+export type BoardViewDto = {
+  board: BoardDto;
+  columns: Array<ViewColumnDto> | null;
+  /**
+   * connect to /live with since=seq
+   */
+  seq: number;
+  /**
+   * more than 2000 cards matched
+   */
+  truncated: boolean;
+};
+
 export type ChangeDto = {
   actor: string;
   category: string;
@@ -27,6 +56,11 @@ export type ChangeDto = {
   old: string;
   seq: number;
   time: string;
+};
+
+export type ColumnDto = {
+  name: string;
+  statuses: Array<string> | null;
 };
 
 export type ErrorDetail = {
@@ -74,7 +108,7 @@ export type ErrorModel = {
 export type FilterDto = {
   children?: Array<FilterDto> | null;
   /**
-   * project, type, status, category, assignee, reporter, parent, descendant_of, text
+   * project, type, status, category, assignee, reporter, parent, descendant_of, text, id
    */
   field?: string;
   op?: 'and' | 'or' | 'not';
@@ -238,6 +272,202 @@ export type TypeDto = {
   name: string;
   planning: boolean;
 };
+
+export type ViewColumnDto = {
+  cards: Array<TaskDto> | null;
+  /**
+   * holds tasks whose status isn't on the board
+   */
+  fallback: boolean;
+  name: string;
+  statuses: Array<string> | null;
+};
+
+export type BoardDtoWritable = {
+  columns: Array<ColumnDto> | null;
+  /**
+   * hide done tasks not updated for this many days (default 14; 0 on create means 14)
+   */
+  doneDays?: number;
+  filter: FilterDto;
+  groupBy?: '' | 'assignee' | 'parent' | 'type';
+  name: string;
+  /**
+   * who may see and change the board; its filter may span any projects
+   */
+  projectId: string;
+};
+
+export type BoardViewDtoWritable = {
+  board: BoardDtoWritable;
+  columns: Array<ViewColumnDto> | null;
+  /**
+   * connect to /live with since=seq
+   */
+  seq: number;
+  /**
+   * more than 2000 cards matched
+   */
+  truncated: boolean;
+};
+
+export type TrackerBoardsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/tracker/boards';
+};
+
+export type TrackerBoardsErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerBoardsError = TrackerBoardsErrors[keyof TrackerBoardsErrors];
+
+export type TrackerBoardsResponses = {
+  /**
+   * OK
+   */
+  200: Array<BoardDto> | null;
+};
+
+export type TrackerBoardsResponse = TrackerBoardsResponses[keyof TrackerBoardsResponses];
+
+export type TrackerCreateBoardData = {
+  body: BoardDtoWritable;
+  path?: never;
+  query?: never;
+  url: '/api/tracker/boards';
+};
+
+export type TrackerCreateBoardErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerCreateBoardError = TrackerCreateBoardErrors[keyof TrackerCreateBoardErrors];
+
+export type TrackerCreateBoardResponses = {
+  /**
+   * Created
+   */
+  201: BoardDto;
+};
+
+export type TrackerCreateBoardResponse = TrackerCreateBoardResponses[keyof TrackerCreateBoardResponses];
+
+export type TrackerDeleteBoardData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/boards/{id}';
+};
+
+export type TrackerDeleteBoardErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerDeleteBoardError = TrackerDeleteBoardErrors[keyof TrackerDeleteBoardErrors];
+
+export type TrackerDeleteBoardResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type TrackerDeleteBoardResponse = TrackerDeleteBoardResponses[keyof TrackerDeleteBoardResponses];
+
+export type TrackerBoardData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/boards/{id}';
+};
+
+export type TrackerBoardErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerBoardError = TrackerBoardErrors[keyof TrackerBoardErrors];
+
+export type TrackerBoardResponses = {
+  /**
+   * OK
+   */
+  200: BoardDto;
+};
+
+export type TrackerBoardResponse = TrackerBoardResponses[keyof TrackerBoardResponses];
+
+export type TrackerUpdateBoardData = {
+  body: BoardDtoWritable;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/boards/{id}';
+};
+
+export type TrackerUpdateBoardErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerUpdateBoardError = TrackerUpdateBoardErrors[keyof TrackerUpdateBoardErrors];
+
+export type TrackerUpdateBoardResponses = {
+  /**
+   * OK
+   */
+  200: BoardDto;
+};
+
+export type TrackerUpdateBoardResponse = TrackerUpdateBoardResponses[keyof TrackerUpdateBoardResponses];
+
+export type TrackerBoardViewData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/boards/{id}/view';
+};
+
+export type TrackerBoardViewErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerBoardViewError = TrackerBoardViewErrors[keyof TrackerBoardViewErrors];
+
+export type TrackerBoardViewResponses = {
+  /**
+   * OK
+   */
+  200: BoardViewDto;
+};
+
+export type TrackerBoardViewResponse = TrackerBoardViewResponses[keyof TrackerBoardViewResponses];
 
 export type TrackerMeData = {
   body?: never;

@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { and, api, categoryLabel, leaf, type Category, type Filter, type Task } from "./api";
 import { byId, useCatalog } from "./catalog";
+import { useLive } from "./live";
 import { href } from "./nav";
 import { useNames } from "./people";
 import { Progress } from "./Progress";
@@ -98,6 +99,14 @@ export function TaskList() {
       window.clearTimeout(timer);
     };
   }, [chips, me.id, reload]);
+
+  // Anyone's change to a task the user can see reloads the list (debounced).
+  const timer = useRef<number | undefined>(undefined);
+  const later = () => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setReload((n) => n + 1), 300);
+  };
+  useLive(["tasks"], later, later);
 
   const set = (patch: Partial<Chips>) => setChips((c) => ({ ...c, ...patch }));
   const toggle = (c: Column) => {

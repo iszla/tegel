@@ -1,6 +1,8 @@
 import * as sdk from "../client";
 import type {
   AccessDto,
+  BoardDto,
+  BoardViewDto,
   ChangeDto,
   FilterDto,
   MeDto,
@@ -27,6 +29,9 @@ export type Change = ChangeDto;
 export type Me = MeDto;
 export type Filter = FilterDto;
 export type Category = Status["category"];
+export type Board = BoardDto;
+export type BoardView = BoardViewDto;
+export type Column = NonNullable<Board["columns"]>[number];
 
 type Result<T> = { data?: T; error?: { detail?: string; status?: number } };
 
@@ -59,6 +64,11 @@ export const api = {
   archive: (ref: string, archived: boolean) => unwrap(sdk.trackerArchiveTask({ path: { ref }, body: { archived } })),
   history: (ref: string) => unwrap(sdk.trackerTaskHistory({ path: { ref } })),
   people: (q: string, ids?: string[]) => unwrap(sdk.trackerPeople({ query: ids ? { ids } : { q } })),
+  boards: () => unwrap(sdk.trackerBoards()),
+  boardView: (id: string) => unwrap(sdk.trackerBoardView({ path: { id } })),
+  createBoard: (body: Board) => unwrap(sdk.trackerCreateBoard({ body })),
+  updateBoard: (body: Board) => unwrap(sdk.trackerUpdateBoard({ path: { id: body.id }, body })),
+  deleteBoard: (id: string) => unwrap(sdk.trackerDeleteBoard({ path: { id } })),
   members: () => unwrap(sdk.trackerMembers()),
   addMember: (id: string) => unwrap(sdk.trackerAddMember({ body: { id } })),
   removeMember: (id: string) => unwrap(sdk.trackerRemoveMember({ path: { id } })),
