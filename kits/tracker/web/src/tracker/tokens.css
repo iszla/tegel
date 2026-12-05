@@ -1,0 +1,52 @@
+/* Tracker design tokens. Rebrand here: every colour, radius and font the
+   app uses is one of these. Each colour has a light and a dark value;
+   the theme follows the system unless the user picks one (data-theme). */
+.t-app {
+  color-scheme: light dark;
+  --font: "Inter Variable", system-ui, sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --bg: light-dark(#F6F6F3, #101216);
+  --surface: light-dark(#FFFFFF, #16191E);
+  --surface-2: light-dark(#F1F1ED, #1D2026);
+  --surface-3: light-dark(#E9E9E4, #262A31);
+  --line: light-dark(#E3E3DE, #2A2E35);
+  --line-strong: light-dark(#CFCFC8, #3A3F48);
+  --ink: light-dark(#1A1C20, #ECEEF1);
+  --ink-2: light-dark(#3F444C, #C9CDD3);
+  --muted: light-dark(#5C626B, #9CA3AD);
+  --icon: light-dark(#7A808A, #8D949E);
+  --accent: light-dark(#2F5BEA, #6D8DFF);
+  --accent-ink: light-dark(#FFFFFF, #0E1220);
+  --accent-text: light-dark(#2449C9, #93ABFF);
+  --accent-soft: light-dark(#EBF0FE, rgb(109 141 255 / 0.15));
+  --todo: light-dark(#6B717B, #9CA3AD);
+  --todo-soft: light-dark(#EEEEEA, rgb(156 163 173 / 0.14));
+  --prog: light-dark(#2F5BEA, #7E9BFF);
+  --prog-soft: light-dark(#E7EDFD, rgb(126 155 255 / 0.16));
+  --blocked: light-dark(#C8322B, #FF7B72);
+  --blocked-soft: light-dark(#FCEBE9, rgb(255 123 114 / 0.15));
+  --done: light-dark(#1D7F47, #4CC38A);
+  --done-soft: light-dark(#E4F3EA, rgb(76 195 138 / 0.15));
+  --t-ini: light-dark(#6E44D9, #A78BFA);
+  --t-epic: light-dark(#A1399E, #E07ADB);
+  --t-task: light-dark(#2F6FEB, #7EA6FF);
+  --t-bug: light-dark(#D23A31, #FF7B72);
+  --t-sub: light-dark(#6B717B, #9CA3AD);
+  --live: #F2B53C;
+  --c-done: light-dark(#1D7F47, #3AA874);
+  --c-prog: light-dark(#2F5BEA, #6A88F0);
+  --c-blocked: light-dark(#C8322B, #EC6A61);
+  --c-todo: light-dark(#8A6FC2, #9A84D4);
+  --grid: light-dark(#E8E8E3, #262A31);
+  --r-sm: 4px;
+  --r: 6px;
+  --r-lg: 10px;
+  --bulk-bg: light-dark(#1A1C20, #262A31);
+  --bulk-ink: light-dark(#F6F6F3, #ECEEF1);
+  --shadow: 0 1px 2px var(--shadow-c);
+  --shadow-pop: 0 16px 40px var(--shadow-c2), 0 2px 6px var(--shadow-c);
+  --shadow-c: light-dark(rgb(20 22 26 / 0.06), rgb(0 0 0 / 0.4));
+  --shadow-c2: light-dark(rgb(20 22 26 / 0.16), rgb(0 0 0 / 0.5));
+}
+.t-app[data-theme="light"] { color-scheme: light; }
+.t-app[data-theme="dark"] { color-scheme: dark; }

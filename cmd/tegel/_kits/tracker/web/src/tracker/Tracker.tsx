@@ -1,16 +1,21 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "./api";
-import { CatalogContext, type Catalog } from "./catalog";
+import { CatalogContext, useCatalog, type Catalog } from "./catalog";
 import { CommandPalette } from "./CommandPalette";
 import { Admin } from "./Admin";
 import { Board } from "./Board";
 import { Boards } from "./Boards";
 import { invalidateFields } from "./fields";
 import { useLive } from "./live";
-import { go, href, onLinkClick, useRoute } from "./nav";
+import { go, href, onLinkClick, useRoute, type Route } from "./nav";
 import { SignIn } from "./SignIn";
 import { TaskDetail } from "./TaskDetail";
 import { TaskList } from "./TaskList";
+import { Shell } from "./Shell";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
+import "./tokens.css";
+import "./ui.css";
 import "./tracker.css";
 
 // Tracker is the whole signed-in app, mounted at /tracker.
@@ -19,6 +24,13 @@ export function Tracker() {
   const [catalog, setCatalog] = useState<Catalog | null | undefined>(undefined);
   const [error, setError] = useState("");
   const [palette, setPalette] = useState(false);
+  // Each navigation remounts the list, which reads its filters from the URL.
+  const [visit, setVisit] = useState(0);
+  useEffect(() => {
+    const on = () => setVisit((v) => v + 1);
+    window.addEventListener("popstate", on);
+    return () => window.removeEventListener("popstate", on);
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -52,38 +64,68 @@ export function Tracker() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  if (error) return <p className="tracker" role="alert">{error}</p>;
-  if (catalog === undefined) return <p className="tracker">Loading…</p>;
+  if (error)
+    return (
+      <p className="t-app" role="alert">
+        {error}
+      </p>
+    );
+  if (catalog === undefined) return <p className="t-app">Loading…</p>;
   if (catalog === null) return <SignIn onSignedIn={load} />;
   return (
     <CatalogContext.Provider value={catalog}>
-      <div className="tracker" onClick={onLinkClick}>
-        <header className="tracker-top">
-          <a href={href({ name: "list" })} className="tracker-brand">Tracker</a>
-          <button type="button" className="tracker-search" onClick={() => setPalette(true)}>
-            Search or jump to… <kbd>Ctrl K</kbd>
-          </button>
-          <a href={href({ name: "boards" })}>Boards</a>
-          {(catalog.me.admin || catalog.me.canCreateProjects) && <a href={href({ name: "admin" })}>Admin</a>}
-          <span className="muted">{catalog.me.name || catalog.me.id}</span>
-        </header>
-        <main>
-          {route.name === "list" && <TaskList />}
+      <div onClick={onLinkClick}>
+        <Shell route={route} crumbs={<Crumbs route={route} />} onSearch={() => setPalette(true)}>
+          {route.name === "list" && <TaskList key={visit} />}
           {route.name === "task" && <TaskDetail key={route.key} taskKey={route.key} />}
           {route.name === "boards" && <Boards />}
           {route.name === "board" && <Board key={route.id} id={route.id} />}
           {route.name === "admin" && <Admin />}
-        </main>
-        {palette && (
-          <CommandPalette
-            onClose={() => setPalette(false)}
-            onPick={(r) => {
-              setPalette(false);
-              go(r);
-            }}
-          />
-        )}
+          {palette && (
+            <CommandPalette
+              onClose={() => setPalette(false)}
+              onPick={(r) => {
+                setPalette(false);
+                go(r);
+              }}
+            />
+          )}
+        </Shell>
       </div>
     </CatalogContext.Provider>
   );
+}
+
+// Crumbs names where the user is, for the top bar.
+function Crumbs({ route }: { route: Route }) {
+  const { projects } = useCatalog();
+  switch (route.name) {
+    case "task":
+      return (
+        <>
+          Tasks <span aria-hidden="true">/</span> <b>{route.key}</b>
+        </>
+      );
+    case "boards":
+      return <b>Boards</b>;
+    case "board":
+      return (
+        <>
+          <a href={href({ name: "boards" })}>Boards</a> <span aria-hidden="true">/</span> <b>Board</b>
+        </>
+      );
+    case "admin":
+      return <b>Admin</b>;
+    default: {
+      const id = new URLSearchParams(window.location.search).get("project");
+      const p = projects.find((x) => x.id === id);
+      return p ? (
+        <>
+          {p.name} <span aria-hidden="true">/</span> <b>Tasks</b>
+        </>
+      ) : (
+        <b>All tasks</b>
+      );
+    }
+  }
 }

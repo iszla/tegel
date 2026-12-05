@@ -7,6 +7,7 @@ import { useLive } from "./live";
 import { usePrefs } from "./prefs";
 import { href } from "./nav";
 import { useNames } from "./people";
+import { StatusLabel } from "./Status";
 import { Progress } from "./Progress";
 
 // Columns a user can show, plus custom fields ("field:<id>"); the choice is
@@ -192,7 +193,7 @@ export function TaskList() {
                 {shown.map((c) => (
                   <td key={c}>
                     {c === "type" && <TypeBadge id={t.typeId} name={typeOf.get(t.typeId)?.name} color={typeOf.get(t.typeId)?.color} />}
-                    {c === "status" && <span className={`tracker-status ${t.category}`}>{statusOf.get(t.statusId)?.name ?? t.statusId}</span>}
+                    {c === "status" && <StatusLabel category={t.category} name={statusOf.get(t.statusId)?.name ?? t.statusId} />}
                     {c === "assignee" && name(t.assigneeId)}
                     {c === "estimate" && (t.size || t.estimate || "")}
                     {c === "progress" && <Progress task={t} />}

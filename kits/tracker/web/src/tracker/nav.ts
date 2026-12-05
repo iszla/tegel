@@ -39,7 +39,7 @@ export function href(r: Route): string {
 
 export function go(r: Route | string) {
   const url = typeof r === "string" ? r : href(r);
-  if (url === window.location.pathname) return;
+  if (url === window.location.pathname + window.location.search) return;
   window.history.pushState(null, "", url);
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
@@ -61,5 +61,5 @@ export function onLinkClick(e: React.MouseEvent) {
   const a = (e.target as HTMLElement).closest("a");
   if (!a || a.target || a.origin !== window.location.origin || !a.pathname.startsWith(BASE)) return;
   e.preventDefault();
-  go(a.pathname);
+  go(a.pathname + a.search);
 }

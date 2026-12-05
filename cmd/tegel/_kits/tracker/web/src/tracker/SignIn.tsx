@@ -16,16 +16,32 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   }
 
   return (
-    <form className="tracker tracker-signin" onSubmit={submit}>
-      <h1>Sign in</h1>
-      <label>
-        Username <input name="username" autoComplete="username" required />
-      </label>
-      <label>
-        Password <input name="password" type="password" autoComplete="current-password" required />
-      </label>
-      {error && <p role="alert">{error}</p>}
-      <button type="submit">Sign in</button>
-    </form>
+    <div className="t-app">
+      <div className="center" style={{ minHeight: "100vh", background: "var(--bg)" }}>
+        <div style={{ width: "100%", maxWidth: 380 }}>
+          <div className="brand">
+            <span className="logo" aria-hidden="true">
+              T
+            </span>
+            Tracker
+          </div>
+          <form className="auth" onSubmit={submit}>
+            <h1 style={{ fontSize: 18, fontWeight: 650 }}>Sign in</h1>
+            <label htmlFor="username">Username</label>
+            <input id="username" className="input" name="username" autoComplete="username" required />
+            <label htmlFor="password">Password</label>
+            <input id="password" className="input" name="password" type="password" autoComplete="current-password" required />
+            {error && (
+              <p role="alert" className="form-error">
+                {error}
+              </p>
+            )}
+            <button type="submit" className="btn btn-primary auth-submit">
+              Sign in
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
   );
 }

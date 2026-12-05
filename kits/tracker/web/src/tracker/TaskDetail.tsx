@@ -8,6 +8,7 @@ import { usePrefs } from "./prefs";
 import { go, href } from "./nav";
 import { useNames } from "./people";
 import { PersonPicker } from "./PersonPicker";
+import { StatusLabel } from "./Status";
 import { Progress } from "./Progress";
 import { TaskLinks } from "./TaskLinks";
 import { TypeBadge } from "./TaskList";
@@ -98,7 +99,7 @@ export function TaskDetail({ taskKey }: { taskKey: string }) {
                 <li key={c.id}>
                   <TypeBadge id={c.typeId} name={typeOf.get(c.typeId)?.name} color={typeOf.get(c.typeId)?.color} />{" "}
                   <a href={href({ name: "task", key: c.key })}>{c.key}</a> {c.title}{" "}
-                  <span className={`tracker-status ${c.category}`}>{statusOf.get(c.statusId)?.name}</span> <Progress task={c} />
+                  <StatusLabel category={c.category} name={statusOf.get(c.statusId)?.name ?? ""} /> <Progress task={c} />
                 </li>
               ))}
               {task.progress.hidden > 0 && <li className="muted">{task.progress.hidden} more in projects you can't see</li>}
