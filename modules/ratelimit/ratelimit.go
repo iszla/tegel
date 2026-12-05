@@ -10,6 +10,7 @@ import (
 	"math"
 	"net"
 	"net/http"
+	"net/netip"
 	"regexp"
 	"strconv"
 	"sync"
@@ -82,6 +83,7 @@ type Limiter struct {
 	mu       sync.Mutex
 	keys     map[string]*entry
 	overflow *entry
+	swept    time.Time // when a full table last forgot idle keys
 }
 
 var validName = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
@@ -151,6 +153,13 @@ func (l *Limiter) Allow(ctx context.Context, key string) (bool, time.Duration) {
 	e, ok := l.keys[key]
 	if !ok {
 		e = &entry{lim: rate.NewLimiter(l.limit(), l.cfg.Limit)}
+		if len(l.keys) >= l.cfg.MaxKeys && now.Sub(l.swept) >= time.Second {
+			// Full: forget idle keys (their buckets are full again) before
+			// sharing the overflow bucket. At most once a second, so a
+			// flood can't make every request scan the table.
+			l.sweepLocked(now)
+			l.swept = now
+		}
 		if len(l.keys) >= l.cfg.MaxKeys {
 			if l.overflow == nil {
 				l.overflow = e
@@ -197,6 +206,10 @@ func (l *Limiter) Sweep() {
 	now := l.now()
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	l.sweepLocked(now)
+}
+
+func (l *Limiter) sweepLocked(now time.Time) {
 	for k, e := range l.keys {
 		if now.Sub(e.seen) >= l.cfg.Period {
 			delete(l.keys, k)
@@ -211,12 +224,23 @@ type KeyFunc func(r *http.Request) string
 
 // ByIP keys by client IP. Behind a proxy, set server.trusted_proxies so
 // r.RemoteAddr is the client's.
+//
+// IPv6 clients are keyed by their /64: one subscriber usually gets a whole
+// /64, and could otherwise use a new address for every request.
 func ByIP(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
-		return r.RemoteAddr
+		host = r.RemoteAddr
 	}
-	return host
+	ip, err := netip.ParseAddr(host)
+	if err != nil {
+		return host
+	}
+	ip = ip.Unmap()
+	if ip.Is4() {
+		return ip.String()
+	}
+	return netip.PrefixFrom(ip, 64).Masked().String()
 }
 
 // Middleware answers 429 (problem+json, Retry-After) when the request's key

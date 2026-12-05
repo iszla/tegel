@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
@@ -172,5 +173,38 @@ func TestStoreFailuresFailOpen(t *testing.T) {
 		if ok, _ := l.Allow(ctx, "k"); !ok {
 			t.Fatal("store failure must allow")
 		}
+	}
+}
+
+func TestByIPGroupsIPv6By64(t *testing.T) {
+	for addr, want := range map[string]string{
+		"203.0.113.7:1234":                "203.0.113.7",
+		"[2001:db8:1:2:aaaa::1]:443":      "2001:db8:1:2::/64",
+		"[2001:db8:1:2:ffff:ffff::9]:443": "2001:db8:1:2::/64",
+		"[::ffff:203.0.113.7]:80":         "203.0.113.7",
+	} {
+		r := httptest.NewRequest(http.MethodGet, "/", nil)
+		r.RemoteAddr = addr
+		if got := ratelimit.ByIP(r); got != want {
+			t.Errorf("%s: %s, want %s", addr, got, want)
+		}
+	}
+}
+
+// A full table first forgets idle keys, so a burst of new clients after a
+// quiet period doesn't push everyone into one shared bucket.
+func TestFullTableForgetsIdleKeysFirst(t *testing.T) {
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_RATELIMIT_X_MAX_KEYS=2"))
+	clk := &clock{now: time.Unix(1_700_000_000, 0)}
+	l := ratelimit.New(app, "x", ratelimit.Rate{Limit: 1, Period: time.Minute}, ratelimit.WithClock(clk.Now))
+	tegeltest.Start(t, app)
+	l.Allow(ctx, "a")
+	l.Allow(ctx, "b")
+	clk.Add(2 * time.Minute)
+	if ok, _ := l.Allow(ctx, "c"); !ok {
+		t.Fatal("c refused")
+	}
+	if ok, _ := l.Allow(ctx, "d"); !ok {
+		t.Fatal("d shares c's bucket")
 	}
 }
