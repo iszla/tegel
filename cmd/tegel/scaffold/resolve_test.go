@@ -48,8 +48,8 @@ func TestResolvePullsInDependenciesAndOrders(t *testing.T) {
 		"migrate,postgres":        "postgres,migrate",
 		"OpenAPI, SQLite , ":      "sqlite,openapi", //nolint:gocritic // the whitespace is what is tested
 		"auth-totp":               "sqlite,keyring,session,auth-local,auth-totp,auth",
-		"group:database":          "sqlite",   // a kit's requirement: the group's default
-		"postgres,group:database": "postgres", // or the module already picked
+		"group:database":          "sqlite",                           // a kit's requirement: the group's default
+		"postgres,group:database": "postgres",                         // or the module already picked
 		"authz":                   "sqlite,tenant,session,auth,authz", // authz needs a request tenant
 	} {
 		got, err := c.Resolve(strings.Split(in, ","))
