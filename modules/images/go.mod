@@ -3,8 +3,8 @@ module github.com/iszla/tegel/modules/images
 go 1.27
 
 require (
-	github.com/iszla/tegel/core v0.2.0
-	github.com/iszla/tegel/tegeltest v0.2.0
+	github.com/iszla/tegel/core v0.3.0
+	github.com/iszla/tegel/tegeltest v0.2.1
 	golang.org/x/image v0.48.0
 )
 

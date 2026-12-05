@@ -3,11 +3,11 @@ module github.com/iszla/tegel/modules/redis
 go 1.27
 
 require (
-	github.com/iszla/tegel/core v0.2.0
-	github.com/iszla/tegel/modules/cache v0.2.0
-	github.com/iszla/tegel/modules/ratelimit v0.2.0
-	github.com/iszla/tegel/modules/session v0.3.0
-	github.com/iszla/tegel/tegeltest v0.2.0
+	github.com/iszla/tegel/core v0.3.0
+	github.com/iszla/tegel/modules/cache v0.2.1
+	github.com/iszla/tegel/modules/ratelimit v0.2.1
+	github.com/iszla/tegel/modules/session v0.3.1
+	github.com/iszla/tegel/tegeltest v0.2.1
 	github.com/iszla/tegel/tegeltest/containers v0.2.0
 	github.com/redis/go-redis/v9 v9.24.1
 )
@@ -35,7 +35,7 @@ require (
 	github.com/go-ole/go-ole v1.3.0 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
-	github.com/iszla/tegel/modules/db v0.2.0 // indirect
+	github.com/iszla/tegel/modules/db v0.2.1 // indirect
 	github.com/jackc/pgpassfile v1.0.0 // indirect
 	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect
 	github.com/jackc/pgx/v5 v5.13.0 // indirect

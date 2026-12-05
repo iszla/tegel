@@ -3,14 +3,14 @@ module github.com/iszla/tegel/modules/inbox
 go 1.27
 
 require (
-	github.com/iszla/tegel/core v0.2.0
-	github.com/iszla/tegel/modules/auth v0.0.0
-	github.com/iszla/tegel/modules/authz v0.0.0
-	github.com/iszla/tegel/modules/db v0.2.0
-	github.com/iszla/tegel/modules/db/sqlite v0.3.0
-	github.com/iszla/tegel/modules/live v0.0.0
-	github.com/iszla/tegel/modules/tenant v0.0.0
-	github.com/iszla/tegel/tegeltest v0.2.0
+	github.com/iszla/tegel/core v0.3.0
+	github.com/iszla/tegel/modules/auth v0.3.0
+	github.com/iszla/tegel/modules/authz v0.1.0
+	github.com/iszla/tegel/modules/db v0.2.1
+	github.com/iszla/tegel/modules/db/sqlite v0.3.1
+	github.com/iszla/tegel/modules/live v0.1.0
+	github.com/iszla/tegel/modules/tenant v0.1.0
+	github.com/iszla/tegel/tegeltest v0.2.1
 )
 
 require (
@@ -19,8 +19,8 @@ require (
 	github.com/go-chi/cors v1.2.2 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
-	github.com/iszla/tegel/modules/audit v0.0.0 // indirect
-	github.com/iszla/tegel/modules/session v0.3.0 // indirect
+	github.com/iszla/tegel/modules/audit v0.3.0 // indirect
+	github.com/iszla/tegel/modules/session v0.3.1 // indirect
 	github.com/lmittmann/tint v1.2.1 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/ncruces/go-strftime v1.1.0 // indirect
