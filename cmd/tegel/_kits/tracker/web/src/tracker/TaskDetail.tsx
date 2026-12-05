@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { api, leaf, type Change, type Task } from "./api";
 import { byId, useCatalog } from "./catalog";
+import { FieldEditor } from "./FieldValue";
+import { fieldsFor, useFields } from "./fields";
 import { useLive } from "./live";
+import { usePrefs } from "./prefs";
 import { go, href } from "./nav";
 import { useNames } from "./people";
 import { PersonPicker } from "./PersonPicker";
@@ -47,6 +50,9 @@ export function TaskDetail({ taskKey }: { taskKey: string }) {
   }, [load]);
 
   useLive(task ? [`task:${task.id}`] : [], () => void load(), () => void load());
+
+  const allFields = useFields(task ? [task.projectId] : []);
+  const [prefs, setPrefs] = usePrefs("detail", { showEmpty: false });
 
   const name = useNames(useMemo(() => (task ? [task.assigneeId, task.reporterId, ...history.map((h) => h.actor)].filter(Boolean) : []), [task, history]));
 
@@ -105,7 +111,7 @@ export function TaskDetail({ taskKey }: { taskKey: string }) {
                 .reverse()
                 .map((h) => (
                   <li key={h.seq}>
-                    <span className="muted">{new Date(h.time).toLocaleString()}</span> {name(h.actor) || "system"} {describe(h, (id) => statusOf.get(id)?.name ?? typeOf.get(id)?.name ?? id)}
+                    <span className="muted">{new Date(h.time).toLocaleString()}</span> {name(h.actor) || "system"} {describe(h, (id) => statusOf.get(id)?.name ?? typeOf.get(id)?.name ?? id, (id) => allFields.get(id)?.name)}
                   </li>
                 ))}
             </ol>
@@ -157,6 +163,13 @@ export function TaskDetail({ taskKey }: { taskKey: string }) {
               ))}
             </select>
           </label>
+          <TaskFields
+            task={task}
+            fields={fieldsFor(allFields, task.projectId, task.typeId)}
+            showEmpty={prefs.showEmpty}
+            onShowEmpty={(showEmpty) => setPrefs({ ...prefs, showEmpty })}
+            onSave={(id, values) => patch({ fields: { [id]: values } })}
+          />
           <label>
             Parent
             <input
@@ -199,7 +212,12 @@ export function TaskDetail({ taskKey }: { taskKey: string }) {
   );
 }
 
-function describe(h: Change, label: (id: string) => string): string {
+function describe(h: Change, label: (id: string) => string, fieldName: (id: string) => string | undefined): string {
+  if (h.field.startsWith("field:")) {
+    const what = fieldName(h.field.slice(6)) ?? "a field that's gone from this project";
+    if (!h.new) return `cleared ${what}${h.old ? ` (was ${h.old})` : ""}`;
+    return `set ${what} to ${h.new}`;
+  }
   switch (h.field) {
     case "created":
       return "created it";
@@ -212,6 +230,35 @@ function describe(h: Change, label: (id: string) => string): string {
       if (h.field === "status" || h.field === "type") return `changed ${h.field} from ${label(h.old)} to ${label(h.new)}`;
       return `changed ${h.field}${h.old ? ` from ${h.old}` : ""}${h.new ? ` to ${h.new}` : ""}`;
   }
+}
+
+// TaskFields edits a task's custom fields. Empty ones hide unless the user
+// asks to see them (a per-user choice).
+function TaskFields(props: {
+  task: Task;
+  fields: ReturnType<typeof fieldsFor>;
+  showEmpty: boolean;
+  onShowEmpty: (show: boolean) => void;
+  onSave: (id: string, values: string[]) => void;
+}) {
+  const { task, fields, showEmpty, onShowEmpty, onSave } = props;
+  if (fields.length === 0) return null;
+  const shown = fields.filter((f) => showEmpty || (task.fields?.[f.id]?.length ?? 0) > 0);
+  const empty = fields.length - fields.filter((f) => (task.fields?.[f.id]?.length ?? 0) > 0).length;
+  return (
+    <div className="tracker-custom">
+      {shown.map((f) => (
+        <div key={f.id} className="field">
+          {f.name} <FieldEditor field={f} values={task.fields?.[f.id] ?? []} onSave={(values) => onSave(f.id, values)} />
+        </div>
+      ))}
+      {empty > 0 && (
+        <button type="button" className="link" onClick={() => onShowEmpty(!showEmpty)}>
+          {showEmpty ? "Hide empty fields" : `Show ${empty} empty field${empty === 1 ? "" : "s"}`}
+        </button>
+      )}
+    </div>
+  );
 }
 
 function Title({ task, onSave }: { task: Task; onSave: (title: string) => void }) {

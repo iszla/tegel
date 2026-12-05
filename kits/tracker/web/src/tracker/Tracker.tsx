@@ -5,6 +5,7 @@ import { CommandPalette } from "./CommandPalette";
 import { Admin } from "./Admin";
 import { Board } from "./Board";
 import { Boards } from "./Boards";
+import { invalidateFields } from "./fields";
 import { useLive } from "./live";
 import { go, href, onLinkClick, useRoute } from "./nav";
 import { SignIn } from "./SignIn";
@@ -34,7 +35,11 @@ export function Tracker() {
   }, [load]);
 
   // Statuses or types changed somewhere: reload them.
-  useLive(catalog ? ["statuses"] : [], () => void load(), () => void load());
+  useLive(
+    catalog ? ["statuses"] : [],
+    (e) => (e.type === "fields.changed" ? invalidateFields() : void load()),
+    () => (invalidateFields(), void load()),
+  );
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

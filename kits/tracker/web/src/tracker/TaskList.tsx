@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { and, api, categoryLabel, leaf, type Category, type Filter, type Task } from "./api";
 import { byId, useCatalog } from "./catalog";
+import { FieldValue } from "./FieldValue";
+import { useFields } from "./fields";
 import { useLive } from "./live";
+import { usePrefs } from "./prefs";
 import { href } from "./nav";
 import { useNames } from "./people";
 import { Progress } from "./Progress";
 
-// Columns a user can show; the choice is theirs and stays in this browser.
+// Columns a user can show, plus custom fields ("field:<id>"); the choice is
+// theirs, kept on the server.
 const columns = {
   type: "Type",
   status: "Status",
@@ -17,18 +21,8 @@ const columns = {
   updated: "Updated",
 } as const;
 type Column = keyof typeof columns;
-const defaultColumns: Column[] = ["type", "status", "assignee", "progress"];
-const columnsKey = "tracker.columns";
-
-function loadColumns(): Column[] {
-  try {
-    const saved = JSON.parse(localStorage.getItem(columnsKey) ?? "null");
-    if (Array.isArray(saved)) return saved.filter((c): c is Column => c in columns);
-  } catch {
-    // ignore a broken setting
-  }
-  return defaultColumns;
-}
+const defaultColumns: string[] = ["type", "status", "assignee", "progress"];
+const isColumn = (c: string): c is Column => c in columns;
 
 // The list's filters, kept in the URL so a view can be shared.
 type Chips = { project: string; type: string; category: string; mine: boolean; q: string; top: boolean };
@@ -71,7 +65,17 @@ function toFilter(c: Chips, me: string): Filter {
 export function TaskList() {
   const { me, types, statuses, projects } = useCatalog();
   const [chips, setChips] = useState(readChips);
-  const [shown, setShown] = useState(loadColumns);
+  const [prefs, setPrefs] = usePrefs("list", { columns: defaultColumns });
+  const fields = useFields(useMemo(() => projects.map((p) => p.id), [projects]));
+  const projectKey = (id: string) => projects.find((p) => p.id === id)?.key ?? "";
+  const label = (c: string) => {
+    if (isColumn(c)) return columns[c];
+    const f = fields.get(c.slice(6));
+    return f ? `${f.name} (${projectKey(f.projectId)})` : "";
+  };
+  // Columns of fields that are gone, or hidden, drop out.
+  const shown = prefs.columns.filter((c) => isColumn(c) || fields.has(c.slice(6)));
+  const choices = [...(Object.keys(columns) as string[]), ...[...fields.keys()].map((id) => `field:${id}`)];
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
@@ -109,10 +113,9 @@ export function TaskList() {
   useLive(["tasks"], later, later);
 
   const set = (patch: Partial<Chips>) => setChips((c) => ({ ...c, ...patch }));
-  const toggle = (c: Column) => {
-    const next = shown.includes(c) ? shown.filter((x) => x !== c) : (Object.keys(columns) as Column[]).filter((x) => x === c || shown.includes(x));
-    setShown(next);
-    localStorage.setItem(columnsKey, JSON.stringify(next));
+  const toggle = (c: string) => {
+    const next = shown.includes(c) ? shown.filter((x) => x !== c) : choices.filter((x) => x === c || shown.includes(x));
+    setPrefs({ ...prefs, columns: next });
   };
 
   return (
@@ -151,9 +154,9 @@ export function TaskList() {
         </label>
         <details className="tracker-columns">
           <summary>Columns</summary>
-          {(Object.keys(columns) as Column[]).map((c) => (
+          {choices.map((c) => (
             <label key={c}>
-              <input type="checkbox" checked={shown.includes(c)} onChange={() => toggle(c)} /> {columns[c]}
+              <input type="checkbox" checked={shown.includes(c)} onChange={() => toggle(c)} /> {label(c)}
             </label>
           ))}
         </details>
@@ -171,7 +174,7 @@ export function TaskList() {
               <th>Key</th>
               <th>Title</th>
               {shown.map((c) => (
-                <th key={c}>{columns[c]}</th>
+                <th key={c}>{label(c)}</th>
               ))}
             </tr>
           </thead>
@@ -195,6 +198,7 @@ export function TaskList() {
                     {c === "progress" && <Progress task={t} />}
                     {c === "project" && (projectOf.get(t.projectId)?.key ?? "")}
                     {c === "updated" && new Date(t.updated).toLocaleDateString()}
+                    {c.startsWith("field:") && fields.get(c.slice(6)) && <FieldValue field={fields.get(c.slice(6))!} values={t.fields?.[c.slice(6)]} />}
                   </td>
                 ))}
               </tr>

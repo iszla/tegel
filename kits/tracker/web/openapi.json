@@ -569,6 +569,18 @@
         ],
         "type": "object"
       },
+      "PrefsDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "prefs": {
+            "description": "any JSON, at most 16 KiB; null when unset"
+          }
+        },
+        "required": [
+          "prefs"
+        ],
+        "type": "object"
+      },
       "ProgressDTO": {
         "additionalProperties": false,
         "properties": {
@@ -1685,6 +1697,93 @@
           }
         },
         "summary": "Find people by name, or look them up by id",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/prefs/{view}": {
+      "get": {
+        "operationId": "trackerViewPrefs",
+        "parameters": [
+          {
+            "description": "e.g. list, detail, board:\u003cid\u003e",
+            "in": "path",
+            "name": "view",
+            "required": true,
+            "schema": {
+              "description": "e.g. list, detail, board:\u003cid\u003e",
+              "pattern": "^[a-z0-9][a-z0-9:_-]{0,79}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrefsDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "The caller's preferences for a view",
+        "tags": [
+          "tracker"
+        ]
+      },
+      "put": {
+        "operationId": "trackerSetViewPrefs",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "view",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9:_-]{0,79}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrefsDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Store the caller's preferences for a view",
         "tags": [
           "tracker"
         ]

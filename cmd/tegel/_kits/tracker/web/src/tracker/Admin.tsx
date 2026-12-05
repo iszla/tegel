@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, categoryLabel, type Access, type Category, type Member, type Project, type Status } from "./api";
+import { FieldGroups, ProjectFields } from "./AdminFields";
+import { useAction } from "./action";
 import { useCatalog } from "./catalog";
 
 const roles = [
@@ -16,24 +18,10 @@ export function Admin() {
     <div className="tracker-admin">
       <Projects />
       {me.admin && <Statuses />}
+      {me.admin && <FieldGroups />}
       {me.admin && <Members />}
     </div>
   );
-}
-
-function useAction() {
-  const [error, setError] = useState("");
-  const run = useCallback(async (fn: () => Promise<unknown>) => {
-    try {
-      await fn();
-      setError("");
-      return true;
-    } catch (e) {
-      setError((e as Error).message);
-      return false;
-    }
-  }, []);
-  return { error, run };
 }
 
 function Projects() {
@@ -69,10 +57,14 @@ function Projects() {
               <td>
                 {p.name} {p.private && <span className="muted">private</span>} {p.archived && <span className="muted">archived</span>}
                 {open === p.id && <ProjectAccess project={p} />}
+                {open === `fields:${p.id}` && <ProjectFields project={p} />}
               </td>
               <td>
                 <button type="button" className="link" onClick={() => setOpen(open === p.id ? "" : p.id)}>
                   {open === p.id ? "Close" : "Access"}
+                </button>{" "}
+                <button type="button" className="link" onClick={() => setOpen(open === `fields:${p.id}` ? "" : `fields:${p.id}`)}>
+                  {open === `fields:${p.id}` ? "Close" : "Fields"}
                 </button>{" "}
                 <button type="button" className="link" onClick={() => run(async () => (await api.archiveProject(p.id, !p.archived), await Promise.all([load(), reload()])))}>
                   {p.archived ? "Restore" : "Archive"}

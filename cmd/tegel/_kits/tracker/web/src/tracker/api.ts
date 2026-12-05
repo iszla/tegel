@@ -4,6 +4,8 @@ import type {
   BoardDto,
   BoardViewDto,
   ChangeDto,
+  FieldDto,
+  FieldGroupDto,
   FilterDto,
   MeDto,
   MemberDto,
@@ -32,6 +34,9 @@ export type Category = Status["category"];
 export type Board = BoardDto;
 export type BoardView = BoardViewDto;
 export type Column = NonNullable<Board["columns"]>[number];
+export type Field = FieldDto;
+export type FieldGroup = FieldGroupDto;
+export type FieldKind = Field["kind"];
 
 type Result<T> = { data?: T; error?: { detail?: string; status?: number } };
 
@@ -69,6 +74,18 @@ export const api = {
   createBoard: (body: Board) => unwrap(sdk.trackerCreateBoard({ body })),
   updateBoard: (body: Board) => unwrap(sdk.trackerUpdateBoard({ path: { id: body.id }, body })),
   deleteBoard: (id: string) => unwrap(sdk.trackerDeleteBoard({ path: { id } })),
+  fields: (project: string) => unwrap(sdk.trackerFields({ path: { ref: project } })),
+  createField: (project: string, body: Field) => unwrap(sdk.trackerCreateField({ path: { ref: project }, body })),
+  updateField: (body: Field) => unwrap(sdk.trackerUpdateField({ path: { id: body.id }, body })),
+  archiveField: (id: string) => unwrap(sdk.trackerArchiveField({ path: { id } })),
+  fieldGroups: () => unwrap(sdk.trackerFieldGroups()),
+  createFieldGroup: (name: string, restricted: boolean) => unwrap(sdk.trackerCreateFieldGroup({ body: { name, restricted } })),
+  updateFieldGroup: (g: FieldGroup) => unwrap(sdk.trackerUpdateFieldGroup({ path: { id: g.id }, body: g })),
+  deleteFieldGroup: (id: string) => unwrap(sdk.trackerDeleteFieldGroup({ path: { id } })),
+  fieldGroupAccess: (id: string) => unwrap(sdk.trackerFieldGroupAccess({ path: { id } })),
+  setFieldGroupRole: (id: string, subject: string, role: string) => unwrap(sdk.trackerSetFieldGroupRole({ path: { id }, body: { subject, role } })),
+  prefs: async (view: string) => (await unwrap(sdk.trackerViewPrefs({ path: { view } }))).prefs,
+  setPrefs: (view: string, prefs: unknown) => unwrap(sdk.trackerSetViewPrefs({ path: { view }, body: { prefs } })),
   members: () => unwrap(sdk.trackerMembers()),
   addMember: (id: string) => unwrap(sdk.trackerAddMember({ body: { id } })),
   removeMember: (id: string) => unwrap(sdk.trackerRemoveMember({ path: { id } })),

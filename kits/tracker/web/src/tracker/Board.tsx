@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useMemo, useState, type DragEvent } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type DragEvent } from "react";
 import { and, api, leaf, type Board as BoardT, type BoardView, type Task } from "./api";
 import { byId, useCatalog } from "./catalog";
+import { FieldValue } from "./FieldValue";
+import { useFields } from "./fields";
 import { useLive, type LiveEvent } from "./live";
+import { usePrefs } from "./prefs";
 import { href } from "./nav";
 import { useNames } from "./people";
 import { Progress } from "./Progress";
@@ -17,6 +20,7 @@ export function Board({ id }: { id: string }) {
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
   const [dragging, setDragging] = useState("");
+  const [prefs, setPrefs] = usePrefs(`board:${id}`, { cardFields: [] as string[] });
   const statusOf = useMemo(() => byId(statuses), [statuses]);
 
   const load = useCallback(async () => {
@@ -97,6 +101,11 @@ export function Board({ id }: { id: string }) {
         <button type="button" className="link" onClick={() => setEditing(!editing)}>
           {editing ? "Close settings" : "Settings"}
         </button>
+        <CardFields
+          projects={[...new Set(columns.flatMap((c) => (c.cards ?? []).map((t) => t.projectId)))]}
+          chosen={prefs.cardFields}
+          onChange={(cardFields) => setPrefs({ ...prefs, cardFields })}
+        />
         {view.truncated && <span className="muted">Showing the first 2000 cards; narrow the filter to see the rest.</span>}
       </header>
       {error && <p role="alert">{error}</p>}
@@ -109,8 +118,33 @@ export function Board({ id }: { id: string }) {
           }}
         />
       )}
-      <Lanes view={view} columns={columns} dragging={dragging} setDragging={setDragging} onMove={move} />
+      <CardFieldsContext.Provider value={prefs.cardFields}>
+        <Lanes view={view} columns={columns} dragging={dragging} setDragging={setDragging} onMove={move} />
+      </CardFieldsContext.Provider>
     </section>
+  );
+}
+
+// The fields the user shows on this board's cards.
+const CardFieldsContext = createContext<string[]>([]);
+
+// CardFields picks which custom fields show on cards: a per-user choice
+// for each board.
+function CardFields({ projects, chosen, onChange }: { projects: string[]; chosen: string[]; onChange: (ids: string[]) => void }) {
+  const fields = useFields(projects);
+  const { projects: all } = useCatalog();
+  if (fields.size === 0) return null;
+  const key = (id: string) => all.find((p) => p.id === id)?.key ?? "";
+  return (
+    <details className="tracker-columns">
+      <summary>Fields on cards</summary>
+      {[...fields.values()].map((f) => (
+        <label key={f.id}>
+          <input type="checkbox" checked={chosen.includes(f.id)} onChange={() => onChange(chosen.includes(f.id) ? chosen.filter((x) => x !== f.id) : [...chosen, f.id])} />{" "}
+          {f.name} ({key(f.projectId)})
+        </label>
+      ))}
+    </details>
   );
 }
 
@@ -221,6 +255,9 @@ function Card({ task, onDrag }: { task: Task; onDrag: (id: string) => void }) {
   const { types } = useCatalog();
   const type = types.find((x) => x.id === task.typeId);
   const name = useNames(task.assigneeId ? [task.assigneeId] : []);
+  const chosen = useContext(CardFieldsContext);
+  const fields = useFields(chosen.length ? [task.projectId] : []);
+  const shown = chosen.map((id) => fields.get(id)).filter((f) => f && (task.fields?.[f.id]?.length ?? 0) > 0);
   return (
     <a
       className="tracker-card"
@@ -241,6 +278,15 @@ function Card({ task, onDrag }: { task: Task; onDrag: (id: string) => void }) {
         <Progress task={task} />
         {task.assigneeId && <span className="tracker-avatar">{name(task.assigneeId)}</span>}
       </span>
+      {shown.length > 0 && (
+        <span className="tracker-card-fields">
+          {shown.map((f) => (
+            <span key={f!.id} title={f!.name}>
+              <FieldValue field={f!} values={task.fields?.[f!.id]} />
+            </span>
+          ))}
+        </span>
+      )}
     </a>
   );
 }

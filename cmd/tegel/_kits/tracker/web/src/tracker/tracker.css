@@ -71,3 +71,11 @@
 .tracker-board-settings fieldset { border: 0; padding: 0; margin: 0.5rem 0; }
 .tracker-col-edit { margin: 0.3rem 0; }
 .tracker-col-edit > input { width: 10rem; margin-right: 0.5rem; }
+.tracker-card-fields { display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; margin-top: 0.25rem; font-size: 0.8rem; color: var(--muted); }
+.tracker-chip { display: inline-block; background: #eef1f4; border-radius: 3px; padding: 0 0.3rem; margin-right: 0.2rem; font-size: 0.85em; }
+.tracker-custom .field { display: block; margin: 0.4rem 0; }
+.tracker-custom .field > select, .tracker-custom .field > input { display: block; width: 100%; }
+.tracker-multi label.inline { display: inline-block; margin-right: 0.5rem; }
+.tracker-fields .tracker-multi { display: block; color: initial; font-size: 0.9375rem; }
+.tracker-fields .tracker-multi label.inline { display: inline-flex; align-items: center; gap: 0.25rem; margin: 0.2rem 0.75rem 0 0; color: initial; font-size: inherit; }
+.tracker-fields .tracker-multi input[type="checkbox"] { display: inline; width: auto; }

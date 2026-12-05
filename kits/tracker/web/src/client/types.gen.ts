@@ -229,6 +229,13 @@ export type PersonDto = {
   name: string;
 };
 
+export type PrefsDto = {
+  /**
+   * any JSON, at most 16 KiB; null when unset
+   */
+  prefs: unknown;
+};
+
 export type ProgressDto = {
   byCategory: {
     [key: string]: number;
@@ -892,6 +899,63 @@ export type TrackerPeopleResponses = {
 };
 
 export type TrackerPeopleResponse = TrackerPeopleResponses[keyof TrackerPeopleResponses];
+
+export type TrackerViewPrefsData = {
+  body?: never;
+  path: {
+    /**
+     * e.g. list, detail, board:<id>
+     */
+    view: string;
+  };
+  query?: never;
+  url: '/api/tracker/prefs/{view}';
+};
+
+export type TrackerViewPrefsErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerViewPrefsError = TrackerViewPrefsErrors[keyof TrackerViewPrefsErrors];
+
+export type TrackerViewPrefsResponses = {
+  /**
+   * OK
+   */
+  200: PrefsDto;
+};
+
+export type TrackerViewPrefsResponse = TrackerViewPrefsResponses[keyof TrackerViewPrefsResponses];
+
+export type TrackerSetViewPrefsData = {
+  body: PrefsDto;
+  path: {
+    view: string;
+  };
+  query?: never;
+  url: '/api/tracker/prefs/{view}';
+};
+
+export type TrackerSetViewPrefsErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerSetViewPrefsError = TrackerSetViewPrefsErrors[keyof TrackerSetViewPrefsErrors];
+
+export type TrackerSetViewPrefsResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type TrackerSetViewPrefsResponse = TrackerSetViewPrefsResponses[keyof TrackerSetViewPrefsResponses];
 
 export type TrackerProjectsData = {
   body?: never;
