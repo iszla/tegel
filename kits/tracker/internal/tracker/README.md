@@ -8,7 +8,7 @@ The inbox, planning periods, worklogs and reports arrive in later versions of th
 
 | | |
 |---|---|
-| `internal/tracker/` | Go: types and statuses (`catalog.go`, `statuses.go`), projects (`projects.go`), the task tree (`tasks.go`), archiving (`archive.go`), filters and lists (`filter.go`), boards (`boards.go`), live events (`events.go`), members and project roles (`members.go`), the counter check (`reconcile.go`), the API (`api.go`), wiring (`tracker.go`) |
+| `internal/tracker/` | Go: types and statuses (`catalog.go`, `statuses.go`), projects (`projects.go`), the task tree (`tasks.go`), archiving (`archive.go`), filters and lists (`filter.go`), custom fields (`fields.go`), boards (`boards.go`), live events (`events.go`), members and project roles (`members.go`), the counter check (`reconcile.go`), the API (`api.go`), wiring (`tracker.go`) |
 | `migrations/V<n>__tracker_init.sql` | the tables, numbered after this service's migrations |
 | `web/src/tracker/` | the app (React), mounted at `/tracker` in `web/src/App.tsx`: task list with filter chips and your own columns, task detail, boards, command palette (Ctrl/Cmd+K), admin; `live.ts` holds the tab's one event stream |
 
@@ -20,6 +20,7 @@ The inbox, planning periods, worklogs and reports arrive in later versions of th
 - **Progress** of a task counts its descendants by project and category (`tracker_rollups`, kept by every write, checked hourly by the `tracker-reconcile` job). Descendants in projects the caller can't see show only as a `hidden` count, without points.
 - **History** records every change with a per-tenant sequence; **intervals** record how long a task spent in each (category, project, estimate), which reports read.
 - **Archiving** a task archives its subtree: hidden from lists by default, out of its ancestors' progress, history kept.
+- **Custom fields** belong to a project and may be limited to some types. Kinds: text, number, select, multi-select, date (`YYYY-MM-DD`), person, URL. A field in no group, or in an open group, is seen by everyone who sees the task; a **restricted field group**'s fields only by those given `tracker-field-viewer` (or any role with `tracker.field.view`) on `fieldgroup:<id>`. Fields the caller can't see don't exist for them: not on tasks, not in history, not settable, and filtering on them is refused. Moving a task to another project, or changing its type, drops values it no longer has a field for; history keeps them. Leads define fields, admins define field groups and who sees them.
 - **Boards** belong to a project (its viewers see the board, its leads change it) and show a saved filter that may span projects. Each column holds one or more statuses; tasks in statuses with no column go to an extra column per category, so nothing disappears. Rows can be grouped by assignee, parent or type, and done tasks drop off after `doneDays` (default 14). Every project gets a board with one column per status. `GET /boards/{id}/view` returns the board, its cards (at most 2,000) and the live sequence it is current to.
 - **Live updates** (`modules/live`): every task write publishes `task.changed` (id and version only) on `tasks` and `task:<id>`, scoped to the task's project, for the task, its ancestors and its old ancestors. Open boards refetch a changed card through their filter plus `{"field": "id"}`; the list and the task page reload. Status changes publish `statuses.changed`, board changes `board.changed` on `board:<id>`.
 - **Descriptions** are markdown (`modules/markdown`): no raw HTML, `@[Name](user:id)` mentions, task keys become links for readers who can see them.
@@ -36,8 +37,9 @@ Access goes through `modules/authz`, with scopes `*` (the tenant) and `project:<
 |---|---|
 | `tracker-viewer` | `tracker.task.view` |
 | `tracker-member` | + `tracker.task.create`, `tracker.task.edit` |
-| `tracker-lead` | + `tracker.project.manage` (keys, archiving, who has which role on the project) |
-| `owner` (authz) | everything, including `tracker.project.create` and `tracker.admin` (statuses, members) |
+| `tracker-lead` | + `tracker.project.manage` (keys, archiving, fields, who has which role on the project) |
+| `tracker-field-viewer` | `tracker.field.view`, given on `fieldgroup:<id>` |
+| `owner` (authz) | everything, including `tracker.project.create` and `tracker.admin` (statuses, members, field groups) |
 
 The roles are created the first time a tenant uses the tracker, and only if missing, so edit them freely afterwards. A new project's creator becomes its lead; a public project also gives `group:everyone` the member role (making it private is removing that grant). Hidden projects and their tasks answer 404, never 403.
 
@@ -45,9 +47,9 @@ Users come from `People` (`tracker.LocalPeople(users)` for tegel's local users);
 
 ## API
 
-Under `/api/tracker` (see `/docs`): types, statuses, projects (+ `/key`, `/archive`, `/access`), boards (+ `/view`), tasks (`POST /tasks/query` takes a filter tree), task history, members, people search. Every handler uses the DTOs in `api.go`.
+Under `/api/tracker` (see `/docs`): types, statuses, projects (+ `/key`, `/archive`, `/access`, `/fields`), fields, field groups (+ `/access`), boards (+ `/view`), tasks (`POST /tasks/query` takes a filter tree), task history, members, people search. Every handler uses the DTOs in `api.go`.
 
-A filter is a tree: leaves `{"field": "...", "values": [...]}` (any value matches) on `project`, `type`, `status`, `category`, `assignee` (`""` is unassigned), `reporter`, `parent` (`""` is top level), `descendant_of`, `id` and `text` (every word must appear in the title or description, case-insensitively, with `LIKE`), combined with `{"op": "and" | "or" | "not", "children": [...]}`.
+A filter is a tree: leaves `{"field": "...", "values": [...]}` (any value matches) on `project`, `type`, `status`, `category`, `assignee` (`""` is unassigned), `reporter`, `parent` (`""` is top level), `descendant_of`, `id`, `field:<id>` (`""` matches empty) and `text` (every word must appear in the title or description, case-insensitively, with `LIKE`), combined with `{"op": "and" | "or" | "not", "children": [...]}`.
 
 ## Configuration
 

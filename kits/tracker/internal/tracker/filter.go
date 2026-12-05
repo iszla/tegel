@@ -33,6 +33,7 @@ const (
 	FieldDescendantOf = "descendant_of" // task ids or keys, in any project
 	FieldText         = "text"          // every word must appear in the title or description
 	FieldID           = "id"            // task ids
+	// "field:<id>" filters on a custom field's values; "" is empty.
 )
 
 const (
@@ -110,7 +111,10 @@ func (t *Tracker) List(ctx context.Context, o ListOptions) ([]Task, error) {
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	return out, t.progressOf(ctx, out, scopes, all)
+	if err := t.progressOf(ctx, out, scopes, all); err != nil {
+		return nil, err
+	}
+	return out, t.fillFields(ctx, t.db, tenantID, out)
 }
 
 // progressOf fills the progress of tasks with one query.
@@ -167,6 +171,7 @@ type sqlBuilder struct {
 	t        *Tracker
 	tenantID string
 	values   []any
+	view     *fieldView // loaded by the first custom field leaf
 }
 
 func (b *sqlBuilder) arg(v any) string {
@@ -230,6 +235,9 @@ func (b *sqlBuilder) compile(ctx context.Context, f Filter, depth int) (string, 
 	}
 	if len(f.Values) == 0 || len(f.Values) > maxFilterValues {
 		return "", fmt.Errorf("%w: %s needs 1-%d values", ErrInvalid, f.Field, maxFilterValues)
+	}
+	if id, ok := strings.CutPrefix(f.Field, fieldFilterPre); ok {
+		return b.compileField(ctx, id, f.Values)
 	}
 	switch f.Field {
 	case FieldProject:

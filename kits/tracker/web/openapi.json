@@ -254,6 +254,97 @@
         },
         "type": "object"
       },
+      "FieldDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "groupId": {
+            "description": "empty: everyone who sees the task sees the field",
+            "type": "string"
+          },
+          "id": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "kind": {
+            "description": "can't change",
+            "enum": [
+              "text",
+              "number",
+              "select",
+              "multi_select",
+              "date",
+              "person",
+              "url"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "options": {
+            "description": "for selects, in order",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "position": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "projectId": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "typeIds": {
+            "description": "only these types have the field; empty: all",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "projectId",
+          "name",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "FieldGroupDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "restricted": {
+            "description": "only those given a role on fieldgroup:\u003cid\u003e see its fields",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "restricted"
+        ],
+        "type": "object"
+      },
       "FilterDTO": {
         "additionalProperties": false,
         "properties": {
@@ -267,7 +358,7 @@
             ]
           },
           "field": {
-            "description": "project, type, status, category, assignee, reporter, parent, descendant_of, text, id",
+            "description": "project, type, status, category, assignee, reporter, parent, descendant_of, text, id, or field:\u003cid\u003e (\"\" matches empty)",
             "type": "string"
           },
           "op": {
@@ -371,6 +462,19 @@
             "minimum": 0,
             "type": "number"
           },
+          "fields": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "description": "custom field values by field id",
+            "type": "object"
+          },
           "parentId": {
             "description": "id or key",
             "type": "string"
@@ -412,6 +516,19 @@
             "format": "double",
             "minimum": 0,
             "type": "number"
+          },
+          "fields": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "description": "custom field values by field id; an empty list clears one",
+            "type": "object"
           },
           "parentId": {
             "description": "id or key; empty: top level",
@@ -610,6 +727,19 @@
             "format": "double",
             "type": "number"
           },
+          "fields": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "description": "custom field values the caller may see, by field id",
+            "type": "object"
+          },
           "id": {
             "type": "string"
           },
@@ -663,7 +793,8 @@
           "created",
           "updated",
           "version",
-          "progress"
+          "progress",
+          "fields"
         ],
         "type": "object"
       },
@@ -1029,6 +1160,332 @@
           }
         },
         "summary": "A board with its cards and the live sequence",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/field-groups": {
+      "get": {
+        "operationId": "trackerFieldGroups",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FieldGroupDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Field groups whose fields the caller may see",
+        "tags": [
+          "tracker"
+        ]
+      },
+      "post": {
+        "operationId": "trackerCreateFieldGroup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldGroupDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldGroupDTO"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Create a field group (admins)",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/field-groups/{id}": {
+      "delete": {
+        "operationId": "trackerDeleteFieldGroup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete an unused field group (admins)",
+        "tags": [
+          "tracker"
+        ]
+      },
+      "put": {
+        "operationId": "trackerUpdateFieldGroup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldGroupDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldGroupDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Rename or (un)restrict a field group (admins)",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/field-groups/{id}/access": {
+      "get": {
+        "operationId": "trackerFieldGroupAccess",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AccessDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Roles held on a field group (admins)",
+        "tags": [
+          "tracker"
+        ]
+      },
+      "put": {
+        "operationId": "trackerSetFieldGroupRole",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Give a subject a role on a field group (admins)",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/fields/{id}": {
+      "put": {
+        "operationId": "trackerUpdateField",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change a field (leads)",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/fields/{id}/archive": {
+      "post": {
+        "operationId": "trackerArchiveField",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Archive a field (leads)",
         "tags": [
           "tracker"
         ]
@@ -1494,6 +1951,104 @@
           }
         },
         "summary": "Archive or restore a project",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/projects/{ref}/fields": {
+      "get": {
+        "operationId": "trackerFields",
+        "parameters": [
+          {
+            "description": "id or key",
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "description": "id or key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FieldDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "A project's fields that the caller may see",
+        "tags": [
+          "tracker"
+        ]
+      },
+      "post": {
+        "operationId": "trackerCreateField",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldDTO"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Add a field to a project (leads)",
         "tags": [
           "tracker"
         ]

@@ -105,10 +105,42 @@ export type ErrorModel = {
   type?: string;
 };
 
+export type FieldDto = {
+  /**
+   * empty: everyone who sees the task sees the field
+   */
+  groupId?: string;
+  readonly id: string;
+  /**
+   * can't change
+   */
+  kind: 'text' | 'number' | 'select' | 'multi_select' | 'date' | 'person' | 'url';
+  name: string;
+  /**
+   * for selects, in order
+   */
+  options?: Array<string> | null;
+  position?: number;
+  readonly projectId: string;
+  /**
+   * only these types have the field; empty: all
+   */
+  typeIds?: Array<string> | null;
+};
+
+export type FieldGroupDto = {
+  readonly id: string;
+  name: string;
+  /**
+   * only those given a role on fieldgroup:<id> see its fields
+   */
+  restricted: boolean;
+};
+
 export type FilterDto = {
   children?: Array<FilterDto> | null;
   /**
-   * project, type, status, category, assignee, reporter, parent, descendant_of, text, id
+   * project, type, status, category, assignee, reporter, parent, descendant_of, text, id, or field:<id> ("" matches empty)
    */
   field?: string;
   op?: 'and' | 'or' | 'not';
@@ -150,6 +182,12 @@ export type NewTaskDto = {
   description?: string;
   estimate?: number;
   /**
+   * custom field values by field id
+   */
+  fields?: {
+    [key: string]: Array<string> | null;
+  };
+  /**
    * id or key
    */
   parentId?: string;
@@ -169,6 +207,12 @@ export type PatchDto = {
   assigneeId?: string;
   description?: string;
   estimate?: number;
+  /**
+   * custom field values by field id; an empty list clears one
+   */
+  fields?: {
+    [key: string]: Array<string> | null;
+  };
   /**
    * id or key; empty: top level
    */
@@ -235,6 +279,12 @@ export type TaskDto = {
    */
   descriptionHtml?: string;
   estimate: number;
+  /**
+   * custom field values the caller may see, by field id
+   */
+  fields: {
+    [key: string]: Array<string> | null;
+  };
   id: string;
   key: string;
   parentId: string;
@@ -309,6 +359,35 @@ export type BoardViewDtoWritable = {
    * more than 2000 cards matched
    */
   truncated: boolean;
+};
+
+export type FieldDtoWritable = {
+  /**
+   * empty: everyone who sees the task sees the field
+   */
+  groupId?: string;
+  /**
+   * can't change
+   */
+  kind: 'text' | 'number' | 'select' | 'multi_select' | 'date' | 'person' | 'url';
+  name: string;
+  /**
+   * for selects, in order
+   */
+  options?: Array<string> | null;
+  position?: number;
+  /**
+   * only these types have the field; empty: all
+   */
+  typeIds?: Array<string> | null;
+};
+
+export type FieldGroupDtoWritable = {
+  name: string;
+  /**
+   * only those given a role on fieldgroup:<id> see its fields
+   */
+  restricted: boolean;
 };
 
 export type TrackerBoardsData = {
@@ -468,6 +547,218 @@ export type TrackerBoardViewResponses = {
 };
 
 export type TrackerBoardViewResponse = TrackerBoardViewResponses[keyof TrackerBoardViewResponses];
+
+export type TrackerFieldGroupsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/tracker/field-groups';
+};
+
+export type TrackerFieldGroupsErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerFieldGroupsError = TrackerFieldGroupsErrors[keyof TrackerFieldGroupsErrors];
+
+export type TrackerFieldGroupsResponses = {
+  /**
+   * OK
+   */
+  200: Array<FieldGroupDto> | null;
+};
+
+export type TrackerFieldGroupsResponse = TrackerFieldGroupsResponses[keyof TrackerFieldGroupsResponses];
+
+export type TrackerCreateFieldGroupData = {
+  body: FieldGroupDtoWritable;
+  path?: never;
+  query?: never;
+  url: '/api/tracker/field-groups';
+};
+
+export type TrackerCreateFieldGroupErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerCreateFieldGroupError = TrackerCreateFieldGroupErrors[keyof TrackerCreateFieldGroupErrors];
+
+export type TrackerCreateFieldGroupResponses = {
+  /**
+   * Created
+   */
+  201: FieldGroupDto;
+};
+
+export type TrackerCreateFieldGroupResponse = TrackerCreateFieldGroupResponses[keyof TrackerCreateFieldGroupResponses];
+
+export type TrackerDeleteFieldGroupData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/field-groups/{id}';
+};
+
+export type TrackerDeleteFieldGroupErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerDeleteFieldGroupError = TrackerDeleteFieldGroupErrors[keyof TrackerDeleteFieldGroupErrors];
+
+export type TrackerDeleteFieldGroupResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type TrackerDeleteFieldGroupResponse = TrackerDeleteFieldGroupResponses[keyof TrackerDeleteFieldGroupResponses];
+
+export type TrackerUpdateFieldGroupData = {
+  body: FieldGroupDtoWritable;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/field-groups/{id}';
+};
+
+export type TrackerUpdateFieldGroupErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerUpdateFieldGroupError = TrackerUpdateFieldGroupErrors[keyof TrackerUpdateFieldGroupErrors];
+
+export type TrackerUpdateFieldGroupResponses = {
+  /**
+   * OK
+   */
+  200: FieldGroupDto;
+};
+
+export type TrackerUpdateFieldGroupResponse = TrackerUpdateFieldGroupResponses[keyof TrackerUpdateFieldGroupResponses];
+
+export type TrackerFieldGroupAccessData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/field-groups/{id}/access';
+};
+
+export type TrackerFieldGroupAccessErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerFieldGroupAccessError = TrackerFieldGroupAccessErrors[keyof TrackerFieldGroupAccessErrors];
+
+export type TrackerFieldGroupAccessResponses = {
+  /**
+   * OK
+   */
+  200: Array<AccessDto> | null;
+};
+
+export type TrackerFieldGroupAccessResponse = TrackerFieldGroupAccessResponses[keyof TrackerFieldGroupAccessResponses];
+
+export type TrackerSetFieldGroupRoleData = {
+  body: AccessDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/field-groups/{id}/access';
+};
+
+export type TrackerSetFieldGroupRoleErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerSetFieldGroupRoleError = TrackerSetFieldGroupRoleErrors[keyof TrackerSetFieldGroupRoleErrors];
+
+export type TrackerSetFieldGroupRoleResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type TrackerSetFieldGroupRoleResponse = TrackerSetFieldGroupRoleResponses[keyof TrackerSetFieldGroupRoleResponses];
+
+export type TrackerUpdateFieldData = {
+  body: FieldDtoWritable;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/fields/{id}';
+};
+
+export type TrackerUpdateFieldErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerUpdateFieldError = TrackerUpdateFieldErrors[keyof TrackerUpdateFieldErrors];
+
+export type TrackerUpdateFieldResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type TrackerUpdateFieldResponse = TrackerUpdateFieldResponses[keyof TrackerUpdateFieldResponses];
+
+export type TrackerArchiveFieldData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/fields/{id}/archive';
+};
+
+export type TrackerArchiveFieldErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerArchiveFieldError = TrackerArchiveFieldErrors[keyof TrackerArchiveFieldErrors];
+
+export type TrackerArchiveFieldResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type TrackerArchiveFieldResponse = TrackerArchiveFieldResponses[keyof TrackerArchiveFieldResponses];
 
 export type TrackerMeData = {
   body?: never;
@@ -770,6 +1061,63 @@ export type TrackerArchiveProjectResponses = {
 };
 
 export type TrackerArchiveProjectResponse = TrackerArchiveProjectResponses[keyof TrackerArchiveProjectResponses];
+
+export type TrackerFieldsData = {
+  body?: never;
+  path: {
+    /**
+     * id or key
+     */
+    ref: string;
+  };
+  query?: never;
+  url: '/api/tracker/projects/{ref}/fields';
+};
+
+export type TrackerFieldsErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerFieldsError = TrackerFieldsErrors[keyof TrackerFieldsErrors];
+
+export type TrackerFieldsResponses = {
+  /**
+   * OK
+   */
+  200: Array<FieldDto> | null;
+};
+
+export type TrackerFieldsResponse = TrackerFieldsResponses[keyof TrackerFieldsResponses];
+
+export type TrackerCreateFieldData = {
+  body: FieldDtoWritable;
+  path: {
+    ref: string;
+  };
+  query?: never;
+  url: '/api/tracker/projects/{ref}/fields';
+};
+
+export type TrackerCreateFieldErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerCreateFieldError = TrackerCreateFieldErrors[keyof TrackerCreateFieldErrors];
+
+export type TrackerCreateFieldResponses = {
+  /**
+   * Created
+   */
+  201: FieldDto;
+};
+
+export type TrackerCreateFieldResponse = TrackerCreateFieldResponses[keyof TrackerCreateFieldResponses];
 
 export type TrackerRenameProjectKeyData = {
   body: TrackerRenameProjectKeyRequest;

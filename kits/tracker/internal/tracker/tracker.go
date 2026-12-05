@@ -46,7 +46,9 @@ const (
 	PermEdit          = "tracker.task.edit"
 	PermManage        = "tracker.project.manage"
 	PermCreateProject = "tracker.project.create"
-	PermAdmin         = "tracker.admin" // types, statuses, roles
+	PermAdmin         = "tracker.admin" // types, statuses, roles, field groups
+	// PermFieldView, on "fieldgroup:<id>", shows a restricted group's fields.
+	PermFieldView = "tracker.field.view"
 )
 
 // defaultRoles are created the first time a tenant uses the tracker.
@@ -56,6 +58,7 @@ func defaultRoles() []authz.Role {
 		{ID: "tracker-viewer", Name: "Viewer", Permissions: []string{PermView}},
 		{ID: "tracker-member", Name: "Member", Permissions: []string{PermView, PermCreate, PermEdit}},
 		{ID: "tracker-lead", Name: "Lead", Permissions: []string{PermView, PermCreate, PermEdit, PermManage}},
+		{ID: "tracker-field-viewer", Name: "Field viewer", Permissions: []string{PermFieldView}},
 	}
 }
 

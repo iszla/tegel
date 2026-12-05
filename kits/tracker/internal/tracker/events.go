@@ -99,6 +99,15 @@ func (t *Tracker) announce(ctx context.Context, tx *sql.Tx, tenantID string, ids
 	return nil
 }
 
+// announceFields tells clients that field definitions changed.
+func (t *Tracker) announceFields(ctx context.Context, tx *sql.Tx) error {
+	if t.live == nil {
+		return nil
+	}
+	_, err := t.live.Publish(ctx, tx, TopicStatuses, "", live.Event{Type: "fields.changed"})
+	return err
+}
+
 // announceCatalog tells every client to reload statuses and types.
 func (t *Tracker) announceCatalog(ctx context.Context, tx *sql.Tx) error {
 	if t.live == nil {

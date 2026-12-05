@@ -91,7 +91,7 @@ func TestDefaultsPerTenant(t *testing.T) {
 		t.Fatalf("statuses %+v %v", statuses, err)
 	}
 	roles, _ := e.az.Roles(e.in("acme"))
-	if len(roles) != 3 {
+	if len(roles) != 4 {
 		t.Fatalf("roles %+v", roles)
 	}
 	if other, _ := e.tr.Types(e.asIn("globex", "anna")); len(other) != 5 {

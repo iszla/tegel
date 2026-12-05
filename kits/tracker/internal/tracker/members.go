@@ -65,7 +65,11 @@ func (t *Tracker) ProjectAccess(ctx context.Context, projectID string) ([]Access
 	if err := t.can(ctx, PermManage, projectScope(projectID)); err != nil {
 		return nil, err
 	}
-	grants, err := t.az.Grants(ctx, authz.GrantFilter{Scope: projectScope(projectID)})
+	return t.access(ctx, projectScope(projectID))
+}
+
+func (t *Tracker) access(ctx context.Context, scope string) ([]Access, error) {
+	grants, err := t.az.Grants(ctx, authz.GrantFilter{Scope: scope})
 	if err != nil {
 		return nil, err
 	}
@@ -85,6 +89,24 @@ func (t *Tracker) SetProjectRole(ctx context.Context, projectID, subject, role s
 	if err := t.can(ctx, PermManage, scope); err != nil {
 		return err
 	}
+	return t.setRole(ctx, scope, subject, role)
+}
+
+// clearRoles removes every grant on scope.
+func (t *Tracker) clearRoles(ctx context.Context, scope string) error {
+	grants, err := t.az.Grants(ctx, authz.GrantFilter{Scope: scope})
+	if err != nil {
+		return err
+	}
+	for _, g := range grants {
+		if err := t.az.Revoke(ctx, g.Subject, g.Role, scope); err != nil {
+			return authzError(err)
+		}
+	}
+	return nil
+}
+
+func (t *Tracker) setRole(ctx context.Context, scope, subject, role string) error {
 	if role != "" {
 		if err := t.trackerRole(ctx, role); err != nil {
 			return err

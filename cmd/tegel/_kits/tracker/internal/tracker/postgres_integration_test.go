@@ -3,6 +3,7 @@
 package tracker_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/iszla/tegel/kits/tracker/internal/tracker"
@@ -52,6 +53,18 @@ func TestPostgres(t *testing.T) {
 	if fixed, err := w.tr.Reconcile(w.in("acme")); err != nil || fixed != 0 {
 		t.Fatalf("reconcile after remap %d %v", fixed, err)
 	}
+	fg, err := w.tr.PutFieldGroup(w.as("olle"), tracker.FieldGroup{Name: "Finance", Restricted: true})
+	w.must(err)
+	areas, err := w.tr.CreateField(w.as("olle"), tracker.Field{ProjectID: w.be.ID, GroupID: fg.ID, Name: "Areas", Kind: tracker.KindMultiSelect, Options: []string{"api", "db"}})
+	w.must(err)
+	ft := w.create("olle", tracker.NewTask{ProjectID: w.be.ID, TypeID: "task", Title: "Fielded", Fields: map[string][]string{areas.ID: {"db", "api"}}})
+	if got, err := w.tr.List(w.as("olle"), tracker.ListOptions{Filter: leaf("field:"+areas.ID, "api")}); err != nil || len(got) != 1 || got[0].ID != ft.ID || len(got[0].Fields[areas.ID]) != 2 {
+		t.Fatalf("field filter %+v %v", got, err)
+	}
+	if got, err := w.tr.List(w.as("olle"), tracker.ListOptions{Filter: leaf("field:"+areas.ID, "")}); err != nil || slices.ContainsFunc(got, func(x tracker.Task) bool { return x.ID == ft.ID }) {
+		t.Fatalf("empty field filter %v", err)
+	}
+	w.must(w.tr.SetFieldGroupRole(w.as("olle"), fg.ID, "user:anna", "tracker-field-viewer"))
 	boards, err := w.tr.Boards(w.as("olle"))
 	if err != nil || len(boards) == 0 {
 		t.Fatalf("boards %v %v", boards, err)

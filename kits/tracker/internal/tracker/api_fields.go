@@ -1,0 +1,137 @@
+package tracker
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/danielgtaylor/huma/v2"
+
+	"github.com/iszla/tegel/modules/openapi"
+)
+
+type (
+	// FieldGroupDTO groups fields for access.
+	FieldGroupDTO struct {
+		ID         string `json:"id" readOnly:"true"`
+		Name       string `json:"name" minLength:"1" maxLength:"100"`
+		Restricted bool   `json:"restricted" doc:"only those given a role on fieldgroup:<id> see its fields"`
+	}
+	// FieldDTO is a project's custom field.
+	FieldDTO struct {
+		ID        string   `json:"id" readOnly:"true"`
+		ProjectID string   `json:"projectId" readOnly:"true"`
+		GroupID   string   `json:"groupId,omitempty" doc:"empty: everyone who sees the task sees the field"`
+		Name      string   `json:"name" minLength:"1" maxLength:"100"`
+		Kind      string   `json:"kind" enum:"text,number,select,multi_select,date,person,url" doc:"can't change"`
+		Options   []string `json:"options,omitempty" maxItems:"200" doc:"for selects, in order"`
+		TypeIDs   []string `json:"typeIds,omitempty" doc:"only these types have the field; empty: all"`
+		Position  int      `json:"position,omitempty"`
+	}
+	fieldGroupOut  struct{ Body FieldGroupDTO }
+	fieldGroupsOut struct{ Body []FieldGroupDTO }
+	fieldOut       struct{ Body FieldDTO }
+	fieldsOut      struct{ Body []FieldDTO }
+	idIn           struct {
+		ID string `path:"id"`
+	}
+)
+
+func (t *Tracker) registerFieldAPI(api *openapi.API) {
+	huma.Register(api, op("trackerFieldGroups", http.MethodGet, "/field-groups", "Field groups whose fields the caller may see"),
+		handle(func(ctx context.Context, _ *struct{}) (*fieldGroupsOut, error) {
+			groups, err := t.FieldGroups(ctx)
+			out := &fieldGroupsOut{Body: []FieldGroupDTO{}}
+			for _, g := range groups {
+				out.Body = append(out.Body, FieldGroupDTO(g))
+			}
+			return out, err
+		}))
+
+	huma.Register(api, op("trackerCreateFieldGroup", http.MethodPost, "/field-groups", "Create a field group (admins)"),
+		handle(func(ctx context.Context, in *struct{ Body FieldGroupDTO }) (*fieldGroupOut, error) {
+			in.Body.ID = ""
+			g, err := t.PutFieldGroup(ctx, FieldGroup(in.Body))
+			return &fieldGroupOut{Body: FieldGroupDTO(g)}, err
+		}))
+
+	huma.Register(api, op("trackerUpdateFieldGroup", http.MethodPut, "/field-groups/{id}", "Rename or (un)restrict a field group (admins)"),
+		handle(func(ctx context.Context, in *struct {
+			ID   string `path:"id"`
+			Body FieldGroupDTO
+		},
+		) (*fieldGroupOut, error) {
+			in.Body.ID = in.ID
+			g, err := t.PutFieldGroup(ctx, FieldGroup(in.Body))
+			return &fieldGroupOut{Body: FieldGroupDTO(g)}, err
+		}))
+
+	huma.Register(api, noContent(op("trackerDeleteFieldGroup", http.MethodDelete, "/field-groups/{id}", "Delete an unused field group (admins)")),
+		handle(func(ctx context.Context, in *idIn) (*struct{}, error) {
+			return nil, t.DeleteFieldGroup(ctx, in.ID)
+		}))
+
+	huma.Register(api, op("trackerFieldGroupAccess", http.MethodGet, "/field-groups/{id}/access", "Roles held on a field group (admins)"),
+		handle(func(ctx context.Context, in *idIn) (*accessOut, error) {
+			access, err := t.FieldGroupAccess(ctx, in.ID)
+			out := &accessOut{Body: []AccessDTO{}}
+			for _, a := range access {
+				out.Body = append(out.Body, AccessDTO(a))
+			}
+			return out, err
+		}))
+
+	huma.Register(api, noContent(op("trackerSetFieldGroupRole", http.MethodPut, "/field-groups/{id}/access", "Give a subject a role on a field group (admins)")),
+		handle(func(ctx context.Context, in *struct {
+			ID   string `path:"id"`
+			Body AccessDTO
+		},
+		) (*struct{}, error) {
+			return nil, t.SetFieldGroupRole(ctx, in.ID, in.Body.Subject, in.Body.Role)
+		}))
+
+	huma.Register(api, op("trackerFields", http.MethodGet, "/projects/{ref}/fields", "A project's fields that the caller may see"),
+		handle(func(ctx context.Context, in *refIn) (*fieldsOut, error) {
+			p, err := t.Project(ctx, in.Ref)
+			if err != nil {
+				return nil, err
+			}
+			fields, err := t.Fields(ctx, p.ID)
+			out := &fieldsOut{Body: []FieldDTO{}}
+			for _, f := range fields {
+				out.Body = append(out.Body, FieldDTO(f))
+			}
+			return out, err
+		}))
+
+	huma.Register(api, op("trackerCreateField", http.MethodPost, "/projects/{ref}/fields", "Add a field to a project (leads)"),
+		handle(func(ctx context.Context, in *struct {
+			Ref  string `path:"ref"`
+			Body FieldDTO
+		},
+		) (*fieldOut, error) {
+			p, err := t.Project(ctx, in.Ref)
+			if err != nil {
+				return nil, err
+			}
+			f := Field(in.Body)
+			f.ProjectID = p.ID
+			f, err = t.CreateField(ctx, f)
+			return &fieldOut{Body: FieldDTO(f)}, err
+		}))
+
+	huma.Register(api, noContent(op("trackerUpdateField", http.MethodPut, "/fields/{id}", "Change a field (leads)")),
+		handle(func(ctx context.Context, in *struct {
+			ID   string `path:"id"`
+			Body FieldDTO
+		},
+		) (*struct{}, error) {
+			f := Field(in.Body)
+			f.ID = in.ID
+			return nil, t.UpdateField(ctx, f)
+		}))
+
+	huma.Register(api, noContent(op("trackerArchiveField", http.MethodPost, "/fields/{id}/archive", "Archive a field (leads)")),
+		handle(func(ctx context.Context, in *idIn) (*struct{}, error) {
+			return nil, t.ArchiveField(ctx, in.ID)
+		}))
+}

@@ -37,6 +37,8 @@ type Task struct {
 	Version int64
 	// Progress of the subtree, as the caller may see it.
 	Progress Progress
+	// Fields are the custom field values the caller may see, by field id.
+	Fields map[string][]string
 }
 
 // Progress of a task's subtree (its descendants, not itself), across all
@@ -63,6 +65,8 @@ type NewTask struct {
 	StatusID   string
 	AssigneeID string
 	Estimate   float64
+	// Fields are custom field values by field id.
+	Fields map[string][]string
 }
 
 // Patch changes a task; nil fields stay as they are. ParentID "" moves the
@@ -70,6 +74,8 @@ type NewTask struct {
 type Patch struct {
 	Title, Description, StatusID, AssigneeID, TypeID, ParentID, ProjectID *string
 	Estimate                                                              *float64
+	// Fields sets custom fields by id; an empty list clears one.
+	Fields map[string][]string
 }
 
 // Change is one row of a task's history.
@@ -125,6 +131,7 @@ func scanTask(s scanner) (row, error) {
 
 type querier interface {
 	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
 }
 
 var keySyntax = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9]{1,9})-([1-9][0-9]*)$`)
@@ -194,8 +201,12 @@ func (t *Tracker) Task(ctx context.Context, idOrKey string) (Task, error) {
 	if err != nil {
 		return Task{}, err
 	}
-	r.Progress, err = t.progress(ctx, r.ID)
-	return r.Task, err
+	if r.Progress, err = t.progress(ctx, r.ID); err != nil {
+		return Task{}, err
+	}
+	tasks := []Task{r.Task}
+	err = t.fillFields(ctx, t.db, tenant.From(ctx), tasks)
+	return tasks[0], err
 }
 
 func (t *Tracker) progress(ctx context.Context, id string) (Progress, error) {
@@ -315,6 +326,15 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`),
 		if created, err = t.load(ctx, tx, tenantID, id); err != nil {
 			return err
 		}
+		if len(nt.Fields) > 0 {
+			view, err := t.fields(ctx, tx, tenantID)
+			if err != nil {
+				return err
+			}
+			if err := (&fieldWriter{t: t, tx: tx, tenantID: tenantID, view: view}).set(ctx, created, nt.Fields); err != nil {
+				return err
+			}
+		}
 		seq, err := t.record(ctx, tx, created, "created", "", "")
 		if err != nil {
 			return err
@@ -322,7 +342,13 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`),
 		if err := t.openInterval(ctx, tx, created, seq); err != nil {
 			return err
 		}
-		return t.announce(ctx, tx, tenantID, []string{id}, nil)
+		if err := t.announce(ctx, tx, tenantID, []string{id}, nil); err != nil {
+			return err
+		}
+		tasks := []Task{created.Task}
+		err = t.fillFields(ctx, tx, tenantID, tasks)
+		created.Task = tasks[0]
+		return err
 	})
 	return created.Task, err
 }
@@ -428,15 +454,18 @@ func (t *Tracker) Update(ctx context.Context, idOrKey string, p Patch) (Task, er
 		if err != nil {
 			return err
 		}
-		u := &update{t: t, tx: tx, tenantID: tenantID, cur: cur}
-		for _, step := range []func(context.Context, Patch) error{u.project, u.parent, u.typ, u.status, u.estimate, u.text, u.assignee} {
+		u := &update{t: t, tx: tx, tenantID: tenantID, cur: cur, before: cur.Task}
+		for _, step := range []func(context.Context, Patch) error{u.project, u.parent, u.typ, u.fields, u.status, u.estimate, u.text, u.assignee} {
 			if err := step(ctx, p); err != nil {
 				return err
 			}
 		}
 		if !u.changed {
 			out = cur
-			return nil
+			tasks := []Task{out.Task}
+			err := t.fillFields(ctx, tx, tenantID, tasks)
+			out.Task = tasks[0]
+			return err
 		}
 		if _, err := tx.ExecContext(ctx, t.q(`UPDATE tracker_tasks SET version = version + 1, updated_ms = $1 WHERE tenant_id = $2 AND id = $3`),
 			t.millis(), tenantID, cur.ID); err != nil {
@@ -454,7 +483,12 @@ func (t *Tracker) Update(ctx context.Context, idOrKey string, p Patch) (Task, er
 		if err := t.announce(ctx, tx, tenantID, []string{cur.ID}, before); err != nil {
 			return err
 		}
-		out, err = t.load(ctx, tx, tenantID, cur.ID)
+		if out, err = t.load(ctx, tx, tenantID, cur.ID); err != nil {
+			return err
+		}
+		tasks := []Task{out.Task}
+		err = t.fillFields(ctx, tx, tenantID, tasks)
+		out.Task = tasks[0]
 		return err
 	})
 	return out.Task, err
@@ -466,8 +500,31 @@ type update struct {
 	tx       *sql.Tx
 	tenantID string
 	cur      row
+	before   Task // the task as it was
 	changed  bool
 	stateSeq int64 // seq of the last change to category, project or estimate
+}
+
+// fields drops values the task lost by moving or changing type, then
+// applies the patch's.
+func (u *update) fields(ctx context.Context, p Patch) error {
+	moved := (p.ProjectID != nil && u.cur.ProjectID != u.before.ProjectID) || (p.TypeID != nil && u.cur.TypeID != u.before.TypeID)
+	if !moved && len(p.Fields) == 0 {
+		return nil
+	}
+	view, err := u.t.fields(ctx, u.tx, u.tenantID)
+	if err != nil {
+		return err
+	}
+	w := &fieldWriter{t: u.t, tx: u.tx, tenantID: u.tenantID, view: view, record: func(ctx context.Context, field, oldValue, newValue string) error {
+		return u.record(ctx, field, oldValue, newValue, false)
+	}}
+	if moved {
+		if err := w.prune(ctx, u.cur); err != nil {
+			return err
+		}
+	}
+	return w.set(ctx, u.cur, p.Fields)
 }
 
 func (u *update) set(ctx context.Context, column string, value any) error {
@@ -701,6 +758,10 @@ func (t *Tracker) History(ctx context.Context, idOrKey string) ([]Change, error)
 	if err != nil {
 		return nil, err
 	}
+	view, err := t.fields(ctx, t.db, tenantID)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := t.db.QueryContext(ctx, t.q(`SELECT seq, field, old_value, new_value, actor, time_ms, category, project_id FROM tracker_history
 WHERE tenant_id = $1 AND task_id = $2 ORDER BY seq`), tenantID, r.ID)
 	if err != nil {
@@ -715,6 +776,11 @@ WHERE tenant_id = $1 AND task_id = $2 ORDER BY seq`), tenantID, r.ID)
 			return nil, err
 		}
 		c.Time = time.UnixMilli(ms).UTC()
+		if id, ok := strings.CutPrefix(c.Field, fieldFilterPre); ok {
+			if _, sees := view.sees(id); !sees {
+				continue // a field the caller can't see (or archived)
+			}
+		}
 		out = append(out, c)
 	}
 	return out, rows.Err()

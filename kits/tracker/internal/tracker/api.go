@@ -60,52 +60,55 @@ type (
 	}
 	// TaskDTO is a task.
 	TaskDTO struct {
-		ID              string      `json:"id"`
-		Key             string      `json:"key"`
-		ProjectID       string      `json:"projectId"`
-		TypeID          string      `json:"typeId"`
-		ParentID        string      `json:"parentId"`
-		Title           string      `json:"title"`
-		Description     string      `json:"description" doc:"markdown"`
-		DescriptionHTML string      `json:"descriptionHtml,omitempty" doc:"rendered for the caller; only on single tasks"`
-		StatusID        string      `json:"statusId"`
-		Category        string      `json:"category" enum:"todo,in_progress,blocked,done"`
-		AssigneeID      string      `json:"assigneeId"`
-		ReporterID      string      `json:"reporterId"`
-		Estimate        float64     `json:"estimate"`
-		Archived        bool        `json:"archived"`
-		Created         time.Time   `json:"created"`
-		Updated         time.Time   `json:"updated"`
-		Version         int64       `json:"version"`
-		Progress        ProgressDTO `json:"progress"`
+		ID              string              `json:"id"`
+		Key             string              `json:"key"`
+		ProjectID       string              `json:"projectId"`
+		TypeID          string              `json:"typeId"`
+		ParentID        string              `json:"parentId"`
+		Title           string              `json:"title"`
+		Description     string              `json:"description" doc:"markdown"`
+		DescriptionHTML string              `json:"descriptionHtml,omitempty" doc:"rendered for the caller; only on single tasks"`
+		StatusID        string              `json:"statusId"`
+		Category        string              `json:"category" enum:"todo,in_progress,blocked,done"`
+		AssigneeID      string              `json:"assigneeId"`
+		ReporterID      string              `json:"reporterId"`
+		Estimate        float64             `json:"estimate"`
+		Archived        bool                `json:"archived"`
+		Created         time.Time           `json:"created"`
+		Updated         time.Time           `json:"updated"`
+		Version         int64               `json:"version"`
+		Progress        ProgressDTO         `json:"progress"`
+		Fields          map[string][]string `json:"fields" doc:"custom field values the caller may see, by field id"`
 	}
 	// NewTaskDTO creates a task.
 	NewTaskDTO struct {
-		ProjectID   string  `json:"projectId,omitempty" doc:"default: the parent's project"`
-		TypeID      string  `json:"typeId"`
-		ParentID    string  `json:"parentId,omitempty" doc:"id or key"`
-		Title       string  `json:"title" minLength:"1" maxLength:"300"`
-		Description string  `json:"description,omitempty" maxLength:"100000" doc:"markdown"`
-		StatusID    string  `json:"statusId,omitempty"`
-		AssigneeID  string  `json:"assigneeId,omitempty"`
-		Estimate    float64 `json:"estimate,omitempty" minimum:"0"`
+		ProjectID   string              `json:"projectId,omitempty" doc:"default: the parent's project"`
+		TypeID      string              `json:"typeId"`
+		ParentID    string              `json:"parentId,omitempty" doc:"id or key"`
+		Title       string              `json:"title" minLength:"1" maxLength:"300"`
+		Description string              `json:"description,omitempty" maxLength:"100000" doc:"markdown"`
+		StatusID    string              `json:"statusId,omitempty"`
+		AssigneeID  string              `json:"assigneeId,omitempty"`
+		Estimate    float64             `json:"estimate,omitempty" minimum:"0"`
+		Fields      map[string][]string `json:"fields,omitempty" doc:"custom field values by field id"`
 	}
 	// PatchDTO changes a task; absent fields stay.
 	PatchDTO struct {
-		Title       *string  `json:"title,omitempty" maxLength:"300"`
-		Description *string  `json:"description,omitempty" maxLength:"100000"`
-		StatusID    *string  `json:"statusId,omitempty"`
-		AssigneeID  *string  `json:"assigneeId,omitempty" doc:"empty: unassigned"`
-		TypeID      *string  `json:"typeId,omitempty"`
-		ParentID    *string  `json:"parentId,omitempty" doc:"id or key; empty: top level"`
-		ProjectID   *string  `json:"projectId,omitempty"`
-		Estimate    *float64 `json:"estimate,omitempty" minimum:"0"`
+		Title       *string             `json:"title,omitempty" maxLength:"300"`
+		Description *string             `json:"description,omitempty" maxLength:"100000"`
+		StatusID    *string             `json:"statusId,omitempty"`
+		AssigneeID  *string             `json:"assigneeId,omitempty" doc:"empty: unassigned"`
+		TypeID      *string             `json:"typeId,omitempty"`
+		ParentID    *string             `json:"parentId,omitempty" doc:"id or key; empty: top level"`
+		ProjectID   *string             `json:"projectId,omitempty"`
+		Estimate    *float64            `json:"estimate,omitempty" minimum:"0"`
+		Fields      map[string][]string `json:"fields,omitempty" doc:"custom field values by field id; an empty list clears one"`
 	}
 	// FilterDTO selects tasks: a leaf (field + values) or an op over children.
 	FilterDTO struct {
 		Op       string      `json:"op,omitempty" enum:"and,or,not"`
 		Children []FilterDTO `json:"children,omitempty"`
-		Field    string      `json:"field,omitempty" doc:"project, type, status, category, assignee, reporter, parent, descendant_of, text, id"`
+		Field    string      `json:"field,omitempty" doc:"project, type, status, category, assignee, reporter, parent, descendant_of, text, id, or field:<id> (\"\" matches empty)"`
 		Values   []string    `json:"values,omitempty"`
 	}
 	// QueryDTO lists tasks.
@@ -218,12 +221,19 @@ func taskDTO(t Task) TaskDTO {
 	return TaskDTO{
 		ID: t.ID, Key: t.Key, ProjectID: t.ProjectID, TypeID: t.TypeID, ParentID: t.ParentID, Title: t.Title, Description: t.Description,
 		StatusID: t.StatusID, Category: string(t.Category), AssigneeID: t.AssigneeID, ReporterID: t.ReporterID, Estimate: t.Estimate,
-		Archived: t.Archived, Created: t.Created, Updated: t.Updated, Version: t.Version,
+		Archived: t.Archived, Created: t.Created, Updated: t.Updated, Version: t.Version, Fields: fieldsOrEmpty(t.Fields),
 		Progress: ProgressDTO{
 			Total: t.Progress.Total, Done: t.Progress.Done, Hidden: t.Progress.Hidden,
 			Points: t.Progress.Points, DonePoints: t.Progress.DonePoints, ByCategory: by,
 		},
 	}
+}
+
+func fieldsOrEmpty(f map[string][]string) map[string][]string {
+	if f == nil {
+		return map[string][]string{}
+	}
+	return f
 }
 
 func filterDTO(f Filter) FilterDTO {
@@ -334,14 +344,24 @@ func (t *Tracker) renderDescription(ctx context.Context, src string) (string, er
 	})
 }
 
-func (t *Tracker) registerAPI(api *openapi.API) {
-	op := func(id, method, path, summary string) huma.Operation {
-		o := huma.Operation{OperationID: id, Method: method, Path: "/api/tracker" + path, Summary: summary, Tags: []string{"tracker"}}
-		if method == http.MethodPost && id != "trackerQueryTasks" {
-			o.DefaultStatus = http.StatusCreated
-		}
-		return o
+// op describes an operation under /api/tracker. POSTs create (201),
+// except queries.
+func op(id, method, path, summary string) huma.Operation {
+	o := huma.Operation{OperationID: id, Method: method, Path: "/api/tracker" + path, Summary: summary, Tags: []string{"tracker"}}
+	if method == http.MethodPost && id != "trackerQueryTasks" {
+		o.DefaultStatus = http.StatusCreated
 	}
+	return o
+}
+
+// noContent makes o answer 204.
+func noContent(o huma.Operation) huma.Operation {
+	o.DefaultStatus = http.StatusNoContent
+	return o
+}
+
+func (t *Tracker) registerAPI(api *openapi.API) {
+	t.registerFieldAPI(api)
 
 	huma.Register(api, op("trackerMe", http.MethodGet, "/me", "The signed-in user"), handle(func(ctx context.Context, _ *struct{}) (*meOut, error) {
 		me, err := t.Me(ctx)
@@ -569,11 +589,6 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 			}
 			return out, err
 		}))
-
-	noContent := func(o huma.Operation) huma.Operation {
-		o.DefaultStatus = http.StatusNoContent
-		return o
-	}
 
 	huma.Register(api, op("trackerMembers", http.MethodGet, "/members", "Members of the tenant (admins)"),
 		handle(func(ctx context.Context, _ *struct{}) (*membersOut, error) {

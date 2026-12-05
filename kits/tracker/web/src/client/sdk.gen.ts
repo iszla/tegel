@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { TrackerAddMemberData, TrackerAddMemberErrors, TrackerAddMemberResponses, TrackerArchiveProjectData, TrackerArchiveProjectErrors, TrackerArchiveProjectResponses, TrackerArchiveTaskData, TrackerArchiveTaskErrors, TrackerArchiveTaskResponses, TrackerBoardData, TrackerBoardErrors, TrackerBoardResponses, TrackerBoardsData, TrackerBoardsErrors, TrackerBoardsResponses, TrackerBoardViewData, TrackerBoardViewErrors, TrackerBoardViewResponses, TrackerCreateBoardData, TrackerCreateBoardErrors, TrackerCreateBoardResponses, TrackerCreateProjectData, TrackerCreateProjectErrors, TrackerCreateProjectResponses, TrackerCreateTaskData, TrackerCreateTaskErrors, TrackerCreateTaskResponses, TrackerDeleteBoardData, TrackerDeleteBoardErrors, TrackerDeleteBoardResponses, TrackerDeleteStatusData, TrackerDeleteStatusErrors, TrackerDeleteStatusResponses, TrackerMeData, TrackerMeErrors, TrackerMembersData, TrackerMembersErrors, TrackerMembersResponses, TrackerMeResponses, TrackerPeopleData, TrackerPeopleErrors, TrackerPeopleResponses, TrackerProjectAccessData, TrackerProjectAccessErrors, TrackerProjectAccessResponses, TrackerProjectData, TrackerProjectErrors, TrackerProjectResponses, TrackerProjectsData, TrackerProjectsErrors, TrackerProjectsResponses, TrackerPutStatusData, TrackerPutStatusErrors, TrackerPutStatusResponses, TrackerQueryTasksData, TrackerQueryTasksErrors, TrackerQueryTasksResponses, TrackerRemoveMemberData, TrackerRemoveMemberErrors, TrackerRemoveMemberResponses, TrackerRenameProjectKeyData, TrackerRenameProjectKeyErrors, TrackerRenameProjectKeyResponses, TrackerSetProjectRoleData, TrackerSetProjectRoleErrors, TrackerSetProjectRoleResponses, TrackerStatusesData, TrackerStatusesErrors, TrackerStatusesResponses, TrackerTaskData, TrackerTaskErrors, TrackerTaskHistoryData, TrackerTaskHistoryErrors, TrackerTaskHistoryResponses, TrackerTaskResponses, TrackerTypesData, TrackerTypesErrors, TrackerTypesResponses, TrackerUpdateBoardData, TrackerUpdateBoardErrors, TrackerUpdateBoardResponses, TrackerUpdateTaskData, TrackerUpdateTaskErrors, TrackerUpdateTaskResponses } from './types.gen';
+import type { TrackerAddMemberData, TrackerAddMemberErrors, TrackerAddMemberResponses, TrackerArchiveFieldData, TrackerArchiveFieldErrors, TrackerArchiveFieldResponses, TrackerArchiveProjectData, TrackerArchiveProjectErrors, TrackerArchiveProjectResponses, TrackerArchiveTaskData, TrackerArchiveTaskErrors, TrackerArchiveTaskResponses, TrackerBoardData, TrackerBoardErrors, TrackerBoardResponses, TrackerBoardsData, TrackerBoardsErrors, TrackerBoardsResponses, TrackerBoardViewData, TrackerBoardViewErrors, TrackerBoardViewResponses, TrackerCreateBoardData, TrackerCreateBoardErrors, TrackerCreateBoardResponses, TrackerCreateFieldData, TrackerCreateFieldErrors, TrackerCreateFieldGroupData, TrackerCreateFieldGroupErrors, TrackerCreateFieldGroupResponses, TrackerCreateFieldResponses, TrackerCreateProjectData, TrackerCreateProjectErrors, TrackerCreateProjectResponses, TrackerCreateTaskData, TrackerCreateTaskErrors, TrackerCreateTaskResponses, TrackerDeleteBoardData, TrackerDeleteBoardErrors, TrackerDeleteBoardResponses, TrackerDeleteFieldGroupData, TrackerDeleteFieldGroupErrors, TrackerDeleteFieldGroupResponses, TrackerDeleteStatusData, TrackerDeleteStatusErrors, TrackerDeleteStatusResponses, TrackerFieldGroupAccessData, TrackerFieldGroupAccessErrors, TrackerFieldGroupAccessResponses, TrackerFieldGroupsData, TrackerFieldGroupsErrors, TrackerFieldGroupsResponses, TrackerFieldsData, TrackerFieldsErrors, TrackerFieldsResponses, TrackerMeData, TrackerMeErrors, TrackerMembersData, TrackerMembersErrors, TrackerMembersResponses, TrackerMeResponses, TrackerPeopleData, TrackerPeopleErrors, TrackerPeopleResponses, TrackerProjectAccessData, TrackerProjectAccessErrors, TrackerProjectAccessResponses, TrackerProjectData, TrackerProjectErrors, TrackerProjectResponses, TrackerProjectsData, TrackerProjectsErrors, TrackerProjectsResponses, TrackerPutStatusData, TrackerPutStatusErrors, TrackerPutStatusResponses, TrackerQueryTasksData, TrackerQueryTasksErrors, TrackerQueryTasksResponses, TrackerRemoveMemberData, TrackerRemoveMemberErrors, TrackerRemoveMemberResponses, TrackerRenameProjectKeyData, TrackerRenameProjectKeyErrors, TrackerRenameProjectKeyResponses, TrackerSetFieldGroupRoleData, TrackerSetFieldGroupRoleErrors, TrackerSetFieldGroupRoleResponses, TrackerSetProjectRoleData, TrackerSetProjectRoleErrors, TrackerSetProjectRoleResponses, TrackerStatusesData, TrackerStatusesErrors, TrackerStatusesResponses, TrackerTaskData, TrackerTaskErrors, TrackerTaskHistoryData, TrackerTaskHistoryErrors, TrackerTaskHistoryResponses, TrackerTaskResponses, TrackerTypesData, TrackerTypesErrors, TrackerTypesResponses, TrackerUpdateBoardData, TrackerUpdateBoardErrors, TrackerUpdateBoardResponses, TrackerUpdateFieldData, TrackerUpdateFieldErrors, TrackerUpdateFieldGroupData, TrackerUpdateFieldGroupErrors, TrackerUpdateFieldGroupResponses, TrackerUpdateFieldResponses, TrackerUpdateTaskData, TrackerUpdateTaskErrors, TrackerUpdateTaskResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
   /**
@@ -61,6 +61,74 @@ export const trackerUpdateBoard = <ThrowOnError extends boolean = false>(options
  * A board with its cards and the live sequence
  */
 export const trackerBoardView = <ThrowOnError extends boolean = false>(options: Options<TrackerBoardViewData, ThrowOnError>): RequestResult<TrackerBoardViewResponses, TrackerBoardViewErrors, ThrowOnError> => (options.client ?? client).get<TrackerBoardViewResponses, TrackerBoardViewErrors, ThrowOnError>({ url: '/api/tracker/boards/{id}/view', ...options });
+
+/**
+ * Field groups whose fields the caller may see
+ */
+export const trackerFieldGroups = <ThrowOnError extends boolean = false>(options?: Options<TrackerFieldGroupsData, ThrowOnError>): RequestResult<TrackerFieldGroupsResponses, TrackerFieldGroupsErrors, ThrowOnError> => (options?.client ?? client).get<TrackerFieldGroupsResponses, TrackerFieldGroupsErrors, ThrowOnError>({ url: '/api/tracker/field-groups', ...options });
+
+/**
+ * Create a field group (admins)
+ */
+export const trackerCreateFieldGroup = <ThrowOnError extends boolean = false>(options: Options<TrackerCreateFieldGroupData, ThrowOnError>): RequestResult<TrackerCreateFieldGroupResponses, TrackerCreateFieldGroupErrors, ThrowOnError> => (options.client ?? client).post<TrackerCreateFieldGroupResponses, TrackerCreateFieldGroupErrors, ThrowOnError>({
+  url: '/api/tracker/field-groups',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
+});
+
+/**
+ * Delete an unused field group (admins)
+ */
+export const trackerDeleteFieldGroup = <ThrowOnError extends boolean = false>(options: Options<TrackerDeleteFieldGroupData, ThrowOnError>): RequestResult<TrackerDeleteFieldGroupResponses, TrackerDeleteFieldGroupErrors, ThrowOnError> => (options.client ?? client).delete<TrackerDeleteFieldGroupResponses, TrackerDeleteFieldGroupErrors, ThrowOnError>({ url: '/api/tracker/field-groups/{id}', ...options });
+
+/**
+ * Rename or (un)restrict a field group (admins)
+ */
+export const trackerUpdateFieldGroup = <ThrowOnError extends boolean = false>(options: Options<TrackerUpdateFieldGroupData, ThrowOnError>): RequestResult<TrackerUpdateFieldGroupResponses, TrackerUpdateFieldGroupErrors, ThrowOnError> => (options.client ?? client).put<TrackerUpdateFieldGroupResponses, TrackerUpdateFieldGroupErrors, ThrowOnError>({
+  url: '/api/tracker/field-groups/{id}',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
+});
+
+/**
+ * Roles held on a field group (admins)
+ */
+export const trackerFieldGroupAccess = <ThrowOnError extends boolean = false>(options: Options<TrackerFieldGroupAccessData, ThrowOnError>): RequestResult<TrackerFieldGroupAccessResponses, TrackerFieldGroupAccessErrors, ThrowOnError> => (options.client ?? client).get<TrackerFieldGroupAccessResponses, TrackerFieldGroupAccessErrors, ThrowOnError>({ url: '/api/tracker/field-groups/{id}/access', ...options });
+
+/**
+ * Give a subject a role on a field group (admins)
+ */
+export const trackerSetFieldGroupRole = <ThrowOnError extends boolean = false>(options: Options<TrackerSetFieldGroupRoleData, ThrowOnError>): RequestResult<TrackerSetFieldGroupRoleResponses, TrackerSetFieldGroupRoleErrors, ThrowOnError> => (options.client ?? client).put<TrackerSetFieldGroupRoleResponses, TrackerSetFieldGroupRoleErrors, ThrowOnError>({
+  url: '/api/tracker/field-groups/{id}/access',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
+});
+
+/**
+ * Change a field (leads)
+ */
+export const trackerUpdateField = <ThrowOnError extends boolean = false>(options: Options<TrackerUpdateFieldData, ThrowOnError>): RequestResult<TrackerUpdateFieldResponses, TrackerUpdateFieldErrors, ThrowOnError> => (options.client ?? client).put<TrackerUpdateFieldResponses, TrackerUpdateFieldErrors, ThrowOnError>({
+  url: '/api/tracker/fields/{id}',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
+});
+
+/**
+ * Archive a field (leads)
+ */
+export const trackerArchiveField = <ThrowOnError extends boolean = false>(options: Options<TrackerArchiveFieldData, ThrowOnError>): RequestResult<TrackerArchiveFieldResponses, TrackerArchiveFieldErrors, ThrowOnError> => (options.client ?? client).post<TrackerArchiveFieldResponses, TrackerArchiveFieldErrors, ThrowOnError>({ url: '/api/tracker/fields/{id}/archive', ...options });
 
 /**
  * The signed-in user
@@ -138,6 +206,23 @@ export const trackerSetProjectRole = <ThrowOnError extends boolean = false>(opti
  */
 export const trackerArchiveProject = <ThrowOnError extends boolean = false>(options: Options<TrackerArchiveProjectData, ThrowOnError>): RequestResult<TrackerArchiveProjectResponses, TrackerArchiveProjectErrors, ThrowOnError> => (options.client ?? client).post<TrackerArchiveProjectResponses, TrackerArchiveProjectErrors, ThrowOnError>({
   url: '/api/tracker/projects/{ref}/archive',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
+});
+
+/**
+ * A project's fields that the caller may see
+ */
+export const trackerFields = <ThrowOnError extends boolean = false>(options: Options<TrackerFieldsData, ThrowOnError>): RequestResult<TrackerFieldsResponses, TrackerFieldsErrors, ThrowOnError> => (options.client ?? client).get<TrackerFieldsResponses, TrackerFieldsErrors, ThrowOnError>({ url: '/api/tracker/projects/{ref}/fields', ...options });
+
+/**
+ * Add a field to a project (leads)
+ */
+export const trackerCreateField = <ThrowOnError extends boolean = false>(options: Options<TrackerCreateFieldData, ThrowOnError>): RequestResult<TrackerCreateFieldResponses, TrackerCreateFieldErrors, ThrowOnError> => (options.client ?? client).post<TrackerCreateFieldResponses, TrackerCreateFieldErrors, ThrowOnError>({
+  url: '/api/tracker/projects/{ref}/fields',
   ...options,
   headers: {
     'Content-Type': 'application/json',

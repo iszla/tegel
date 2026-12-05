@@ -198,6 +198,35 @@ func TestAPI(t *testing.T) {
 		t.Fatalf("delete board %d", s)
 	}
 
+	var group tracker.FieldGroupDTO
+	if s := a.do(http.MethodPost, "/api/tracker/field-groups", "olle", map[string]any{"name": "Finance", "restricted": true}, &group); s != 201 {
+		t.Fatalf("create group %d", s)
+	}
+	var cost, prio tracker.FieldDTO
+	if s := a.do(http.MethodPost, "/api/tracker/projects/BE/fields", "olle", map[string]any{"name": "Cost", "kind": "number", "groupId": group.ID}, &cost); s != 201 {
+		t.Fatalf("create field %d", s)
+	}
+	if s := a.do(http.MethodPost, "/api/tracker/projects/BE/fields", "olle", map[string]any{"name": "Priority", "kind": "select", "options": []string{"low", "high"}}, &prio); s != 201 {
+		t.Fatalf("create field %d", s)
+	}
+	if s := a.do(http.MethodPatch, "/api/tracker/tasks/BE-1", "olle", map[string]any{"fields": map[string][]string{cost.ID: {"10"}, prio.ID: {"high"}}}, nil); s != 200 {
+		t.Fatalf("set fields %d", s)
+	}
+	var fields []tracker.FieldDTO
+	if s := a.do(http.MethodGet, "/api/tracker/projects/BE/fields", "anna", nil, &fields); s != 200 || len(fields) != 1 || fields[0].Name != "Priority" {
+		t.Fatalf("member's fields %d %+v", s, fields)
+	}
+	var seen tracker.TaskDTO
+	if s := a.do(http.MethodGet, "/api/tracker/tasks/BE-1", "anna", nil, &seen); s != 200 || len(seen.Fields) != 1 || seen.Fields[prio.ID][0] != "high" {
+		t.Fatalf("member's task %d %+v", s, seen.Fields)
+	}
+	if s := a.do(http.MethodPut, "/api/tracker/field-groups/"+group.ID+"/access", "olle", map[string]any{"subject": "user:anna", "role": "tracker-field-viewer"}, nil); s != 204 {
+		t.Fatalf("grant group %d", s)
+	}
+	if s := a.do(http.MethodGet, "/api/tracker/tasks/BE-1", "anna", nil, &seen); s != 200 || seen.Fields[cost.ID][0] != "10" {
+		t.Fatalf("granted member's task %d %+v", s, seen.Fields)
+	}
+
 	var history []tracker.ChangeDTO
 	if s := a.do(http.MethodGet, "/api/tracker/tasks/"+task.ID+"/history", "anna", nil, &history); s != 200 || len(history) != 3 || history[1].Field != "status" {
 		t.Fatalf("history %d %+v", s, history)

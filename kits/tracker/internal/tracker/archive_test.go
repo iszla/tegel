@@ -70,7 +70,7 @@ func TestArchiveProject(t *testing.T) {
 func TestTenantIsolation(t *testing.T) {
 	e := start(t)
 	tenanttest.Schema(t, e.db, "tracker_tenants", "tracker_types", "tracker_statuses", "tracker_projects", "tracker_project_keys",
-		"tracker_tasks", "tracker_task_moves", "tracker_closure", "tracker_rollups", "tracker_history", "tracker_intervals", "tracker_boards")
+		"tracker_tasks", "tracker_task_moves", "tracker_closure", "tracker_rollups", "tracker_history", "tracker_intervals", "tracker_boards", "tracker_field_groups", "tracker_fields", "tracker_field_values")
 	// The same owner in both tenants, so only tenant filtering can keep them apart.
 	for _, ctx := range []context.Context{tenanttest.A(context.Background()), tenanttest.B(context.Background())} {
 		e.must(e.az.AddMember(ctx, "olle"))
@@ -84,9 +84,25 @@ func TestTenantIsolation(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		_, err = e.tr.CreateTask(as(ctx), tracker.NewTask{ProjectID: p.ID, TypeID: "task", Title: "T"})
+		g, err := e.tr.PutFieldGroup(as(ctx), tracker.FieldGroup{Name: "Finance", Restricted: true})
+		if err != nil {
+			return err
+		}
+		f, err := e.tr.CreateField(as(ctx), tracker.Field{ProjectID: p.ID, GroupID: g.ID, Name: "Cost", Kind: tracker.KindNumber})
+		if err != nil {
+			return err
+		}
+		_, err = e.tr.CreateTask(as(ctx), tracker.NewTask{ProjectID: p.ID, TypeID: "task", Title: "T", Fields: map[string][]string{f.ID: {"5"}}})
 		return err
 	}, map[string]tenanttest.Probe{
+		"field groups": func(ctx context.Context) (bool, error) {
+			list, err := e.tr.FieldGroups(as(ctx))
+			return len(list) > 0, err
+		},
+		"field values": func(ctx context.Context) (bool, error) {
+			task, err := e.tr.Task(as(ctx), "BE-1")
+			return len(task.Fields) > 0, ignoreNotFound(err)
+		},
 		"project by key": func(ctx context.Context) (bool, error) {
 			_, err := e.tr.Project(as(ctx), "BE")
 			return err == nil, ignoreNotFound(err)
