@@ -249,8 +249,14 @@ func (t *Tracker) AddComment(ctx context.Context, idOrKey string, nc NewComment)
 			}
 		}
 		id = newID("cmt_")
+		// Comments list in creation order: keep created_ms strictly
+		// increasing per task (writes are serialized by the tenant lock).
+		var last int64
+		if err := tx.QueryRowContext(ctx, t.q(`SELECT COALESCE(MAX(created_ms), 0) FROM tracker_comments WHERE tenant_id = $1 AND task_id = $2`), tenantID, r.ID).Scan(&last); err != nil {
+			return err
+		}
 		if _, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_comments (tenant_id, id, task_id, parent_id, author, body, created_ms) VALUES ($1, $2, $3, $4, $5, $6, $7)`),
-			tenantID, id, r.ID, nc.ParentID, actor(ctx), body, t.millis()); err != nil {
+			tenantID, id, r.ID, nc.ParentID, actor(ctx), body, max(t.millis(), last+1)); err != nil {
 			return err
 		}
 		mentions := t.md.Parse(body).Mentions
