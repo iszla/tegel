@@ -229,3 +229,28 @@ func TestDuplicateSchemeNamesAreAConfigError(t *testing.T) {
 		t.Fatalf("err %v", err)
 	}
 }
+
+func TestCheckSubjectsRefusesPrincipalsItRejects(t *testing.T) {
+	app := tegeltest.New(t)
+	a := auth.New(app, staticBearer(), basic())
+	a.CheckSubjects(func(_ context.Context, p *auth.Principal) error {
+		switch p.Name {
+		case "bert":
+			return auth.ErrInvalidCredentials
+		case "anna's backup agent":
+			return errBad
+		}
+		return nil
+	})
+	app.Routes(func(r chi.Router) { r.Get("/public", whoami) })
+	srv := tegeltest.Start(t, app)
+	if res := get(srv, "/public", "Authorization", "Bearer good-anna"); res.Body != "anna via bearer" {
+		t.Fatalf("anna: %+v", res)
+	}
+	if res := get(srv, "/public", "Authorization", "Bearer good-bert"); res.Status != http.StatusUnauthorized {
+		t.Fatalf("bert: %+v", res)
+	}
+	if res := get(srv, "/public", "Authorization", "Bearer good-agent"); res.Status != http.StatusInternalServerError {
+		t.Fatalf("agent: %+v", res)
+	}
+}

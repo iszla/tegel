@@ -53,7 +53,8 @@ func wire(app *core.App, frontend fs.FS) {
 	second := totp.New(app, db, keys)
 	_, _ = users, second // after users.Verify: second.Verify(ctx, user.ID, code)
 	authn := auth.New(app, auth.Session(sm))
-	_ = authn // r.With(authn.Require(auth.Roles("admin"))).Get(...)
+	authn.CheckSubjects(users.Active) // disabled and deleted users lose their sessions and tokens
+	_ = authn                         // r.With(authn.Require(auth.Roles("admin"))).Get(...)
 	api := openapi.New(app)
 	hello.Register(api)
 	j := jobs.New(app, jobs.WithStore(jobs.NewSQLStore(db)), jobs.WithTenant(tenant.Lookup, tenant.With))

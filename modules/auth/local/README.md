@@ -7,6 +7,7 @@ database := sqlite.New(app)
 sm := session.New(app)
 users := local.New(app, database, local.WithSessionRoutes()) // POST /auth/login, /auth/logout
 a := auth.New(app, auth.Session(sm), users.Basic("dav"), tokens)
+a.CheckSubjects(users.Active) // disabled or deleted: their sessions and tokens stop working
 
 // first-run setup endpoint (the app decides who may call it)
 user, err := users.Setup(ctx, local.NewUser{Username: in.Username, Password: in.Password})
@@ -19,6 +20,7 @@ if errors.Is(err, local.ErrSetupDone) { /* 409 */ }
 - **Usernames** are case-insensitive (stored lowercase): 1–64 characters out of `a-z 0-9 . _ @ -`. User IDs are opaque (`usr_…`) and become `Principal.Subject`. Roles are stored with the user.
 - **Passwords:** at least `min_password_length` (8) characters, hashed with argon2id (19 MiB, 2 passes). bcrypt hashes can be imported with `SetPasswordHash` and are upgraded to argon2id at the next login.
 - **Verification** gives the same `auth.ErrInvalidCredentials` for an unknown user, a wrong password, a disabled user and a throttled username. Unknown users are checked against a dummy hash, so timing doesn't reveal which usernames exist.
+- **Disabling and deleting:** `Verify` refuses a disabled user at once. Sessions and API tokens issued earlier stop working only through `users.Active`, wired with `a.CheckSubjects(users.Active)`: it refuses `usr_…` subjects that are disabled or gone and lets every other subject through (OIDC, service tokens).
 - **Brute force:** failed logins are limited per username via `ratelimit_login` (10 per minute, refilled evenly). A successful login resets the counter. Add `ratelimit` middleware `ByIP` on the login route to also limit per client.
 - **Basic auth cost:** successful checks are cached in memory for `cache_ttl` (5 min), keyed by a hash of username and password. Changing the password, roles or disabled flag drops the entry. WebDAV clients and scripts that send Basic on every request don't pay argon2 each time.
 - **Setup:** `Setup` creates the first user with `setup_roles` (`admin`) and fails with `ErrSetupDone` once any user exists, even under concurrent calls. `bootstrap.username` and `bootstrap.password` do the same at start, for unattended deploys.

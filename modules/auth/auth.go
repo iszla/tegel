@@ -73,6 +73,7 @@ type Authenticator interface {
 // Auth runs the authenticators on every request.
 type Auth struct {
 	authenticators []Authenticator
+	checks         []func(context.Context, *Principal) error
 	log            *slog.Logger
 }
 
@@ -94,6 +95,25 @@ func New(app *core.App, authenticators ...Authenticator) *Auth {
 	}
 	app.Use(a.middleware)
 	return a
+}
+
+// CheckSubjects runs check on every principal an authenticator accepts,
+// before the request goes on. Sessions and API tokens remember who logged
+// in, so this is where a user who was disabled or deleted since loses
+// access: check returns ErrInvalidCredentials (401) for them, nil for
+// principals it has no say over, and any other error when it can't tell.
+// Call it before the app starts, e.g. a.CheckSubjects(users.Active).
+func (a *Auth) CheckSubjects(check func(ctx context.Context, p *Principal) error) {
+	a.checks = append(a.checks, check)
+}
+
+func (a *Auth) check(ctx context.Context, p *Principal) error {
+	for _, c := range a.checks {
+		if err := c(ctx, p); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Schemes describes the installed authenticators.
@@ -124,6 +144,9 @@ func (a *Auth) middleware(next http.Handler) http.Handler {
 		invalid := false
 		for _, au := range a.authenticators {
 			p, err := au.Authenticate(r)
+			if err == nil && p != nil {
+				err = a.check(r.Context(), p)
+			}
 			switch {
 			case errors.Is(err, ErrInvalidCredentials):
 				invalid = true

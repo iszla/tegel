@@ -247,6 +247,71 @@ func TestSessionLoginRoutes(t *testing.T) {
 	}
 }
 
+func TestDisabledAndDeletedUsersLoseTheirSessions(t *testing.T) {
+	app := tegeltest.New(t)
+	database := sqlite.New(app, sqlite.WithPath(t.TempDir()+"/app.db"))
+	sm := session.New(app)
+	users := local.New(app, database, local.WithSessionRoutes())
+	a := auth.New(app, auth.Session(sm))
+	a.CheckSubjects(users.Active)
+	app.Routes(func(r chi.Router) {
+		r.With(a.Require()).Get("/me", func(w http.ResponseWriter, r *http.Request) {
+			p, _ := auth.From(r.Context())
+			_, _ = w.Write([]byte(p.Name))
+		})
+	})
+	srv := tegeltest.Start(t, app)
+	login := func(name string) *http.Cookie {
+		t.Helper()
+		req := srv.NewRequest(http.MethodPost, "/auth/login", bytes.NewBufferString(`{"username":"`+name+`","password":"session password"}`))
+		req.Header.Set("Content-Type", "application/json")
+		res := srv.Do(req)
+		cookies := (&http.Response{Header: res.Header}).Cookies()
+		if res.Status != http.StatusOK || len(cookies) != 1 {
+			t.Fatalf("login %s: %+v", name, res)
+		}
+		return cookies[0]
+	}
+	me := func(c *http.Cookie) int {
+		req := srv.NewRequest(http.MethodGet, "/me", nil)
+		req.AddCookie(c)
+		return srv.Do(req).Status
+	}
+	var ids []string
+	for _, name := range []string{"dee", "del"} {
+		u, err := users.Create(ctx, local.NewUser{Username: name, Password: "session password"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, u.ID)
+	}
+	dee, del := login("dee"), login("del")
+	if me(dee) != http.StatusOK || me(del) != http.StatusOK {
+		t.Fatal("logged in users are refused")
+	}
+	if err := users.SetDisabled(ctx, ids[0], true); err != nil {
+		t.Fatal(err)
+	}
+	if err := users.Delete(ctx, ids[1]); err != nil {
+		t.Fatal(err)
+	}
+	if s := me(dee); s != http.StatusUnauthorized {
+		t.Errorf("disabled user: %d", s)
+	}
+	if s := me(del); s != http.StatusUnauthorized {
+		t.Errorf("deleted user: %d", s)
+	}
+	if err := users.SetDisabled(ctx, ids[0], false); err != nil {
+		t.Fatal(err)
+	}
+	if s := me(dee); s != http.StatusOK {
+		t.Errorf("enabled again: %d", s)
+	}
+	if err := users.Active(ctx, &auth.Principal{Subject: "oidc|someone"}); err != nil {
+		t.Errorf("subjects of other providers are not ours to refuse: %v", err)
+	}
+}
+
 func TestUsersCommand(t *testing.T) {
 	dir := t.TempDir()
 	run := func(stdin string, args ...string) (string, error) {

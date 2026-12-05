@@ -13,4 +13,7 @@ wire: |
   {{- else}}
   authn := auth.New(app, auth.Session(sm))
   {{- end}}
+  {{- if .Has "auth-local"}}
+  authn.CheckSubjects(users.Active) // disabled and deleted users lose their sessions and tokens
+  {{- end}}
   _ = authn // r.With(authn.Require(auth.Roles("admin"))).Get(...)

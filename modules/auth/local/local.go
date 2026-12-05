@@ -131,6 +131,9 @@ type Users struct {
 	cache map[[32]byte]cached
 }
 
+// idPrefix starts every local user's ID.
+const idPrefix = "usr_"
+
 var (
 	identifier  = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 	placeholder = regexp.MustCompile(`\$\d+`)
@@ -227,7 +230,7 @@ type execer interface {
 }
 
 func (u *Users) insert(ctx context.Context, ex execer, nu NewUser, hash string) (User, error) {
-	user := User{ID: "usr_" + strings.ToLower(rand.Text()[:16]), Username: nu.Username, Name: nu.Name, Roles: nu.Roles, Created: u.now().UTC().Truncate(time.Millisecond)}
+	user := User{ID: idPrefix + strings.ToLower(rand.Text()[:16]), Username: nu.Username, Name: nu.Name, Roles: nu.Roles, Created: u.now().UTC().Truncate(time.Millisecond)}
 	roles, _ := json.Marshal(user.Roles)
 	res, err := ex.ExecContext(ctx, u.q(`INSERT INTO {table} (id, username, name, password_hash, roles, disabled, created_ms)
 VALUES ($1, $2, $3, $4, $5, FALSE, $6) ON CONFLICT (username) DO NOTHING`),
@@ -416,6 +419,26 @@ func (u *Users) forget(id string) {
 			delete(u.cache, k)
 		}
 	}
+}
+
+// Active refuses principals of users that are disabled or no longer
+// exist, so their sessions and API tokens stop working at once. Subjects
+// that aren't local users pass. Wire it with authn.CheckSubjects(users.Active).
+func (u *Users) Active(ctx context.Context, p *auth.Principal) error {
+	if !strings.HasPrefix(p.Subject, idPrefix) {
+		return nil
+	}
+	var disabled bool
+	err := u.db.QueryRowContext(ctx, u.q(`SELECT disabled FROM {table} WHERE id = $1`), p.Subject).Scan(&disabled)
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		return auth.ErrInvalidCredentials
+	case err != nil:
+		return fmt.Errorf("%w: %w", auth.ErrUnavailable, err)
+	case disabled:
+		return auth.ErrInvalidCredentials
+	}
+	return nil
 }
 
 func principal(user User) *auth.Principal {
