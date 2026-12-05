@@ -19,6 +19,7 @@ next, _ := log.List(ctx, audit.Filter{Action: "login.", Subject: user.ID, Limit:
 - **Request details:** events recorded during a request get the client IP, user agent and request ID automatically. The IP honours `server.trusted_proxies`. `New` installs the middleware that does this.
 - **Actor:** filled by `WithActor` when the event doesn't set one. Use `"system"` for jobs.
 - **Action:** a dotted name. A filter ending in `.` matches the prefix: `login.` matches `login.ok` and `login.failed`.
+- **Tenant:** events recorded with a tenant in ctx (`modules/tenant`) carry it; events outside a tenant (jobs, startup) have none. Filter by `Tenant` for anything a tenant's admins see. Tables created before this column existed get it added at start, with no tenant on their old events.
 - **Subject:** matches events where a user is either the actor or the target ("everything about Anna").
 - **Order and paging:** newest first, with cursor paging. IDs sort by time, so they double as cursors.
 - **Data:** stored as JSON. **Never put secrets, passwords or tokens in it.**

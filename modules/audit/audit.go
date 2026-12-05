@@ -20,6 +20,7 @@ import (
 	"github.com/iszla/tegel/core"
 	"github.com/iszla/tegel/core/requestid"
 	"github.com/iszla/tegel/modules/db"
+	"github.com/iszla/tegel/modules/tenant"
 )
 
 // ErrNoAction is returned by Record for an event without an action.
@@ -29,6 +30,9 @@ var ErrNoAction = errors.New("audit: event has no action")
 type Event struct {
 	ID   string
 	Time time.Time
+	// Tenant the event belongs to. Filled from the tenant in ctx when
+	// empty; stays empty for system events outside any tenant.
+	Tenant string
 	// Action is a dotted name, for example "login.failed" or "app.created".
 	Action string
 	// Actor did it (a user ID, "system"). Filled by WithActor when empty.
@@ -142,7 +146,8 @@ func (l *Log) start(ctx context.Context) error {
 	ip         TEXT NOT NULL,
 	user_agent TEXT NOT NULL,
 	request_id TEXT NOT NULL,
-	data       TEXT NOT NULL
+	data       TEXT NOT NULL,
+	tenant_id  TEXT NOT NULL DEFAULT ''
 )`,
 		`CREATE INDEX IF NOT EXISTS {table}_time ON {table} (time_ms)`,
 		`CREATE INDEX IF NOT EXISTS {table}_actor ON {table} (actor, id)`,
@@ -151,6 +156,16 @@ func (l *Log) start(ctx context.Context) error {
 		if _, err := l.db.ExecContext(ctx, l.q(stmt)); err != nil {
 			return fmt.Errorf("audit: creating table: %w", err)
 		}
+	}
+	// Tables created before tenant_id existed get the column; their events
+	// have no tenant.
+	if _, err := l.db.ExecContext(ctx, l.q(`SELECT tenant_id FROM {table} WHERE 1 = 0`)); err != nil {
+		if _, err := l.db.ExecContext(ctx, l.q(`ALTER TABLE {table} ADD COLUMN tenant_id TEXT NOT NULL DEFAULT ''`)); err != nil {
+			return fmt.Errorf("audit: adding tenant_id: %w", err)
+		}
+	}
+	if _, err := l.db.ExecContext(ctx, l.q(`CREATE INDEX IF NOT EXISTS {table}_tenant ON {table} (tenant_id, id)`)); err != nil {
+		return fmt.Errorf("audit: creating table: %w", err)
 	}
 	return nil
 }
@@ -185,6 +200,9 @@ func (l *Log) Record(ctx context.Context, e Event) error {
 		e.Time = l.now()
 	}
 	e.Time = e.Time.UTC().Truncate(time.Millisecond)
+	if e.Tenant == "" {
+		e.Tenant, _ = tenant.Lookup(ctx)
+	}
 	if e.Actor == "" && l.actor != nil {
 		e.Actor = l.actor(ctx)
 	}
@@ -202,8 +220,8 @@ func (l *Log) Record(ctx context.Context, e Event) error {
 			return fmt.Errorf("audit: data: %w", err)
 		}
 	}
-	_, err := l.db.ExecContext(ctx, l.q(`INSERT INTO {table} (id, time_ms, action, actor, target, ip, user_agent, request_id, data)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`), e.ID, e.Time.UnixMilli(), e.Action, e.Actor, e.Target, e.IP, e.UserAgent, e.RequestID, string(data))
+	_, err := l.db.ExecContext(ctx, l.q(`INSERT INTO {table} (id, time_ms, action, actor, target, ip, user_agent, request_id, data, tenant_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`), e.ID, e.Time.UnixMilli(), e.Action, e.Actor, e.Target, e.IP, e.UserAgent, e.RequestID, string(data), e.Tenant)
 	if err != nil {
 		l.log.ErrorContext(ctx, "recording audit event", "action", e.Action, "err", err)
 		return fmt.Errorf("audit: %w", err)
@@ -220,6 +238,9 @@ func cmp(a, b string) string {
 
 // Filter selects events. Zero fields don't filter.
 type Filter struct {
+	// Tenant limits events to one tenant. Use it for anything shown to a
+	// tenant's admins.
+	Tenant string
 	// Action matches exactly, or as a prefix when it ends with ".".
 	Action string
 	Actor  string
@@ -253,6 +274,9 @@ func (l *Log) List(ctx context.Context, f Filter) (Page, error) {
 		}
 		where = append(where, cond)
 	}
+	if f.Tenant != "" {
+		add("tenant_id = ?", f.Tenant)
+	}
 	if f.Action != "" {
 		if strings.HasSuffix(f.Action, ".") {
 			add("action >= ? AND action < ?", f.Action, f.Action[:len(f.Action)-1]+"/") // '/' sorts right after '.'
@@ -283,7 +307,7 @@ func (l *Log) List(ctx context.Context, f Filter) (Page, error) {
 		limit = 50
 	}
 	limit = min(limit, 500)
-	query := `SELECT id, time_ms, action, actor, target, ip, user_agent, request_id, data FROM {table}`
+	query := `SELECT id, time_ms, action, actor, target, ip, user_agent, request_id, data, tenant_id FROM {table}`
 	if len(where) > 0 {
 		query += " WHERE " + strings.Join(where, " AND ")
 	}
@@ -315,7 +339,7 @@ func scan(rows *sql.Rows) (Event, error) {
 	var e Event
 	var ms int64
 	var data string
-	if err := rows.Scan(&e.ID, &ms, &e.Action, &e.Actor, &e.Target, &e.IP, &e.UserAgent, &e.RequestID, &data); err != nil {
+	if err := rows.Scan(&e.ID, &ms, &e.Action, &e.Actor, &e.Target, &e.IP, &e.UserAgent, &e.RequestID, &data, &e.Tenant); err != nil {
 		return e, err
 	}
 	e.Time = time.UnixMilli(ms).UTC()

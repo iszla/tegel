@@ -2,7 +2,9 @@ package audit_test
 
 import (
 	"context"
+	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
 	"sync"
 	"testing"
@@ -12,6 +14,7 @@ import (
 
 	"github.com/iszla/tegel/modules/audit"
 	"github.com/iszla/tegel/modules/db/sqlite"
+	"github.com/iszla/tegel/modules/tenant"
 	"github.com/iszla/tegel/tegeltest"
 )
 
@@ -159,5 +162,65 @@ func TestKeepForever(t *testing.T) {
 	c.add(10 * 365 * 24 * time.Hour)
 	if n, err := log.Prune(ctx); err != nil || n != 0 {
 		t.Fatalf("pruned %d %v", n, err)
+	}
+}
+
+func TestTenantFromContext(t *testing.T) {
+	log, c, _ := setup(t)
+	rec := func(ctx context.Context, e audit.Event) {
+		t.Helper()
+		if err := log.Record(ctx, e); err != nil {
+			t.Fatal(err)
+		}
+		c.add(time.Millisecond)
+	}
+	rec(tenant.With(ctx, "acme"), audit.Event{Action: "grant.added"})
+	rec(tenant.With(ctx, "globex"), audit.Event{Action: "grant.added"})
+	rec(ctx, audit.Event{Action: "keys.rotated", Actor: "system"})
+	rec(tenant.With(ctx, "acme"), audit.Event{Action: "explicit", Tenant: "initech"})
+	tenants := func(f audit.Filter) []string {
+		t.Helper()
+		p, err := log.List(ctx, f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := []string{}
+		for _, e := range p.Events {
+			out = append(out, e.Action+"@"+e.Tenant)
+		}
+		return out
+	}
+	if got := fmt.Sprint(tenants(audit.Filter{})); got != "[explicit@initech keys.rotated@ grant.added@globex grant.added@acme]" {
+		t.Fatalf("all: %s", got)
+	}
+	if got := fmt.Sprint(tenants(audit.Filter{Tenant: "acme"})); got != "[grant.added@acme]" {
+		t.Fatalf("acme: %s", got)
+	}
+}
+
+func TestAddsTenantColumnToExistingTable(t *testing.T) {
+	path := t.TempDir() + "/app.db"
+	old, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := old.Exec(`CREATE TABLE tegel_audit (id TEXT PRIMARY KEY, time_ms BIGINT NOT NULL, action TEXT NOT NULL, actor TEXT NOT NULL,
+target TEXT NOT NULL, ip TEXT NOT NULL, user_agent TEXT NOT NULL, request_id TEXT NOT NULL, data TEXT NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := old.Exec(`INSERT INTO tegel_audit VALUES ('evt_0000000000001', ?, 'login.ok', 'usr_a', '', '', '', '', '{}')`, time.Now().UnixMilli()); err != nil {
+		t.Fatal(err)
+	}
+	_ = old.Close()
+
+	app := tegeltest.New(t)
+	log := audit.New(app, sqlite.New(app, sqlite.WithPath(path)))
+	tegeltest.Start(t, app)
+	if err := log.Record(tenant.With(ctx, "acme"), audit.Event{Action: "grant.added"}); err != nil {
+		t.Fatal(err)
+	}
+	p, err := log.List(ctx, audit.Filter{})
+	if err != nil || len(p.Events) != 2 || p.Events[0].Tenant != "acme" || p.Events[1].Tenant != "" {
+		t.Fatalf("%+v %v", p.Events, err)
 	}
 }
