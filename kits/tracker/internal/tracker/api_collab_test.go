@@ -60,7 +60,7 @@ func TestCollaborationAPI(t *testing.T) {
 		t.Fatalf("unread %+v", unread)
 	}
 	var prefs []tracker.InboxPrefDTO
-	if s := a.do(http.MethodGet, "/api/tracker/inbox/prefs", "olle", nil, &prefs); s != 200 || len(prefs) != 4 {
+	if s := a.do(http.MethodGet, "/api/tracker/inbox/prefs", "olle", nil, &prefs); s != 200 || len(prefs) != 5 {
 		t.Fatalf("prefs %d %+v", s, prefs)
 	}
 	if s := a.do(http.MethodPut, "/api/tracker/inbox/prefs/nope", "olle", map[string]any{"on": true}, nil); s != 422 {

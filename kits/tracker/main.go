@@ -13,6 +13,7 @@ import (
 	"github.com/iszla/tegel/modules/db/sqlite"
 	"github.com/iszla/tegel/modules/inbox"
 	"github.com/iszla/tegel/modules/jobs"
+	"github.com/iszla/tegel/modules/keyring"
 	"github.com/iszla/tegel/modules/live"
 	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/openapi"
@@ -20,6 +21,7 @@ import (
 	"github.com/iszla/tegel/modules/spa"
 	"github.com/iszla/tegel/modules/storage"
 	"github.com/iszla/tegel/modules/tenant"
+	"github.com/iszla/tegel/modules/webhooks"
 
 	"github.com/iszla/tegel/kits/tracker/internal/tracker"
 	"github.com/iszla/tegel/kits/tracker/migrations"
@@ -40,7 +42,8 @@ func wire(app *core.App, frontend fs.FS) {
 	tenant.New(app)
 	sm := session.New(app, session.WithStore(session.NewSQLStore(db)))
 	users := local.New(app, db, local.WithSessionRoutes())
-	auth.New(app, auth.Session(sm))
+	tokens := auth.NewTokens(app, db)
+	auth.New(app, auth.Session(sm), tokens)
 	log := audit.New(app, db)
 	az := authz.New(app, db, authz.WithAudit(log), authz.WithBootstrapRole("admin"))
 	lv := live.New(app, db, az)
@@ -49,6 +52,8 @@ func wire(app *core.App, frontend fs.FS) {
 	spa.New(app, frontend)
 	j := jobs.New(app, jobs.WithStore(jobs.NewSQLStore(db)))
 	ib := inbox.New(app, db, az, inbox.WithLive(lv))
+	keys := keyring.New(app)
+	hooks := webhooks.New(app, db, j, keys, webhooks.AuthzAccess(az, "webhooks.receive"))
 	store := storage.New(app)
-	tracker.New(app, tracker.Deps{DB: db, Authz: az, People: tracker.LocalPeople(users), API: api, Live: lv, Jobs: j, Inbox: ib, Attachments: store.Dir("attachments")})
+	tracker.New(app, tracker.Deps{DB: db, Authz: az, People: tracker.LocalPeople(users), API: api, Live: lv, Jobs: j, Inbox: ib, Attachments: store.Dir("attachments"), Tokens: tokens, Webhooks: hooks})
 }

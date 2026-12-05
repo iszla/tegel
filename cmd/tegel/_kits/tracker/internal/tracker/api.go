@@ -390,6 +390,7 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 	t.registerPlanningAPI(api)
 	t.registerWorklogAPI(api)
 	t.registerReportAPI(api)
+	t.registerAppAPI(api)
 
 	huma.Register(api, op("trackerMe", http.MethodGet, "/me", "The signed-in user"), handle(func(ctx context.Context, _ *struct{}) (*meOut, error) {
 		me, err := t.Me(ctx)

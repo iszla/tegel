@@ -75,10 +75,11 @@ func startAPI(t *testing.T) api {
 	d := sqlite.New(app)
 	migrate.New(app, d, migrations.FS)
 	tenant.New(app)
-	auth.New(app, bearer{})
+	tokens := auth.NewTokens(app, d)
+	auth.New(app, tokens, bearer{})
 	az := authz.New(app, d)
 	ib := inbox.New(app, d, az)
-	tracker.New(app, tracker.Deps{DB: d, Authz: az, Inbox: ib, Attachments: storage.New(app).Dir("attachments"), People: fakePeople{"olle": "Olle", "anna": "Anna"}, API: openapi.New(app)})
+	tracker.New(app, tracker.Deps{DB: d, Authz: az, Inbox: ib, Tokens: tokens, Attachments: storage.New(app).Dir("attachments"), People: fakePeople{"olle": "Olle", "anna": "Anna"}, API: openapi.New(app)})
 	srv := tegeltest.Start(t, app)
 	ctx := tenant.With(context.Background(), "default")
 	for _, u := range []string{"olle", "anna"} {

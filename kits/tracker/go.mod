@@ -15,7 +15,8 @@ require (
 	github.com/iszla/tegel/modules/db/sqlite v0.3.0
 	github.com/iszla/tegel/modules/files v0.0.0
 	github.com/iszla/tegel/modules/inbox v0.0.0
-	github.com/iszla/tegel/modules/jobs v0.0.0
+	github.com/iszla/tegel/modules/jobs v0.2.0
+	github.com/iszla/tegel/modules/keyring v0.2.0
 	github.com/iszla/tegel/modules/live v0.0.0
 	github.com/iszla/tegel/modules/markdown v0.0.0-00010101000000-000000000000
 	github.com/iszla/tegel/modules/migrate v0.0.0
@@ -24,6 +25,7 @@ require (
 	github.com/iszla/tegel/modules/spa v0.0.0
 	github.com/iszla/tegel/modules/storage v0.0.0
 	github.com/iszla/tegel/modules/tenant v0.0.0
+	github.com/iszla/tegel/modules/webhooks v0.0.0
 	github.com/iszla/tegel/tegeltest v0.2.0
 	github.com/iszla/tegel/tegeltest/containers v0.2.0
 )
@@ -51,6 +53,7 @@ require (
 	github.com/go-ole/go-ole v1.3.0 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
+	github.com/iszla/tegel/modules/httpclient v0.2.0 // indirect
 	github.com/iszla/tegel/modules/ratelimit v0.2.0 // indirect
 	github.com/jackc/pgpassfile v1.0.0 // indirect
 	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect
@@ -148,3 +151,9 @@ replace github.com/iszla/tegel/modules/telemetry => ../../modules/telemetry
 replace github.com/iszla/tegel/modules/files => ../../modules/files
 
 replace github.com/iszla/tegel/modules/storage => ../../modules/storage
+
+replace github.com/iszla/tegel/modules/webhooks => ../../modules/webhooks
+
+replace github.com/iszla/tegel/modules/keyring => ../../modules/keyring
+
+replace github.com/iszla/tegel/modules/httpclient => ../../modules/httpclient

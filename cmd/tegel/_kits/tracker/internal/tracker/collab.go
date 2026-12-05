@@ -28,6 +28,7 @@ func inboxKinds() []inbox.Kind {
 		{ID: KindAssigned, Name: "Tasks assigned to you"},
 		{ID: KindComment, Name: "Comments on tasks you watch"},
 		{ID: KindWatched, Name: "Other changes to tasks you watch", Off: true},
+		{ID: KindAppDisabled, Name: "Apps you installed whose webhook was turned off"},
 	}
 }
 
@@ -266,7 +267,14 @@ func (t *Tracker) AddComment(ctx context.Context, idOrKey string, nc NewComment)
 		if err := t.notify(ctx, tx, r, KindComment, slices.DeleteFunc(watchers, func(u string) bool { return slices.Contains(mentions, u) })); err != nil {
 			return err
 		}
-		return t.announceComments(ctx, tx, r)
+		if err := t.announceComments(ctx, tx, r); err != nil {
+			return err
+		}
+		return t.emit(ctx, tx, tenantID, "comment.created", r.ProjectID, HookCommentEvent{
+			Task:    HookTaskRef{ID: r.ID, Key: r.Key, URL: taskURL(ctx, r.Key)},
+			Comment: HookComment{ID: id, ParentID: nc.ParentID, Author: subject(ctx), Body: body},
+			Actor:   subject(ctx),
+		})
 	})
 	if err != nil {
 		return Comment{}, err

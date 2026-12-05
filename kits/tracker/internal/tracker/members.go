@@ -140,7 +140,7 @@ func (t *Tracker) trackerRole(ctx context.Context, id string) error {
 			continue
 		}
 		for _, p := range r.Permissions {
-			if !strings.HasPrefix(p, "tracker.") {
+			if !strings.HasPrefix(p, "tracker.") && p != PermWebhooks {
 				return fmt.Errorf("%w: role %s has permissions beyond the tracker", ErrInvalid, id)
 			}
 		}

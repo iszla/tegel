@@ -30,6 +30,7 @@ import (
 	"github.com/iszla/tegel/modules/openapi"
 	"github.com/iszla/tegel/modules/storage"
 	"github.com/iszla/tegel/modules/tenant"
+	"github.com/iszla/tegel/modules/webhooks"
 )
 
 // Errors.
@@ -51,15 +52,19 @@ const (
 	PermAdmin         = "tracker.admin" // types, statuses, roles, field groups
 	// PermFieldView, on "fieldgroup:<id>", shows a restricted group's fields.
 	PermFieldView = "tracker.field.view"
+	// PermWebhooks, on a project, lets a webhook's owner receive events
+	// about it: the permission the service's webhooks module checks
+	// (webhooks.AuthzAccess(az, "webhooks.receive") in main.go).
+	PermWebhooks = "webhooks.receive"
 )
 
 // defaultRoles are created the first time a tenant uses the tracker.
 // Tenant admins can change them afterwards.
 func defaultRoles() []authz.Role {
 	return []authz.Role{
-		{ID: "tracker-viewer", Name: "Viewer", Permissions: []string{PermView}},
-		{ID: "tracker-member", Name: "Member", Permissions: []string{PermView, PermCreate, PermEdit}},
-		{ID: "tracker-lead", Name: "Lead", Permissions: []string{PermView, PermCreate, PermEdit, PermManage}},
+		{ID: "tracker-viewer", Name: "Viewer", Permissions: []string{PermView, PermWebhooks}},
+		{ID: "tracker-member", Name: "Member", Permissions: []string{PermView, PermWebhooks, PermCreate, PermEdit}},
+		{ID: "tracker-lead", Name: "Lead", Permissions: []string{PermView, PermWebhooks, PermCreate, PermEdit, PermManage}},
 		{ID: "tracker-field-viewer", Name: "Field viewer", Permissions: []string{PermFieldView}},
 	}
 }
@@ -90,6 +95,14 @@ type Deps struct {
 	// Attachments holds files attached to tasks (optional; without it,
 	// tasks take no attachments): storage.New(app).Dir("attachments").
 	Attachments *storage.Dir
+	// Tokens issues installed apps' API tokens (optional; without it,
+	// apps can't be installed): the same auth.NewTokens the service
+	// authenticates with.
+	Tokens *auth.Tokens
+	// Webhooks sends task.created, task.updated and comment.created to
+	// apps' webhooks (optional), built with
+	// webhooks.AuthzAccess(az, tracker.PermWebhooks).
+	Webhooks *webhooks.Webhooks
 }
 
 // Tracker is the wired tracker.
@@ -99,6 +112,8 @@ type Tracker struct {
 	live   *live.Live
 	inbox  *inbox.Inbox
 	files  *storage.Dir
+	tokens *auth.Tokens
+	hooks  *webhooks.Webhooks
 	people People
 	md     *markdown.Markdown
 	log    *slog.Logger
@@ -109,7 +124,7 @@ type Tracker struct {
 // New wires the tracker.
 func New(app *core.App, d Deps) *Tracker {
 	t := &Tracker{
-		db: d.DB, az: d.Authz, live: d.Live, inbox: d.Inbox, files: d.Attachments, people: d.People, log: app.Logger("tracker"), now: time.Now,
+		db: d.DB, az: d.Authz, live: d.Live, inbox: d.Inbox, files: d.Attachments, tokens: d.Tokens, hooks: d.Webhooks, people: d.People, log: app.Logger("tracker"), now: time.Now,
 		md: markdown.New(markdown.WithReferences(markdown.Reference{Pattern: taskKeyPattern})),
 	}
 	if d.API != nil {
@@ -125,6 +140,10 @@ func New(app *core.App, d Deps) *Tracker {
 	if d.Inbox != nil {
 		d.Inbox.Kinds(inboxKinds()...)
 		d.Inbox.Source("task:", t.resolveTasks)
+		d.Inbox.Source("app:", t.resolveApps)
+	}
+	if d.Webhooks != nil {
+		d.Webhooks.OnDisabled(t.appDisabled)
 	}
 	if d.Jobs != nil {
 		d.Jobs.Every("tracker-reconcile", time.Hour, t.reconcileAll)

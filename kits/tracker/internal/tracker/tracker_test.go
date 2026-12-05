@@ -14,10 +14,13 @@ import (
 	"github.com/iszla/tegel/modules/db"
 	"github.com/iszla/tegel/modules/db/sqlite"
 	"github.com/iszla/tegel/modules/inbox"
+	"github.com/iszla/tegel/modules/jobs"
+	"github.com/iszla/tegel/modules/keyring"
 	"github.com/iszla/tegel/modules/live"
 	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/storage"
 	"github.com/iszla/tegel/modules/tenant"
+	"github.com/iszla/tegel/modules/webhooks"
 	"github.com/iszla/tegel/tegeltest"
 )
 
@@ -27,6 +30,18 @@ type env struct {
 	tr *tracker.Tracker
 	az *authz.Authz
 	ib *inbox.Inbox
+	// tokens issues app tokens.
+	tokens *auth.Tokens
+}
+
+// startOption adds to the wiring of a test env.
+type startOption func(app *core.App, d *db.DB, az *authz.Authz, deps *tracker.Deps)
+
+// withHooks wires webhooks (the env needs a keyring key).
+func withHooks(opts ...jobs.QueueOption) startOption {
+	return func(app *core.App, d *db.DB, az *authz.Authz, deps *tracker.Deps) {
+		deps.Webhooks = webhooks.New(app, d, jobs.New(app, jobs.WithStore(jobs.NewSQLStore(d))), keyring.New(app), webhooks.AuthzAccess(az, tracker.PermWebhooks), webhooks.WithQueueOptions(opts...))
+	}
 }
 
 type fakePeople map[string]string
@@ -50,7 +65,7 @@ func start(t testing.TB) *env {
 	return startWith(t, app, sqlite.New(app))
 }
 
-func startWith(t testing.TB, app *core.App, d *db.DB) *env {
+func startWith(t testing.TB, app *core.App, d *db.DB, opts ...startOption) *env {
 	t.Helper()
 	migrate.New(app, d, migrations.FS)
 	az := authz.New(app, d)
@@ -58,9 +73,14 @@ func startWith(t testing.TB, app *core.App, d *db.DB) *env {
 	az.OnChange(l.Invalidate)
 	ib := inbox.New(app, d, az, inbox.WithLive(l))
 	files := storage.New(app).Dir("attachments")
-	tr := tracker.New(app, tracker.Deps{DB: d, Authz: az, Live: l, Inbox: ib, Attachments: files, People: fakePeople{"olle": "Olle", "anna": "Anna", "bert": "Bert"}})
+	tokens := auth.NewTokens(app, d)
+	deps := tracker.Deps{DB: d, Authz: az, Live: l, Inbox: ib, Attachments: files, Tokens: tokens, People: fakePeople{"olle": "Olle", "anna": "Anna", "bert": "Bert"}}
+	for _, o := range opts {
+		o(app, d, az, &deps)
+	}
+	tr := tracker.New(app, deps)
 	tegeltest.Start(t, app)
-	e := &env{t: t, tr: tr, az: az, db: d, ib: ib}
+	e := &env{t: t, tr: tr, az: az, db: d, ib: ib, tokens: tokens}
 	// olle owns acme; anna and bert are members.
 	e.must(az.AddMember(e.in("acme"), "olle"))
 	e.must(az.Grant(e.in("acme"), "user:olle", authz.Owner, authz.All))

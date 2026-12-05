@@ -376,9 +376,11 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $
 			return err
 		}
 		tasks := []Task{created.Task}
-		err = t.decorate(ctx, tx, tenantID, tasks)
+		if err := t.decorate(ctx, tx, tenantID, tasks); err != nil {
+			return err
+		}
 		created.Task = tasks[0]
-		return err
+		return t.emit(ctx, tx, tenantID, "task.created", created.ProjectID, HookTaskEvent{Task: hookTask(ctx, created.Task), Actor: subject(ctx)})
 	})
 	return created.Task, err
 }
@@ -533,9 +535,11 @@ func (t *Tracker) Update(ctx context.Context, idOrKey string, p Patch) (Task, er
 			return err
 		}
 		tasks := []Task{out.Task}
-		err = t.decorate(ctx, tx, tenantID, tasks)
+		if err := t.decorate(ctx, tx, tenantID, tasks); err != nil {
+			return err
+		}
 		out.Task = tasks[0]
-		return err
+		return t.emit(ctx, tx, tenantID, "task.updated", out.ProjectID, HookTaskEvent{Task: hookTask(ctx, out.Task), Changes: changes(u.before, out.Task), Actor: subject(ctx)})
 	})
 	return out.Task, err
 }
