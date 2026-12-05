@@ -1,5 +1,6 @@
 // Package httpclient builds outbound HTTP clients with timeouts, a user
-// agent, retries with backoff and per-host rate limits.
+// agent, retries with backoff, per-host rate limits and an opt-in guard
+// against requests to private addresses (SSRF).
 package httpclient
 
 import (
@@ -35,6 +36,12 @@ type Config struct {
 	RetryWaitMin time.Duration     `koanf:"retry_wait_min"`
 	RetryWaitMax time.Duration     `koanf:"retry_wait_max"`
 	Rate         RateConfig        `koanf:"rate"`
+	// BlockPrivate refuses to connect to addresses that aren't public
+	// (loopback, private, link-local, ...), checked on every dial: after
+	// DNS resolution and on every redirect.
+	BlockPrivate bool `koanf:"block_private"`
+	// AllowPrivate lists addresses or CIDRs BlockPrivate lets through.
+	AllowPrivate []string `koanf:"allow_private"`
 }
 
 // Validate checks the config.
@@ -48,6 +55,9 @@ func (c Config) Validate() error {
 	}
 	if c.Rate.Limit < 0 || (c.Rate.Limit > 0 && c.Rate.Period <= 0) {
 		errs = append(errs, errors.New("rate.limit needs a positive rate.period"))
+	}
+	if _, err := parseAllow(c.AllowPrivate); err != nil {
+		errs = append(errs, err)
 	}
 	return errors.Join(errs...)
 }
@@ -73,6 +83,11 @@ func WithRate(limit int, period time.Duration) Option {
 // WithRetries sets the default number of retries.
 func WithRetries(n int) Option { return func(o *options) { o.cfg.Retries = n } }
 
+// WithBlockPrivate turns on the SSRF guard by default: use it for clients
+// that call URLs users supply, such as webhooks. Config can still allow
+// addresses (allow_private) or turn it off.
+func WithBlockPrivate() Option { return func(o *options) { o.cfg.BlockPrivate = true } }
+
 // WithTimeout sets the default timeout.
 func WithTimeout(d time.Duration) Option { return func(o *options) { o.cfg.Timeout = d } }
 
@@ -93,7 +108,17 @@ func New(app *core.App, name string, opts ...Option) *http.Client {
 	} else {
 		_ = app.Bind("httpclient_"+name, &o.cfg)
 	}
-	t := &transport{cfg: o.cfg, base: o.base, log: app.Logger("httpclient").With("client", name), hosts: map[string]*rate.Limiter{}}
+	base := o.base
+	if o.cfg.BlockPrivate {
+		allow, _ := parseAllow(o.cfg.AllowPrivate) // Validate reports errors
+		g, err := guarded(o.base, allow)
+		if err != nil {
+			app.AddError(fmt.Errorf("httpclient %s: %w", name, err))
+		} else {
+			base = g
+		}
+	}
+	t := &transport{cfg: o.cfg, base: base, log: app.Logger("httpclient").With("client", name), hosts: map[string]*rate.Limiter{}}
 	return &http.Client{Transport: t, Timeout: o.cfg.Timeout}
 }
 
@@ -194,7 +219,7 @@ func (t *transport) RoundTrip(req *http.Request) (*http.Response, error) {
 		var wait time.Duration
 		switch {
 		case err != nil:
-			if last {
+			if last || errors.Is(err, ErrBlocked) {
 				return nil, err
 			}
 			wait = t.backoff(attempt)

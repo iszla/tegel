@@ -22,6 +22,22 @@ res, err := weather.Do(req)
 - **Rate limit:** per host, off by default. With `WithRate(limit, period)` requests wait their turn (respecting the context), so you don't need `time.Sleep` pacing.
 - **Logging:** retries at warn, every request at debug, under logger `httpclient` with `client=<name>`.
 
+## SSRF guard (opt-in)
+
+Clients that call URLs users supply (webhooks, link previews, imports) must not reach the service's own network. `WithBlockPrivate()` turns the guard on for a client:
+
+```go
+hooks := httpclient.New(app, "webhooks", httpclient.WithBlockPrivate())
+_, err := hooks.Do(req)
+if errors.Is(err, httpclient.ErrBlocked) { ... } // refused, not retried
+```
+
+- Refused: loopback, private (RFC 1918, `fc00::/7`), link-local (including `169.254.169.254` metadata), carrier-grade NAT, unspecified, multicast, broadcast, documentation and reserved ranges. IPv4 addresses inside IPv6 (mapped, NAT64, 6to4) count as their IPv4 part. `httpclient.Public(addr)` is the check.
+- The check runs when a connection is dialled, on the address DNS resolved to. Every redirect dials again and is checked again, and a name that resolves to a public address first and a private one later (DNS rebinding) is caught at the dial that matters.
+- The guarded client never uses a proxy (`HTTP_PROXY` is ignored): the guard has to see the real destination.
+- It needs the base transport to be an `*http.Transport` (the default). A `WithTransport` wrapper, such as telemetry's, is a startup error; wrap the returned client's `Transport` instead.
+- Tests and internal targets: `allow_private` lists addresses or CIDRs to let through, e.g. `TEGEL_HTTPCLIENT_WEBHOOKS_ALLOW_PRIVATE=127.0.0.1/32` for an `httptest` server.
+
 ## Configuration (`httpclient_<name>` section)
 
 | Key | Default |
@@ -32,5 +48,7 @@ res, err := weather.Do(req)
 | `retries` | `2` |
 | `retry_wait_min` / `retry_wait_max` | `500ms` / `10s` |
 | `rate.limit` / `rate.period` | `0` (off) / |
+| `block_private` | `false` (`true` with `WithBlockPrivate`) |
+| `allow_private` | `[]`, addresses or CIDRs the guard lets through (comma-separated in env) |
 
-Code options (`WithRate`, `WithRetries`, `WithTimeout`) set defaults; config overrides them.
+Code options (`WithRate`, `WithRetries`, `WithTimeout`, `WithBlockPrivate`) set defaults; config overrides them.
