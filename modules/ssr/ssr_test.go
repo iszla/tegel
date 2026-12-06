@@ -16,6 +16,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/iszla/tegel/core/middleware"
 	"github.com/iszla/tegel/modules/ssr"
 	"github.com/iszla/tegel/tegeltest"
 )
@@ -65,8 +66,10 @@ func start(t *testing.T, fsys func() any, env ...string) *tegeltest.Server {
 			})
 			r.Get("/account", func(w http.ResponseWriter, r *http.Request) { pages.Render(w, r, "account/home", "anna") })
 			r.Get("/missing", func(w http.ResponseWriter, r *http.Request) { pages.Render(w, r, "nope", nil) })
-			// An upload handler that streams the body itself, as files.Receive does.
+			// An upload handler that raises the body limit and streams the
+			// body itself, as files.Receive does.
 			r.Post("/upload", func(w http.ResponseWriter, r *http.Request) {
+				middleware.SetMaxBody(w, r, 32<<20)
 				mr, err := r.MultipartReader()
 				if err != nil {
 					http.Error(w, err.Error(), http.StatusBadRequest)

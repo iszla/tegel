@@ -210,6 +210,52 @@ func TestMaxBodyOverridesTheDefaultLimit(t *testing.T) {
 	}
 }
 
+// A middleware that peeks at the body and puts it back (as ssr.Protect
+// does for multipart forms) must not lose those bytes when a later
+// handler changes the limit, and the new limit counts the whole body.
+func TestMaxBodyKeepsABodyPutBack(t *testing.T) {
+	var got []byte
+	var readErr error
+	peek := func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			head := make([]byte, 3)
+			_, _ = io.ReadFull(r.Body, head)
+			r.Body = struct {
+				io.Reader
+				io.Closer
+			}{io.MultiReader(bytes.NewReader(head), r.Body), r.Body}
+			next.ServeHTTP(w, r)
+		})
+	}
+	read := func(limit int64) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			middleware.SetMaxBody(w, r, limit)
+			got, readErr = io.ReadAll(r.Body)
+		})
+	}
+	chunked := func(body string) *http.Request {
+		r := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
+		r.ContentLength = -1
+		return r
+	}
+	serve(middleware.BodyLimit(4)(peek(read(8))), chunked("12345678"))
+	if readErr != nil || string(got) != "12345678" {
+		t.Fatalf("raised after peek: %q %v", got, readErr)
+	}
+	serve(middleware.BodyLimit(4)(peek(read(8))), chunked("123456789"))
+	if _, ok := errors.AsType[*http.MaxBytesError](readErr); !ok {
+		t.Fatalf("over raised limit after peek: %q %v", got, readErr)
+	}
+	serve(middleware.BodyLimit(4)(peek(read(0))), chunked("123456789"))
+	if readErr != nil || string(got) != "123456789" {
+		t.Fatalf("lifted after peek: %q %v", got, readErr)
+	}
+	serve(middleware.BodyLimit(100)(peek(read(5))), chunked("123456"))
+	if _, ok := errors.AsType[*http.MaxBytesError](readErr); !ok {
+		t.Fatalf("lowered limit must count the peeked bytes: %q %v", got, readErr)
+	}
+}
+
 func TestClientIPFromTrustedProxies(t *testing.T) {
 	var seen string
 	h, err := middleware.ClientIP([]string{"10.0.0.0/8", "127.0.0.1"})

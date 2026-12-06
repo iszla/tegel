@@ -175,9 +175,15 @@ func BodyLimit(limit int64) Middleware {
 			return next
 		}
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			orig := r.Body
-			r = r.WithContext(context.WithValue(r.Context(), bodyKey{}, &bodyState{orig: orig, w: w}))
-			r.Body = limitBody(w, r, orig, limit)
+			if r.Body == nil || r.Body == http.NoBody {
+				next.ServeHTTP(w, r)
+				return
+			}
+			b := &limitedBody{w: w, orig: r.Body}
+			b.counted = countingReader{r: r.Body, n: &b.read}
+			b.setLimit(r.ContentLength, limit)
+			r = r.WithContext(context.WithValue(r.Context(), bodyKey{}, b))
+			r.Body = b
 			next.ServeHTTP(w, r)
 		})
 	}
@@ -185,9 +191,41 @@ func BodyLimit(limit int64) Middleware {
 
 type bodyKey struct{}
 
-type bodyState struct {
-	orig io.ReadCloser
-	w    http.ResponseWriter
+// limitedBody is the body BodyLimit installs. Its limit can change while
+// the request is handled, and it counts what was already read, so a new
+// limit applies to the whole body even when a middleware has peeked at
+// it and put the bytes back in front of it.
+type limitedBody struct {
+	w       http.ResponseWriter
+	orig    io.ReadCloser
+	counted countingReader
+	read    int64
+	cur     io.Reader
+}
+
+func (b *limitedBody) setLimit(contentLength, limit int64) {
+	switch {
+	case limit <= 0:
+		b.cur = b.counted
+	case contentLength > limit:
+		b.cur = tooLarge{limit: limit}
+	default:
+		b.cur = http.MaxBytesReader(b.w, io.NopCloser(b.counted), max(limit-b.read, 0))
+	}
+}
+
+func (b *limitedBody) Read(p []byte) (int, error) { return b.cur.Read(p) }
+func (b *limitedBody) Close() error               { return b.orig.Close() }
+
+type countingReader struct {
+	r io.Reader
+	n *int64
+}
+
+func (c countingReader) Read(p []byte) (int, error) {
+	n, err := c.r.Read(p)
+	*c.n += int64(n)
+	return n, err
 }
 
 func limitBody(w http.ResponseWriter, r *http.Request, body io.ReadCloser, limit int64) io.ReadCloser {
@@ -218,11 +256,12 @@ func MaxBody(limit int64) Middleware {
 	}
 }
 
-// SetMaxBody is MaxBody inside a handler: it replaces the body limit of r
-// before the body is read.
+// SetMaxBody is MaxBody inside a handler: it replaces the body limit of r.
+// The new limit counts the whole body, including bytes a middleware has
+// already read and put back in front of r.Body, which stays as it is.
 func SetMaxBody(w http.ResponseWriter, r *http.Request, limit int64) {
-	if st, ok := r.Context().Value(bodyKey{}).(*bodyState); ok {
-		r.Body = limitBody(st.w, r, st.orig, limit)
+	if b, ok := r.Context().Value(bodyKey{}).(*limitedBody); ok {
+		b.setLimit(r.ContentLength, limit)
 		return
 	}
 	r.Body = limitBody(w, r, r.Body, limit)
