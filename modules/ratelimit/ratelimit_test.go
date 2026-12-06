@@ -3,6 +3,7 @@ package ratelimit_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -206,5 +207,33 @@ func TestFullTableForgetsIdleKeysFirst(t *testing.T) {
 	}
 	if ok, _ := l.Allow(ctx, "d"); !ok {
 		t.Fatal("d shares c's bucket")
+	}
+}
+
+// Keys outside a full table share one overflow bucket, which still allows
+// only Limit per Period: sweeping the table must not refill it.
+func TestFullTableOverflowKeepsLimitPerPeriod(t *testing.T) {
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_RATELIMIT_X_MAX_KEYS=10"))
+	clk := &clock{now: time.Unix(1_700_000_000, 0)}
+	l := ratelimit.New(app, "x", ratelimit.Rate{Limit: 5, Period: time.Hour}, ratelimit.WithClock(clk.Now))
+	tegeltest.Start(t, app)
+	live := func() {
+		for i := range 10 {
+			l.Allow(ctx, fmt.Sprint("k", i))
+		}
+	}
+	live()
+	allowed := 0
+	for range 60 {
+		live()
+		for range 10 {
+			if ok, _ := l.Allow(ctx, "victim"); ok {
+				allowed++
+			}
+		}
+		clk.Add(time.Second)
+	}
+	if allowed > 5 {
+		t.Fatalf("overflow key allowed %d times in a minute, limit 5/hour", allowed)
 	}
 }

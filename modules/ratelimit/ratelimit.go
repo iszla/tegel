@@ -215,7 +215,11 @@ func (l *Limiter) sweepLocked(now time.Time) {
 			delete(l.keys, k)
 		}
 	}
-	l.overflow = nil
+	// The shared bucket follows the same rule: dropping it while in use
+	// would hand every key outside the table a fresh burst.
+	if l.overflow != nil && now.Sub(l.overflow.seen) >= l.cfg.Period {
+		l.overflow = nil
+	}
 }
 
 // KeyFunc derives the limiter key from a request. An empty key skips
