@@ -96,6 +96,10 @@ func dispatch(args []string, stdin io.Reader, stdout, stderr io.Writer, tty cons
 		tw := tabwriter.NewWriter(stdout, 0, 4, 2, ' ', 0)
 		for _, m := range c.Modules {
 			fmt.Fprintf(tw, "%s\t%s\t%s\n", m.ID, m.Title, m.Description)
+			if len(m.Requires) > 0 {
+				// --with adds these; group:database is sqlite unless postgres is chosen.
+				fmt.Fprintf(tw, "\t\tneeds: %s\n", strings.ReplaceAll(strings.Join(m.Requires, ","), "group:database", "a database"))
+			}
 		}
 		return tw.Flush()
 	case "kits":

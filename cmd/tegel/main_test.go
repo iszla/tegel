@@ -100,6 +100,10 @@ func TestModulesAndVersionAndHelp(t *testing.T) {
 	if err != nil || !strings.Contains(out, "sqlite") || !strings.Contains(out, "PostgreSQL") {
 		t.Fatalf("%v\n%s", err, out)
 	}
+	// --with adds what a module needs; show it.
+	if !strings.Contains(out, "needs: auth-local,keyring") {
+		t.Errorf("modules should list what each needs:\n%s", out)
+	}
 	if out, err := runCLI(t, "version"); err != nil || !strings.Contains(out, "tegel") {
 		t.Fatalf("%v\n%s", err, out)
 	}
