@@ -130,15 +130,16 @@ type cached struct {
 
 // Users is the user store and authenticator.
 type Users struct {
-	app      *core.App
-	db       *db.DB
-	cfg      Config
-	log      *slog.Logger
-	routes   bool
-	sessions *session.Manager
-	now      func() time.Time
-	limiter  *ratelimit.Limiter
-	dummy    func() string
+	app         *core.App
+	db          *db.DB
+	cfg         Config
+	log         *slog.Logger
+	routes      bool
+	sessions    *session.Manager
+	now         func() time.Time
+	limiter     *ratelimit.Limiter
+	userLimiter *ratelimit.Limiter
+	dummy       func() string
 	// checkPassword is CheckPassword; tests replace it.
 	checkPassword func(hash, password string) (ok, rehash bool, err error)
 	// hashing holds a slot per password hash in progress.
@@ -164,8 +165,9 @@ var (
 var Migrations embed.FS
 
 // New stores users in database, in tables from Migrations (checked at
-// start). Failed logins are rate limited per username
-// (section ratelimit_login, default 10 per minute).
+// start). Failed logins are rate limited per username and client
+// (section ratelimit_login, default 10 per minute) and per username across
+// clients (section ratelimit_login_user, default 100 per minute).
 func New(app *core.App, database *db.DB, opts ...Option) *Users {
 	u := &Users{
 		app: app, db: database, cfg: DefaultConfig(), log: app.Logger("auth.local"), now: time.Now,
@@ -176,6 +178,7 @@ func New(app *core.App, database *db.DB, opts ...Option) *Users {
 		o(u)
 	}
 	u.limiter = ratelimit.New(app, "login", ratelimit.Rate{Limit: 10, Period: time.Minute}, ratelimit.WithClock(u.now))
+	u.userLimiter = ratelimit.New(app, "login_user", ratelimit.Rate{Limit: 100, Period: time.Minute}, ratelimit.WithClock(u.now))
 	err := app.Bind("auth_local", &u.cfg)
 	slots := u.cfg.HashConcurrency
 	if slots <= 0 {
@@ -495,7 +498,9 @@ func (u *Users) hashSlot(ctx context.Context) (release func(), err error) {
 // auth.ErrUnavailable.
 func (u *Users) Verify(ctx context.Context, username, password string) (*auth.Principal, error) {
 	username = normalize(username)
-	key := "user:" + username
+	userKey := "user:" + username
+	client, _ := ctx.Value(clientKey{}).(string)
+	key := userKey + "|" + client
 	var hash string
 	user, err := scanUser(u.db.QueryRowContext(ctx, u.q(`SELECT `+columns+`, password_hash FROM tegel_users WHERE username = $1`), username), &hash)
 	if err != nil && !errors.Is(err, ErrNotFound) {
@@ -513,8 +518,14 @@ func (u *Users) Verify(ctx context.Context, username, password string) (*auth.Pr
 			return principal(user), nil
 		}
 	}
+	// Per username and client first, so one client guessing can't lock
+	// the owner out; then a higher ceiling per username across clients.
 	if ok, _ := u.limiter.Allow(ctx, key); !ok {
-		u.log.WarnContext(ctx, "login throttled", "username", username)
+		u.log.WarnContext(ctx, "login throttled", "username", username, "client", client)
+		return nil, auth.ErrInvalidCredentials
+	}
+	if ok, _ := u.userLimiter.Allow(ctx, userKey); !ok {
+		u.log.WarnContext(ctx, "login throttled for all clients", "username", username)
 		return nil, auth.ErrInvalidCredentials
 	}
 	if found && user.Disabled {
@@ -556,7 +567,23 @@ func (u *Users) Verify(ctx context.Context, username, password string) (*auth.Pr
 // Basic is an HTTP Basic authenticator for these users; name is the realm
 // and the scheme name.
 func (u *Users) Basic(name string) auth.Authenticator {
-	return auth.Basic(name, u.Verify)
+	return clientBasic{auth.Basic(name, u.Verify)}
+}
+
+// clientBasic tells Verify the client IP, for the throttle.
+type clientBasic struct{ auth.Authenticator }
+
+func (b clientBasic) Authenticate(r *http.Request) (*auth.Principal, error) {
+	return b.Authenticator.Authenticate(r.WithContext(WithClient(r.Context(), ratelimit.ByIP(r))))
+}
+
+type clientKey struct{}
+
+// WithClient tells Verify who is calling, e.g. ratelimit.ByIP(r), so failed
+// logins are throttled per username and client. The login routes and Basic
+// do this themselves; call it in your own login flows.
+func WithClient(ctx context.Context, client string) context.Context {
+	return context.WithValue(ctx, clientKey{}, client)
 }
 
 // Me is the login response.
@@ -581,7 +608,7 @@ func (u *Users) login(w http.ResponseWriter, r *http.Request) {
 	} else {
 		in.Username, in.Password = r.PostFormValue("username"), r.PostFormValue("password")
 	}
-	p, err := u.Verify(r.Context(), in.Username, in.Password)
+	p, err := u.Verify(WithClient(r.Context(), ratelimit.ByIP(r)), in.Username, in.Password)
 	switch {
 	case errors.Is(err, auth.ErrInvalidCredentials):
 		problem.Write(w, r, problem.New(http.StatusUnauthorized, "wrong username or password"))

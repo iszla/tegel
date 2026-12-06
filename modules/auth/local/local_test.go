@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -195,6 +196,45 @@ func TestBasicAuthAndThrottling(t *testing.T) {
 	// over the limit: even the right password is refused for now
 	if res := get("lou", "writing is too"); res.Status != http.StatusUnauthorized {
 		t.Fatalf("throttled: %+v", res)
+	}
+}
+
+// Failed logins are throttled per username and client, so someone
+// guessing a known username can't keep its owner from logging in from
+// elsewhere. A higher per-username ceiling still caps guesses from many
+// clients. The Basic cache is off, so the owner's login doesn't let later
+// requests skip the throttle.
+func TestThrottleIsPerClient(t *testing.T) {
+	app, _, users := setup(t, "TEGEL_RATELIMIT_LOGIN_LIMIT=3", "TEGEL_RATELIMIT_LOGIN_USER_LIMIT=8", "TEGEL_SERVER_TRUSTED_PROXIES=127.0.0.1/32", "TEGEL_AUTH_LOCAL_CACHE_TTL=0")
+	a := auth.New(app, users.Basic("dav"))
+	app.Routes(func(r chi.Router) {
+		r.With(a.Require()).Get("/feed", func(http.ResponseWriter, *http.Request) {})
+	})
+	srv := tegeltest.Start(t, app)
+	if _, err := users.Create(ctx, local.NewUser{Username: "admin", Password: "the admin password"}); err != nil {
+		t.Fatal(err)
+	}
+	get := func(ip, pw string) int {
+		req := srv.NewRequest(http.MethodGet, "/feed", nil)
+		req.Header.Set("X-Forwarded-For", ip)
+		req.SetBasicAuth("admin", pw)
+		return srv.Do(req).Status
+	}
+	for range 5 {
+		get("203.0.113.9", "guess")
+	}
+	if s := get("203.0.113.9", "the admin password"); s != http.StatusUnauthorized {
+		t.Fatalf("throttled client: %d", s)
+	}
+	if s := get("198.51.100.1", "the admin password"); s != http.StatusOK {
+		t.Fatalf("the owner from another client: %d", s)
+	}
+	// Many clients together hit the per-username ceiling.
+	for i := range 8 {
+		get(fmt.Sprintf("192.0.2.%d", i+1), "guess")
+	}
+	if s := get("192.0.2.100", "the admin password"); s != http.StatusUnauthorized {
+		t.Fatalf("over the username ceiling: %d", s)
 	}
 }
 
