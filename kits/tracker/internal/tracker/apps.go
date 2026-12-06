@@ -36,7 +36,8 @@ type AppManifest struct {
 	// ID is the app's name in subjects and URLs: lowercase letters,
 	// digits and "-", 2 to 32 characters ("github").
 	ID, Name, Description, Homepage string
-	// Role is granted to "app:<id>": any role but authz's owner.
+	// Role is granted to "app:<id>": a role with only tracker permissions,
+	// all of which the installer holds on every scope it is granted on.
 	Role string
 	// Projects (ids or keys) limit the role to those projects; empty
 	// grants it on the whole tenant.
@@ -99,12 +100,9 @@ func (t *Tracker) checkManifest(ctx context.Context, m *AppManifest) error {
 	if m.WebhookURL != "" && t.hooks == nil {
 		return fmt.Errorf("%w: this service has no webhooks", ErrInvalid)
 	}
-	roles, err := t.az.Roles(ctx)
+	perms, err := t.trackerRole(ctx, m.Role)
 	if err != nil {
 		return err
-	}
-	if !slices.ContainsFunc(roles, func(r authz.Role) bool { return r.ID == m.Role }) {
-		return fmt.Errorf("%w: no role %q", ErrInvalid, m.Role)
 	}
 	ids := make([]string, 0, len(m.Projects))
 	for _, ref := range m.Projects {
@@ -120,6 +118,15 @@ func (t *Tracker) checkManifest(ctx context.Context, m *AppManifest) error {
 		}
 	}
 	m.Projects = ids
+	// The installer hands out no more than they hold: every permission of
+	// the role, on every scope the app gets it.
+	for _, scope := range m.scopes() {
+		for _, p := range perms {
+			if err := t.can(ctx, t.db, p, scope); err != nil {
+				return err
+			}
+		}
+	}
 	return nil
 }
 

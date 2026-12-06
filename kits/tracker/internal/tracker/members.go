@@ -108,7 +108,7 @@ func (t *Tracker) clearRoles(ctx context.Context, scope string) error {
 
 func (t *Tracker) setRole(ctx context.Context, scope, subject, role string) error {
 	if role != "" {
-		if err := t.trackerRole(ctx, role); err != nil {
+		if _, err := t.trackerRole(ctx, role); err != nil {
 			return err
 		}
 	}
@@ -130,10 +130,12 @@ func (t *Tracker) setRole(ctx context.Context, scope, subject, role string) erro
 	return authzError(t.az.Grant(ctx, subject, role, scope))
 }
 
-func (t *Tracker) trackerRole(ctx context.Context, id string) error {
+// trackerRole returns the permissions of role id, refusing roles that
+// grant more than the tracker's.
+func (t *Tracker) trackerRole(ctx context.Context, id string) ([]string, error) {
 	roles, err := t.az.Roles(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	for _, r := range roles {
 		if r.ID != id {
@@ -141,12 +143,12 @@ func (t *Tracker) trackerRole(ctx context.Context, id string) error {
 		}
 		for _, p := range r.Permissions {
 			if !strings.HasPrefix(p, "tracker.") && p != PermWebhooks {
-				return fmt.Errorf("%w: role %s has permissions beyond the tracker", ErrInvalid, id)
+				return nil, fmt.Errorf("%w: role %s has permissions beyond the tracker", ErrInvalid, id)
 			}
 		}
-		return nil
+		return r.Permissions, nil
 	}
-	return fmt.Errorf("%w: no role %s", ErrInvalid, id)
+	return nil, fmt.Errorf("%w: no role %s", ErrInvalid, id)
 }
 
 // authzError turns authz's errors into the tracker's.

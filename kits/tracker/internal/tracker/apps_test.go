@@ -28,6 +28,35 @@ func (e *env) asCI() context.Context {
 	return auth.WithPrincipal(e.in("acme"), &auth.Principal{Subject: "app:ci", Attrs: map[string]string{authz.SubjectAttr: "app:ci"}})
 }
 
+// An app gets a tracker role, and no more than its installer holds where
+// it is granted.
+func TestInstallAppGrantsNoMoreThanTheInstallerHolds(t *testing.T) {
+	w := newWorld(t)
+	w.must(w.az.PutRole(w.in("acme"), authz.Role{ID: "tracker-admin", Name: "Admin", Permissions: []string{tracker.PermAdmin}}))
+	w.must(w.az.PutRole(w.in("acme"), authz.Role{ID: "billing-admin", Name: "Billing", Permissions: []string{"billing.manage"}}))
+	w.must(w.az.Grant(w.in("acme"), "user:anna", "tracker-admin", authz.All))
+	w.must(w.az.Grant(w.in("acme"), "user:anna", "tracker-lead", "project:"+w.be.ID))
+
+	if _, err := w.tr.InstallApp(w.as("olle"), tracker.AppManifest{ID: "billing", Name: "Billing", Role: "billing-admin"}); !errors.Is(err, tracker.ErrInvalid) {
+		t.Fatalf("a role beyond the tracker: %v", err)
+	}
+	if _, err := w.tr.InstallApp(w.as("anna"), tracker.AppManifest{ID: "lead", Name: "Lead", Role: "tracker-lead"}); !errors.Is(err, tracker.ErrForbidden) {
+		t.Fatalf("tenant-wide lead from an admin who can't view SEC: %v", err)
+	}
+	if _, err := w.tr.InstallApp(w.as("anna"), tracker.AppManifest{ID: "lead", Name: "Lead", Role: "tracker-lead", Projects: []string{"BE", "FE"}}); !errors.Is(err, tracker.ErrForbidden) {
+		t.Fatalf("lead on FE, which anna doesn't lead: %v", err)
+	}
+	if _, err := w.tr.InstallApp(w.as("anna"), tracker.AppManifest{ID: "lead", Name: "Lead", Role: "tracker-lead", Projects: []string{"BE"}}); err != nil {
+		t.Fatalf("lead on BE, which anna leads: %v", err)
+	}
+	if _, err := w.tr.InstallApp(w.as("olle"), tracker.AppManifest{ID: "all", Name: "All", Role: "tracker-lead"}); err != nil {
+		t.Fatalf("owner, tenant-wide: %v", err)
+	}
+	if grants, _ := w.az.Grants(w.in("acme"), authz.GrantFilter{Subject: "app:billing"}); len(grants) != 0 {
+		t.Fatalf("refused install left grants %+v", grants)
+	}
+}
+
 func TestInstallApp(t *testing.T) {
 	w := newWorld(t)
 	m := tracker.AppManifest{ID: "ci", Name: "CI", Role: "tracker-member", Projects: []string{"BE"}}
