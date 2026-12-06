@@ -26,6 +26,7 @@ import (
 // Config is the connect config section.
 type Config struct {
 	// Reflection serves gRPC server reflection (for grpcurl, Postman…).
+	// Off by default: it lists every service to anonymous callers.
 	Reflection bool `config:"reflection"`
 	// Health serves grpc.health.v1.Health, backed by the app's readiness.
 	Health bool `config:"health"`
@@ -41,7 +42,7 @@ type Config struct {
 
 // DefaultConfig returns the defaults.
 func DefaultConfig() Config {
-	return Config{Reflection: true, Health: true, HealthCache: time.Second, Telemetry: true, ReadMaxBytes: 4 << 20}
+	return Config{Health: true, HealthCache: time.Second, Telemetry: true, ReadMaxBytes: 4 << 20}
 }
 
 // Validate checks the config.

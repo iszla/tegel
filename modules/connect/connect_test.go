@@ -132,17 +132,36 @@ func TestHealthChecksAreCachedBriefly(t *testing.T) {
 	}
 }
 
-func TestReflectionListsServices(t *testing.T) {
+// listServices asks the server's gRPC reflection for its services.
+func listServices(t *testing.T, url string) ([]protoreflect.FullName, error) {
+	t.Helper()
+	var protocols http.Protocols
+	protocols.SetUnencryptedHTTP2(true)
+	h2c := &http.Client{Transport: &http.Transport{Protocols: &protocols}}
+	stream := grpcreflect.NewClient(h2c, url, connect.WithGRPC()).NewStream(context.Background())
+	defer func() { _, _ = stream.Close() }()
+	return stream.ListServices()
+}
+
+// Reflection is on the public port without credentials, so it lists
+// nothing unless a service turns it on.
+func TestReflectionIsOffByDefault(t *testing.T) {
 	app := tegeltest.New(t)
 	c := tconnect.New(app)
 	c.Handle(echoService(c.Options()...))
 	srv := tegeltest.Start(t, app)
-	var protocols http.Protocols
-	protocols.SetUnencryptedHTTP2(true)
-	h2c := &http.Client{Transport: &http.Transport{Protocols: &protocols}}
-	stream := grpcreflect.NewClient(h2c, srv.URL, connect.WithGRPC()).NewStream(context.Background())
-	defer func() { _, _ = stream.Close() }()
-	names, err := stream.ListServices()
+	names, err := listServices(t, srv.URL)
+	if err == nil {
+		t.Fatalf("reflection served by default: %v", names)
+	}
+}
+
+func TestReflectionListsServices(t *testing.T) {
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_CONNECT_REFLECTION=true"))
+	c := tconnect.New(app)
+	c.Handle(echoService(c.Options()...))
+	srv := tegeltest.Start(t, app)
+	names, err := listServices(t, srv.URL)
 	if err != nil {
 		t.Fatal(err)
 	}
