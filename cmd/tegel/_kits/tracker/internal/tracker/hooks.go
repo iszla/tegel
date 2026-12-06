@@ -104,6 +104,24 @@ func changes(a, b Task) []string {
 	return out
 }
 
+// emitUpdated sends task.updated for task id, as it is now, naming the
+// fields changed. Update builds its event itself; this is for the writes
+// that change one field outside it (archiving, labels).
+func (t *Tracker) emitUpdated(ctx context.Context, tx *sql.Tx, tenantID, id string, changed ...string) error {
+	if t.hooks == nil {
+		return nil
+	}
+	r, err := t.load(ctx, tx, tenantID, id)
+	if err != nil {
+		return err
+	}
+	tasks := []Task{r.Task}
+	if err := t.decorate(ctx, tx, tenantID, tasks); err != nil {
+		return err
+	}
+	return t.emit(ctx, tx, tenantID, "task.updated", tasks[0].ProjectID, HookTaskEvent{Task: hookTask(ctx, tasks[0]), Changes: changed, Actor: subject(ctx)})
+}
+
 // emit sends an event about a task in project to the webhooks, inside
 // the tracker transaction, with the tenant's current history sequence.
 func (t *Tracker) emit(ctx context.Context, tx *sql.Tx, tenantID, name, projectID string, data any) error {

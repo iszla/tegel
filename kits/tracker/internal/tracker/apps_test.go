@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -204,7 +205,10 @@ func (r *receiver) wait(t *testing.T, n int) []map[string]any {
 	return nil
 }
 
-func TestAppWebhooks(t *testing.T) {
+// hookedWorld is a world wired with webhooks that may reach a local
+// receiver.
+func hookedWorld(t *testing.T) *world {
+	t.Helper()
 	key, err := keyring.GenerateKey()
 	if err != nil {
 		t.Fatal(err)
@@ -212,7 +216,54 @@ func TestAppWebhooks(t *testing.T) {
 	dir := t.TempDir()
 	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_PATH="+filepath.Join(dir, "tracker.db"), "TEGEL_STORAGE_ROOT="+filepath.Join(dir, "data"),
 		"TEGEL_KEYRING_KEYS=k1="+key, "TEGEL_HTTPCLIENT_WEBHOOKS_ALLOW_PRIVATE=127.0.0.1/32", "TEGEL_WEBHOOKS_ALLOW_HTTP=true"))
-	w := newWorldOn(t, startWith(t, app, sqlite.New(app), withHooks(jobs.PollInterval(5*time.Millisecond))))
+	return newWorldOn(t, startWith(t, app, sqlite.New(app), withHooks(jobs.PollInterval(5*time.Millisecond))))
+}
+
+func TestArchivingAndLabelsEmitTaskUpdated(t *testing.T) {
+	w := hookedWorld(t)
+	recv := newReceiver(t)
+	_, err := w.tr.InstallApp(w.as("olle"), tracker.AppManifest{
+		ID: "ci", Name: "CI", Role: "tracker-viewer", Projects: []string{"BE"}, WebhookURL: recv.URL, Events: []string{"task.updated"},
+	})
+	w.must(err)
+	epic := w.create("anna", tracker.NewTask{ProjectID: w.be.ID, TypeID: "epic", Title: "Epic"})
+	child := w.create("anna", tracker.NewTask{ProjectID: w.be.ID, TypeID: "task", Title: "Child", ParentID: epic.ID})
+	w.must(w.tr.SetLabels(w.as("anna"), child.Key, []string{"backend"}))
+	w.must(w.tr.Archive(w.as("anna"), epic.Key, true))
+
+	type event struct {
+		key, changes string
+		archived     bool
+		labels       int
+	}
+	var got []event
+	for _, d := range recv.wait(t, 3) {
+		data := d["data"].(map[string]any)
+		task := data["task"].(map[string]any)
+		var changes []string
+		for _, c := range data["changes"].([]any) {
+			changes = append(changes, c.(string))
+		}
+		got = append(got, event{key: task["key"].(string), changes: strings.Join(changes, ","), archived: task["archived"].(bool), labels: len(task["labels"].([]any))})
+	}
+	want := map[event]bool{
+		{key: child.Key, changes: "labels", labels: 1}:                   true,
+		{key: epic.Key, changes: "archived", archived: true}:             true,
+		{key: child.Key, changes: "archived", archived: true, labels: 1}: true,
+	}
+	for _, g := range got {
+		if !want[g] {
+			t.Errorf("unexpected task.updated %+v", g)
+		}
+		delete(want, g)
+	}
+	if len(want) != 0 {
+		t.Fatalf("missing task.updated %+v; got %+v", want, got)
+	}
+}
+
+func TestAppWebhooks(t *testing.T) {
+	w := hookedWorld(t)
 	recv := newReceiver(t)
 	got, err := w.tr.InstallApp(w.as("olle"), tracker.AppManifest{
 		ID: "ci", Name: "CI", Role: "tracker-viewer", Projects: []string{"BE"}, WebhookURL: recv.URL, Events: []string{"task.*", "comment.created"},

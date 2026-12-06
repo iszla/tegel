@@ -73,6 +73,9 @@ WHERE c.tenant_id = $1 AND c.ancestor_id = $2`), tenantID, root.ID)
 			if _, err := t.record(ctx, tx, r, field, "", ""); err != nil {
 				return err
 			}
+			if err := t.emitUpdated(ctx, tx, tenantID, m.id, "archived"); err != nil {
+				return err
+			}
 		}
 		if err := t.recomputeRollups(ctx, tx, tenantID, root.ID); err != nil {
 			return err

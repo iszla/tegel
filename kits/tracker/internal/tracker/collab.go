@@ -470,7 +470,10 @@ func (t *Tracker) SetLabels(ctx context.Context, idOrKey string, labels []string
 		if _, err := tx.ExecContext(ctx, t.q(`UPDATE tracker_tasks SET version = version + 1, updated_ms = $1 WHERE tenant_id = $2 AND id = $3`), t.millis(), tenantID, r.ID); err != nil {
 			return err
 		}
-		return t.announce(ctx, tx, tenantID, []string{r.ID}, nil)
+		if err := t.announce(ctx, tx, tenantID, []string{r.ID}, nil); err != nil {
+			return err
+		}
+		return t.emitUpdated(ctx, tx, tenantID, r.ID, "labels")
 	})
 }
 
