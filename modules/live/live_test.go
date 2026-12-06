@@ -82,7 +82,7 @@ func setupOn(t *testing.T, open func(*core.App) *db.DB, before func(*core.App), 
 	app.Use(tenantFromHeader)
 	d := open(app)
 	auth.New(app, bearer{})
-	migrate.New(app, d, migrate.MustMerge(authz.Migrations))
+	migrate.New(app, d, migrate.MustMerge(authz.Migrations, live.Migrations))
 	az := authz.New(app, d)
 	l := live.New(app, d, az)
 	// Boards are open to anyone, their events checked with task.view.

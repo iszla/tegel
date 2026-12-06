@@ -9,6 +9,7 @@ package live
 import (
 	"context"
 	"database/sql"
+	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -130,8 +131,15 @@ type hub struct {
 	streams map[*stream]struct{}
 }
 
-// New serves streams at the configured path. Its tables are created at
-// start.
+// Migrations are the module's SQL (tables tegel_live_seq and
+// tegel_live_events). The service applies them through its migrations/
+// folder; see modules/migrate.
+//
+//go:embed migrations/*.sql
+var Migrations embed.FS
+
+// New serves streams at the configured path. Its tables come from
+// Migrations and are checked at start.
 func New(app *core.App, database *db.DB, az *authz.Authz, opts ...Option) *Live {
 	l := &Live{
 		app: app, db: database, az: az, log: app.Logger("live"), now: time.Now,
@@ -186,25 +194,11 @@ func (l *Live) q(query string) string {
 }
 
 func (l *Live) start(ctx context.Context) error {
-	for _, stmt := range []string{
-		`CREATE TABLE IF NOT EXISTS tegel_live_seq (
-	tenant_id TEXT NOT NULL PRIMARY KEY,
-	seq       BIGINT NOT NULL
-)`,
-		`CREATE TABLE IF NOT EXISTS tegel_live_events (
-	tenant_id TEXT NOT NULL,
-	seq       BIGINT NOT NULL,
-	topic     TEXT NOT NULL,
-	scope     TEXT NOT NULL,
-	payload   TEXT NOT NULL,
-	time_ms   BIGINT NOT NULL,
-	PRIMARY KEY (tenant_id, seq)
-)`,
-		`CREATE INDEX IF NOT EXISTS tegel_live_events_time ON tegel_live_events (time_ms)`,
-	} {
-		if _, err := l.db.ExecContext(ctx, stmt); err != nil {
-			return fmt.Errorf("live: %w", err)
-		}
+	if err := l.db.CheckTables(ctx, "live", map[string][]string{
+		"tegel_live_seq":    {"tenant_id", "seq"},
+		"tegel_live_events": {"tenant_id", "seq", "topic", "scope", "payload", "time_ms"},
+	}); err != nil {
+		return err
 	}
 	l.stop, l.stopped = make(chan struct{}), make(chan struct{})
 	go l.poll(context.WithoutCancel(ctx))
