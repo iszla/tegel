@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -202,6 +203,46 @@ func TestReceiveMultipart(t *testing.T) {
 	}
 	if entries, _ := os.ReadDir(dir); len(entries) != 0 {
 		t.Fatalf("failed uploads left temp files: %v", entries)
+	}
+}
+
+// Non-file fields are held in memory, so they are bounded on their own,
+// not just by MaxBytes (which is sized for files).
+func TestReceiveBoundsFormFields(t *testing.T) {
+	app := tegeltest.New(t)
+	app.Routes(func(r chi.Router) {
+		r.Post("/upload", func(w http.ResponseWriter, r *http.Request) {
+			_, _, err := files.Receive(w, r, files.UploadOptions{Dir: t.TempDir(), MaxBytes: 64 << 20})
+			if err != nil {
+				files.WriteError(w, r, err)
+				return
+			}
+			w.WriteHeader(http.StatusCreated)
+		})
+	})
+	srv := tegeltest.Start(t, app)
+	fields := func(n, size int) map[string]string {
+		m := map[string]string{}
+		for i := range n {
+			m[fmt.Sprint("f", i)] = strings.Repeat("v", size)
+		}
+		return m
+	}
+	for name, tc := range map[string]struct {
+		fields map[string]string
+		status int
+	}{
+		"within limits":        {fields(10, 1000), http.StatusCreated},
+		"one field over 1 MiB": {fields(1, 1<<20+1), http.StatusRequestEntityTooLarge},
+		"over 1 MiB in total":  {fields(3, 600<<10), http.StatusRequestEntityTooLarge},
+		"too many fields":      {fields(1001, 0), http.StatusRequestEntityTooLarge},
+	} {
+		body, ct := multipartBody(t, tc.fields, map[string][2]string{"file": {"a.txt", "data"}})
+		req := srv.NewRequest(http.MethodPost, "/upload", body)
+		req.Header.Set("Content-Type", ct)
+		if res := srv.Do(req); res.Status != tc.status {
+			t.Errorf("%s: %d %s", name, res.Status, res.Body)
+		}
 	}
 }
 

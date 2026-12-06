@@ -249,6 +249,11 @@ type UploadOptions struct {
 	// sniffed content (a generic sniff passes, except for images); HTML
 	// content passes only under an HTML name. Empty accepts everything.
 	Accept []string
+	// MaxFormBytes limits the form's other (non-file) fields together,
+	// which are held in memory (default 1 MiB).
+	MaxFormBytes int64
+	// MaxFormFields limits the number of non-file fields (default 1000).
+	MaxFormFields int
 }
 
 // Upload is a received file in a temp file. Move or remove it.
@@ -328,6 +333,12 @@ func Receive(w http.ResponseWriter, r *http.Request, opts UploadOptions) (upload
 	if opts.MaxFiles == 0 {
 		opts.MaxFiles = 1
 	}
+	if opts.MaxFormBytes == 0 {
+		opts.MaxFormBytes = 1 << 20
+	}
+	if opts.MaxFormFields == 0 {
+		opts.MaxFormFields = 1000
+	}
 	if opts.Dir == "" {
 		opts.Dir = os.TempDir()
 	}
@@ -360,6 +371,7 @@ func Receive(w http.ResponseWriter, r *http.Request, opts UploadOptions) (upload
 		return nil, nil, fmt.Errorf("%w: %w", ErrNoFile, err)
 	}
 	form = map[string]string{}
+	formBytes, formFields := opts.MaxFormBytes, 0
 	for {
 		part, err := mr.NextPart()
 		if errors.Is(err, io.EOF) {
@@ -369,9 +381,15 @@ func Receive(w http.ResponseWriter, r *http.Request, opts UploadOptions) (upload
 			return uploads, nil, wrapRead(err)
 		}
 		if part.FileName() == "" {
-			b, err := io.ReadAll(io.LimitReader(part, 1<<20))
+			if formFields++; formFields > opts.MaxFormFields {
+				return uploads, nil, fmt.Errorf("%w: more than %d form fields", ErrTooLarge, opts.MaxFormFields)
+			}
+			b, err := io.ReadAll(io.LimitReader(part, formBytes+1))
 			if err != nil {
 				return uploads, nil, wrapRead(err)
+			}
+			if formBytes -= int64(len(b)); formBytes < 0 {
+				return uploads, nil, fmt.Errorf("%w: form fields over %d bytes", ErrTooLarge, opts.MaxFormBytes)
 			}
 			form[part.FormName()] = string(b)
 			continue

@@ -40,6 +40,7 @@ app.Routes(func(r chi.Router) {
 **Uploads**
 - Bodies are streamed: memory stays flat whatever the file size. Each file goes to a temp file in `Dir`, and its SHA-256 is computed on the way.
 - `MaxBytes` (default 32 MiB) replaces `server.max_body_bytes` for this request; the read deadline is lifted too.
+- The form's other (non-file) fields are held in memory, so they have their own limits: `MaxFormBytes` (default 1 MiB, all fields together) and `MaxFormFields` (default 1000). Going over either is `ErrTooLarge` (413).
 - `Accept` matches extensions and content types. A content type must match both by name and by sniffing the first 512 bytes; a generic sniff (octet-stream, zip, plain text) is enough for formats sniffing can't name, but not for images. HTML content is refused under any non-HTML name.
 - Client file names are reduced to a safe base name (`../../x.pdf` → `x.pdf`).
 - On any error, temp files already written are removed. On success, `MoveTo` (rename, or copy across filesystems) or `Remove` them.
