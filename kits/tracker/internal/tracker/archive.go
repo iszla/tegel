@@ -4,12 +4,18 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 )
 
 // Archive archives (or, with archived false, restores) a task and its
 // whole subtree. Archived tasks are hidden by default, keep their history
 // and drop out of their ancestors' progress. The caller needs PermEdit on
 // every project the subtree touches.
+//
+// Every task one call archives gets the same stamp, later than any in
+// the subtree, and restoring brings back only the tasks with the root's
+// stamp: a descendant archived on its own before stays archived. A task
+// under an archived parent can't be restored.
 func (t *Tracker) Archive(ctx context.Context, idOrKey string, archived bool) error {
 	return t.tx(ctx, func(tx *sql.Tx, tenantID string) error {
 		root, err := t.visible(ctx, tx, tenantID, idOrKey)
@@ -24,17 +30,20 @@ WHERE c.tenant_id = $1 AND c.ancestor_id = $2`), tenantID, root.ID)
 		}
 		type member struct {
 			id, project string
-			archived    bool
+			archivedMS  int64
 		}
 		var subtree []member
+		var rootMS, maxMS int64
 		for rows.Next() {
 			var m member
-			var ms int64
-			if err := rows.Scan(&m.id, &m.project, &ms); err != nil {
+			if err := rows.Scan(&m.id, &m.project, &m.archivedMS); err != nil {
 				_ = rows.Close()
 				return err
 			}
-			m.archived = ms != 0
+			if m.id == root.ID {
+				rootMS = m.archivedMS
+			}
+			maxMS = max(maxMS, m.archivedMS)
 			subtree = append(subtree, m)
 		}
 		_ = rows.Close()
@@ -50,12 +59,24 @@ WHERE c.tenant_id = $1 AND c.ancestor_id = $2`), tenantID, root.ID)
 				checked[m.project] = true
 			}
 		}
+		if !archived && root.ParentID != "" {
+			var parentMS int64
+			if err := tx.QueryRowContext(ctx, t.q(`SELECT archived_ms FROM tracker_tasks WHERE tenant_id = $1 AND id = $2`), tenantID, root.ParentID).Scan(&parentMS); err != nil {
+				return err
+			}
+			if parentMS != 0 {
+				return fmt.Errorf("%w: %w", ErrInvalid, errArchivedParent)
+			}
+		}
 		stamp := int64(0)
 		if archived {
-			stamp = t.millis()
+			// Later than any archive in the subtree, so a restore can
+			// tell this call's tasks from those archived before.
+			stamp = max(t.millis(), maxMS+1)
 		}
 		for _, m := range subtree {
-			if m.archived == archived {
+			// Archive what's live; restore what the root's archive took.
+			if archived && m.archivedMS != 0 || !archived && (rootMS == 0 || m.archivedMS != rootMS) {
 				continue
 			}
 			if _, err := tx.ExecContext(ctx, t.q(`UPDATE tracker_tasks SET archived_ms = $1, version = version + 1, updated_ms = $2 WHERE tenant_id = $3 AND id = $4`),

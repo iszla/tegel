@@ -5,6 +5,7 @@ import (
 	"errors"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/iszla/tegel/kits/tracker/internal/tracker"
 	"github.com/iszla/tegel/modules/auth"
@@ -38,6 +39,43 @@ func TestArchiveSubtree(t *testing.T) {
 	}
 	if fixed, err := w.tr.Reconcile(w.in("acme")); err != nil || fixed != 0 {
 		t.Fatalf("reconcile after unarchive: %d %v", fixed, err)
+	}
+}
+
+func TestRestoreBringsBackOnlyWhatItsArchiveTook(t *testing.T) {
+	w := newWorld(t)
+	// One clock tick for everything: archives in the same millisecond
+	// must still be told apart.
+	now := time.Now()
+	w.tr.SetClock(func() time.Time { return now })
+	epic := w.create("olle", tracker.NewTask{ProjectID: w.be.ID, TypeID: "epic", Title: "E"})
+	obsolete := w.create("olle", tracker.NewTask{TypeID: "task", Title: "Obsolete", ParentID: epic.ID, Estimate: 2})
+	live := w.create("olle", tracker.NewTask{TypeID: "task", Title: "Live", ParentID: epic.ID, Estimate: 3})
+
+	w.must(w.tr.Archive(w.as("anna"), obsolete.Key, true))
+	w.must(w.tr.Archive(w.as("anna"), epic.Key, true))
+	if err := w.tr.Archive(w.as("anna"), live.Key, false); !errors.Is(err, tracker.ErrInvalid) {
+		t.Fatalf("restoring a task under an archived parent: %v", err)
+	}
+	if !w.get("olle", live.Key).Archived {
+		t.Fatal("task restored under an archived parent")
+	}
+	w.must(w.tr.Archive(w.as("anna"), epic.Key, false))
+	if !w.get("olle", obsolete.Key).Archived {
+		t.Fatal("restoring the epic restored a task archived on its own")
+	}
+	if w.get("olle", live.Key).Archived {
+		t.Fatal("restoring the epic left its archived child archived")
+	}
+	if p := w.get("olle", epic.Key).Progress; p.Total != 1 || p.Points != 3 {
+		t.Fatalf("progress after restore: %+v", p)
+	}
+	if fixed, err := w.tr.Reconcile(w.in("acme")); err != nil || fixed != 0 {
+		t.Fatalf("reconcile after restore: %d %v", fixed, err)
+	}
+	w.must(w.tr.Archive(w.as("anna"), obsolete.Key, false))
+	if w.get("olle", obsolete.Key).Archived {
+		t.Fatal("task archived on its own can't be restored")
 	}
 }
 
