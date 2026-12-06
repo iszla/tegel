@@ -3,49 +3,35 @@ package session
 import (
 	"context"
 	"database/sql"
+	"embed"
 	"errors"
-	"fmt"
 	"regexp"
-	"strings"
 	"time"
 
 	"github.com/iszla/tegel/modules/db"
 )
 
-// SQLStore keeps sessions in a table of a tegel database (SQLite or
-// Postgres). The table is created when the app starts, if it doesn't exist.
+// Migrations are the SQL store's SQL (table tegel_sessions). The service
+// applies them through its migrations/ folder; see modules/migrate.
+//
+//go:embed migrations/*.sql
+var Migrations embed.FS
+
+// SQLStore keeps sessions in table tegel_sessions of a tegel database
+// (SQLite or Postgres), from Migrations; it is checked when the app starts.
 type SQLStore struct {
-	db    *db.DB
-	table string
-	err   error
+	db *db.DB
 }
 
-// SQLOption configures a SQLStore.
-type SQLOption func(*SQLStore)
-
-// WithTable sets the table name (default tegel_sessions).
-func WithTable(name string) SQLOption { return func(s *SQLStore) { s.table = name } }
-
-var (
-	identifier  = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
-	placeholder = regexp.MustCompile(`\$\d+`)
-)
+var placeholder = regexp.MustCompile(`\$\d+`)
 
 // NewSQLStore returns a store on database. Pass it to New with WithStore.
-func NewSQLStore(database *db.DB, opts ...SQLOption) *SQLStore {
-	s := &SQLStore{db: database, table: "tegel_sessions"}
-	for _, o := range opts {
-		o(s)
-	}
-	if !identifier.MatchString(s.table) {
-		s.err = fmt.Errorf("session table %q is not a valid identifier", s.table)
-	}
-	return s
+func NewSQLStore(database *db.DB) *SQLStore {
+	return &SQLStore{db: database}
 }
 
 // q rewrites $n placeholders for the database's dialect.
 func (s *SQLStore) q(query string) string {
-	query = strings.ReplaceAll(query, "{table}", s.table)
 	if s.db.Dialect() == db.Postgres {
 		return query
 	}
@@ -53,39 +39,16 @@ func (s *SQLStore) q(query string) string {
 }
 
 func (s *SQLStore) init(ctx context.Context) error {
-	if s.err != nil {
-		return s.err
-	}
-	blob := "BLOB"
-	if s.db.Dialect() == db.Postgres {
-		blob = "BYTEA"
-	}
-	_, err := s.db.ExecContext(ctx, s.q(`CREATE TABLE IF NOT EXISTS {table} (
-	key        TEXT PRIMARY KEY,
-	data       `+blob+` NOT NULL,
-	created_ms BIGINT NOT NULL,
-	expires_ms BIGINT NOT NULL,
-	owner      TEXT NOT NULL DEFAULT ''
-)`))
-	if err != nil {
-		return err
-	}
-	for _, stmt := range []string{
-		`CREATE INDEX IF NOT EXISTS {table}_expires ON {table} (expires_ms)`,
-		`CREATE INDEX IF NOT EXISTS {table}_owner ON {table} (owner)`,
-	} {
-		if _, err := s.db.ExecContext(ctx, s.q(stmt)); err != nil {
-			return err
-		}
-	}
-	return nil
+	return s.db.CheckTables(ctx, "session", map[string][]string{
+		"tegel_sessions": {"key", "data", "created_ms", "expires_ms", "owner"},
+	})
 }
 
 // Load implements Store.
 func (s *SQLStore) Load(ctx context.Context, key string) (Record, bool, error) {
 	var r Record
 	var created, expires int64
-	err := s.db.QueryRowContext(ctx, s.q(`SELECT data, created_ms, expires_ms, owner FROM {table} WHERE key = $1`), key).Scan(&r.Data, &created, &expires, &r.Owner)
+	err := s.db.QueryRowContext(ctx, s.q(`SELECT data, created_ms, expires_ms, owner FROM tegel_sessions WHERE key = $1`), key).Scan(&r.Data, &created, &expires, &r.Owner)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Record{}, false, nil
 	}
@@ -98,7 +61,7 @@ func (s *SQLStore) Load(ctx context.Context, key string) (Record, bool, error) {
 
 // Save implements Store.
 func (s *SQLStore) Save(ctx context.Context, key string, r Record) error {
-	_, err := s.db.ExecContext(ctx, s.q(`INSERT INTO {table} (key, data, created_ms, expires_ms, owner) VALUES ($1, $2, $3, $4, $5)
+	_, err := s.db.ExecContext(ctx, s.q(`INSERT INTO tegel_sessions (key, data, created_ms, expires_ms, owner) VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (key) DO UPDATE SET data = excluded.data, created_ms = excluded.created_ms, expires_ms = excluded.expires_ms, owner = excluded.owner`),
 		key, r.Data, r.Created.UnixMilli(), r.Expires.UnixMilli(), r.Owner)
 	return err
@@ -106,7 +69,7 @@ ON CONFLICT (key) DO UPDATE SET data = excluded.data, created_ms = excluded.crea
 
 // Update implements Store.
 func (s *SQLStore) Update(ctx context.Context, key string, r Record) (bool, error) {
-	res, err := s.db.ExecContext(ctx, s.q(`UPDATE {table} SET data = $1, created_ms = $2, expires_ms = $3, owner = $4 WHERE key = $5`),
+	res, err := s.db.ExecContext(ctx, s.q(`UPDATE tegel_sessions SET data = $1, created_ms = $2, expires_ms = $3, owner = $4 WHERE key = $5`),
 		r.Data, r.Created.UnixMilli(), r.Expires.UnixMilli(), r.Owner, key)
 	if err != nil {
 		return false, err
@@ -117,7 +80,7 @@ func (s *SQLStore) Update(ctx context.Context, key string, r Record) (bool, erro
 
 // Delete implements Store.
 func (s *SQLStore) Delete(ctx context.Context, key string) error {
-	_, err := s.db.ExecContext(ctx, s.q(`DELETE FROM {table} WHERE key = $1`), key)
+	_, err := s.db.ExecContext(ctx, s.q(`DELETE FROM tegel_sessions WHERE key = $1`), key)
 	return err
 }
 
@@ -126,7 +89,7 @@ func (s *SQLStore) DeleteOwner(ctx context.Context, owner, except string) (int, 
 	if owner == "" {
 		return 0, nil
 	}
-	res, err := s.db.ExecContext(ctx, s.q(`DELETE FROM {table} WHERE owner = $1 AND key <> $2`), owner, except)
+	res, err := s.db.ExecContext(ctx, s.q(`DELETE FROM tegel_sessions WHERE owner = $1 AND key <> $2`), owner, except)
 	if err != nil {
 		return 0, err
 	}
@@ -136,7 +99,7 @@ func (s *SQLStore) DeleteOwner(ctx context.Context, owner, except string) (int, 
 
 // DeleteExpired implements Store.
 func (s *SQLStore) DeleteExpired(ctx context.Context, now time.Time) (int, error) {
-	res, err := s.db.ExecContext(ctx, s.q(`DELETE FROM {table} WHERE expires_ms <= $1`), now.UnixMilli())
+	res, err := s.db.ExecContext(ctx, s.q(`DELETE FROM tegel_sessions WHERE expires_ms <= $1`), now.UnixMilli())
 	if err != nil {
 		return 0, err
 	}

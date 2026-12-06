@@ -21,7 +21,7 @@ s.Destroy()                       // on logout
 - Nothing is written, and no cookie is set, until a handler stores a value. Static assets and anonymous requests cost nothing.
 - Sessions expire after 7 days without use (`idle_timeout`) and 30 days after creation (`max_lifetime`), whichever comes first. Reads slide the idle expiry forward, but at most once a minute, so read-heavy traffic doesn't write on every request.
 - Values are stored as JSON. `Get[T]` decodes into any type.
-- Store: in memory (`NewMemoryStore`). It is lost on restart and not shared between replicas. Use `NewSQLStore(db)` for SQLite or Postgres. It creates its table (`tegel_sessions`) at start if it is missing. Expired sessions are deleted every 10 minutes.
+- Store: in memory (`NewMemoryStore`). It is lost on restart and not shared between replicas. Use `NewSQLStore(db)` for SQLite or Postgres. Its table `tegel_sessions` comes from `session.Migrations` (`migrations/V1__session_init.sql`), which `tegel` copies into the service's `migrations/`; the store checks it at start. Expired sessions are deleted every 10 minutes.
 - **CSRF:** unsafe requests (POST, PUT, PATCH, DELETE) from another origin are rejected with a `403` problem. This uses Go's `http.CrossOriginProtection`, which checks the `Sec-Fetch-Site` and `Origin` headers that every current browser sends. No tokens to thread through forms or the SPA. Requests without those headers (curl, server-to-server) pass, since they don't carry a victim's cookies.
 
 ## Configuration (`session` section)
@@ -39,7 +39,7 @@ s.Destroy()                       // on logout
 | `csrf.trusted_origins` | | other origins allowed to send unsafe requests, e.g. `https://admin.example.com` |
 | `csrf.bypass` | | ServeMux patterns that skip the check, e.g. `POST /oauth/token` (`WithCSRFBypass`): endpoints called cross-origin by design that don't use the session cookie |
 
-Code-only: `WithStore(store)`, `WithClock(now)` for tests. `NewSQLStore(db, WithTable("web_sessions"))` changes the table name.
+Code-only: `WithStore(store)`, `WithClock(now)` for tests.
 
 ### Plain HTTP during development
 
