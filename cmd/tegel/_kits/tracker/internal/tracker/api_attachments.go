@@ -67,7 +67,9 @@ func (t *Tracker) uploadRoute(r chi.Router) {
 		if !t.rawSignedIn(w, r) {
 			return
 		}
-		ups, _, err := files.Receive(w, r, files.UploadOptions{MaxBytes: MaxAttachmentBytes + 1<<20, MaxFiles: 10})
+		// MaxBytes is the whole body: room for every file at the limit;
+		// the loop below holds each file to it.
+		ups, _, err := files.Receive(w, r, files.UploadOptions{MaxBytes: maxUploadFiles*MaxAttachmentBytes + 1<<20, MaxFiles: maxUploadFiles})
 		if err != nil {
 			files.WriteError(w, r, err)
 			return
@@ -77,12 +79,14 @@ func (t *Tracker) uploadRoute(r chi.Router) {
 				_ = u.Remove()
 			}
 		}()
-		out := []AttachmentDTO{}
 		for _, u := range ups {
 			if u.Size > MaxAttachmentBytes {
 				problem.Write(w, r, problem.New(http.StatusRequestEntityTooLarge, "a file is over 25 MiB"))
 				return
 			}
+		}
+		out := []AttachmentDTO{}
+		for _, u := range ups {
 			f, err := os.Open(u.Path)
 			if err != nil {
 				rawError(w, r, err)

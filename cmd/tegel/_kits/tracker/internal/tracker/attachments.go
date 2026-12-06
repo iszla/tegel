@@ -24,6 +24,9 @@ type Attachment struct {
 // MaxAttachmentBytes is the largest file the upload endpoint accepts.
 const MaxAttachmentBytes = 25 << 20
 
+// maxUploadFiles is the number of files one upload request may carry.
+const maxUploadFiles = 10
+
 func attachmentKey(tenantID, id string) string { return tenantID + "/" + id }
 
 var errNoAttachments = fmt.Errorf("%w: attachments aren't set up (Deps.Attachments)", ErrInvalid)

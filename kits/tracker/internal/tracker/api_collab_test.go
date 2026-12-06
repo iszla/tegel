@@ -108,3 +108,44 @@ func TestAttachmentAPI(t *testing.T) {
 		t.Fatalf("delete %d", s)
 	}
 }
+
+// upload posts files (name -> size in bytes) to a task in one request.
+func (a api) upload(t *testing.T, ref, user string, sizes map[string]int) (int, []tracker.AttachmentDTO) {
+	t.Helper()
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	for name, size := range sizes {
+		fw, err := mw.CreateFormFile("file", name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = fw.Write(bytes.Repeat([]byte("x"), size))
+	}
+	_ = mw.Close()
+	req := a.srv.NewRequest(http.MethodPost, "/api/tracker/tasks/"+ref+"/attachments", &body)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	req.Header.Set("Authorization", "Bearer "+user)
+	res := a.srv.Do(req)
+	var got []tracker.AttachmentDTO
+	if res.Status == http.StatusCreated {
+		if err := json.Unmarshal([]byte(res.Body), &got); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return res.Status, got
+}
+
+func TestUploadLimitsEachFileNotTheirSum(t *testing.T) {
+	a := startAPI(t)
+	var be tracker.ProjectDTO
+	a.do(http.MethodPost, "/api/tracker/projects", "olle", map[string]any{"key": "BE", "name": "Backend"}, &be)
+	a.do(http.MethodPost, "/api/tracker/tasks", "olle", map[string]any{"projectId": be.ID, "typeId": "task", "title": "Login"}, nil)
+
+	const mib = 1 << 20
+	if s, got := a.upload(t, "BE-1", "anna", map[string]int{"a.txt": 10 * mib, "b.txt": 10 * mib, "c.txt": 10 * mib}); s != http.StatusCreated || len(got) != 3 {
+		t.Fatalf("three 10 MiB files: %d, %d attached", s, len(got))
+	}
+	if s, _ := a.upload(t, "BE-1", "anna", map[string]int{"big.bin": tracker.MaxAttachmentBytes + 1}); s != http.StatusRequestEntityTooLarge {
+		t.Fatalf("a file over the limit: %d", s)
+	}
+}
