@@ -46,6 +46,12 @@ tenant:
 
 **Path mode** removes `/<tenant>` before routing, so `/acme/blog` is served by the `/blog` route, and the same routes work in every mode. Build links with `tenant.Prefix(ctx)`.
 
+## Resolving a tenant is not access control
+
+In host and path mode the client picks the tenant: the Host header or the first path segment. `tenant.Required` only checks that the tenant exists; it doesn't check that the caller belongs to it. `auth` roles are global, so `tenant.Required` plus `a.Require(auth.Roles("editor"))` lets an editor of `acme` edit `beta` by opening `/beta/…`.
+
+As soon as a service has more than one tenant, check membership on every tenant route: use `modules/authz` (members, roles and grants per tenant; `az.Require` on routes), or your own check against the tenant in ctx.
+
 ## Testing that tenants stay apart: `tenanttest`
 
 ```go
