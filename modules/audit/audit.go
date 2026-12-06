@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
+	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -71,9 +72,6 @@ type Option func(*Log)
 // WithClock replaces time.Now, for tests.
 func WithClock(now func() time.Time) Option { return func(l *Log) { l.now = now } }
 
-// WithTable stores events in table instead of tegel_audit.
-func WithTable(name string) Option { return func(l *Log) { l.table = name } }
-
 // WithActor fills Event.Actor when it is empty, typically from the
 // authenticated principal in ctx.
 func WithActor(fn func(ctx context.Context) string) Option { return func(l *Log) { l.actor = fn } }
@@ -83,26 +81,25 @@ type Log struct {
 	db    *db.DB
 	cfg   Config
 	log   *slog.Logger
-	table string
 	now   func() time.Time
 	actor func(context.Context) string
 }
 
-var (
-	identifier  = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
-	placeholder = regexp.MustCompile(`\$\d+`)
-)
+var placeholder = regexp.MustCompile(`\$\d+`)
 
-// New stores events in database (table created at start) and deletes
+// Migrations are the module's SQL (table tegel_audit). The service applies
+// them through its migrations/ folder; see modules/migrate.
+//
+//go:embed migrations/*.sql
+var Migrations embed.FS
+
+// New stores events in database (table tegel_audit, from Migrations; checked
+// at start) and deletes
 // events older than audit.retention (default 365 days).
 func New(app *core.App, database *db.DB, opts ...Option) *Log {
-	l := &Log{db: database, cfg: Config{Retention: 365 * 24 * time.Hour, PruneInterval: time.Hour}, log: app.Logger("audit"), table: "tegel_audit", now: time.Now}
+	l := &Log{db: database, cfg: Config{Retention: 365 * 24 * time.Hour, PruneInterval: time.Hour}, log: app.Logger("audit"), now: time.Now}
 	for _, o := range opts {
 		o(l)
-	}
-	if !identifier.MatchString(l.table) {
-		app.AddError(fmt.Errorf("audit: table %q is not a valid identifier", l.table))
-		return l
 	}
 	if err := app.Bind("audit", &l.cfg); err != nil {
 		return l
@@ -128,7 +125,6 @@ func New(app *core.App, database *db.DB, opts ...Option) *Log {
 }
 
 func (l *Log) q(query string) string {
-	query = strings.ReplaceAll(query, "{table}", l.table)
 	if l.db.Dialect() == db.Postgres {
 		return query
 	}
@@ -136,38 +132,9 @@ func (l *Log) q(query string) string {
 }
 
 func (l *Log) start(ctx context.Context) error {
-	for _, stmt := range []string{
-		`CREATE TABLE IF NOT EXISTS {table} (
-	id         TEXT PRIMARY KEY,
-	time_ms    BIGINT NOT NULL,
-	action     TEXT NOT NULL,
-	actor      TEXT NOT NULL,
-	target     TEXT NOT NULL,
-	ip         TEXT NOT NULL,
-	user_agent TEXT NOT NULL,
-	request_id TEXT NOT NULL,
-	data       TEXT NOT NULL,
-	tenant_id  TEXT NOT NULL DEFAULT ''
-)`,
-		`CREATE INDEX IF NOT EXISTS {table}_time ON {table} (time_ms)`,
-		`CREATE INDEX IF NOT EXISTS {table}_actor ON {table} (actor, id)`,
-		`CREATE INDEX IF NOT EXISTS {table}_target ON {table} (target, id)`,
-	} {
-		if _, err := l.db.ExecContext(ctx, l.q(stmt)); err != nil {
-			return fmt.Errorf("audit: creating table: %w", err)
-		}
-	}
-	// Tables created before tenant_id existed get the column; their events
-	// have no tenant.
-	if _, err := l.db.ExecContext(ctx, l.q(`SELECT tenant_id FROM {table} WHERE 1 = 0`)); err != nil {
-		if _, err := l.db.ExecContext(ctx, l.q(`ALTER TABLE {table} ADD COLUMN tenant_id TEXT NOT NULL DEFAULT ''`)); err != nil {
-			return fmt.Errorf("audit: adding tenant_id: %w", err)
-		}
-	}
-	if _, err := l.db.ExecContext(ctx, l.q(`CREATE INDEX IF NOT EXISTS {table}_tenant ON {table} (tenant_id, id)`)); err != nil {
-		return fmt.Errorf("audit: creating table: %w", err)
-	}
-	return nil
+	return l.db.CheckTables(ctx, "audit", map[string][]string{
+		"tegel_audit": {"id", "time_ms", "action", "actor", "target", "ip", "user_agent", "request_id", "data", "tenant_id"},
+	})
 }
 
 type originKey struct{}
@@ -220,7 +187,7 @@ func (l *Log) Record(ctx context.Context, e Event) error {
 			return fmt.Errorf("audit: data: %w", err)
 		}
 	}
-	_, err := l.db.ExecContext(ctx, l.q(`INSERT INTO {table} (id, time_ms, action, actor, target, ip, user_agent, request_id, data, tenant_id)
+	_, err := l.db.ExecContext(ctx, l.q(`INSERT INTO tegel_audit (id, time_ms, action, actor, target, ip, user_agent, request_id, data, tenant_id)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`), e.ID, e.Time.UnixMilli(), e.Action, e.Actor, e.Target, e.IP, e.UserAgent, e.RequestID, string(data), e.Tenant)
 	if err != nil {
 		l.log.ErrorContext(ctx, "recording audit event", "action", e.Action, "err", err)
@@ -313,7 +280,7 @@ func (l *Log) List(ctx context.Context, f Filter) (Page, error) {
 		limit = 50
 	}
 	limit = min(limit, 500)
-	query := `SELECT id, time_ms, action, actor, target, ip, user_agent, request_id, data, tenant_id FROM {table}`
+	query := `SELECT id, time_ms, action, actor, target, ip, user_agent, request_id, data, tenant_id FROM tegel_audit`
 	if len(where) > 0 {
 		query += " WHERE " + strings.Join(where, " AND ")
 	}
@@ -362,7 +329,7 @@ func (l *Log) Prune(ctx context.Context) (int64, error) {
 	if l.cfg.Retention == 0 {
 		return 0, nil
 	}
-	res, err := l.db.ExecContext(ctx, l.q(`DELETE FROM {table} WHERE time_ms < $1`), l.now().Add(-l.cfg.Retention).UnixMilli())
+	res, err := l.db.ExecContext(ctx, l.q(`DELETE FROM tegel_audit WHERE time_ms < $1`), l.now().Add(-l.cfg.Retention).UnixMilli())
 	if err != nil {
 		return 0, err
 	}

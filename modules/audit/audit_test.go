@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/iszla/tegel/modules/audit"
 	"github.com/iszla/tegel/modules/db/sqlite"
+	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/tenant"
 	"github.com/iszla/tegel/tegeltest"
 )
@@ -38,7 +40,9 @@ func setup(t *testing.T, env ...string) (*audit.Log, *clock, *tegeltest.Server) 
 	t.Helper()
 	app := tegeltest.New(t, tegeltest.WithEnv(append(env, "TEGEL_SERVER_TRUSTED_PROXIES=127.0.0.1")...))
 	c := &clock{t: time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC)}
-	log := audit.New(app, sqlite.New(app, sqlite.WithPath(t.TempDir()+"/app.db")), audit.WithClock(c.now),
+	d := sqlite.New(app, sqlite.WithPath(t.TempDir()+"/app.db"))
+	migrate.New(app, d, migrate.MustMerge(audit.Migrations))
+	log := audit.New(app, d, audit.WithClock(c.now),
 		audit.WithActor(func(ctx context.Context) string { s, _ := ctx.Value(actorKey{}).(string); return s }))
 	app.Routes(func(r chi.Router) {
 		r.Post("/login", func(w http.ResponseWriter, r *http.Request) {
@@ -206,7 +210,9 @@ func TestTenantFromContext(t *testing.T) {
 	}
 }
 
-func TestAddsTenantColumnToExistingTable(t *testing.T) {
+// The module never creates or alters tables: a table from before
+// tenant_id (tegel ≤ v0.3) fails start and says what to do.
+func TestOutdatedTableFailsStart(t *testing.T) {
 	path := t.TempDir() + "/app.db"
 	old, err := sql.Open("sqlite", path)
 	if err != nil {
@@ -216,19 +222,35 @@ func TestAddsTenantColumnToExistingTable(t *testing.T) {
 target TEXT NOT NULL, ip TEXT NOT NULL, user_agent TEXT NOT NULL, request_id TEXT NOT NULL, data TEXT NOT NULL)`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := old.Exec(`INSERT INTO tegel_audit VALUES ('evt_0000000000001', ?, 'login.ok', 'usr_a', '', '', '', '', '{}')`, time.Now().UnixMilli()); err != nil {
-		t.Fatal(err)
-	}
 	_ = old.Close()
 
 	app := tegeltest.New(t)
-	log := audit.New(app, sqlite.New(app, sqlite.WithPath(path)))
+	audit.New(app, sqlite.New(app, sqlite.WithPath(path)))
+	err = app.Start(ctx)
+	if err == nil || !strings.Contains(err.Error(), "tegel_audit lacks columns tenant_id") {
+		t.Fatalf("start: %v", err)
+	}
+	_ = app.Stop(ctx)
+}
+
+// The migration adopts a table that is already current.
+func TestMigrationAdoptsAnExistingTable(t *testing.T) {
+	path := t.TempDir() + "/app.db"
+	app := tegeltest.New(t)
+	d := sqlite.New(app, sqlite.WithPath(path))
 	tegeltest.Start(t, app)
-	if err := log.Record(tenant.With(ctx, "acme"), audit.Event{Action: "grant.added"}); err != nil {
+	b, err := audit.Migrations.ReadFile("migrations/V1__audit_init.sql")
+	if err != nil {
 		t.Fatal(err)
 	}
-	p, err := log.List(ctx, audit.Filter{})
-	if err != nil || len(p.Events) != 2 || p.Events[0].Tenant != "acme" || p.Events[1].Tenant != "" {
-		t.Fatalf("%+v %v", p.Events, err)
+	if _, err := d.ExecContext(ctx, string(b)); err != nil {
+		t.Fatal(err)
 	}
+	_ = app.Stop(ctx)
+
+	app = tegeltest.New(t)
+	d = sqlite.New(app, sqlite.WithPath(path))
+	migrate.New(app, d, migrate.MustMerge(audit.Migrations))
+	audit.New(app, d)
+	tegeltest.Start(t, app)
 }

@@ -24,7 +24,7 @@ next, _ := log.List(ctx, audit.Filter{Action: "login.", Subject: user.ID, Limit:
 - **Order and paging:** newest first, with cursor paging. IDs sort by time, so they double as cursors.
 - **Data:** stored as JSON. **Never put secrets, passwords or tokens in it.**
 
-Table `tegel_audit` (change with `WithTable`) is created at start, on SQLite or Postgres. Events older than the retention are deleted every `prune_interval`; `Prune` runs it on demand.
+Table `tegel_audit` comes from the module's migration (`migrations/V1__audit_init.sql`, embedded as `audit.Migrations`), which `tegel` copies into the service's `migrations/`; the module checks it at start and never creates or alters it. SQLite or Postgres. Databases from tegel v0.3 or older: start once on v0.4.x first, which adds `tenant_id`. Events older than the retention are deleted every `prune_interval`; `Prune` runs it on demand.
 
 ## Config (`audit`)
 

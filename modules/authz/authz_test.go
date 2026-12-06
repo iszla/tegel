@@ -18,6 +18,7 @@ import (
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/authz"
 	"github.com/iszla/tegel/modules/db/sqlite"
+	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/tenant"
 	"github.com/iszla/tegel/tegeltest"
 )
@@ -505,6 +506,7 @@ func TestOnChange(t *testing.T) {
 func TestChangesAreAudited(t *testing.T) {
 	app := tegeltest.New(t)
 	database := sqlite.New(app, sqlite.WithPath(t.TempDir()+"/a.db"))
+	migrate.New(app, database, migrate.MustMerge(audit.Migrations))
 	log := audit.New(app, database)
 	az := authz.New(app, database, authz.WithAudit(log))
 	tegeltest.Start(t, app)

@@ -1,9 +1,22 @@
-// Package migrations embeds the SQL migrations (Flyway-style names).
+// Package migrations holds the SQL migrations (Flyway-style names).
+//
+// In a service, migrations/ holds every migration: the modules' (copied by
+// tegel) and the kit's. In the kit's own repo only the kit's files are
+// here, so FS merges in the modules' migrations the way tegel numbers them.
 package migrations
 
-import "embed"
+import (
+	"embed"
 
-// FS holds the V*__*.sql files.
-//
+	"github.com/iszla/tegel/modules/audit"
+	"github.com/iszla/tegel/modules/migrate"
+)
+
 //go:embed *.sql
-var FS embed.FS
+var own embed.FS
+
+// FS is the modules' migrations, then the kit's.
+var FS = migrate.MustMerge( //nolint:gochecknoglobals // stands in for a service's embedded migrations.FS, which copied code refers to
+	audit.Migrations,
+	own,
+)
