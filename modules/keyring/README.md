@@ -15,7 +15,7 @@ The second argument is associated data. It binds the value to its context (row, 
 
 | Key | Default | |
 |---|---|---|
-| `keys` | none (start fails without one) | key ID → base64 32-byte key. Env: `TEGEL_KEYRING_KEYS=k1=<key>,k2=<key>` |
+| `keys` | none (start fails without one) | key ID → base64 32-byte key. Env: `TEGEL_KEYRING_KEYS=k1=<key>,k2=<key>`. `config print` shows the IDs only |
 | `primary` | the only key | the key that seals new values; required when there are several keys |
 
 There is no zero-config default on purpose: a key generated and stored next to the database would protect nothing. Create one with:

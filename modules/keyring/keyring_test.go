@@ -153,3 +153,17 @@ func TestGenerateCommandWorksWithoutKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestConfigPrintHidesKeys(t *testing.T) {
+	key := newKey(t)
+	var out bytes.Buffer
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_KEYRING_KEYS=k1="+key),
+		tegeltest.WithCoreOptions(core.WithArgs([]string{"config", "print"}), core.WithStdout(&out)))
+	keyring.New(app)
+	if err := app.RunContext(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(out.String(), key) || !strings.Contains(out.String(), "k1=******") {
+		t.Fatalf("config print:\n%s", out.String())
+	}
+}
