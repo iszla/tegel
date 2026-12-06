@@ -82,7 +82,7 @@ Unknown keys, unknown sections, `TEGEL_` env vars that no key reads (a misspelli
 | `server.tls.cert_file`, `server.tls.key_file` | | both or neither; usually Caddy terminates TLS |
 | `management.enabled` | `true` | |
 | `management.addr` | `127.0.0.1:9090` | empty = serve on the main port under `base_path` |
-| `management.base_path` | `/manage` | |
+| `management.base_path` | `/manage` | used only when `addr` is empty; on its own address the management routes are at the root (`/health/ready`) |
 | `management.pprof` | `false` | serves `/debug/pprof/`; turn on while profiling |
 
 ## Writing a module
