@@ -377,4 +377,10 @@ func TestMergeRenumbersInOrder(t *testing.T) {
 	if _, err := migrate.Merge(fstest.MapFS{"R__v.sql": file("x")}, fstest.MapFS{"R__v.sql": file("y")}); err == nil {
 		t.Fatal("two repeatables with one name must fail")
 	}
+	defer func() {
+		if recover() == nil {
+			t.Fatal("MustMerge must panic on an error")
+		}
+	}()
+	migrate.MustMerge(fstest.MapFS{"v1.sql": file("x")})
 }

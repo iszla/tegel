@@ -37,3 +37,13 @@ func Merge(sources ...fs.FS) (fs.FS, error) {
 	}
 	return out, nil
 }
+
+// MustMerge is Merge for fixed sources, such as embedded migrations in
+// tests: it panics on an error.
+func MustMerge(sources ...fs.FS) fs.FS {
+	fsys, err := Merge(sources...)
+	if err != nil {
+		panic(err)
+	}
+	return fsys
+}
