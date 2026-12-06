@@ -261,7 +261,14 @@ func runNew(c *catalog.Catalog, args []string, stdin io.Reader, stdout, stderr i
 	if len(kits) > 0 {
 		modList = strings.Join(ids, ", ")
 	}
-	_, err = fmt.Fprintf(stdout, "\nCreated %s in %s (%s).\n\nNext:\n  cd %s\n  task run\n", o.Name, dir, modList, dir)
+	created := dir
+	if o.Name != dirName(dir) {
+		created = o.Name + " in " + dir
+	}
+	_, err = fmt.Fprintf(stdout, "\nCreated %s (%s).\n\nNext (README.md has the rest):\n  cd %s\n  task run\n", created, modList, dir)
+	if o.Local != "" && err == nil {
+		_, err = fmt.Fprintf(stdout, "\nBuilt against the tegel checkout at %s: go.mod replaces tegel modules with local paths, so task verify, task ci and the pre-push hook from task hooks fail until it requires released versions instead.\n", o.Local)
+	}
 	for _, k := range kits {
 		if k.Web != "" && err == nil {
 			_, err = fmt.Fprintf(stdout, "\nThe %s kit's screens need wiring in web/src/App.tsx:\n%s", k.Title, k.Web)

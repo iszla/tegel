@@ -25,10 +25,13 @@ func TestNewWithFlagsWritesProject(t *testing.T) {
 	if err != nil || !bytes.Contains(main, []byte("sqlite.New(app)")) {
 		t.Fatalf("main.go: %v\n%s", err, main)
 	}
-	for _, want := range []string{"sqlite", "migrate", "openapi", "cd " + dir, "task run"} {
+	for _, want := range []string{"sqlite", "migrate", "openapi", "Created " + dir + " (", "cd " + dir, "task run"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output lacks %q:\n%s", want, out)
 		}
+	}
+	if strings.Contains(out, "task verify") {
+		t.Errorf("only --local services need the task verify warning:\n%s", out)
 	}
 }
 
@@ -123,12 +126,17 @@ func TestLocalFlagAddsReplaces(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := filepath.Join(t.TempDir(), "svc")
-	if out, err := runCLI(t, "new", dir, "--module", "example.com/svc", "--local", repo, "--skip-install"); err != nil {
+	out, err := runCLI(t, "new", dir, "--module", "example.com/svc", "--local", repo, "--skip-install")
+	if err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	gomod, _ := os.ReadFile(filepath.Join(dir, "go.mod"))
 	if !bytes.Contains(gomod, []byte("replace github.com/iszla/tegel/core => "+repo+"/core")) {
 		t.Fatalf("go.mod:\n%s", gomod)
+	}
+	// task verify refuses local replaces by design; say so up front.
+	if !strings.Contains(out, "task verify") {
+		t.Errorf("output should warn that task verify fails with --local:\n%s", out)
 	}
 }
 

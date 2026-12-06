@@ -17,7 +17,11 @@ task run         # http://localhost:8080{{if .Has "openapi"}} (API docs at /docs
 task test
 ```
 
+{{if .Local -}}
+This service builds against the tegel checkout at `{{.Local}}`: `go.mod` replaces every tegel module with a local path. `task verify` (and so `task ci` and the pre-push hook of `task hooks`) refuses that on purpose, since a clean clone can't build it. Once the tegel code you need is released, drop the `replace` lines, require the released versions, and run `task hooks` after `git init`.
+{{- else -}}
 After `git init`, run `task hooks` once. Every push then runs `task verify`, which builds the way a clean clone does: without a `go.work` and without local `replace` directives, so a missing `require` or unreleased tegel code fails before it leaves your machine.
+{{- end}}
 
 Health: `curl localhost:9090/health/ready`.
 {{- if .Has "telemetry"}}

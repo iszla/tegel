@@ -147,6 +147,11 @@ func TestLocalReplacesEveryTegelModule(t *testing.T) {
 	if strings.Contains(string(render(t, cases()["minimal"])["go.mod"]), "replace") {
 		t.Error("replace without Local")
 	}
+	// task verify refuses local replaces by design: the README says so
+	// instead of telling the developer to install the hook.
+	if readme := string(render(t, o)["README.md"]); !strings.Contains(readme, "/src/tegel") || strings.Contains(readme, "run `task hooks` once") {
+		t.Errorf("README.md of a --local service:\n%s", readme)
+	}
 }
 
 func TestWriteRefusesNonEmptyDir(t *testing.T) {

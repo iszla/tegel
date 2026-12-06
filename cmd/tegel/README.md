@@ -20,7 +20,7 @@ tegel migrations --dir shop    # copy new module migrations, e.g. after upgradin
 | `--name` | service name (default: directory name) |
 | `--with` | comma-separated module ids. Required modules are added automatically (`migrate` brings `sqlite` unless `postgres` is chosen, and a database brings `migrate`). |
 | `--kit` | comma-separated kits; the modules and kits they need are added |
-| `--local <dir>` | build against a local tegel checkout (`replace` directives for every tegel module) |
+| `--local <dir>` | build against a local tegel checkout (`replace` directives for every tegel module). Such a service fails `task verify`, `task ci` and the pre-push hook on purpose until it requires released versions instead; skip `task hooks` meanwhile |
 | `--skip-install` | only write files: no `go mod tidy`, no npm |
 | `--verbose` | show the output of go and npm (by default only a failing step shows it); also for `tegel add kit` |
 
