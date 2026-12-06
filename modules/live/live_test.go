@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -407,6 +408,25 @@ func TestAttachDoesNotQueryUnderTheLock(t *testing.T) {
 		t.Fatal(err)
 	}
 	<-invalidated
+}
+
+// A view's Seq can be ahead of a busy hub by up to one poll. Connecting
+// with it is no reason to resync: the stream just skips what the view
+// already covers.
+func TestSinceAheadOfTheHubByAPollDoesNotResync(t *testing.T) {
+	e := setup(t, "TEGEL_LIVE_POLL=500ms")
+	e.open("acme", "anna", "topics=board:1").ready(t) // the tenant's hub
+	e.publish("acme", "board:1", "project:a", "x", "seen")
+	seq, err := e.live.Seq(in("acme")) // as a view returns it
+	e.must(err)
+	s := e.open("acme", "anna", "topics=board:1&since="+strconv.FormatInt(seq, 10))
+	if id := s.ready(t); id != strconv.FormatInt(seq, 10) {
+		t.Errorf("ready id %s, want %d", id, seq)
+	}
+	e.publish("acme", "board:1", "project:a", "x", "new")
+	if m := s.next(t); m.Event != "" || m.Data["id"] != "new" {
+		t.Fatalf("%+v", m)
+	}
 }
 
 func TestStreamsOutliveTheWriteTimeout(t *testing.T) {

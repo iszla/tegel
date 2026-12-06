@@ -23,8 +23,11 @@ type stream struct {
 	topics                map[string]bool
 	events                chan row
 	stale                 atomic.Bool
-	closeOnce             sync.Once
-	closed                chan struct{}
+	// floor is the sequence the client already has: events up to it are
+	// skipped.
+	floor     int64
+	closeOnce sync.Once
+	closed    chan struct{}
 
 	scopes map[string]*scopeCache // by permission
 }
@@ -100,6 +103,20 @@ func (l *Live) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer l.detach(s)
+	if hasSince && since > cursor {
+		// Views return Seq, which runs ahead of a busy hub by up to a poll:
+		// the stream skips what the client has instead of resyncing. Only
+		// an id beyond the tenant's sequence is invalid.
+		latest, err := l.seq(ctx, s.tenant)
+		if err != nil {
+			l.log.ErrorContext(ctx, "reading the sequence failed", "error", err)
+			http.Error(w, "unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		if since <= latest {
+			s.floor, cursor, hasSince = since, since, false
+		}
+	}
 
 	h := w.Header()
 	h.Set("Content-Type", "text/event-stream")
@@ -112,7 +129,7 @@ func (l *Live) serve(w http.ResponseWriter, r *http.Request) {
 		if rc.SetWriteDeadline(time.Now().Add(l.cfg.WriteTimeout)) != nil {
 			return false
 		}
-		if _, err := fmt.Fprintf(w, format, args...); err != nil {
+		if _, err := fmt.Fprintf(w, format, args...); err != nil { //nolint:gosec // constant event-stream formats; args are integers and server-encoded JSON
 			return false
 		}
 		return rc.Flush() == nil
@@ -153,6 +170,9 @@ func (l *Live) serve(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		case ev := <-s.events:
+			if ev.seq <= s.floor {
+				continue
+			}
 			if !l.deliver(ctx, s, ev, send) {
 				return
 			}
