@@ -5,13 +5,16 @@ package authz_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
+	"sync"
 	"testing"
 
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/authz"
 	"github.com/iszla/tegel/modules/db/postgres"
 	"github.com/iszla/tegel/modules/migrate"
+	"github.com/iszla/tegel/modules/tenant"
 	"github.com/iszla/tegel/tegeltest"
 	"github.com/iszla/tegel/tegeltest/containers"
 )
@@ -53,5 +56,36 @@ func TestPostgres(t *testing.T) {
 	}
 	if ok, _ := az.For("globex", "user:anna").Can(context.Background(), "task.view", "project:pub"); ok {
 		t.Fatal("tenant leak")
+	}
+}
+
+// Two owners revoking each other at once must not both succeed: on
+// READ COMMITTED each would otherwise see the other still owning.
+func TestPostgresConcurrentOwnerRemovalsKeepAnOwner(t *testing.T) {
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_URL="+containers.Postgres(t)))
+	d := postgres.New(app)
+	migrate.New(app, d, migrate.MustMerge(authz.Migrations))
+	az := authz.New(app, d)
+	tegeltest.Start(t, app)
+
+	for round := range 20 {
+		ctx := tenant.With(context.Background(), fmt.Sprintf("t%d", round))
+		for _, u := range []string{"olle", "anna"} {
+			must(t, az.AddMember(ctx, u))
+			must(t, az.Grant(ctx, "user:"+u, authz.Owner, authz.All))
+		}
+		var wg sync.WaitGroup
+		start := make(chan struct{})
+		for _, u := range []string{"olle", "anna"} {
+			wg.Go(func() {
+				<-start
+				_ = az.Revoke(ctx, "user:"+u, authz.Owner, authz.All)
+			})
+		}
+		close(start)
+		wg.Wait()
+		if grants, err := az.Grants(ctx, authz.GrantFilter{Role: authz.Owner}); err != nil || len(grants) == 0 {
+			t.Fatalf("round %d: no owner left: %v", round, err)
+		}
 	}
 }

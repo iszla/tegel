@@ -33,7 +33,7 @@ az.For("acme", "app:github").Can(ctx, "task.view", "project:design")
 - **Roles:** named sets of permissions. Permissions are your own strings (`task.edit`); authz never interprets them. `authz.Owner` is built in and has every permission; it can't be edited or deleted.
 - **Grants:** a role given to a subject (`user:<id>`, `group:<id>`, `app:<id>`, `authz.Everyone`) on a scope: your own resource string (`project:<id>`) or `authz.All` (`*`) for the whole tenant.
 - **Subjects of callers:** a principal is `user:<Subject>`, unless `Principal.Attrs[authz.SubjectAttr]` says otherwise (issue app tokens with `"app:<id>"` there).
-- **Last owner:** revoking the last owner grant on `*`, or removing that member or group, fails with `ErrLastOwner`.
+- **Last owner:** an owner is a *member* with `owner` on `*`, granted directly, through a group or through `Everyone` (owner grants to non-members and apps don't count). A change that would leave a tenant that has an owner without one fails with `ErrLastOwner`: revoking that grant, removing that member, removing the last member from the owner group, or deleting that group. On Postgres concurrent removals are serialised, so two owners can't remove each other at once.
 - **Removing a member** also removes their group memberships and direct grants. Deleting a role deletes its grants.
 
 ## Checks

@@ -267,19 +267,18 @@ ON CONFLICT (tenant_id, user_id) DO NOTHING`), t, user, a.now().UnixMilli())
 // memberships and grants.
 func (a *Authz) RemoveMember(ctx context.Context, user string) error {
 	return a.change(ctx, "authz.member.removed", "user:"+user, nil, func(tx *sql.Tx, t string) ([]string, bool, error) {
-		if err := a.keepOwner(ctx, tx, t, "user:"+user); err != nil {
-			return nil, false, err
-		}
-		for _, stmt := range []string{
-			`DELETE FROM tegel_authz_members WHERE tenant_id = $1 AND user_id = $2`,
-			`DELETE FROM tegel_authz_group_members WHERE tenant_id = $1 AND user_id = $2`,
-		} {
-			if _, err := tx.ExecContext(ctx, a.q(stmt), t, user); err != nil {
-				return nil, false, err
+		return []string{user}, false, a.keepOwner(ctx, tx, t, func() error {
+			for _, stmt := range []string{
+				`DELETE FROM tegel_authz_members WHERE tenant_id = $1 AND user_id = $2`,
+				`DELETE FROM tegel_authz_group_members WHERE tenant_id = $1 AND user_id = $2`,
+			} {
+				if _, err := tx.ExecContext(ctx, a.q(stmt), t, user); err != nil {
+					return err
+				}
 			}
-		}
-		_, err := tx.ExecContext(ctx, a.q(`DELETE FROM tegel_authz_grants WHERE tenant_id = $1 AND subject = $2`), t, "user:"+user)
-		return []string{user}, false, err
+			_, err := tx.ExecContext(ctx, a.q(`DELETE FROM tegel_authz_grants WHERE tenant_id = $1 AND subject = $2`), t, "user:"+user)
+			return err
+		})
 	})
 }
 
@@ -350,23 +349,22 @@ func (a *Authz) RenameGroup(ctx context.Context, id, name string) error {
 // DeleteGroup deletes a group with its memberships and grants.
 func (a *Authz) DeleteGroup(ctx context.Context, id string) error {
 	return a.change(ctx, "authz.group.deleted", "group:"+id, nil, func(tx *sql.Tx, t string) ([]string, bool, error) {
-		if err := a.keepOwner(ctx, tx, t, "group:"+id); err != nil {
-			return nil, false, err
-		}
 		members, err := a.groupMembers(ctx, tx, t, id)
 		if err != nil {
 			return nil, false, err
 		}
-		for _, stmt := range []string{
-			`DELETE FROM tegel_authz_group_members WHERE tenant_id = $1 AND group_id = $2`,
-			`DELETE FROM tegel_authz_groups WHERE tenant_id = $1 AND id = $2`,
-		} {
-			if _, err := tx.ExecContext(ctx, a.q(stmt), t, id); err != nil {
-				return nil, false, err
+		return members, false, a.keepOwner(ctx, tx, t, func() error {
+			for _, stmt := range []string{
+				`DELETE FROM tegel_authz_group_members WHERE tenant_id = $1 AND group_id = $2`,
+				`DELETE FROM tegel_authz_groups WHERE tenant_id = $1 AND id = $2`,
+			} {
+				if _, err := tx.ExecContext(ctx, a.q(stmt), t, id); err != nil {
+					return err
+				}
 			}
-		}
-		_, err = tx.ExecContext(ctx, a.q(`DELETE FROM tegel_authz_grants WHERE tenant_id = $1 AND subject = $2`), t, "group:"+id)
-		return members, false, err
+			_, err := tx.ExecContext(ctx, a.q(`DELETE FROM tegel_authz_grants WHERE tenant_id = $1 AND subject = $2`), t, "group:"+id)
+			return err
+		})
 	})
 }
 
@@ -406,8 +404,10 @@ ON CONFLICT (tenant_id, group_id, user_id) DO NOTHING`), t, group, user)
 // RemoveFromGroup removes user from a group.
 func (a *Authz) RemoveFromGroup(ctx context.Context, group, user string) error {
 	return a.change(ctx, "authz.group.left", "user:"+user, map[string]any{"group": group}, func(tx *sql.Tx, t string) ([]string, bool, error) {
-		_, err := tx.ExecContext(ctx, a.q(`DELETE FROM tegel_authz_group_members WHERE tenant_id = $1 AND group_id = $2 AND user_id = $3`), t, group, user)
-		return []string{user}, false, err
+		return []string{user}, false, a.keepOwner(ctx, tx, t, func() error {
+			_, err := tx.ExecContext(ctx, a.q(`DELETE FROM tegel_authz_group_members WHERE tenant_id = $1 AND group_id = $2 AND user_id = $3`), t, group, user)
+			return err
+		})
 	})
 }
 
@@ -543,13 +543,16 @@ ON CONFLICT (tenant_id, subject, role_id, scope) DO NOTHING`), t, subject, role,
 // Revoke removes one grant.
 func (a *Authz) Revoke(ctx context.Context, subject, role, scope string) error {
 	return a.change(ctx, "authz.revoked", subject, map[string]any{"role": role, "scope": scope}, func(tx *sql.Tx, t string) ([]string, bool, error) {
+		revoke := func() error {
+			_, err := tx.ExecContext(ctx, a.q(`DELETE FROM tegel_authz_grants WHERE tenant_id = $1 AND subject = $2 AND role_id = $3 AND scope = $4`),
+				t, subject, role, scope)
+			return err
+		}
 		if role == Owner && scope == All {
-			if err := a.keepOwner(ctx, tx, t, subject); err != nil {
+			if err := a.keepOwner(ctx, tx, t, revoke); err != nil {
 				return nil, false, err
 			}
-		}
-		if _, err := tx.ExecContext(ctx, a.q(`DELETE FROM tegel_authz_grants WHERE tenant_id = $1 AND subject = $2 AND role_id = $3 AND scope = $4`),
-			t, subject, role, scope); err != nil {
+		} else if err := revoke(); err != nil {
 			return nil, false, err
 		}
 		return a.affected(ctx, tx, t, subject)
@@ -571,19 +574,48 @@ func (a *Authz) affected(ctx context.Context, tx *sql.Tx, t, subject string) ([]
 	return nil, false, nil // apps have no users to tell
 }
 
-// keepOwner fails with ErrLastOwner if removing subject's owner grant on
-// All would leave the tenant without an owner.
-func (a *Authz) keepOwner(ctx context.Context, tx *sql.Tx, t, subject string) error {
-	var total, removed int
-	err := tx.QueryRowContext(ctx, a.q(`SELECT COUNT(*), COALESCE(SUM(CASE WHEN subject = $1 THEN 1 ELSE 0 END), 0) FROM tegel_authz_grants
-WHERE tenant_id = $2 AND role_id = 'owner' AND scope = '*' AND subject NOT LIKE 'app:%'`), subject, t).Scan(&total, &removed)
+// keepOwner runs remove, which may take owner rights away, and fails with
+// ErrLastOwner if the tenant had an owner before and has none after. An
+// owner is a member with the owner role on All: directly, through a group,
+// or through Everyone; grants to non-members and apps don't count. On
+// Postgres the tenant's owner grants are locked first, so concurrent
+// removals run one after the other and the last one sees the others.
+func (a *Authz) keepOwner(ctx context.Context, tx *sql.Tx, t string, remove func() error) error {
+	if a.db.Dialect() == db.Postgres {
+		rows, err := tx.QueryContext(ctx, `SELECT subject FROM tegel_authz_grants
+WHERE tenant_id = $1 AND role_id = 'owner' AND scope = '*' ORDER BY subject FOR UPDATE`, t)
+		if err != nil {
+			return err
+		}
+		if err := rows.Close(); err != nil {
+			return err
+		}
+	}
+	before, err := a.hasOwner(ctx, tx, t)
 	if err != nil {
 		return err
 	}
-	if removed > 0 && removed == total {
+	if err := remove(); err != nil {
+		return err
+	}
+	after, err := a.hasOwner(ctx, tx, t)
+	if err != nil {
+		return err
+	}
+	if before && !after {
 		return ErrLastOwner
 	}
 	return nil
+}
+
+// hasOwner reports whether a member of tenant t is an owner.
+func (a *Authz) hasOwner(ctx context.Context, tx *sql.Tx, t string) (bool, error) {
+	return a.exists(ctx, tx, `SELECT 1 FROM tegel_authz_grants g
+JOIN tegel_authz_members m ON m.tenant_id = g.tenant_id
+WHERE g.tenant_id = $1 AND g.role_id = 'owner' AND g.scope = '*' AND (
+	g.subject = 'user:' || m.user_id OR g.subject = 'group:everyone'
+	OR g.subject IN (SELECT 'group:' || gm.group_id FROM tegel_authz_group_members gm WHERE gm.tenant_id = $2 AND gm.user_id = m.user_id))
+LIMIT 1`, t, t)
 }
 
 // Grants lists the tenant's grants matching f.

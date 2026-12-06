@@ -373,6 +373,74 @@ func TestLastOwnerCannotBeRemoved(t *testing.T) {
 	}
 }
 
+func TestOwnerGrantsToNonMembersDontKeepATenantOwned(t *testing.T) {
+	e := setup(t)
+	must(t, e.az.AddMember(acme, "olle"))
+	must(t, e.az.Grant(acme, "user:olle", authz.Owner, authz.All))
+	must(t, e.az.Grant(acme, "user:ghost", authz.Owner, authz.All))
+	if err := e.az.Revoke(acme, "user:olle", authz.Owner, authz.All); !errors.Is(err, authz.ErrLastOwner) {
+		t.Fatalf("revoke the only member owner: %v", err)
+	}
+	if err := e.az.RemoveMember(acme, "olle"); !errors.Is(err, authz.ErrLastOwner) {
+		t.Fatalf("remove the only member owner: %v", err)
+	}
+	// An app is never an owner a person can act as.
+	must(t, e.az.Grant(acme, "app:ci", authz.Owner, authz.All))
+	if err := e.az.Revoke(acme, "user:olle", authz.Owner, authz.All); !errors.Is(err, authz.ErrLastOwner) {
+		t.Fatalf("revoke the only member owner with an app owner: %v", err)
+	}
+}
+
+func TestLastOwnerThroughAGroup(t *testing.T) {
+	e := setup(t)
+	must(t, e.az.AddMember(acme, "olle"))
+	must(t, e.az.AddMember(acme, "anna"))
+	g, err := e.az.CreateGroup(acme, "Admins")
+	must(t, err)
+	must(t, e.az.AddToGroup(acme, g.ID, "olle"))
+	must(t, e.az.Grant(acme, "group:"+g.ID, authz.Owner, authz.All))
+
+	if err := e.az.RemoveFromGroup(acme, g.ID, "olle"); !errors.Is(err, authz.ErrLastOwner) {
+		t.Fatalf("remove the last member of the owner group: %v", err)
+	}
+	if err := e.az.RemoveMember(acme, "olle"); !errors.Is(err, authz.ErrLastOwner) {
+		t.Fatalf("remove the owner group's only member from the tenant: %v", err)
+	}
+	if err := e.az.DeleteGroup(acme, g.ID); !errors.Is(err, authz.ErrLastOwner) {
+		t.Fatalf("delete the owner group: %v", err)
+	}
+	if got := e.can(t, "acme", "olle", "anything", "*"); got != "yes" {
+		t.Fatalf("olle after refused removals: %q", got)
+	}
+	// With another owner, the group may go.
+	must(t, e.az.AddToGroup(acme, g.ID, "anna"))
+	must(t, e.az.RemoveFromGroup(acme, g.ID, "olle"))
+	must(t, e.az.RemoveMember(acme, "olle"))
+}
+
+func TestLastOwnerThroughEveryone(t *testing.T) {
+	e := setup(t)
+	must(t, e.az.AddMember(acme, "olle"))
+	must(t, e.az.Grant(acme, authz.Everyone, authz.Owner, authz.All))
+	if err := e.az.RemoveMember(acme, "olle"); !errors.Is(err, authz.ErrLastOwner) {
+		t.Fatalf("remove the only member when everyone owns: %v", err)
+	}
+	if err := e.az.Revoke(acme, authz.Everyone, authz.Owner, authz.All); !errors.Is(err, authz.ErrLastOwner) {
+		t.Fatalf("revoke everyone's ownership: %v", err)
+	}
+}
+
+func TestTenantsWithoutOwnerCanStillChange(t *testing.T) {
+	e := setup(t)
+	must(t, e.az.AddMember(acme, "anna"))
+	g, err := e.az.CreateGroup(acme, "Team")
+	must(t, err)
+	must(t, e.az.AddToGroup(acme, g.ID, "anna"))
+	must(t, e.az.RemoveFromGroup(acme, g.ID, "anna"))
+	must(t, e.az.DeleteGroup(acme, g.ID))
+	must(t, e.az.RemoveMember(acme, "anna"))
+}
+
 func TestBootstrapOwnerOncePerTenant(t *testing.T) {
 	e := setup(t, "TEGEL_AUTHZ_BOOTSTRAP_ROLE=admin", "TEGEL_AUTHZ_BOOTSTRAP_TENANTS=acme,globex,initech")
 	if got := e.can(t, "acme", "root:admin", "anything", "project:be"); got != "yes" {
