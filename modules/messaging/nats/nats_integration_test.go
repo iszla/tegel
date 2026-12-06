@@ -186,3 +186,22 @@ func TestConsumersUseTheConfiguredAckWait(t *testing.T) {
 		t.Fatalf("fresh got %q", s)
 	}
 }
+
+// Durable consumers outlive the app: stopping it must not delete them, or
+// messages published during a deploy are lost.
+func TestRestartedAppGetsMessagesPublishedWhileDown(t *testing.T) {
+	url := containers.NATS(t)
+	tp := natsTopic("down")
+	got := make(chan string, 10)
+	app, _ := startBus(t, url, map[string]chan string{"durable": got}, tp)
+	_ = app.Stop(context.Background())
+
+	other, bus := startBus(t, url, nil, tp)
+	publish(t, bus, tp, "while-down")
+	_ = other.Stop(context.Background())
+
+	startBus(t, url, map[string]chan string{"durable": got}, tp)
+	if s := next(t, got); s != "while-down" {
+		t.Fatalf("got %q", s)
+	}
+}

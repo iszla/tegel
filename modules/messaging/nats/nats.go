@@ -231,17 +231,27 @@ type subscriber struct {
 	subs []*wmnats.Subscriber
 }
 
-// prepareConsumer returns the deliver policy for durable: an existing
-// consumer keeps its own (nats.go refuses a subscription whose policy
-// differs) and new ones start at new messages. An existing consumer with
+// prepareConsumer creates durable unless it exists and returns its deliver
+// policy: an existing consumer keeps its own (nats.go refuses a
+// subscription whose policy differs) and new ones start at new messages.
+// The consumer is created here, not by the subscription, because nats.go
+// deletes a consumer it created when the subscription ends, and with it
+// the messages published while the app is down. An existing consumer with
 // another ack wait, such as the server's 30s default, is updated to
 // ack_wait, since nats.go refuses that mismatch too.
 func (b *Broker) prepareConsumer(stream, durable string) (natsgo.SubOpt, error) {
 	info, err := b.js.ConsumerInfo(stream, durable)
-	switch {
-	case errors.Is(err, natsgo.ErrConsumerNotFound):
-		return natsgo.DeliverNew(), nil
-	case err != nil:
+	if errors.Is(err, natsgo.ErrConsumerNotFound) {
+		info, err = b.js.AddConsumer(stream, &natsgo.ConsumerConfig{
+			Durable: durable, DeliverSubject: natsgo.NewInbox(), DeliverGroup: durable,
+			DeliverPolicy: natsgo.DeliverNewPolicy, AckPolicy: natsgo.AckExplicitPolicy, AckWait: b.cfg.AckWait,
+		})
+		if err != nil {
+			// Another replica may have created it first.
+			info, err = b.js.ConsumerInfo(stream, durable)
+		}
+	}
+	if err != nil {
 		return nil, fmt.Errorf("nats: consumer %s: %w", durable, err)
 	}
 	if info.Config.AckWait != b.cfg.AckWait {
