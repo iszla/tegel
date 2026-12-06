@@ -17,7 +17,7 @@ A blog: posts written in a rich text editor, image uploads, preview links, perma
 - **Writing** at `/admin/blog`: writers create and edit their own posts until they are published; editors edit anything, publish now or at a set time, and unpublish. Preview links (`/blog/preview/{id}?t=…`) work for 24 hours for anyone who has one, and aren't indexed.
 - **Permalinks:** the slug comes from the title. Changing a published post's slug makes the old one answer `301` to the new one.
 - **Bodies** are stored as TipTap JSON and rendered to HTML by `render.go` when published, from a fixed set of nodes and marks: no HTML from the browser is ever stored or served. Links must be `http(s)`, `mailto` or site paths; images must be the blog's own. Anything else is left out and logged.
-- **Images** go through the `images` module (JPEG and PNG only, metadata stripped). Widths 640/1280/1920 are made by the `blog-image-variants` job each minute; until then the original is served.
+- **Images** go through the `images` module (JPEG and PNG only, metadata stripped). Widths 640/1280/1920 are made by the `blog-image-variants` job each minute, oldest first; until then the original is served. An image whose variants fail doesn't hold up the rest, and one whose original is missing or unreadable is served as its original from then on (the job reports it).
 - **Tenants:** every row has `tenant_id`, and every query filters by it (see CLAUDE.md).
 
 ## Who may write

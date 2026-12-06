@@ -9,6 +9,8 @@ import (
 	"image/jpeg"
 	"net/http"
 	"net/http/httptest"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -105,4 +107,32 @@ func TestImagesStayInTheirTenant(t *testing.T) {
 		"serve": func(ctx context.Context) (bool, error) { return serve(ctx, im, id, "orig").Code == http.StatusOK, nil },
 		"list":  func(ctx context.Context) (bool, error) { l, err := im.List(ctx); return len(l) > 0, err },
 	})
+}
+
+// An image whose variants can't be made must not hold up the images after
+// it, and leaves the queue instead of failing every run.
+func TestVariantsSkipAnImageThatFails(t *testing.T) {
+	im := testImages(t)
+	ctx := ctxFor("acme")
+	bad, _ := im.Upload(ctx, "usr_1", bytes.NewReader(photo(t, 1500, 1000)))
+	good, _ := im.Upload(ctx, "usr_1", bytes.NewReader(photo(t, 1500, 1000)))
+	if err := im.dir.Delete(ctx, key("acme", bad.ID, "orig", bad.ext())); err != nil {
+		t.Fatal(err)
+	}
+	n, err := im.MakeVariants(ctx)
+	if err == nil || !strings.Contains(err.Error(), bad.ID) {
+		t.Fatalf("the failure should be reported, naming the image: %v", err)
+	}
+	if n != 1 {
+		t.Fatalf("made variants of %d images, want 1", n)
+	}
+	list, _ := im.List(ctx)
+	for _, i := range list {
+		if i.ID == good.ID && !slices.Contains(i.Variants, 1280) {
+			t.Fatalf("good image got no variants: %v", i.Variants)
+		}
+	}
+	if n, err := im.MakeVariants(ctx); n != 0 || err != nil {
+		t.Fatalf("the failing image is still queued: n=%d err=%v", n, err)
+	}
 }

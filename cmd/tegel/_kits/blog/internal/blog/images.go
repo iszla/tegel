@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"slices"
 	"strconv"
@@ -117,10 +118,13 @@ func (im *Images) List(ctx context.Context) ([]Image, error) {
 }
 
 // MakeVariants makes the width variants of the tenant's images that have
-// none yet, and returns how many images it did.
+// none yet, oldest first, and returns how many images it did. An image
+// that fails doesn't stop the others: the errors are joined, and an image
+// that can never get variants (original missing or unreadable) is marked
+// done, so it is served as its original and leaves the queue.
 func (im *Images) MakeVariants(ctx context.Context) (int, error) {
 	tid := tenant.From(ctx)
-	rows, err := im.db.QueryContext(ctx, im.q(`SELECT `+imageColumns+` FROM blog_images WHERE tenant_id = ? AND variants = '' LIMIT 100`), tid)
+	rows, err := im.db.QueryContext(ctx, im.q(`SELECT `+imageColumns+` FROM blog_images WHERE tenant_id = ? AND variants = '' ORDER BY created_at, id LIMIT 100`), tid)
 	if err != nil {
 		return 0, err
 	}
@@ -136,36 +140,59 @@ func (im *Images) MakeVariants(ctx context.Context) (int, error) {
 	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
 		return 0, err
 	}
+	done, errs := 0, []error{}
 	for _, i := range todo {
-		f, err := im.dir.Open(key(tid, i.ID, "orig", i.ext()))
-		if err != nil {
-			return 0, err
+		made, err := im.makeVariants(ctx, tid, i)
+		if errors.Is(err, errNoVariants) {
+			made = []string{"0"}
 		}
-		data, err := io.ReadAll(f)
-		_ = f.Close()
-		if err != nil {
-			return 0, err
-		}
-		format := images.JPEG
-		if i.ContentType == "image/png" {
-			format = images.PNG
-		}
-		vs, err := im.proc.Variants(&images.Image{Format: format, ContentType: i.ContentType, Width: i.Width, Height: i.Height, Data: data})
-		if err != nil {
-			return 0, fmt.Errorf("image %s: %w", i.ID, err)
-		}
-		made := []string{"0"} // marks the image done even without variants
-		for _, v := range vs {
-			if err := im.dir.WriteFile(ctx, key(tid, i.ID, strconv.Itoa(v.Width), i.ext()), v.Data); err != nil {
-				return 0, err
+		if made != nil {
+			if _, uerr := im.db.ExecContext(ctx, im.q(`UPDATE blog_images SET variants = ? WHERE tenant_id = ? AND id = ?`), strings.Join(made, ","), tid, i.ID); uerr != nil {
+				err = errors.Join(err, uerr)
+			} else if err == nil {
+				done++
 			}
-			made = append(made, strconv.Itoa(v.Width))
 		}
-		if _, err := im.db.ExecContext(ctx, im.q(`UPDATE blog_images SET variants = ? WHERE tenant_id = ? AND id = ?`), strings.Join(made, ","), tid, i.ID); err != nil {
-			return 0, err
+		if err != nil {
+			errs = append(errs, fmt.Errorf("image %s: %w", i.ID, err))
 		}
 	}
-	return len(todo), nil
+	return done, errors.Join(errs...)
+}
+
+// errNoVariants marks a failure that trying again won't fix.
+var errNoVariants = errors.New("no variants can be made")
+
+// makeVariants writes i's variants and returns the variants column value.
+func (im *Images) makeVariants(ctx context.Context, tid string, i Image) ([]string, error) {
+	f, err := im.dir.Open(key(tid, i.ID, "orig", i.ext()))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, fmt.Errorf("%w: %w", errNoVariants, err)
+	}
+	if err != nil {
+		return nil, err
+	}
+	data, err := io.ReadAll(f)
+	_ = f.Close()
+	if err != nil {
+		return nil, err
+	}
+	format := images.JPEG
+	if i.ContentType == "image/png" {
+		format = images.PNG
+	}
+	vs, err := im.proc.Variants(&images.Image{Format: format, ContentType: i.ContentType, Width: i.Width, Height: i.Height, Data: data})
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", errNoVariants, err)
+	}
+	made := []string{"0"} // marks the image done even without variants
+	for _, v := range vs {
+		if err := im.dir.WriteFile(ctx, key(tid, i.ID, strconv.Itoa(v.Width), i.ext()), v.Data); err != nil {
+			return nil, err
+		}
+		made = append(made, strconv.Itoa(v.Width))
+	}
+	return made, nil
 }
 
 // Serve answers GET images/{id}/{size}: size is "orig" or a variant
