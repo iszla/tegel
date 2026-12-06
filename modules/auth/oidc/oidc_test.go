@@ -2,10 +2,12 @@ package oidc_test
 
 import (
 	"context"
+	"encoding/base64"
 	"io"
 	"net/http"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -203,6 +205,58 @@ func TestBearerJWT(t *testing.T) {
 	}
 	if status, _ := call("tok_not-a-jwt"); status != http.StatusUnauthorized {
 		t.Fatalf("opaque token: %d", status)
+	}
+}
+
+// countJWKS counts the IdP's JWKS requests and fails them while down is set.
+func countJWKS(p *idp) (fetches *atomic.Int32, down *atomic.Bool) {
+	fetches, down = new(atomic.Int32), new(atomic.Bool)
+	h := p.Config.Handler
+	p.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/jwks" {
+			fetches.Add(1)
+			if down.Load() {
+				http.Error(w, "down", http.StatusBadGateway)
+				return
+			}
+		}
+		h.ServeHTTP(w, r)
+	})
+	return fetches, down
+}
+
+func TestBearerReusesCachedKeys(t *testing.T) {
+	for _, algs := range []string{"", "RS256"} {
+		p := newIDP(t)
+		fetches, _ := countJWKS(p)
+		a := setupWith(t, p, "TEGEL_OIDC_SIGNING_ALGS="+algs)
+		good := p.sign(map[string]any{"aud": "shop-api", "sub": "svc-1"})
+		for range 20 {
+			if res, body := a.do(t, http.MethodGet, "/me", "Authorization", "Bearer "+good); res.StatusCode != http.StatusOK {
+				t.Fatalf("signing_algs=%q: %d %s", algs, res.StatusCode, body)
+			}
+		}
+		// Tokens with unknown key IDs don't make every request refetch.
+		bad := strings.Split(good, ".")
+		bad[0] = base64.RawURLEncoding.EncodeToString([]byte(`{"alg":"RS256","kid":"nope","typ":"JWT"}`))
+		for range 5 {
+			a.do(t, http.MethodGet, "/me", "Authorization", "Bearer "+strings.Join(bad, "."))
+		}
+		if n := fetches.Load(); n > 2 {
+			t.Errorf("signing_algs=%q: JWKS fetched %d times", algs, n)
+		}
+	}
+}
+
+// A JWKS outage is the provider's problem, not the client's: 503, not 401.
+func TestBearerKeyFetchFailureIsUnavailable(t *testing.T) {
+	p := newIDP(t)
+	_, down := countJWKS(p)
+	down.Store(true)
+	a := setupWith(t, p)
+	good := p.sign(map[string]any{"aud": "shop-api", "sub": "svc-1"})
+	if res, _ := a.do(t, http.MethodGet, "/me", "Authorization", "Bearer "+good); res.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("JWKS down: %d", res.StatusCode)
 	}
 }
 

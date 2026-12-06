@@ -16,6 +16,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -87,7 +88,8 @@ type OIDC struct {
 	mu       sync.Mutex
 	provider *gooidc.Provider
 	issuer   string
-	keys     *keySet // nil unless SigningAlgs is set
+	keys     *keySet
+	algs     []string // signing algorithms tokens may use
 	endSess  string
 }
 
@@ -156,7 +158,7 @@ func (o *OIDC) discover(ctx context.Context) (*gooidc.Provider, error) {
 	if o.provider != nil {
 		return o.provider, nil
 	}
-	// The provider keeps this context to fetch rotated signing keys later,
+	// The provider keeps this context (and its client) for later calls,
 	// so it must outlive the request.
 	pctx := gooidc.ClientContext(context.WithoutCancel(ctx), o.client)
 	p, err := gooidc.NewProvider(pctx, o.cfg.Issuer)
@@ -164,25 +166,32 @@ func (o *OIDC) discover(ctx context.Context) (*gooidc.Provider, error) {
 		return nil, fmt.Errorf("%w: %w", auth.ErrUnavailable, err)
 	}
 	var meta struct {
-		Issuer     string `json:"issuer"`
-		JWKS       string `json:"jwks_uri"`
-		EndSession string `json:"end_session_endpoint"`
+		Issuer     string   `json:"issuer"`
+		JWKS       string   `json:"jwks_uri"`
+		EndSession string   `json:"end_session_endpoint"`
+		Algs       []string `json:"id_token_signing_alg_values_supported"`
 	}
 	_ = p.Claims(&meta)
 	o.provider, o.issuer, o.endSess = p, meta.Issuer, meta.EndSession
-	if len(o.cfg.SigningAlgs) > 0 {
-		o.keys = newKeySet(meta.JWKS, o.client, o.cfg.SigningAlgs)
+	o.algs = o.cfg.SigningAlgs
+	if len(o.algs) == 0 {
+		// The discovery list, minus the algorithms go-oidc doesn't know.
+		// Empty leaves go-oidc's default, RS256.
+		for _, a := range meta.Algs {
+			if slices.Contains(goOIDCAlgs(), a) {
+				o.algs = append(o.algs, a)
+			}
+		}
 	}
+	o.keys = newKeySet(meta.JWKS, o.client, o.algs)
 	return p, nil
 }
 
-// verifier checks tokens for clientID (the aud they must carry).
-func (o *OIDC) verifier(ctx context.Context, p *gooidc.Provider, clientID string) *gooidc.IDTokenVerifier {
-	cfg := &gooidc.Config{ClientID: clientID, SupportedSigningAlgs: o.cfg.SigningAlgs}
-	if o.keys != nil {
-		return gooidc.NewVerifier(o.issuer, o.keys, cfg)
-	}
-	return p.VerifierContext(ctx, cfg)
+// verifier checks tokens for clientID (the aud they must carry) against the
+// provider's long-lived key set.
+func (o *OIDC) verifier(clientID string) *gooidc.IDTokenVerifier {
+	cfg := &gooidc.Config{ClientID: clientID, SupportedSigningAlgs: o.algs}
+	return gooidc.NewVerifier(o.issuer, o.keys, cfg)
 }
 
 // Bearer returns an authenticator for JWT access tokens issued by the
@@ -194,11 +203,14 @@ func (o *OIDC) Bearer() auth.Authenticator {
 		if strings.Count(token, ".") != 2 {
 			return nil, nil
 		}
-		p, err := o.discover(ctx)
-		if err != nil {
+		if _, err := o.discover(ctx); err != nil {
 			return nil, err
 		}
-		tok, err := o.verifier(gooidc.ClientContext(ctx, o.client), p, o.cfg.Audience).Verify(ctx, token)
+		var fetchErr error
+		tok, err := o.verifier(o.cfg.Audience).Verify(withFetchErr(ctx, &fetchErr), token)
+		if fetchErr != nil {
+			return nil, fmt.Errorf("%w: %w", auth.ErrUnavailable, fetchErr)
+		}
 		if err != nil {
 			return nil, fmt.Errorf("%w: %w", auth.ErrInvalidCredentials, err)
 		}
@@ -358,7 +370,7 @@ func (o *OIDC) callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	raw, _ := tok.Extra("id_token").(string)
-	id, err := o.verifier(cctx, p, o.cfg.ClientID).Verify(ctx, raw)
+	id, err := o.verifier(o.cfg.ClientID).Verify(ctx, raw)
 	if err != nil || id.Nonce != f.Nonce {
 		o.fail(w, r, fmt.Errorf("id token: %w", errors.Join(err, errors.New("or nonce mismatch"))), http.StatusUnauthorized, "invalid ID token")
 		return

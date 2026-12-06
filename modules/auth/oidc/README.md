@@ -34,7 +34,7 @@ Tokens never reach the browser; it only holds the HttpOnly session cookie. This 
 
 ## Bearer tokens
 
-`o.Bearer()` validates JWT access tokens against the provider's signing keys (JWKS, refreshed on key rotation): issuer, audience (`audience`, default `client_id`), expiry and signature. ID tokens are refused even when their audience matches: they carry `nonce`, `at_hash` or `c_hash` (or Keycloak's `typ: ID`), and an ID token only proves a login to the client. The ID token from the login flow stays in the session for `id_token_hint` at logout. Bearer tokens that aren't JWTs are left to other authenticators, such as `auth.NewTokens`. For bearer-only APIs, leave out `WithSession` and set `issuer` and `audience`.
+`o.Bearer()` validates JWT access tokens against the provider's signing keys (JWKS, cached; a token with an unknown key ID refetches it, at most every 10 seconds, and a failed fetch answers 503): issuer, audience (`audience`, default `client_id`), expiry and signature. ID tokens are refused even when their audience matches: they carry `nonce`, `at_hash` or `c_hash` (or Keycloak's `typ: ID`), and an ID token only proves a login to the client. The ID token from the login flow stays in the session for `id_token_hint` at logout. Bearer tokens that aren't JWTs are left to other authenticators, such as `auth.NewTokens`. For bearer-only APIs, leave out `WithSession` and set `issuer` and `audience`.
 
 ## Principal mapping
 
@@ -61,6 +61,6 @@ Discovery runs at start. If the provider is unreachable, the app still starts wi
 | `roles_claim` | `roles` | `WithRolesClaim` |
 | `login_path`, `callback_path`, `logout_path` | `/auth/login`, `/auth/callback`, `/auth/logout` | |
 | `post_logout_redirect_url` | | sent as `post_logout_redirect_uri`; must be registered at the provider |
-| `signing_algs` | provider's discovery list | signature algorithms to accept, e.g. `[ML-DSA-65]`. go-oidc ignores algorithms it doesn't know, ML-DSA-65 among them; listing them here verifies tokens against the JWKS directly |
+| `signing_algs` | provider's discovery list | signature algorithms to accept, e.g. `[ML-DSA-65]`. go-oidc ignores algorithms it doesn't know, ML-DSA-65 among them; list them here to accept them |
 
 Code-only: `WithHTTPClient` (for example with `telemetry.Transport`).
