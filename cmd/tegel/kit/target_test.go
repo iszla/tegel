@@ -163,3 +163,37 @@ func TestGoGetKeepsNewerServiceVersions(t *testing.T) {
 		}
 	}
 }
+
+// auth-tokens shares modules/auth with auth, so go.mod can't tell whether
+// a service has it: main.go must create the tokens. A module that is only
+// an indirect requirement isn't part of the service either.
+func TestCheckLooksPastSharedAndIndirectModules(t *testing.T) {
+	c := catalogWith(t, nil)
+	k := &kit.Kit{}
+	k.ID = "tracker"
+	k.Requires.Modules = []string{"auth-tokens", "markdown"}
+	gomod := "module github.com/acme/shop\n\ngo 1.27\n\nrequire (\n" +
+		"\tgithub.com/iszla/tegel/modules/auth v0.3.0\n" +
+		"\tgithub.com/iszla/tegel/modules/auth/local v0.3.0\n" +
+		"\tgithub.com/iszla/tegel/modules/markdown v0.3.0 // indirect\n)\n"
+
+	dir := t.TempDir()
+	write(t, dir, "go.mod", gomod)
+	write(t, dir, "main.go", "package main\n\nfunc wire() {\n\tauthn := auth.New(app, auth.Session(sm))\n}\n")
+	tg, err := kit.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = tg.Check(k, c)
+	if err == nil || !strings.Contains(err.Error(), "auth-tokens") || !strings.Contains(err.Error(), "markdown") {
+		t.Fatalf("want auth-tokens and markdown missing, got %v", err)
+	}
+
+	dir = t.TempDir()
+	write(t, dir, "go.mod", strings.Replace(gomod, " // indirect", "", 1))
+	write(t, dir, "main.go", "package main\n\nfunc wire() {\n\ttokens := auth.NewTokens(app, db)\n}\n")
+	tg, _ = kit.Open(dir)
+	if err := tg.Check(k, c); err != nil {
+		t.Fatalf("service with tokens wired: %v", err)
+	}
+}

@@ -2,6 +2,8 @@ id: auth-tokens
 title: API tokens
 description: Long-lived bearer tokens for scripts and installed apps, hashed at rest, optionally bound to a tenant.
 path: modules/auth
+# auth shares modules/auth: a service has tokens when main.go creates them.
+detect: auth.NewTokens(
 requires: ["auth", "group:database"]
 order: 27
 imports:

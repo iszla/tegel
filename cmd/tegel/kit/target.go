@@ -44,6 +44,7 @@ type Target struct {
 	Migrations []string
 	Record     Record
 	gomod      *modfile.File
+	mainGo     string
 }
 
 // Open reads the service in dir.
@@ -57,6 +58,11 @@ func Open(dir string) (*Target, error) {
 		return nil, err
 	}
 	t := &Target{Dir: dir, Module: gm.Module.Mod.Path, gomod: gm}
+	mainGo, err := os.ReadFile(filepath.Join(dir, "main.go")) //nolint:gosec // inside the service
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, err
+	}
+	t.mainGo = string(mainGo)
 	entries, err := os.ReadDir(filepath.Join(dir, "migrations"))
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
@@ -142,10 +148,15 @@ func (t *Target) Check(k *Kit, c *catalog.Catalog) error {
 	return errors.Join(errs...)
 }
 
+// satisfies reports whether the service has module req (a catalog id or
+// group:<name>): a direct requirement on its tegel module and, for modules
+// sharing a path, their wiring in main.go.
 func (t *Target) satisfies(req string, c *catalog.Catalog) bool {
 	has := func(m catalog.Module) bool {
-		_, ok := t.requires(TegelRepo + "/" + m.Path)
-		return ok
+		direct := slices.ContainsFunc(t.gomod.Require, func(r *modfile.Require) bool {
+			return r.Mod.Path == TegelRepo+"/"+m.Path && !r.Indirect
+		})
+		return direct && strings.Contains(t.mainGo, m.Detect)
 	}
 	if group, ok := strings.CutPrefix(req, "group:"); ok {
 		return slices.ContainsFunc(c.Modules, func(m catalog.Module) bool { return m.Group == group && has(m) })

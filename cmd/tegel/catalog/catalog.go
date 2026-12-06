@@ -45,6 +45,10 @@ type Module struct {
 	Wire string `yaml:"wire"`
 	// Config is appended to config.yaml (a template).
 	Config string `yaml:"config"`
+	// Detect is text in a service's main.go showing that the module is
+	// wired. Modules sharing a Path need it (all but one of them): the
+	// service's go.mod can't tell them apart.
+	Detect string `yaml:"detect"`
 }
 
 // Train is the release train this catalog ships with: module path to
@@ -88,6 +92,16 @@ func load(fsys fs.FS) (*Catalog, error) {
 		c.Modules = append(c.Modules, m)
 	}
 	slices.SortStableFunc(c.Modules, func(a, b Module) int { return cmp.Compare(a.Order, b.Order) })
+	undetected := map[string]string{} // path to the module without Detect
+	for _, m := range c.Modules {
+		if m.Path == "" || m.Detect != "" {
+			continue
+		}
+		if other, ok := undetected[m.Path]; ok {
+			return nil, fmt.Errorf("modules %s and %s share %s: give one of them detect", other, m.ID, m.Path)
+		}
+		undetected[m.Path] = m.ID
+	}
 	if b, err := fs.ReadFile(fsys, "train.json"); err == nil {
 		if err := json.Unmarshal(b, &c.Train); err != nil {
 			return nil, fmt.Errorf("train.json: %w", err)
