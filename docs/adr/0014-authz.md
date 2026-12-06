@@ -2,6 +2,8 @@
 
 **Status:** accepted · 2026-12-05
 
+**Amended 2026-12-06 (implementation):** `audit`'s `tenant_id` column is not added at start. Modules never create or alter tables (ADR-0020): the column comes from the audit migration, and the module only checks for it. No Huma guard was built; routes are guarded with the chi middleware `authz.Require`, and Huma handlers call `Can` themselves.
+
 `modules/auth` decides who is calling and guards routes by flat global roles (`auth.Roles("admin")`). `auth.Principal` has no tenant, and `auth/local` users are global. The tracker kit (ADR-0013) needs to say "Anna is a member of tenant Acme, Developer on Backend and Viewer on Infra, and the Frontend team can edit Design". Any kit with shared workspaces will need the same.
 
 ## Decision

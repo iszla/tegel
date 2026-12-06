@@ -20,7 +20,7 @@ next, _ := log.List(ctx, audit.Filter{Action: "login.", Subject: user.ID, Limit:
 - **Stored text is valid UTF-8:** invalid bytes and NUL in any event field become U+FFFD, so a crafted header can't make the insert fail (Postgres rejects such text).
 - **Actor:** filled by `WithActor` when the event doesn't set one. Use `"system"` for jobs.
 - **Action:** a dotted name. A filter ending in `.` matches the prefix: `login.` matches `login.ok` and `login.failed`.
-- **Tenant:** events recorded with a tenant in ctx (`modules/tenant`) carry it; events outside a tenant (jobs, startup) have none. `List` inside a tenant (a request with one in ctx) sees only that tenant's events; `Filter.Tenant` picks one explicitly, `AllTenants` lists every tenant's. Tables created before this column existed get it added at start, with no tenant on their old events.
+- **Tenant:** events recorded with a tenant in ctx (`modules/tenant`) carry it; events outside a tenant (jobs, startup) have none. `List` inside a tenant (a request with one in ctx) sees only that tenant's events; `Filter.Tenant` picks one explicitly, `AllTenants` lists every tenant's.
 - **Subject:** matches events where a user is either the actor or the target ("everything about Anna").
 - **Order and paging:** newest first, with cursor paging. IDs sort by time, so they double as cursors.
 - **Data:** stored as JSON. **Never put secrets, passwords or tokens in it.**
