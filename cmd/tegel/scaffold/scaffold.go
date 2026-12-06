@@ -38,10 +38,12 @@ type Options struct {
 	Kits []KitWire
 }
 
-// KitWire is a kit's main.go wiring, already rendered for the service.
+// KitWire is a kit's wiring, already rendered for the service: main.go,
+// and its screen (if any) in web/src/App.tsx.
 type KitWire struct {
 	Imports []string
 	Wire    string
+	Web     *kit.Screen
 }
 
 var nameRE = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
@@ -77,7 +79,11 @@ type data struct {
 	ImportBlock string
 	Wire        string
 	Configs     []string
-	has         map[string]bool
+	// Screens are the kits' screens, routed to first in App.tsx;
+	// ReactImports is what App.tsx imports from "react".
+	Screens      []kit.Screen
+	ReactImports string
+	has          map[string]bool
 }
 
 // Has reports whether module id is part of the service.
@@ -133,7 +139,18 @@ func Render(c *catalog.Catalog, o Options) (map[string][]byte, error) {
 			}
 		}
 		wire = appendLines(wire, k.Wire)
+		if k.Web != nil {
+			d.Screens = append(d.Screens, *k.Web)
+		}
 	}
+	var react []string
+	if len(d.Screens) > 0 {
+		react = append(react, "lazy", "Suspense")
+	}
+	if d.Has("openapi") {
+		react = append(react, "useEffect", "useState")
+	}
+	d.ReactImports = strings.Join(react, ", ")
 	var std []string
 	if d.Has("spa") {
 		std = append(std, "io/fs")

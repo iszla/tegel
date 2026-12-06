@@ -1,8 +1,24 @@
+{{- if .ReactImports -}}
+import { {{.ReactImports}} } from "react";
+{{end -}}
 {{- if .Has "openapi" -}}
-import { useEffect, useState } from "react";
 import { greet } from "./client";
-
+{{end -}}
+{{- if .Screens}}
+{{range .Screens -}}
+{{.Const}}
+{{end}}
 export function App() {
+{{- range .Screens}}
+{{.Route "  "}}
+{{- end}}
+  return <Home />;
+}
+{{end -}}
+{{- if or .ReactImports .Screens}}
+{{end -}}
+{{if .Screens}}function Home(){{else}}export function App(){{end}} {
+{{- if .Has "openapi"}}
   const [message, setMessage] = useState("…");
 
   useEffect(() => {
@@ -16,14 +32,12 @@ export function App() {
       <a href="/docs">API docs</a>
     </main>
   );
-}
-{{- else -}}
-export function App() {
+{{- else}}
   return (
     <main>
       <h1>{{.Name}}</h1>
       <p>Edit web/src/App.tsx; run `npm run dev` with TEGEL_SPA_DEV_PROXY for hot reload.</p>
     </main>
   );
-}
 {{- end}}
+}

@@ -133,7 +133,14 @@ func TestWiring(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`"github.com/acme/shop/internal/greet"`, "greet.New(app, db, pages)", `import { Greet } from "./greet/Greet";`} {
+	for _, want := range []string{
+		`"github.com/acme/shop/internal/greet"`, "greet.New(app, db, pages)",
+		`import { lazy, Suspense } from "react";`,
+		"// The greeting at /hello, loaded only there",
+		`const Greet = lazy(() => import("./greet").then((m) => ({ default: m.Greet })));`,
+		`if (/^\/hello(\/|$)/.test(window.location.pathname)) {`,
+		"<Greet />",
+	} {
 		if !strings.Contains(w, want) {
 			t.Fatalf("missing %q in:\n%s", want, w)
 		}

@@ -210,7 +210,7 @@ func runNew(c *catalog.Catalog, args []string, stdin io.Reader, stdout, stderr i
 			if err != nil {
 				return err
 			}
-			o.Kits = append(o.Kits, scaffold.KitWire{Imports: imports, Wire: wire})
+			o.Kits = append(o.Kits, scaffold.KitWire{Imports: imports, Wire: wire, Web: k.Web})
 		}
 	}
 
@@ -268,11 +268,6 @@ func runNew(c *catalog.Catalog, args []string, stdin io.Reader, stdout, stderr i
 	_, err = fmt.Fprintf(stdout, "\nCreated %s (%s).\n\nNext (README.md has the rest):\n  cd %s\n  task run\n", created, modList, dir)
 	if o.Local != "" && err == nil {
 		_, err = fmt.Fprintf(stdout, "\nBuilt against the tegel checkout at %s: go.mod replaces tegel modules with local paths, so task verify, task ci and the pre-push hook from task hooks fail until it requires released versions instead.\n", o.Local)
-	}
-	for _, k := range kits {
-		if k.Web != "" && err == nil {
-			_, err = fmt.Fprintf(stdout, "\nThe %s kit's screens need wiring in web/src/App.tsx:\n%s", k.Title, k.Web)
-		}
 	}
 	return err
 }

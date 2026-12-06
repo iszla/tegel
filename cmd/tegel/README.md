@@ -57,9 +57,18 @@ A kit is a feature area (a blog, later CRM or social) copied into the service as
 - The kit's files land in the service's own layout (`internal/<kit>/`, `views/templates/<kit>/`, `web/src/<kit>/`), with Go imports rewritten to the service's module.
 - Its migrations are renumbered after the service's highest version, so there is one migration history.
 - `.tegel/kits.json` records each kit's train and the hash of every file copied, for a later diff against tegel's copy.
-- `tegel new --kit` wires the kit into `main.go`. `tegel add kit` never edits your code: it copies the files, runs `go get`/`go mod tidy`/`npm install`, and prints the wiring. It stops, copying nothing, when the service lacks a module the kit needs, has tegel modules older than the train, already has the kit, or has a file the kit would overwrite.
+- `tegel new --kit` wires the kit into `main.go` and its screen into `web/src/App.tsx`. `tegel add kit` never edits your code: it copies the files, runs `go get`/`go mod tidy`/`npm install`, and prints the wiring for both files. It stops, copying nothing, when the service lacks a module the kit needs, has tegel modules older than the train, already has the kit, or has a file the kit would overwrite.
 
-Kits live in the repo's `kits/<id>/`: each is a runnable service plus a `kit.yaml` (`requires`, `copy`, `imports`, `wire`, `web`, `npm`). `task kits:sync` exports them into `cmd/tegel/_kits/`, which the CLI embeds; a test fails when the two differ. `kit/testdata/kits/greet` is a tiny kit for the CLI's own tests.
+What each kit serves (see `internal/<kit>/README.md` in the service for the rest):
+
+| Kit | URLs |
+|---|---|
+| `blog` | public pages at `/blog`, `/blog/{slug}`, `/blog/tags/{tag}`; RSS at `/blog/rss.xml`; the editor at `/admin/blog` |
+| `tracker` | the app at `/tracker` |
+
+In tenant path mode each URL starts with `/<tenant>`. Kits need a signed-in user: create one with `go run . users create <name> --role admin` (see the service's README).
+
+Kits live in the repo's `kits/<id>/`: each is a runnable service plus a `kit.yaml` (`requires`, `copy`, `imports`, `wire`, `web`: the screen's component, module and path regexp, `npm`). `task kits:sync` exports them into `cmd/tegel/_kits/`, which the CLI embeds; a test fails when the two differ. `kit/testdata/kits/greet` is a tiny kit for the CLI's own tests.
 
 ## Catalog
 

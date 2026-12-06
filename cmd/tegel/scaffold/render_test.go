@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/iszla/tegel/cmd/tegel/catalog"
+	"github.com/iszla/tegel/cmd/tegel/kit"
 	"github.com/iszla/tegel/cmd/tegel/scaffold"
 )
 
@@ -175,6 +176,31 @@ func TestReadmeCoversFirstStart(t *testing.T) {
 		if !strings.Contains(readme, want) {
 			t.Errorf("README.md lacks %q:\n%s", want, readme)
 		}
+	}
+}
+
+// tegel new --kit wires the kit's screen into App.tsx: loaded lazily on
+// its paths, before the service's own page and its hooks.
+func TestKitScreensAreWiredIntoApp(t *testing.T) {
+	o := cases()["sqlite-full"]
+	o.Kits = []scaffold.KitWire{{Web: &kit.Screen{Comment: "The greeting", Component: "Greet", From: "./greet", Path: `^\/hello(\/|$)`}}}
+	app := string(render(t, o)["web/src/App.tsx"])
+	for _, want := range []string{
+		`import { lazy, Suspense, useEffect, useState } from "react";`,
+		`const Greet = lazy(() => import("./greet").then((m) => ({ default: m.Greet })));`,
+		"export function App() {\n  // The greeting\n  if (/^\\/hello(\\/|$)/.test(window.location.pathname)) {",
+		"return <Home />;",
+		"function Home() {\n  const [message, setMessage]",
+	} {
+		if !strings.Contains(app, want) {
+			t.Errorf("App.tsx lacks %q:\n%s", want, app)
+		}
+	}
+	o = cases()["minimal"]
+	o.Modules = []string{"spa"}
+	o.Kits = []scaffold.KitWire{{Web: &kit.Screen{Component: "Greet", From: "./greet", Path: "^/hello"}}}
+	if app := string(render(t, o)["web/src/App.tsx"]); !strings.HasPrefix(app, `import { lazy, Suspense } from "react";`) {
+		t.Errorf("App.tsx without openapi:\n%s", app)
 	}
 }
 

@@ -142,7 +142,13 @@ func TestEmbeddedBlogKitRenders(t *testing.T) {
 			t.Errorf("%s: %v", p, err)
 		}
 	}
-	if !strings.Contains(out, "/admin/blog") {
-		t.Errorf("the App.tsx wiring should be printed:\n%s", out)
+	app, _ := os.ReadFile(filepath.Join(dir, "web", "src", "App.tsx"))
+	for _, want := range []string{`import("./blog")`, `\/admin\/blog(\/|$)`, "<BlogAdmin />"} {
+		if !bytes.Contains(app, []byte(want)) {
+			t.Errorf("App.tsx lacks %q:\n%s", want, app)
+		}
+	}
+	if strings.Contains(out, "App.tsx") {
+		t.Errorf("tegel new wires App.tsx itself, nothing to do by hand:\n%s", out)
 	}
 }

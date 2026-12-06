@@ -23,8 +23,11 @@ copy: [internal/greet, views/templates/greet, web/src/greet]
 imports: ["{{.Module}}/internal/greet"]
 wire: |
   greet.New(app, db, pages)
-web: |
-  import { Greet } from "./greet/Greet";
+web:
+  comment: The greeting at /hello, loaded only there
+  component: Greet
+  from: ./greet
+  path: '^\/hello(\/|$)'
 npm: ["left-pad@1.3.0"]
 `)},
 		"greet/go.mod": {Data: []byte(`module example.com/greetkit

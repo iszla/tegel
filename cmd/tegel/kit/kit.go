@@ -48,8 +48,8 @@ type Manifest struct {
 	// Imports and Wire go into main.go (templates: {{.Module}}).
 	Imports []string `yaml:"imports"`
 	Wire    string   `yaml:"wire"`
-	// Web is the wiring for web/src/App.tsx, printed for the developer.
-	Web string `yaml:"web"`
+	// Web is the kit's screen, wired into web/src/App.tsx.
+	Web *Screen `yaml:"web"`
 	// NPM packages, "name@version", installed in web/.
 	NPM []string `yaml:"npm"`
 }

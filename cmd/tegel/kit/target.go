@@ -286,11 +286,11 @@ func (k *Kit) Wiring(svcModule string) (string, error) {
 	for line := range strings.SplitSeq(strings.TrimRight(wire, "\n"), "\n") {
 		b.WriteString("\t" + line + "\n")
 	}
-	if k.Web != "" {
-		b.WriteString("\nweb/src/App.tsx:\n")
-		for line := range strings.SplitSeq(strings.TrimRight(k.Web, "\n"), "\n") {
-			b.WriteString("\t" + line + "\n")
-		}
+	if s := k.Web; s != nil {
+		fmt.Fprintf(&b, "\nweb/src/App.tsx, imports (add lazy and Suspense to an existing import from \"react\"):\n"+
+			"\timport { lazy, Suspense } from \"react\";\n"+
+			"\nweb/src/App.tsx, after the imports:\n\t%s\n"+
+			"\nweb/src/App.tsx, first thing in App(), before any hook:\n%s\n", s.Const(), s.Route("\t"))
 	}
 	fmt.Fprintf(&b, "\nSee internal/%s/README.md.\n", k.ID)
 	return b.String(), nil
