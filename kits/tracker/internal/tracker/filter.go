@@ -40,7 +40,12 @@ const (
 
 const (
 	maxFilterDepth  = 8
-	maxFilterValues = 500
+	maxFilterValues = 500 // per leaf
+	// A whole tree's budget: each parent or descendant_of value costs a
+	// lookup, each text word a LIKE over every task.
+	maxFilterNodes       = 100
+	maxFilterTotalValues = 1000 // text leaves count words instead
+	maxFilterWords       = 20
 )
 
 // ListOptions says which tasks List returns.
@@ -176,6 +181,43 @@ type sqlBuilder struct {
 	view     *fieldView // loaded by the first custom field leaf
 }
 
+// filterCost is what a filter tree costs: its nodes, its values (each
+// parent or descendant_of value is a lookup) and its text words (each a
+// LIKE over every task).
+type filterCost struct{ nodes, values, words int }
+
+func (c *filterCost) add(f Filter, depth int) {
+	if depth > maxFilterDepth {
+		return // compile refuses it
+	}
+	c.nodes++
+	if f.Field == FieldText {
+		for _, v := range f.Values {
+			c.words += len(strings.Fields(v))
+		}
+	} else {
+		c.values += len(f.Values)
+	}
+	for _, ch := range f.Children {
+		c.add(ch, depth+1)
+	}
+}
+
+// checkBudget refuses a filter tree over the budget, before any lookup.
+func checkBudget(f Filter) error {
+	var c filterCost
+	c.add(f, 0)
+	switch {
+	case c.nodes > maxFilterNodes:
+		return fmt.Errorf("%w: a filter has at most %d parts", ErrInvalid, maxFilterNodes)
+	case c.values > maxFilterTotalValues:
+		return fmt.Errorf("%w: a filter has at most %d values", ErrInvalid, maxFilterTotalValues)
+	case c.words > maxFilterWords:
+		return fmt.Errorf("%w: a filter searches at most %d words", ErrInvalid, maxFilterWords)
+	}
+	return nil
+}
+
 func (b *sqlBuilder) arg(v any) string {
 	b.values = append(b.values, v)
 	return "\x00"
@@ -206,6 +248,11 @@ func (b *sqlBuilder) number(query string) string {
 func (b *sqlBuilder) compile(ctx context.Context, f Filter, depth int) (string, error) {
 	if depth > maxFilterDepth {
 		return "", fmt.Errorf("%w: filter nested too deep", ErrInvalid)
+	}
+	if depth == 0 {
+		if err := checkBudget(f); err != nil {
+			return "", err
+		}
 	}
 	if f.Field == "" {
 		var parts []string

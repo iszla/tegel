@@ -3,6 +3,7 @@ package tracker_test
 import (
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/iszla/tegel/kits/tracker/internal/tracker"
@@ -87,5 +88,42 @@ func TestListIncludesProgress(t *testing.T) {
 	w.must(err)
 	if len(tasks) != 1 || tasks[0].Progress.Total != 1 || tasks[0].Progress.Hidden != 1 || tasks[0].Progress.Points != 2 {
 		t.Fatalf("%+v", tasks)
+	}
+}
+
+// A filter tree has a budget as a whole, not only per leaf: every parent
+// or descendant_of value costs a lookup and every text word a LIKE.
+func TestFilterTreeHasABudget(t *testing.T) {
+	w := newWorld(t)
+	task := w.create("olle", tracker.NewTask{ProjectID: w.be.ID, TypeID: "task", Title: "Login"})
+	values := func(n int) []string {
+		out := make([]string, n)
+		for i := range out {
+			out[i] = task.Key
+		}
+		return out
+	}
+	or := func(children ...tracker.Filter) tracker.Filter { return tracker.Filter{Op: "or", Children: children} }
+	many := func(n int, f tracker.Filter) []tracker.Filter {
+		out := make([]tracker.Filter, n)
+		for i := range out {
+			out[i] = f
+		}
+		return out
+	}
+	for name, f := range map[string]tracker.Filter{
+		"values":          or(many(3, leaf(tracker.FieldParent, values(500)...))...),
+		"nodes":           or(many(200, leaf(tracker.FieldProject, w.be.ID))...),
+		"empty nodes":     or(many(200, tracker.Filter{Op: "and"})...),
+		"words":           leaf(tracker.FieldText, strings.Repeat("a ", 21)),
+		"words in leaves": or(many(11, leaf(tracker.FieldText, "a b"))...),
+	} {
+		if _, err := w.tr.List(w.as("anna"), tracker.ListOptions{Filter: f}); !errors.Is(err, tracker.ErrInvalid) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	ok := or(leaf(tracker.FieldDescendantOf, values(50)...), leaf(tracker.FieldID, values(500)...), leaf(tracker.FieldID, values(450)...), leaf(tracker.FieldText, "login"))
+	if _, err := w.tr.List(w.as("anna"), tracker.ListOptions{Filter: ok}); err != nil {
+		t.Fatalf("within budget: %v", err)
 	}
 }
