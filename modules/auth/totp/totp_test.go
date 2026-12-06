@@ -219,6 +219,50 @@ func TestConsecutiveFailuresLockOutLonger(t *testing.T) {
 	}
 }
 
+// Confirm swaps the secret and hands out recovery codes, so guessing its
+// code must be as slow as guessing a login code.
+func TestConfirmIsThrottled(t *testing.T) {
+	tp, _, c := setup(t)
+	e, err := tp.Begin(ctx, "usr_1", "anna")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 5 {
+		if _, err := tp.Confirm(ctx, "usr_1", "000000"); !errors.Is(err, totp.ErrInvalidCode) {
+			t.Fatalf("wrong code: %v", err)
+		}
+	}
+	if _, err := tp.Confirm(ctx, "usr_1", codeAt(t, e.Secret, c.now())); !errors.Is(err, totp.ErrThrottled) {
+		t.Fatalf("not throttled: %v", err)
+	}
+	c.add(time.Minute)
+	if _, err := tp.Confirm(ctx, "usr_1", codeAt(t, e.Secret, c.now())); err != nil {
+		t.Fatalf("after a minute: %v", err)
+	}
+}
+
+// An abandoned enrolment mustn't leave a secret that can be confirmed
+// (guessed) forever.
+func TestPendingSecretExpires(t *testing.T) {
+	tp, _, c := setup(t, "TEGEL_AUTH_TOTP_ENROLMENT_TIMEOUT=5m")
+	e, err := tp.Begin(ctx, "usr_1", "anna")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.add(5*time.Minute + time.Second)
+	if _, err := tp.Confirm(ctx, "usr_1", codeAt(t, e.Secret, c.now())); !errors.Is(err, totp.ErrNotEnrolled) {
+		t.Fatalf("confirm after the enrolment timeout: %v", err)
+	}
+	e, err = tp.Begin(ctx, "usr_1", "anna")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.add(4 * time.Minute)
+	if _, err := tp.Confirm(ctx, "usr_1", codeAt(t, e.Secret, c.now())); err != nil {
+		t.Fatalf("confirm within the enrolment timeout: %v", err)
+	}
+}
+
 func TestReenrolKeepsOldUntilConfirmedAndDisable(t *testing.T) {
 	tp, _, c := setup(t)
 	old, _ := enroll(t, tp, c)

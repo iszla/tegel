@@ -59,6 +59,8 @@ type Config struct {
 	Lockout time.Duration `config:"lockout"`
 	// MaxLockout caps the lockout.
 	MaxLockout time.Duration `config:"max_lockout"`
+	// EnrolmentTimeout is how long a secret from Begin can be confirmed.
+	EnrolmentTimeout time.Duration `config:"enrolment_timeout"`
 }
 
 // Validate checks the config.
@@ -74,6 +76,9 @@ func (c Config) Validate() error {
 	}
 	if c.LockoutAfter < 1 || c.Lockout <= 0 || c.MaxLockout < c.Lockout {
 		return errors.New("lockout_after must be at least 1, lockout positive and max_lockout at least lockout")
+	}
+	if c.EnrolmentTimeout <= 0 {
+		return errors.New("enrolment_timeout must be positive")
 	}
 	return nil
 }
@@ -114,6 +119,7 @@ func New(app *core.App, database *db.DB, keys *keyring.Keyring, opts ...Option) 
 	t := &TOTP{db: database, keys: keys, cfg: Config{
 		Issuer: app.Name(), Skew: 1, RecoveryCodes: 10,
 		LockoutAfter: 10, Lockout: time.Minute, MaxLockout: 24 * time.Hour,
+		EnrolmentTimeout: 10 * time.Minute,
 	}, log: app.Logger("auth.totp"), now: time.Now}
 	for _, o := range opts {
 		o(t)
@@ -135,7 +141,7 @@ func (t *TOTP) q(query string) string {
 
 func (t *TOTP) start(ctx context.Context) error {
 	return t.db.CheckTables(ctx, "auth/totp", map[string][]string{
-		"tegel_totp":          {"user_id", "secret", "pending_secret", "last_step", "confirmed_ms", "failures", "locked_until_ms"},
+		"tegel_totp":          {"user_id", "secret", "pending_secret", "pending_ms", "last_step", "confirmed_ms", "failures", "locked_until_ms"},
 		"tegel_totp_recovery": {"user_id", "code_hash"},
 	})
 }
@@ -159,8 +165,9 @@ func (e Enrollment) QR() ([]byte, error) {
 
 func aad(userID string) []byte { return []byte("totp:" + userID) }
 
-// Begin creates a new secret for userID, labelled account in the app. An
-// existing confirmed secret keeps working until Confirm replaces it.
+// Begin creates a new secret for userID, labelled account in the app. It
+// can be confirmed for enrolment_timeout. An existing confirmed secret
+// keeps working until Confirm replaces it.
 func (t *TOTP) Begin(ctx context.Context, userID, account string) (Enrollment, error) {
 	raw := make([]byte, secretSize)
 	if _, err := rand.Read(raw); err != nil {
@@ -171,8 +178,8 @@ func (t *TOTP) Begin(ctx context.Context, userID, account string) (Enrollment, e
 	if err != nil {
 		return Enrollment{}, err
 	}
-	if _, err := t.db.ExecContext(ctx, t.q(`INSERT INTO tegel_totp (user_id, pending_secret) VALUES ($1, $2)
-ON CONFLICT (user_id) DO UPDATE SET pending_secret = excluded.pending_secret`), userID, sealed); err != nil {
+	if _, err := t.db.ExecContext(ctx, t.q(`INSERT INTO tegel_totp (user_id, pending_secret, pending_ms) VALUES ($1, $2, $3)
+ON CONFLICT (user_id) DO UPDATE SET pending_secret = excluded.pending_secret, pending_ms = excluded.pending_ms`), userID, sealed, t.now().UnixMilli()); err != nil {
 		return Enrollment{}, err
 	}
 	u := url.URL{Scheme: "otpauth", Host: "totp", Path: "/" + t.cfg.Issuer + ":" + account}
@@ -182,23 +189,34 @@ ON CONFLICT (user_id) DO UPDATE SET pending_secret = excluded.pending_secret`), 
 
 // Confirm checks a code from the pending secret, activates it, and returns
 // fresh recovery codes (shown to the user once; only hashes are stored).
+// Failed codes are throttled like Verify's, and a secret older than
+// enrolment_timeout gives ErrNotEnrolled: call Begin again.
 func (t *TOTP) Confirm(ctx context.Context, userID, code string) ([]string, error) {
+	key := "user:" + userID
+	if ok, _ := t.limiter.Allow(ctx, key); !ok {
+		t.log.WarnContext(ctx, "totp confirm throttled", "user", userID)
+		return nil, ErrThrottled
+	}
 	var pending sql.NullString
-	var last int64
-	err := t.db.QueryRowContext(ctx, t.q(`SELECT pending_secret, last_step FROM tegel_totp WHERE user_id = $1`), userID).Scan(&pending, &last)
+	var last, pendingMS int64
+	err := t.db.QueryRowContext(ctx, t.q(`SELECT pending_secret, pending_ms, last_step FROM tegel_totp WHERE user_id = $1`), userID).Scan(&pending, &pendingMS, &last)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && !pending.Valid) {
 		return nil, ErrNotEnrolled
 	}
 	if err != nil {
 		return nil, err
 	}
+	if !t.now().Before(time.UnixMilli(pendingMS).Add(t.cfg.EnrolmentTimeout)) {
+		return nil, ErrNotEnrolled
+	}
 	matched, err := t.match(pending.String, userID, normalize(code), 0)
 	if err != nil {
 		return nil, err
 	}
+	t.limiter.Reset(ctx, key)
 	codes := t.newRecoveryCodes()
 	err = t.db.Tx(ctx, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx, t.q(`UPDATE tegel_totp SET secret = pending_secret, pending_secret = NULL, last_step = $1, confirmed_ms = $2
+		res, err := tx.ExecContext(ctx, t.q(`UPDATE tegel_totp SET secret = pending_secret, pending_secret = NULL, pending_ms = 0, last_step = $1, confirmed_ms = $2
 WHERE user_id = $3 AND pending_secret = $4`), matched, t.now().UnixMilli(), userID, pending.String)
 		if err != nil {
 			return err
