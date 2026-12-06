@@ -17,6 +17,7 @@ import (
 	"github.com/iszla/tegel/modules/live"
 	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/session"
+	"github.com/iszla/tegel/modules/webhooks"
 )
 
 //go:embed *.sql
@@ -31,6 +32,7 @@ var FS = migrate.MustMerge( //nolint:gochecknoglobals // stands in for a service
 	jobs.Migrations,
 	live.Migrations,
 	inbox.Migrations,
+	webhooks.Migrations,
 	session.Migrations,
 	own,
 )

@@ -116,7 +116,7 @@ func setup(t testing.TB) *env {
 func setupWith(t testing.TB, app *core.App, d *db.DB) *env {
 	t.Helper()
 	e := &env{t: t, app: app, db: d, recv: newReceiver(t)}
-	migrate.New(app, d, migrate.MustMerge(authz.Migrations, jobs.Migrations))
+	migrate.New(app, d, migrate.MustMerge(authz.Migrations, jobs.Migrations, webhooks.Migrations))
 	e.az = authz.New(app, d)
 	keys := keyring.New(app)
 	j := jobs.New(app)
@@ -497,7 +497,7 @@ func TestRotatedSecretSignsNewAttempts(t *testing.T) {
 func TestHTTPNeedsConfig(t *testing.T) {
 	app := tegeltest.New(t, tegeltest.WithEnv(testKey(t)))
 	d := sqlite.New(app, sqlite.WithPath(filepath.Join(t.TempDir(), "hooks.db")))
-	migrate.New(app, d, migrate.MustMerge(jobs.Migrations))
+	migrate.New(app, d, migrate.MustMerge(jobs.Migrations, webhooks.Migrations))
 	hooks := webhooks.New(app, d, jobs.New(app), keyring.New(app), func(context.Context, string, string) (bool, error) { return true, nil })
 	tegeltest.Start(t, app)
 	if _, _, err := hooks.Subscribe(in("acme"), webhooks.NewSubscription{URL: "http://example.com", Owner: "user:anna", Events: []string{"*"}}); !errors.Is(err, webhooks.ErrInvalid) {
@@ -509,7 +509,7 @@ func TestPrivateAddressesAreBlocked(t *testing.T) {
 	recv := newReceiver(t)
 	app := tegeltest.New(t, tegeltest.WithEnv(testKey(t), "TEGEL_WEBHOOKS_ALLOW_HTTP=true"))
 	d := sqlite.New(app, sqlite.WithPath(filepath.Join(t.TempDir(), "hooks.db")))
-	migrate.New(app, d, migrate.MustMerge(jobs.Migrations))
+	migrate.New(app, d, migrate.MustMerge(jobs.Migrations, webhooks.Migrations))
 	hooks := webhooks.New(app, d, jobs.New(app), keyring.New(app), func(context.Context, string, string) (bool, error) { return true, nil },
 		webhooks.WithQueueOptions(jobs.PollInterval(5*time.Millisecond), jobs.Backoff(time.Millisecond, 5*time.Millisecond)))
 	tegeltest.Start(t, app)
