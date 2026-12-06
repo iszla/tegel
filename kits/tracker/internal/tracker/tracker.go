@@ -81,7 +81,9 @@ type Deps struct {
 	DB     *db.DB
 	Authz  *authz.Authz
 	People People
-	// API gets the tracker's endpoints under /api/tracker.
+	// API gets the tracker's endpoints under /api/tracker (optional;
+	// without it, the tracker serves no endpoints). DB, Authz and People
+	// are required; New records an error for each one missing.
 	API *openapi.API
 	// Live publishes changes to open views (optional); the tracker
 	// registers its topics.
@@ -126,6 +128,15 @@ func New(app *core.App, d Deps) *Tracker {
 	t := &Tracker{
 		db: d.DB, az: d.Authz, live: d.Live, inbox: d.Inbox, files: d.Attachments, tokens: d.Tokens, hooks: d.Webhooks, people: d.People, log: app.Logger("tracker"), now: time.Now,
 		md: markdown.New(markdown.WithReferences(markdown.Reference{Pattern: taskKeyPattern})),
+	}
+	if d.DB == nil {
+		app.AddError(errors.New("tracker: Deps.DB is required"))
+	}
+	if d.Authz == nil {
+		app.AddError(errors.New("tracker: Deps.Authz is required"))
+	}
+	if d.People == nil {
+		app.AddError(errors.New("tracker: Deps.People is required (tracker.LocalPeople(users) for tegel's local users)"))
 	}
 	if d.API != nil {
 		t.registerAPI(d.API)

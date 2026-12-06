@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/iszla/tegel/core"
@@ -104,6 +105,20 @@ func (e *env) as(user string) context.Context { return e.asIn("acme", user) }
 
 func (e *env) asIn(tenantID, user string) context.Context {
 	return auth.WithPrincipal(e.in(tenantID), &auth.Principal{Subject: user})
+}
+
+func TestNewRecordsMissingRequiredDeps(t *testing.T) {
+	app := tegeltest.New(t)
+	tracker.New(app, tracker.Deps{})
+	err := app.Err()
+	if err == nil {
+		t.Fatal("New with no DB, Authz or People recorded no error")
+	}
+	for _, dep := range []string{"DB", "Authz", "People"} {
+		if !strings.Contains(err.Error(), "Deps."+dep) {
+			t.Errorf("error %q doesn't name Deps.%s", err, dep)
+		}
+	}
 }
 
 func TestDefaultsPerTenant(t *testing.T) {
