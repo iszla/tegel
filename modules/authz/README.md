@@ -48,6 +48,7 @@ az.For("acme", "app:github").Can(ctx, "task.view", "project:design")
 - Tables `tegel_authz_*`, on SQLite or Postgres and all keyed by tenant, come from `authz.Migrations` (`migrations/V1__authz_init.sql`), which `tegel` copies into the service's `migrations/`; the module checks them at start.
 - Management methods take the tenant from ctx (`tenant.From`, which panics without one).
 - No bootstrap: nobody owns a tenant until you grant it.
+- **Audit** (with `WithAudit`): every change is recorded as `authz.<what>` with the target subject, and as actor the subject of the principal in ctx (`user:<id>`, `app:<id>`), or `system` without one (commands, jobs). authz sets the actor itself, so `audit.WithActor` isn't needed for its events.
 - **Command:** `app authz grant-owner <tenant> <user-id>` makes a user a member and owner of a tenant, for provisioning new tenants.
 
 ## Config (`authz`)

@@ -552,3 +552,31 @@ func TestChangesAreAudited(t *testing.T) {
 		t.Fatalf("%+v %v", p.Events, err)
 	}
 }
+
+func TestAuditRecordsTheActor(t *testing.T) {
+	app := tegeltest.New(t)
+	database := sqlite.New(app, sqlite.WithPath(t.TempDir()+"/a.db"))
+	migrate.New(app, database, migrate.MustMerge(audit.Migrations, authz.Migrations))
+	log := audit.New(app, database) // no WithActor, as services wire it
+	az := authz.New(app, database, authz.WithAudit(log))
+	tegeltest.Start(t, app)
+
+	must(t, az.AddMember(acme, "anna")) // a command or job: no principal
+	olle := auth.WithPrincipal(acme, &auth.Principal{Subject: "olle"})
+	must(t, az.Grant(olle, "user:anna", authz.Owner, authz.All))
+	ci := auth.WithPrincipal(acme, &auth.Principal{Subject: "x", Attrs: map[string]string{authz.SubjectAttr: "app:ci"}})
+	must(t, az.Revoke(ci, "user:anna", authz.Owner, authz.All+"x"))
+
+	p, err := log.List(context.Background(), audit.Filter{Tenant: "acme"})
+	if err != nil || len(p.Events) != 3 {
+		t.Fatalf("%+v %v", p.Events, err)
+	}
+	for i, want := range []string{"app:ci", "user:olle", "system"} {
+		if got := p.Events[i].Actor; got != want {
+			t.Errorf("%s: actor %q, want %q", p.Events[i].Action, got, want)
+		}
+	}
+	if byOlle, _ := log.List(context.Background(), audit.Filter{Tenant: "acme", Actor: "user:olle"}); len(byOlle.Events) != 1 {
+		t.Fatalf("changes by olle: %+v", byOlle.Events)
+	}
+}

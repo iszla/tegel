@@ -207,7 +207,7 @@ func (a *Authz) change(ctx context.Context, action, target string, data map[stri
 		return err
 	}
 	if a.audit != nil {
-		if err := a.audit.Record(ctx, audit.Event{Action: action, Target: target, Data: data}); err != nil {
+		if err := a.audit.Record(ctx, audit.Event{Action: action, Actor: actor(ctx), Target: target, Data: data}); err != nil {
 			a.log.ErrorContext(ctx, "auditing authz change", "action", action, "err", err)
 		}
 	}
@@ -223,6 +223,15 @@ func (a *Authz) change(ctx context.Context, action, target string, data map[stri
 		h(ctx, tenantID, users)
 	}
 	return nil
+}
+
+// actor is who made a change, for audit: the subject of the principal in
+// ctx, or "system" without one (commands, jobs).
+func actor(ctx context.Context) string {
+	if p, ok := auth.From(ctx); ok {
+		return SubjectOf(p)
+	}
+	return "system"
 }
 
 func randomID(prefix string) string {
@@ -862,7 +871,7 @@ ON CONFLICT (tenant_id, subject, role_id, scope) DO NOTHING`), t, "user:"+user);
 		a.log.InfoContext(ctx, "bootstrapped tenant owner", "tenant", t, "user", user)
 		ctx = tenant.With(ctx, t)
 		if a.audit != nil {
-			_ = a.audit.Record(ctx, audit.Event{Action: "authz.bootstrapped", Target: "user:" + user})
+			_ = a.audit.Record(ctx, audit.Event{Action: "authz.bootstrapped", Actor: actor(ctx), Target: "user:" + user})
 		}
 		a.mu.Lock()
 		hooks := slices.Clone(a.onChange)
