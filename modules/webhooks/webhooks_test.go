@@ -108,9 +108,9 @@ func envFor(t testing.TB) []string {
 	return []string{testKey(t), "TEGEL_HTTPCLIENT_WEBHOOKS_ALLOW_PRIVATE=127.0.0.1/32", "TEGEL_WEBHOOKS_ALLOW_HTTP=true"}
 }
 
-func setup(t testing.TB) *env {
+func setup(t testing.TB, extraEnv ...string) *env {
 	t.Helper()
-	app := tegeltest.New(t, tegeltest.WithEnv(envFor(t)...))
+	app := tegeltest.New(t, tegeltest.WithEnv(append(envFor(t), extraEnv...)...))
 	return setupWith(t, app, sqlite.New(app, sqlite.WithPath(filepath.Join(t.TempDir(), "hooks.db"))))
 }
 
@@ -423,8 +423,7 @@ func TestDisabledAfterFiveDaysOfFailures(t *testing.T) {
 	if got, _ := e.hooks.Get(ctx, s.ID); !got.Enabled || !got.FailingSince.Equal(time.UnixMilli(start.UnixMilli()).UTC()) {
 		t.Fatalf("after first failures %+v", got)
 	}
-	e.now.Store(start.Add(5*24*time.Hour + time.Minute).UnixMilli())
-	eventually(t, "disabled", func() bool { got, _ := e.hooks.Get(ctx, s.ID); return !got.Enabled })
+	e.failUntil(ctx, s.ID, start.Add(5*24*time.Hour+time.Minute))
 	time.Sleep(30 * time.Millisecond)
 	n := len(e.recv.requests())
 	time.Sleep(30 * time.Millisecond)
@@ -447,6 +446,78 @@ func TestDisabledAfterFiveDaysOfFailures(t *testing.T) {
 	got, _ := e.hooks.Get(ctx, s.ID)
 	if !got.Enabled || got.DisabledReason != "" || !got.FailingSince.IsZero() {
 		t.Fatalf("enabled %+v", got)
+	}
+}
+
+// failUntil moves the clock to until in steps of 12 h, shorter than
+// retry_for, waiting at each for another failed attempt, as a receiver
+// that stays down sees, until the subscription is disabled.
+func (e *env) failUntil(ctx context.Context, sub string, until time.Time) {
+	e.t.Helper()
+	enabled := func() bool { got, _ := e.hooks.Get(ctx, sub); return got.Enabled }
+	for at := time.UnixMilli(e.now.Load()); at.Before(until) && enabled(); {
+		if at = at.Add(12 * time.Hour); at.After(until) {
+			at = until
+		}
+		n := len(e.attempts(ctx, webhooks.AttemptFilter{Subscription: sub, Limit: 200}))
+		e.now.Store(at.UnixMilli())
+		eventually(e.t, "another attempt", func() bool {
+			return len(e.attempts(ctx, webhooks.AttemptFilter{Subscription: sub, Limit: 200})) > n
+		})
+	}
+	eventually(e.t, "disabled", func() bool { return !enabled() })
+}
+
+// A failure long after the previous attempt is no evidence that the
+// receiver was down in between: it starts a new failing spell instead of
+// disabling the subscription on its own.
+func TestQuietGapStartsANewFailingSpell(t *testing.T) {
+	// A short retry_for, so the first delivery is given up quickly.
+	e := setup(t, "TEGEL_WEBHOOKS_RETRY_FOR=300ms")
+	ctx := in("acme")
+	start := time.Now()
+	e.now.Store(start.UnixMilli())
+	s, _ := e.subscribe(ctx, "user:anna", "*")
+	e.recv.down.Store(true)
+	e.emit(ctx, webhooks.Event{Name: "task.created"})
+	eventually(t, "failing", func() bool { got, _ := e.hooks.Get(ctx, s.ID); return !got.FailingSince.IsZero() })
+	time.Sleep(400 * time.Millisecond) // the delivery is given up
+	later := start.Add(6 * 24 * time.Hour)
+	e.now.Store(later.UnixMilli())
+	n := len(e.attempts(ctx, webhooks.AttemptFilter{Subscription: s.ID, Limit: 200}))
+	e.emit(ctx, webhooks.Event{Name: "task.created"})
+	eventually(t, "the new delivery failing", func() bool {
+		return len(e.attempts(ctx, webhooks.AttemptFilter{Subscription: s.ID, Limit: 200})) > n
+	})
+	got, err := e.hooks.Get(ctx, s.ID)
+	e.must(err)
+	if !got.Enabled || !got.FailingSince.Equal(time.UnixMilli(later.UnixMilli()).UTC()) {
+		t.Fatalf("after one failure following a quiet gap: enabled %v, failing since %v, want %v", got.Enabled, got.FailingSince, later.UTC())
+	}
+}
+
+// The failure that disables a subscription doesn't lose its delivery: it
+// is sent once the subscription is enabled again, within retry_for.
+func TestDeliveryThatDisablesIsSentAfterEnable(t *testing.T) {
+	e := setup(t)
+	ctx := in("acme")
+	start := time.Now()
+	e.now.Store(start.UnixMilli())
+	s, _ := e.subscribe(ctx, "user:anna", "*")
+	e.recv.down.Store(true)
+	e.emit(ctx, webhooks.Event{Name: "task.created"})
+	eventually(t, "failing", func() bool { got, _ := e.hooks.Get(ctx, s.ID); return !got.FailingSince.IsZero() })
+	e.failUntil(ctx, s.ID, start.Add(5*24*time.Hour+time.Minute))
+	e.recv.down.Store(false)
+	e.must(e.hooks.Enable(ctx, s.ID))
+	eventually(t, "delivered after enable", func() bool {
+		a := e.attempts(ctx, webhooks.AttemptFilter{Subscription: s.ID, Limit: 1})
+		return len(a) == 1 && a[0].Status == webhooks.Succeeded
+	})
+	for _, a := range e.attempts(ctx, webhooks.AttemptFilter{Subscription: s.ID, Limit: 200}) {
+		if a.Status == webhooks.Dropped {
+			t.Fatalf("held delivery logged as dropped: %+v", a)
+		}
 	}
 }
 

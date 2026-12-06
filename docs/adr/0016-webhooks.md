@@ -27,3 +27,10 @@ A new module, `modules/webhooks`.
 - **A delivery table owned by webhooks:** this works, but `mail` and other consumers would need the same retry machinery, so it goes into `jobs`.
 - **The SSRF guard inside webhooks:** every outgoing request a user can influence needs it, so it belongs in `httpclient`.
 - **Two active secrets for overlap during rotation:** useful, but deferred until someone asks for it.
+
+## Amendment 2026-12-06: auto-disable needs recent evidence
+
+The failing spell started at the first failure and ended only with a success. A low-traffic receiver that failed once, then had no events for days, was disabled by the next single failure, and that delivery was given up as permanent.
+
+- **A quiet gap starts a new spell.** If the subscription's previous attempt (from the attempt log, not counting `dropped`) is older than `retry_for`, a failure resets `failing_since` to now. Between retries the gap is at most the backoff cap (2 h), so a receiver that stays down is still disabled after `disable_after`. No migration was needed. If `retention` is set shorter than `retry_for`, pruned attempts look like a quiet gap.
+- **The disabling delivery isn't dropped.** Deliveries to a subscription disabled for failing, including the one whose failure disabled it, stay on the `jobs` queue and are retried with backoff without being sent or logged. If the subscription is enabled within their `retry_for`, they go out; otherwise they die at `MaxAge` like any other delivery. A subscription disabled by hand still drops pending deliveries, and `Redeliver` remains for older ones.

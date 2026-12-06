@@ -385,7 +385,8 @@ func (w *Webhooks) RotateSecret(ctx context.Context, id string) (string, error) 
 	return secret, w.update(ctx, `secret = $4`, id, sealed)
 }
 
-// Enable turns a subscription on and forgets its failures.
+// Enable turns a subscription on and forgets its failures. Deliveries held
+// while it was disabled for failing go out within their retry_for.
 func (w *Webhooks) Enable(ctx context.Context, id string) error {
 	return w.update(ctx, `enabled = 1, disabled_reason = '', failing_since_ms = 0`, id)
 }

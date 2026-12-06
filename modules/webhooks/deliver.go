@@ -19,6 +19,10 @@ import (
 	"github.com/iszla/tegel/modules/tenant"
 )
 
+// errHeld keeps a delivery to a subscription disabled for failing in the
+// queue, so it is sent if the subscription is enabled within retry_for.
+var errHeld = errors.New("subscription disabled after failing; held until it is enabled")
+
 // errBlocked is what the attempt log says about a destination the client
 // refuses to dial (a private or loopback address).
 var errBlocked = errors.New("destination address not allowed")
@@ -226,7 +230,7 @@ func (w *Webhooks) Prune(ctx context.Context) (int64, error) {
 
 type target struct {
 	event, scope, payload, url, owner, secret string
-	subscription                              string
+	subscription, disabledReason              string
 	enabled                                   bool
 	failingSince                              int64
 }
@@ -237,10 +241,10 @@ func (w *Webhooks) deliver(ctx context.Context, it jobs.Item[deliverArgs]) error
 	log := w.log.With("tenant", it.Args.Tenant, "delivery", it.Args.Delivery)
 	var t target
 	var enabled int
-	err := w.db.QueryRowContext(ctx, w.q(`SELECT d.event, d.scope, d.payload, d.subscription_id, s.url, s.owner, s.secret, s.enabled, s.failing_since_ms
+	err := w.db.QueryRowContext(ctx, w.q(`SELECT d.event, d.scope, d.payload, d.subscription_id, s.url, s.owner, s.secret, s.enabled, s.disabled_reason, s.failing_since_ms
 FROM tegel_webhook_deliveries d JOIN tegel_webhook_subscriptions s ON s.tenant_id = d.tenant_id AND s.id = d.subscription_id
 WHERE d.tenant_id = $1 AND d.id = $2`), it.Args.Tenant, it.Args.Delivery).
-		Scan(&t.event, &t.scope, &t.payload, &t.subscription, &t.url, &t.owner, &t.secret, &enabled, &t.failingSince)
+		Scan(&t.event, &t.scope, &t.payload, &t.subscription, &t.url, &t.owner, &t.secret, &enabled, &t.disabledReason, &t.failingSince)
 	if errors.Is(err, sql.ErrNoRows) {
 		log.InfoContext(ctx, "delivery or subscription gone, not sending")
 		return nil
@@ -249,6 +253,11 @@ WHERE d.tenant_id = $1 AND d.id = $2`), it.Args.Tenant, it.Args.Delivery).
 		return err
 	}
 	t.enabled = enabled != 0
+	if !t.enabled && t.disabledReason == ReasonFailing {
+		// Not logged as an attempt: nothing was tried. The queue retries it
+		// with backoff until it is enabled again or MaxAge (retry_for).
+		return errHeld
+	}
 	attempt, err := w.nextAttempt(ctx, it.Args.Tenant, it.Args.Delivery)
 	if err != nil {
 		return err
@@ -272,6 +281,10 @@ WHERE d.tenant_id = $1 AND d.id = $2`), it.Args.Tenant, it.Args.Delivery).
 	if err != nil {
 		return jobs.Permanent(fmt.Errorf("opening secret: %w", err))
 	}
+	previous, err := w.lastAttempt(ctx, it.Args.Tenant, t.subscription)
+	if err != nil {
+		return err
+	}
 	sendErr := w.send(ctx, &rec, t.url, it.Args.Delivery, string(secret), []byte(t.payload))
 	if err := w.record(ctx, rec); err != nil {
 		return err
@@ -279,14 +292,23 @@ WHERE d.tenant_id = $1 AND d.id = $2`), it.Args.Tenant, it.Args.Delivery).
 	if sendErr == nil {
 		return w.succeeded(ctx, it.Args.Tenant, t.subscription)
 	}
-	disabled, err := w.failed(ctx, it.Args.Tenant, t.subscription)
-	if err != nil {
+	if err := w.failed(ctx, it.Args.Tenant, t.subscription, previous); err != nil {
 		return errors.Join(sendErr, err)
 	}
-	if disabled {
-		return jobs.Permanent(fmt.Errorf("%w; subscription disabled", sendErr))
-	}
+	// Even when this failure disabled the subscription, the delivery stays
+	// queued (held, see errHeld) so that enabling it again sends it.
 	return sendErr
+}
+
+// lastAttempt is when the subscription's latest attempt that sent
+// something was made, in unix ms; 0 without one.
+func (w *Webhooks) lastAttempt(ctx context.Context, tenantID, sub string) (int64, error) {
+	var ms int64
+	if err := w.db.QueryRowContext(ctx, w.q(`SELECT COALESCE(MAX(created_ms), 0) FROM tegel_webhook_attempts
+WHERE tenant_id = $1 AND subscription_id = $2 AND status <> $3`), tenantID, sub, Dropped).Scan(&ms); err != nil {
+		return 0, fmt.Errorf("webhooks: %w", err)
+	}
+	return ms, nil
 }
 
 func (w *Webhooks) nextAttempt(ctx context.Context, tenantID, delivery string) (int, error) {
@@ -380,29 +402,36 @@ WHERE tenant_id = $2 AND id = $3`), w.now().UnixMilli(), tenantID, sub)
 }
 
 // failed notes a failure, and disables the subscription when it has
-// failed for disable_after without a success. It reports whether it did.
-func (w *Webhooks) failed(ctx context.Context, tenantID, sub string) (bool, error) {
+// failed for disable_after without a success. previous is when the
+// attempt before this one was made: after a quiet gap longer than
+// retry_for, nothing shows the receiver was down in between, so the
+// failure starts a new failing spell.
+func (w *Webhooks) failed(ctx context.Context, tenantID, sub string, previous int64) error {
 	now := w.now().UnixMilli()
+	spell := ` AND failing_since_ms = 0`
+	if previous < now-w.cfg.RetryFor.Milliseconds() {
+		spell = ``
+	}
 	if _, err := w.db.ExecContext(ctx, w.q(`UPDATE tegel_webhook_subscriptions SET failing_since_ms = $1
-WHERE tenant_id = $2 AND id = $3 AND failing_since_ms = 0`), now, tenantID, sub); err != nil {
-		return false, err
+WHERE tenant_id = $2 AND id = $3`+spell), now, tenantID, sub); err != nil {
+		return err
 	}
 	res, err := w.db.ExecContext(ctx, w.q(`UPDATE tegel_webhook_subscriptions SET enabled = 0, disabled_reason = $1, updated_ms = $2
 WHERE tenant_id = $3 AND id = $4 AND enabled = 1 AND failing_since_ms > 0 AND failing_since_ms <= $5`),
 		ReasonFailing, now, tenantID, sub, now-w.cfg.DisableAfter.Milliseconds())
 	if err != nil {
-		return false, err
+		return err
 	}
 	if n, err := res.RowsAffected(); err != nil || n == 0 {
-		return false, err
+		return err
 	}
 	s, err := w.Get(ctx, sub)
 	if err != nil {
-		return true, err
+		return err
 	}
 	w.log.WarnContext(ctx, "subscription disabled after failing", "subscription", sub, "failing_since", s.FailingSince)
 	for _, fn := range w.disabledHooks() {
 		fn(ctx, s)
 	}
-	return true, nil
+	return nil
 }
