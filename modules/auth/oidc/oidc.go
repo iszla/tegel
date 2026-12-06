@@ -279,9 +279,11 @@ func randomString() string {
 // open redirect.
 func localPath(p string) string {
 	// Browsers drop tabs and newlines and read a backslash as "/", so "/\t/host"
-	// would become "//host": refuse control characters outright.
-	if strings.ContainsFunc(p, func(r rune) bool { return r < 0x20 || r == 0x7f }) ||
-		!strings.HasPrefix(p, "/") || strings.HasPrefix(p, "//") || strings.HasPrefix(p, "/\\") {
+	// would become "//host": refuse control characters and backslashes
+	// outright. A backslash anywhere counts: http.Redirect cleans the path,
+	// which turns "/./\host" into "/\host".
+	if strings.ContainsFunc(p, func(r rune) bool { return r < 0x20 || r == 0x7f || r == '\\' }) ||
+		!strings.HasPrefix(p, "/") || strings.HasPrefix(p, "//") {
 		return "/"
 	}
 	if u, err := url.Parse(p); err != nil || u.Scheme != "" || u.Host != "" {

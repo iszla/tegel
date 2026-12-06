@@ -28,7 +28,7 @@ With `WithSession`, the module serves:
 
 Tokens never reach the browser; it only holds the HttpOnly session cookie. This is the backend-for-frontend pattern from the IETF *OAuth 2.0 for Browser-Based Applications* draft.
 
-- `return_to` must be a local path; anything else falls back to `/`.
+- `return_to` must be a local path without backslashes or control characters; anything else falls back to `/`.
 - Provider errors (`?error=access_denied`) and forged or expired `state` give a problem response and never sign anyone in.
 - Logout is a `POST`, so it is protected by session's CSRF check. A link on another site can't log users out.
 
