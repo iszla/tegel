@@ -275,7 +275,7 @@ func (i *Inbox) Notify(ctx context.Context, tx *sql.Tx, n Notification) error {
 		if !on {
 			continue
 		}
-		if ok, err := i.az.For(tenantID, "user:"+user).Can(ctx, n.Perm, n.Scope); err != nil {
+		if ok, err := i.az.In(tx).For(tenantID, "user:"+user).Can(ctx, n.Perm, n.Scope); err != nil {
 			return fmt.Errorf("inbox: %w", err)
 		} else if !ok {
 			continue

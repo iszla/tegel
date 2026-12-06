@@ -4,9 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -118,6 +120,42 @@ func TestNotifyOnlyWhoMaySee(t *testing.T) {
 	if got.Kind != "mention" || got.Ref != "task:1" || got.Actor != "olle" || got.Count != 1 || got.Read || !got.Available ||
 		got.Item.Title != "Title of task:1" || !got.Created.Equal(e.now) {
 		t.Fatalf("entry %+v", got)
+	}
+}
+
+// Notify checks permissions inside the caller's transaction. Through the
+// pool, each caller would hold one connection and wait for a second, so
+// more concurrent callers than connections would stall until their
+// deadline.
+func TestNotifyNeedsNoSecondConnection(t *testing.T) {
+	const pool, callers = 2, 8
+	app := tegeltest.New(t, tegeltest.WithEnv(
+		"TEGEL_DB_PATH="+filepath.Join(t.TempDir(), "inbox.db"),
+		fmt.Sprintf("TEGEL_DB_POOL_MAX_OPEN_CONNS=%d", pool),
+	))
+	e := setupWith(t, app, sqlite.New(app))
+	ctx, cancel := context.WithTimeout(in("acme"), 3*time.Second)
+	defer cancel()
+	errs := make(chan error, callers)
+	var wg sync.WaitGroup
+	for range callers {
+		wg.Go(func() {
+			errs <- e.db.Tx(ctx, func(tx *sql.Tx) error {
+				return e.inbox.Notify(ctx, tx, inbox.Notification{
+					Recipients: []string{"anna", "bert"}, Kind: "mention", Ref: "task:1", Perm: "task.view", Scope: "project:be",
+				})
+			})
+		})
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if p := e.list("anna", inbox.ListOptions{}); len(p.Entries) != callers {
+		t.Fatalf("anna got %d entries, want %d", len(p.Entries), callers)
 	}
 }
 
