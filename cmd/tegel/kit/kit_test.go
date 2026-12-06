@@ -1,6 +1,8 @@
 package kit_test
 
 import (
+	"maps"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -162,12 +164,21 @@ func TestPlanRewritesImportsAndRenumbersMigrations(t *testing.T) {
 	}
 }
 
-func TestPlanRejectsOddServiceMigrations(t *testing.T) {
+// Service versions follow migrate's grammar: dotted versions continue
+// after their major version; anything else is refused, not guessed around.
+func TestPlanNumbersAfterServiceMigrations(t *testing.T) {
 	k, _ := load(t).Get("greet")
-	if _, err := k.Plan(kit.Service{Module: "github.com/acme/shop", Migrations: []string{"V1_1__point.sql"}}); err == nil {
-		t.Fatal("a non-integer version must be refused, not guessed around")
+	if _, err := k.Plan(kit.Service{Module: "github.com/acme/shop", Migrations: []string{"V1a__point.sql"}}); err == nil {
+		t.Fatal("a version migrate can't read must be refused")
 	}
-	files, err := k.Plan(kit.Service{Module: "github.com/acme/shop"})
+	files, err := k.Plan(kit.Service{Module: "github.com/acme/shop", Migrations: []string{"V1__init.sql", "archive/V1_1__point.sql"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := files["migrations/V2__greet_init.sql"]; !ok {
+		t.Fatalf("V1_1 continues at V2: %v", slices.Sorted(maps.Keys(files)))
+	}
+	files, err = k.Plan(kit.Service{Module: "github.com/acme/shop"})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -39,8 +40,10 @@ type Entry struct {
 
 // Target is a service on disk.
 type Target struct {
-	Dir        string
-	Module     string
+	Dir    string
+	Module string
+	// Migrations are the .sql files in migrations/, as slash paths inside
+	// it.
 	Migrations []string
 	Record     Record
 	gomod      *modfile.File
@@ -63,14 +66,16 @@ func Open(dir string) (*Target, error) {
 		return nil, err
 	}
 	t.mainGo = string(mainGo)
-	entries, err := os.ReadDir(filepath.Join(dir, "migrations"))
+	// Like modules/migrate, which reads subdirectories too.
+	err = fs.WalkDir(os.DirFS(filepath.Join(dir, "migrations")), ".", func(p string, e fs.DirEntry, err error) error {
+		if err != nil || e.IsDir() || path.Ext(p) != ".sql" {
+			return err
+		}
+		t.Migrations = append(t.Migrations, p)
+		return nil
+	})
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
-	}
-	for _, e := range entries {
-		if !e.IsDir() && filepath.Ext(e.Name()) == ".sql" {
-			t.Migrations = append(t.Migrations, e.Name())
-		}
 	}
 	rb, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(RecordPath))) //nolint:gosec // inside the service
 	switch {

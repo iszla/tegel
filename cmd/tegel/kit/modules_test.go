@@ -72,6 +72,34 @@ func TestAddModuleMigrations(t *testing.T) {
 	}
 }
 
+// The service's migrations are read as migrate reads them: from
+// subdirectories too, with dotted versions (V2_1, V2.1) continued after
+// their major version.
+func TestAddModuleMigrationsReadsServiceMigrationsLikeMigrate(t *testing.T) {
+	audit := t.TempDir()
+	write(t, audit, "migrations/V1__audit_init.sql", "SELECT 1;\n")
+	write(t, audit, "migrations/V2__audit_more.sql", "SELECT 2;\n")
+	mods := []kit.ModuleSource{{Path: "github.com/iszla/tegel/modules/audit", Dir: audit}}
+	for name, tc := range map[string]struct {
+		have []string
+		want []string
+	}{
+		"nested":         {[]string{"archive/V1__init.sql", "archive/V2__orders.sql"}, []string{"V3__audit_init.sql", "V4__audit_more.sql"}},
+		"copied nested":  {[]string{"V1__init.sql", "archive/V2__audit_init.sql"}, []string{"V3__audit_more.sql"}},
+		"dotted":         {[]string{"V1__init.sql", "V2_1__fix.sql"}, []string{"V3__audit_init.sql", "V4__audit_more.sql"}},
+		"dotted, copied": {[]string{"V1.5__audit_init.sql"}, []string{"V2__audit_more.sql"}},
+	} {
+		tg, err := kit.Open(service(t, "v0.9.0", nil, tc.have...))
+		if err != nil {
+			t.Fatal(err)
+		}
+		added, err := tg.AddModuleMigrations(mods)
+		if err != nil || !slices.Equal(added, tc.want) {
+			t.Errorf("%s: added %v, want %v (%v)", name, added, tc.want, err)
+		}
+	}
+}
+
 // Listing modules only reads the service: a missing requirement is an
 // error pointing at go mod tidy, not a go.mod edit at a version go picks.
 // The developer's own GOFLAGS still apply.

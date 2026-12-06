@@ -79,8 +79,8 @@ func (t *Target) AddModuleMigrations(mods []ModuleSource) ([]string, error) {
 	}
 	have := map[string]bool{}
 	for _, m := range t.Migrations {
-		if v := migrationRE.FindStringSubmatch(m); v != nil {
-			have[v[2]] = true
+		if name := migrationName(m); name != "" {
+			have[name] = true
 		}
 	}
 	var added []string

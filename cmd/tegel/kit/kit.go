@@ -70,6 +70,10 @@ var (
 	idRE        = regexp.MustCompile(`^[a-z][a-z0-9]*$`)
 	migrationRE = regexp.MustCompile(`^V(\d+)__(.+\.sql)$`)
 	versionRE   = regexp.MustCompile(`^V(.+?)__`)
+	// serviceMigrationRE is migrate's grammar for a service's versioned
+	// migrations (V2__x.sql, V2_1__x.sql, V2.1__x.sql): major version and
+	// the name after the version.
+	serviceMigrationRE = regexp.MustCompile(`^V(\d+)(?:[._]\d+)*__(.+\.sql)$`)
 )
 
 // Load reads <id>/kit.yaml for every kit in fsys.
@@ -248,28 +252,43 @@ func (k *Kit) GoGet() []string {
 	return out
 }
 
-// nextVersion is the version after the highest of a service's migrations.
+// nextVersion is the whole version after the highest major version of a
+// service's migrations (paths inside migrations/).
 func nextVersion(migrations []string) (int, error) {
 	next := 1
 	for _, m := range migrations {
-		v := versionRE.FindStringSubmatch(m)
-		if v == nil {
+		name := path.Base(m)
+		if !versionRE.MatchString(name) {
 			continue // repeatable (R__) or not a migration
+		}
+		v := serviceMigrationRE.FindStringSubmatch(name)
+		if v == nil {
+			return 0, fmt.Errorf("service migration %s: the version must be numbers separated by . or _", m)
 		}
 		n, err := strconv.Atoi(v[1])
 		if err != nil {
-			return 0, fmt.Errorf("service migration %s: only whole-number versions can be continued", m)
+			return 0, fmt.Errorf("service migration %s: %w", m, err)
 		}
 		next = max(next, n+1)
 	}
 	return next, nil
 }
 
+// migrationName is the name after the version of a service's versioned
+// migration (a path inside migrations/), or "".
+func migrationName(m string) string {
+	if v := serviceMigrationRE.FindStringSubmatch(path.Base(m)); v != nil {
+		return v[2]
+	}
+	return ""
+}
+
 // Service is what Plan needs to know about the target service.
 type Service struct {
 	// Module is the service's Go module path.
 	Module string
-	// Migrations are the file names in the service's migrations/.
+	// Migrations are the .sql files in the service's migrations/, as
+	// slash paths inside it (migrate reads subdirectories too).
 	Migrations []string
 }
 
