@@ -237,3 +237,24 @@ func TestFullTableOverflowKeepsLimitPerPeriod(t *testing.T) {
 		t.Fatalf("overflow key allowed %d times in a minute, limit 5/hour", allowed)
 	}
 }
+
+// An App may be started again after Stop; each run gets its own sweeper.
+func TestRestartAfterStop(t *testing.T) {
+	app := tegeltest.New(t)
+	ratelimit.New(app, "restart", ratelimit.Rate{Limit: 5, Period: time.Hour})
+	for i := range 2 {
+		if err := app.Start(ctx); err != nil {
+			t.Fatalf("start %d: %v", i, err)
+		}
+		func() {
+			defer func() {
+				if r := recover(); r != nil {
+					t.Fatalf("stop %d panicked: %v", i, r)
+				}
+			}()
+			if err := app.Stop(ctx); err != nil {
+				t.Fatalf("stop %d: %v", i, err)
+			}
+		}()
+	}
+}

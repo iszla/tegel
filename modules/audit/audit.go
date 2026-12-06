@@ -105,13 +105,16 @@ func New(app *core.App, database *db.DB, opts ...Option) *Log {
 		return l
 	}
 	app.Use(origin)
-	stop, done := make(chan struct{}), make(chan struct{})
+	// Each Start gets its own channels: an App may be started again after
+	// Stop. core runs a hook's Start and Stop one after the other.
+	var stop, done chan struct{}
 	app.Hook(core.Hook{
 		Name: "audit",
 		Start: func(ctx context.Context) error {
 			if err := l.start(ctx); err != nil {
 				return err
 			}
+			stop, done = make(chan struct{}), make(chan struct{})
 			go l.pruneLoop(context.WithoutCancel(ctx), stop, done)
 			return nil
 		},

@@ -281,3 +281,19 @@ func TestMigrationAdoptsAnExistingTable(t *testing.T) {
 	audit.New(app, d)
 	tegeltest.Start(t, app)
 }
+
+// An App may be started again after Stop; each run gets its own prune loop.
+func TestRestartAfterStop(t *testing.T) {
+	app := tegeltest.New(t)
+	d := sqlite.New(app, sqlite.WithPath(t.TempDir()+"/app.db"))
+	migrate.New(app, d, migrate.MustMerge(audit.Migrations))
+	audit.New(app, d)
+	for i := range 2 {
+		if err := app.Start(ctx); err != nil {
+			t.Fatalf("start %d: %v", i, err)
+		}
+		if err := app.Stop(ctx); err != nil {
+			t.Fatalf("stop %d: %v", i, err)
+		}
+	}
+}

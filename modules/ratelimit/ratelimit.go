@@ -119,10 +119,13 @@ func New(app *core.App, name string, def Rate, opts ...Option) *Limiter {
 	if l.store != nil {
 		return l
 	}
-	stop := make(chan struct{})
+	// Each Start gets its own channel: an App may be started again after
+	// Stop. core runs a hook's Start and Stop one after the other.
+	var stop chan struct{}
 	app.Hook(core.Hook{
 		Name: "ratelimit_" + name,
 		Start: func(context.Context) error {
+			stop = make(chan struct{})
 			go l.sweeper(stop)
 			return nil
 		},
