@@ -31,7 +31,7 @@ s.Destroy()                       // on logout
 |---|---|---|
 | `cookie.name` | `__Host-session` | `WithCookieName` |
 | `cookie.secure` | `true` | |
-| `cookie.same_site` | `lax` | `strict` or `none` (`none` requires `secure`) |
+| `cookie.same_site` | `lax` | `strict` or `none` (`none` requires `secure`). `strict` breaks logins that return through a redirect from another site, such as `auth/oidc` with an external provider |
 | `cookie.persistent` | `true` | `false`: a browser-session cookie without `Max-Age` |
 | `idle_timeout` | `168h` | `WithIdleTimeout` |
 | `max_lifetime` | `720h` | `WithMaxLifetime` |

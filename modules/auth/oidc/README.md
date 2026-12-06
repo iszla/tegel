@@ -30,6 +30,7 @@ Tokens never reach the browser; it only holds the HttpOnly session cookie. This 
 
 - `return_to` must be a local path without backslashes or control characters; anything else falls back to `/`.
 - Provider errors (`?error=access_denied`) and forged or expired `state` give a problem response and never sign anyone in.
+- Keep `session.cookie.same_site` at `lax`. The callback is a redirect from the provider, and browsers leave `strict` cookies off it when the provider is on another site, so every login would fail with "invalid or expired login attempt". The module logs a warning at start when the session cookie is `strict`.
 - Logout is a `POST`, so it is protected by session's CSRF check. A link on another site can't log users out.
 - The session keeps the principal from the login, roles included. Roles removed or users deprovisioned at the provider keep working until the session ends (`session.max_lifetime`, 30 days by default; idle sessions after `idle_timeout`). The module doesn't re-check the provider. Set a shorter `max_lifetime` when revocation at the provider must take effect sooner, or end sessions yourself with `sm.DestroyOwner(ctx, sub, nil)`.
 

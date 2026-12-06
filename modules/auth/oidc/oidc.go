@@ -117,6 +117,11 @@ func New(app *core.App, opts ...Option) *OIDC {
 		return o
 	}
 	app.Hook(core.Hook{Name: "oidc", Start: func(ctx context.Context) error {
+		if o.sessions != nil && o.sessions.SameSite() == http.SameSiteStrictMode {
+			// The callback is a redirect from the provider; from another
+			// site, the browser leaves a Strict cookie (and the flow) out.
+			o.log.WarnContext(ctx, "session cookie.same_site is strict: browsers drop the cookie on the redirect back from a provider on another site, so logins fail with \"invalid or expired login attempt\"; use lax", "issuer", o.cfg.Issuer)
+		}
 		if _, err := o.discover(ctx); err != nil {
 			o.log.WarnContext(ctx, "OpenID provider not reachable yet; retrying on first use", "issuer", o.cfg.Issuer, "err", err)
 		}

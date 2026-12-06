@@ -217,6 +217,12 @@ func New(app *core.App, opts ...Option) *Manager {
 // CookieName is the configured session cookie name.
 func (m *Manager) CookieName() string { return m.cfg.Cookie.Name }
 
+// SameSite is the session cookie's SameSite mode.
+func (m *Manager) SameSite() http.SameSite {
+	mode, _ := sameSiteMode(m.cfg.Cookie.SameSite)
+	return mode
+}
+
 // ErrNoOwnerIndex means the store can't find sessions by owner.
 var ErrNoOwnerIndex = errors.New("session: store does not implement OwnerStore")
 

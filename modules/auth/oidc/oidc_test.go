@@ -1,12 +1,14 @@
 package oidc_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"io"
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -14,6 +16,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	jose "github.com/go-jose/go-jose/v4"
 
+	"github.com/iszla/tegel/core"
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/auth/oidc"
 	"github.com/iszla/tegel/modules/session"
@@ -314,6 +317,39 @@ func TestUnreachableIssuerDoesNotBlockStartup(t *testing.T) {
 	req.Header.Set("Authorization", "Bearer a.b.c")
 	if res := srv.Do(req); res.Status != http.StatusServiceUnavailable {
 		t.Fatalf("status %d", res.Status)
+	}
+}
+
+// lockedBuffer collects log output written from several goroutines.
+type lockedBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *lockedBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *lockedBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
+}
+
+// Browsers don't send a SameSite=Strict cookie on the redirect back from a
+// provider on another site, so the callback finds no login attempt.
+func TestStrictSessionCookieIsWarnedAbout(t *testing.T) {
+	for sameSite, warned := range map[string]bool{"strict": true, "lax": false} {
+		var logs lockedBuffer
+		a := tegeltest.New(t, tegeltest.WithEnv("TEGEL_OIDC_ISSUER=http://127.0.0.1:1", "TEGEL_OIDC_CLIENT_ID=shop", "TEGEL_SESSION_COOKIE_SAME_SITE="+sameSite),
+			tegeltest.WithCoreOptions(core.WithStdout(&logs), core.WithStderr(&logs)))
+		oidc.New(a, oidc.WithSession(session.New(a)))
+		tegeltest.Start(t, a)
+		if got := strings.Contains(logs.String(), "same_site"); got != warned {
+			t.Errorf("same_site %s: warned %v, want %v\n%s", sameSite, got, warned, logs.String())
+		}
 	}
 }
 
