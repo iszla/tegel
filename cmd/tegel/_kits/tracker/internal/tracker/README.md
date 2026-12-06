@@ -14,7 +14,7 @@ Work tracking: tasks nested to any depth (initiatives → epics → tasks → su
 ## The model
 
 - **One task entity with a type.** Types have a level; a child's level is equal to or higher than its parent's, so an epic can't sit under a sub-task. Defaults: initiative 1, epic 2, task and bug 3, sub-task 4.
-- **Every task has a project**; children may live in other projects (they default to the parent's). Keys are `PROJ-n`. A project's old keys keep resolving, and a task moved to another project keeps answering to its old key.
+- **Every task has a project**; children may live in other projects (they default to the parent's). Keys are `PROJ-n`. A project's old keys keep resolving, and a task moved to another project keeps answering to its old key. A task whose parent is in a project the reader can't see shows `parentHidden` and no `parentId` (in the API and in webhook payloads, per subscription owner); its history shows such a parent as `hidden`.
 - **Statuses** are tenant-wide, each in a category: `todo`, `in_progress`, `blocked` or `done`. Reports and progress see categories; boards choose their own columns. Changing a status's category applies to its tasks from now on and writes no history.
 - **Progress** of a task counts its descendants by project and category (`tracker_rollups`, kept by every write, checked hourly by the `tracker-reconcile` job). Descendants in projects the caller can't see show only as a `hidden` count, without points.
 - **History** records every change with a per-tenant sequence; **intervals** record how long a task spent in each (category, project, estimate), which reports read.

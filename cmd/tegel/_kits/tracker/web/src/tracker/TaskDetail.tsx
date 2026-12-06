@@ -481,7 +481,7 @@ function ParentVal({ task, parent, editable, onSave }: { task: Task; parent?: Ta
           {parent.key} {parent.title}
         </>
       ) : (
-        <span className="muted">Top level</span>
+        <span className="muted">{task.parentHidden ? "Hidden parent" : "Top level"}</span>
       )}
     </PickVal>
   );

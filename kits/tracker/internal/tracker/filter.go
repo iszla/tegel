@@ -121,7 +121,10 @@ func (t *Tracker) List(ctx context.Context, o ListOptions) ([]Task, error) {
 	if err := t.progressOf(ctx, out, scopes, all); err != nil {
 		return nil, err
 	}
-	return out, t.decorate(ctx, t.db, tenantID, out)
+	if err := t.decorate(ctx, t.db, tenantID, out); err != nil {
+		return nil, err
+	}
+	return out, t.hideParents(ctx, t.db, tenantID, out, t.az)
 }
 
 // progressOf fills the progress of tasks with one query.

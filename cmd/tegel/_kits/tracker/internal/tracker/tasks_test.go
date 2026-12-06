@@ -233,6 +233,49 @@ func TestHistoryAndIntervals(t *testing.T) {
 	}
 }
 
+func TestHiddenParentsIdIsNeverShown(t *testing.T) {
+	w := newWorld(t)
+	secret := w.create("olle", tracker.NewTask{ProjectID: w.sec.ID, TypeID: "epic", Title: "Secret epic"})
+	open := w.create("olle", tracker.NewTask{ProjectID: w.be.ID, TypeID: "epic", Title: "Open epic"})
+	child := w.create("olle", tracker.NewTask{ProjectID: w.be.ID, TypeID: "task", Title: "Child", ParentID: secret.ID})
+	hidden := func(what string, task tracker.Task) {
+		t.Helper()
+		if task.ParentID != "" || !task.ParentHidden {
+			t.Errorf("%s: parent %q hidden %v", what, task.ParentID, task.ParentHidden)
+		}
+	}
+
+	if got := w.get("olle", child.Key); got.ParentID != secret.ID || got.ParentHidden {
+		t.Fatalf("olle sees parent %q hidden %v", got.ParentID, got.ParentHidden)
+	}
+	hidden("Task", w.get("anna", child.Key))
+	list, err := w.tr.List(w.as("anna"), tracker.ListOptions{Filter: leaf(tracker.FieldID, child.ID)})
+	w.must(err)
+	if len(list) != 1 {
+		t.Fatalf("list %+v", list)
+	}
+	hidden("List", list[0])
+	updated, err := w.tr.Update(w.as("anna"), child.Key, tracker.Patch{Title: new("Child, renamed")})
+	w.must(err)
+	hidden("Update", updated)
+	unchanged, err := w.tr.Update(w.as("anna"), child.Key, tracker.Patch{Title: new("Child, renamed")})
+	w.must(err)
+	hidden("Update without changes", unchanged)
+
+	_, err = w.tr.Update(w.as("olle"), child.Key, tracker.Patch{ParentID: new(open.ID)})
+	w.must(err)
+	hist, err := w.tr.History(w.as("anna"), child.Key)
+	w.must(err)
+	for _, h := range hist {
+		if h.Old == secret.ID || h.New == secret.ID {
+			t.Fatalf("history shows the hidden parent: %+v", h)
+		}
+	}
+	if hist, _ := w.tr.History(w.as("olle"), child.Key); hist[len(hist)-1].Old != secret.ID {
+		t.Fatalf("olle's history %+v", hist[len(hist)-1])
+	}
+}
+
 func TestUpdateNeedsEditRights(t *testing.T) {
 	w := newWorld(t)
 	task := w.create("olle", tracker.NewTask{ProjectID: w.sec.ID, TypeID: "task", Title: "Secret"})

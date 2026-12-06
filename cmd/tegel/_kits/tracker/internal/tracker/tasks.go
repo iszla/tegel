@@ -18,20 +18,23 @@ import (
 type Task struct {
 	ID string
 	// Key is the current "<PROJECT>-<n>"; for display and URLs only.
-	Key         string
-	ProjectID   string
-	TypeID      string
-	ParentID    string // "" at the top
-	Title       string
-	Description string // markdown
-	StatusID    string
-	Category    Category
-	AssigneeID  string
-	ReporterID  string
-	Estimate    float64
-	Archived    bool
-	Created     time.Time
-	Updated     time.Time
+	Key       string
+	ProjectID string
+	TypeID    string
+	ParentID  string // "" at the top, or when ParentHidden
+	// ParentHidden is set when the parent is in a project the caller
+	// can't see; ParentID is then "".
+	ParentHidden bool
+	Title        string
+	Description  string // markdown
+	StatusID     string
+	Category     Category
+	AssigneeID   string
+	ReporterID   string
+	Estimate     float64
+	Archived     bool
+	Created      time.Time
+	Updated      time.Time
 	// Version goes up with every change, for optimistic updates and live
 	// events.
 	Version int64
@@ -214,6 +217,69 @@ func (t *Tracker) visibleProject(ctx context.Context, q querier, tenantID, id st
 	return nil
 }
 
+// viewer answers whether someone may do something on a scope: the caller
+// (checker) or a webhook subscription's owner.
+type viewer interface {
+	Can(ctx context.Context, perm, scope string) (bool, error)
+}
+
+// hiddenParent stands in for a parent's id that the reader can't see.
+const hiddenParent = "hidden"
+
+// hideParents blanks the parent of every task whose parent is in a
+// project v can't view, and sets ParentHidden (ADR-0013: a hidden parent
+// shows without its id).
+func (t *Tracker) hideParents(ctx context.Context, q querier, tenantID string, tasks []Task, v viewer) error {
+	var parents []string
+	for _, k := range tasks {
+		if k.ParentID != "" {
+			parents = append(parents, k.ParentID)
+		}
+	}
+	if len(parents) == 0 {
+		return nil
+	}
+	b := &sqlBuilder{t: t}
+	query := `SELECT id, project_id FROM tracker_tasks WHERE tenant_id = ` + b.arg(tenantID) + ` AND id IN (` + b.args(parents) + `)`
+	rows, err := q.QueryContext(ctx, t.q(b.number(query)), b.values...)
+	if err != nil {
+		return err
+	}
+	projectOf := map[string]string{}
+	for rows.Next() {
+		var id, project string
+		if err := rows.Scan(&id, &project); err != nil {
+			_ = rows.Close()
+			return err
+		}
+		projectOf[id] = project
+	}
+	_ = rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	sees := map[string]bool{}
+	for i, k := range tasks {
+		if k.ParentID == "" {
+			continue
+		}
+		p := projectOf[k.ParentID]
+		ok, checked := sees[p]
+		if !checked {
+			if p == k.ProjectID {
+				ok = true // who sees the task sees its project
+			} else if ok, err = v.Can(ctx, PermView, projectScope(p)); err != nil {
+				return err
+			}
+			sees[p] = ok
+		}
+		if !ok {
+			tasks[i].ParentID, tasks[i].ParentHidden = "", true
+		}
+	}
+	return nil
+}
+
 // Task returns a task the caller can view, by id or key (current or old),
 // with its progress.
 func (t *Tracker) Task(ctx context.Context, idOrKey string) (Task, error) {
@@ -228,7 +294,10 @@ func (t *Tracker) Task(ctx context.Context, idOrKey string) (Task, error) {
 		return Task{}, err
 	}
 	tasks := []Task{r.Task}
-	err = t.decorate(ctx, t.db, tenant.From(ctx), tasks)
+	if err := t.decorate(ctx, t.db, tenant.From(ctx), tasks); err != nil {
+		return Task{}, err
+	}
+	err = t.hideParents(ctx, t.db, tenant.From(ctx), tasks, t.az)
 	return tasks[0], err
 }
 
@@ -386,7 +455,14 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $
 			return err
 		}
 		created.Task = tasks[0]
-		return t.emit(ctx, tx, tenantID, "task.created", created.ProjectID, HookTaskEvent{Task: hookTask(ctx, created.Task), Actor: subject(ctx)})
+		if err := t.emitTask(ctx, tx, tenantID, "task.created", created.Task, nil); err != nil {
+			return err
+		}
+		if err := t.hideParents(ctx, tx, tenantID, tasks, t.checks(tx)); err != nil {
+			return err
+		}
+		created.Task = tasks[0]
+		return nil
 	})
 	return created.Task, err
 }
@@ -501,7 +577,10 @@ func (t *Tracker) Update(ctx context.Context, idOrKey string, p Patch) (Task, er
 		if !u.changed {
 			out = cur
 			tasks := []Task{out.Task}
-			err := t.decorate(ctx, tx, tenantID, tasks)
+			if err := t.decorate(ctx, tx, tenantID, tasks); err != nil {
+				return err
+			}
+			err := t.hideParents(ctx, tx, tenantID, tasks, t.checks(tx))
 			out.Task = tasks[0]
 			return err
 		}
@@ -545,7 +624,14 @@ func (t *Tracker) Update(ctx context.Context, idOrKey string, p Patch) (Task, er
 			return err
 		}
 		out.Task = tasks[0]
-		return t.emit(ctx, tx, tenantID, "task.updated", out.ProjectID, HookTaskEvent{Task: hookTask(ctx, out.Task), Changes: changes(u.before, out.Task), Actor: subject(ctx)})
+		if err := t.emitTask(ctx, tx, tenantID, "task.updated", out.Task, changes(u.before, out.Task)); err != nil {
+			return err
+		}
+		if err := t.hideParents(ctx, tx, tenantID, tasks, t.checks(tx)); err != nil {
+			return err
+		}
+		out.Task = tasks[0]
+		return nil
 	})
 	return out.Task, err
 }
@@ -891,6 +977,18 @@ WHERE tenant_id = $1 AND task_id = $2 ORDER BY seq`), tenantID, r.ID)
 		if id, ok := strings.CutPrefix(c.Field, fieldFilterPre); ok {
 			if _, sees := view.sees(id); !sees {
 				continue // a field the caller can't see (or archived)
+			}
+		}
+		if c.Field == "parent" {
+			for _, id := range []*string{&c.Old, &c.New} {
+				if *id == "" {
+					continue
+				}
+				if _, err := t.visible(ctx, t.db, tenantID, *id); errors.Is(err, ErrNotFound) {
+					*id = hiddenParent
+				} else if err != nil {
+					return nil, err
+				}
 			}
 		}
 		if c.Field == "link" {

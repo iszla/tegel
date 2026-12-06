@@ -69,7 +69,8 @@ type (
 		Key             string              `json:"key"`
 		ProjectID       string              `json:"projectId"`
 		TypeID          string              `json:"typeId"`
-		ParentID        string              `json:"parentId"`
+		ParentID        string              `json:"parentId" doc:"empty at the top level, or when parentHidden"`
+		ParentHidden    bool                `json:"parentHidden,omitempty" doc:"the parent is in a project the caller can't see"`
 		Title           string              `json:"title"`
 		Description     string              `json:"description" doc:"markdown"`
 		DescriptionHTML string              `json:"descriptionHtml,omitempty" doc:"rendered for the caller; only on single tasks"`
@@ -238,7 +239,7 @@ func taskDTO(t Task) TaskDTO {
 		by[string(c)] = n
 	}
 	return TaskDTO{
-		ID: t.ID, Key: t.Key, ProjectID: t.ProjectID, TypeID: t.TypeID, ParentID: t.ParentID, Title: t.Title, Description: t.Description,
+		ID: t.ID, Key: t.Key, ProjectID: t.ProjectID, TypeID: t.TypeID, ParentID: t.ParentID, ParentHidden: t.ParentHidden, Title: t.Title, Description: t.Description,
 		StatusID: t.StatusID, Category: string(t.Category), AssigneeID: t.AssigneeID, ReporterID: t.ReporterID, Estimate: t.Estimate,
 		Archived: t.Archived, Created: t.Created, Updated: t.Updated, Version: t.Version, Fields: fieldsOrEmpty(t.Fields), Size: t.Size, Blockers: t.Blockers, Labels: orEmpty(t.Labels),
 		PeriodID: t.PeriodID, Start: t.Start, Due: t.Due,

@@ -1830,7 +1830,12 @@
               "null"
             ]
           },
+          "parentHidden": {
+            "description": "the parent is in a project the caller can't see",
+            "type": "boolean"
+          },
           "parentId": {
+            "description": "empty at the top level, or when parentHidden",
             "type": "string"
           },
           "periodId": {

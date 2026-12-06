@@ -708,6 +708,13 @@ export type TaskDto = {
   id: string;
   key: string;
   labels: Array<string> | null;
+  /**
+   * the parent is in a project the caller can't see
+   */
+  parentHidden?: boolean;
+  /**
+   * empty at the top level, or when parentHidden
+   */
   parentId: string;
   /**
    * target period; empty: none

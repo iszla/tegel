@@ -14,25 +14,28 @@ import (
 
 // HookTask is a task in a webhook payload.
 type HookTask struct {
-	ID          string   `json:"id"`
-	Key         string   `json:"key"`
-	URL         string   `json:"url"`
-	ProjectID   string   `json:"projectId"`
-	TypeID      string   `json:"typeId"`
-	ParentID    string   `json:"parentId,omitempty"`
-	Title       string   `json:"title"`
-	Description string   `json:"description"`
-	StatusID    string   `json:"statusId"`
-	Category    Category `json:"category"`
-	AssigneeID  string   `json:"assigneeId,omitempty"`
-	ReporterID  string   `json:"reporterId"`
-	Estimate    float64  `json:"estimate"`
-	Labels      []string `json:"labels"`
-	PeriodID    string   `json:"periodId,omitempty"`
-	Start       string   `json:"start,omitempty"`
-	Due         string   `json:"due,omitempty"`
-	Archived    bool     `json:"archived"`
-	Version     int64    `json:"version"`
+	ID        string `json:"id"`
+	Key       string `json:"key"`
+	URL       string `json:"url"`
+	ProjectID string `json:"projectId"`
+	TypeID    string `json:"typeId"`
+	ParentID  string `json:"parentId,omitempty"`
+	// ParentHidden is set, and ParentID left out, when the parent is in a
+	// project the subscription's owner can't see.
+	ParentHidden bool     `json:"parentHidden,omitempty"`
+	Title        string   `json:"title"`
+	Description  string   `json:"description"`
+	StatusID     string   `json:"statusId"`
+	Category     Category `json:"category"`
+	AssigneeID   string   `json:"assigneeId,omitempty"`
+	ReporterID   string   `json:"reporterId"`
+	Estimate     float64  `json:"estimate"`
+	Labels       []string `json:"labels"`
+	PeriodID     string   `json:"periodId,omitempty"`
+	Start        string   `json:"start,omitempty"`
+	Due          string   `json:"due,omitempty"`
+	Archived     bool     `json:"archived"`
+	Version      int64    `json:"version"`
 }
 
 // HookTaskEvent is the data of task.created and task.updated.
@@ -72,7 +75,7 @@ func hookTask(ctx context.Context, k Task) HookTask {
 		labels = []string{}
 	}
 	return HookTask{
-		ID: k.ID, Key: k.Key, URL: taskURL(ctx, k.Key), ProjectID: k.ProjectID, TypeID: k.TypeID, ParentID: k.ParentID, Title: k.Title,
+		ID: k.ID, Key: k.Key, URL: taskURL(ctx, k.Key), ProjectID: k.ProjectID, TypeID: k.TypeID, ParentID: k.ParentID, ParentHidden: k.ParentHidden, Title: k.Title,
 		Description: k.Description, StatusID: k.StatusID, Category: k.Category, AssigneeID: k.AssigneeID, ReporterID: k.ReporterID,
 		Estimate: k.Estimate, Labels: labels, PeriodID: k.PeriodID, Start: k.Start, Due: k.Due, Archived: k.Archived, Version: k.Version,
 	}
@@ -119,7 +122,35 @@ func (t *Tracker) emitUpdated(ctx context.Context, tx *sql.Tx, tenantID, id stri
 	if err := t.decorate(ctx, tx, tenantID, tasks); err != nil {
 		return err
 	}
-	return t.emit(ctx, tx, tenantID, "task.updated", tasks[0].ProjectID, HookTaskEvent{Task: hookTask(ctx, tasks[0]), Changes: changed, Actor: subject(ctx)})
+	return t.emitTask(ctx, tx, tenantID, "task.updated", tasks[0], changed)
+}
+
+// emitTask sends task.created or task.updated about a decorated task. Each
+// subscription's owner gets the task as they may see it: without a parent
+// in a project they can't view.
+func (t *Tracker) emitTask(ctx context.Context, tx *sql.Tx, tenantID, name string, k Task, changed []string) error {
+	if t.hooks == nil {
+		return nil
+	}
+	seq, err := t.historySeq(ctx, tx, tenantID)
+	if err != nil {
+		return err
+	}
+	return t.hooks.Emit(ctx, tx, webhooks.Event{Name: name, Scope: projectScope(k.ProjectID), Sequence: seq},
+		func(ctx context.Context, owner string) (any, error) {
+			tasks := []Task{k}
+			if err := t.hideParents(ctx, tx, tenantID, tasks, t.az.In(tx).For(tenantID, owner)); err != nil {
+				return nil, err
+			}
+			return HookTaskEvent{Task: hookTask(ctx, tasks[0]), Changes: changed, Actor: subject(ctx)}, nil
+		})
+}
+
+// historySeq is the tenant's current history sequence.
+func (t *Tracker) historySeq(ctx context.Context, tx *sql.Tx, tenantID string) (int64, error) {
+	var seq int64
+	err := tx.QueryRowContext(ctx, t.q(`SELECT history_seq FROM tracker_tenants WHERE tenant_id = $1`), tenantID).Scan(&seq)
+	return seq, err
 }
 
 // emit sends an event about a task in project to the webhooks, inside
@@ -128,8 +159,8 @@ func (t *Tracker) emit(ctx context.Context, tx *sql.Tx, tenantID, name, projectI
 	if t.hooks == nil {
 		return nil
 	}
-	var seq int64
-	if err := tx.QueryRowContext(ctx, t.q(`SELECT history_seq FROM tracker_tenants WHERE tenant_id = $1`), tenantID).Scan(&seq); err != nil {
+	seq, err := t.historySeq(ctx, tx, tenantID)
+	if err != nil {
 		return err
 	}
 	return t.hooks.Emit(ctx, tx, webhooks.Event{Name: name, Scope: projectScope(projectID), Sequence: seq},

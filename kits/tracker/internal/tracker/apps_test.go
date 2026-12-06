@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -259,6 +260,31 @@ func TestArchivingAndLabelsEmitTaskUpdated(t *testing.T) {
 	}
 	if len(want) != 0 {
 		t.Fatalf("missing task.updated %+v; got %+v", want, got)
+	}
+}
+
+func TestWebhooksHideAParentTheOwnerCantSee(t *testing.T) {
+	w := hookedWorld(t)
+	recv := newReceiver(t)
+	_, err := w.tr.InstallApp(w.as("olle"), tracker.AppManifest{
+		ID: "ci", Name: "CI", Role: "tracker-viewer", Projects: []string{"BE"}, WebhookURL: recv.URL, Events: []string{"task.*"},
+	})
+	w.must(err)
+	secret := w.create("olle", tracker.NewTask{ProjectID: w.sec.ID, TypeID: "epic", Title: "Secret epic"})
+	child := w.create("olle", tracker.NewTask{ProjectID: w.be.ID, TypeID: "task", Title: "Child", ParentID: secret.ID})
+	// anna can't see the parent either: her edit must not look like a
+	// parent change.
+	_, err = w.tr.Update(w.as("anna"), child.Key, tracker.Patch{Title: new("Child, renamed")})
+	w.must(err)
+	for _, d := range recv.wait(t, 2) {
+		data := d["data"].(map[string]any)
+		task := data["task"].(map[string]any)
+		if _, ok := task["parentId"]; ok || task["parentHidden"] != true {
+			t.Errorf("%s: parentId %v parentHidden %v", d["type"], task["parentId"], task["parentHidden"])
+		}
+		if d["type"] == "task.updated" && fmt.Sprint(data["changes"]) != "[title]" {
+			t.Errorf("changes %v", data["changes"])
+		}
 	}
 }
 
