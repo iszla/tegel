@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { and, api, leaf, type Filter } from "./api";
 import { Bars, Dots, Legend, Lines, StackedArea, type Series } from "./Charts";
 import { useCatalog } from "./catalog";
-import { go, href, peekHref } from "./nav";
+import { go, href, peekHref, tenantPrefix } from "./nav";
 import { useNames } from "./people";
 import { usePeriods } from "./Planning";
 import type { AgingDto, CompletionDto, FlowDayDto, PeriodResultDto, WorklogDto } from "../client";
@@ -603,7 +603,7 @@ function WorklogReport({ project, from, to }: { project: string; from: string; t
             <p>Hours per epic and person. Time is reported per epic; "No epic" is time on work outside any epic.</p>
           </div>
           <div className="actions" style={{ marginLeft: "auto" }}>
-            <a className="btn" href={`/api/tracker/projects/${encodeURIComponent(p.id)}/worklogs.csv?from=${from}&to=${to}`} download>
+            <a className="btn" href={`${tenantPrefix()}/api/tracker/projects/${encodeURIComponent(p.id)}/worklogs.csv?from=${from}&to=${to}`} download>
               CSV, one row per entry
             </a>
           </div>

@@ -1,8 +1,19 @@
 import { useEffect, useState } from "react";
 
+// The tracker runs at /tracker, or at /<tenant>/tracker in tenant path
+// mode, where every call (API, uploads, sign-in, the event stream) must
+// carry the same prefix.
+const appPath = /^(\/[^/]+)?\/tracker(\/|$)/;
+
+// tenantPrefix is the path before /tracker: "/acme" in tenant path mode,
+// "" otherwise.
+export function tenantPrefix(pathname = window.location.pathname): string {
+  return appPath.exec(pathname)?.[1] ?? "";
+}
+
 // The tracker lives under BASE; routes are plain paths, so links can be
 // opened in new tabs and shared.
-export const BASE = "/tracker";
+export const BASE = tenantPrefix() + "/tracker";
 
 export type Route =
   | { name: "home" }

@@ -1,4 +1,6 @@
 import * as sdk from "../client";
+import { client } from "../client/client.gen";
+import { tenantPrefix } from "./nav";
 import type {
   AccessDto,
   BoardDto,
@@ -71,6 +73,10 @@ export type FieldKind = Field["kind"];
 export type LinkKind = LinkDto["kind"];
 
 type Result<T> = { data?: T; error?: { detail?: string; status?: number } };
+
+// Every call goes under the tenant's path prefix ("" outside path mode).
+const prefix = tenantPrefix();
+client.setConfig({ baseUrl: prefix });
 
 // unwrap returns the data or throws the problem's detail. Lists are typed
 // nullable (Go slices), but the handlers always send arrays.
@@ -154,7 +160,7 @@ export const api = {
   upload: async (ref: string, files: File[]) => {
     const form = new FormData();
     for (const f of files) form.append("file", f, f.name);
-    const res = await fetch(`/api/tracker/tasks/${encodeURIComponent(ref)}/attachments`, { method: "POST", body: form });
+    const res = await fetch(`${prefix}/api/tracker/tasks/${encodeURIComponent(ref)}/attachments`, { method: "POST", body: form });
     if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.detail || "The upload failed.");
   },
   views: () => unwrap(sdk.trackerSavedViews()),
@@ -185,7 +191,7 @@ export const api = {
   addMember: (id: string) => unwrap(sdk.trackerAddMember({ body: { id } })),
   removeMember: (id: string) => unwrap(sdk.trackerRemoveMember({ path: { id } })),
   signIn: async (username: string, password: string) => {
-    const res = await fetch("/auth/login", {
+    const res = await fetch(prefix + "/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ username, password }),

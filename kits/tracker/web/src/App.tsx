@@ -1,10 +1,11 @@
 import { lazy, Suspense } from "react";
 
-// The tracker is the signed-in app at /tracker.
+// The tracker is the signed-in app at /tracker, or /<tenant>/tracker in
+// tenant path mode.
 const Tracker = lazy(() => import("./tracker").then((m) => ({ default: m.Tracker })));
 
 export function App() {
-  if (window.location.pathname.startsWith("/tracker")) {
+  if (/^(\/[^/]+)?\/tracker(\/|$)/.test(window.location.pathname)) {
     return (
       <Suspense fallback={<p>Loading…</p>}>
         <Tracker />

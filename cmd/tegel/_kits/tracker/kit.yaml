@@ -14,10 +14,10 @@ imports: ["{{.Module}}/internal/tracker"]
 wire: |
   tracker.New(app, tracker.Deps{DB: db, Authz: az, People: tracker.LocalPeople(users), API: api, Live: lv, Jobs: j, Inbox: ib, Attachments: store.Dir("attachments"), Tokens: tokens, Webhooks: hooks})
 web: |
-  // The tracker at /tracker, loaded only there:
+  // The tracker at /tracker (/<tenant>/tracker in tenant path mode), loaded only there:
   import { lazy, Suspense } from "react";
   const Tracker = lazy(() => import("./tracker").then((m) => ({ default: m.Tracker })));
   // first thing in App():
-  if (window.location.pathname.startsWith("/tracker")) {
+  if (/^(\/[^/]+)?\/tracker(\/|$)/.test(window.location.pathname)) {
     return <Suspense fallback={<p>Loading…</p>}><Tracker /></Suspense>;
   }

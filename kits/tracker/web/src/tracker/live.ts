@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { tenantPrefix } from "./nav";
 
 // One event stream per tab (ADR-0015). Views subscribe to topics; when the
 // set of topics changes, the stream reconnects from the newest view's
@@ -27,7 +28,7 @@ function reconnect() {
     if (!topics) return;
     const since = pendingSince ?? (lastId ? Number(lastId) : undefined);
     pendingSince = undefined;
-    const es = new EventSource(`/live?topics=${encodeURIComponent(topics)}${since !== undefined ? `&since=${since}` : ""}`);
+    const es = new EventSource(`${tenantPrefix()}/live?topics=${encodeURIComponent(topics)}${since !== undefined ? `&since=${since}` : ""}`);
     es.addEventListener("ready", (e) => {
       lastId = (e as MessageEvent).lastEventId || lastId;
     });

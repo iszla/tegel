@@ -29,6 +29,41 @@ func TestServiceRuns(t *testing.T) {
 	}
 }
 
+// In tenant path mode the app runs at /<tenant>/tracker and calls
+// everything under that prefix (web/src/tracker/api.ts, tenantPrefix):
+// the API, uploads, the CSV export, the event stream and sign-in.
+func TestAppRoutesUnderTenantPrefix(t *testing.T) {
+	app := tegeltest.New(t, env(t, "test.db"), tegeltest.WithEnv(
+		"TEGEL_STORAGE_ROOT="+t.TempDir(),
+		"TEGEL_TENANT_MODE=path",
+		"TEGEL_TENANT_TENANTS=acme,beta",
+	))
+	wire(app, fstest.MapFS{"index.html": {Data: []byte("<div id=root></div>")}})
+	srv := tegeltest.Start(t, app)
+	for _, path := range []string{"/acme/tracker", "/acme/tracker/tasks/BE-1"} {
+		if res := srv.Get(path); res.Status != http.StatusOK || !strings.Contains(res.Body, "root") {
+			t.Fatalf("app page %s: %d %s", path, res.Status, res.Body)
+		}
+	}
+	for _, path := range []string{"/acme/api/tracker/me", "/acme/api/tracker/attachments/att_x", "/acme/api/tracker/projects/BE/worklogs.csv", "/acme/live?topics=tasks"} {
+		if res := srv.Get(path); res.Status != http.StatusUnauthorized {
+			t.Fatalf("%s without a session: %d %s", path, res.Status, res.Body)
+		}
+	}
+	req := srv.NewRequest(http.MethodPost, "/acme/api/tracker/tasks/BE-1/attachments", strings.NewReader(""))
+	if res := srv.Do(req); res.Status != http.StatusUnauthorized {
+		t.Fatalf("upload under the prefix without a session: %d %s", res.Status, res.Body)
+	}
+	req = srv.NewRequest(http.MethodPost, "/acme/auth/login", strings.NewReader(`{"username":"nobody","password":"wrong-password"}`))
+	req.Header.Set("Content-Type", "application/json")
+	if res := srv.Do(req); res.Status != http.StatusUnauthorized {
+		t.Fatalf("login under the prefix: %d %s", res.Status, res.Body)
+	}
+	if res := srv.Get("/api/tracker/me"); res.Status != http.StatusNotFound {
+		t.Fatalf("me without a tenant: %d", res.Status)
+	}
+}
+
 func TestOpenAPIServed(t *testing.T) {
 	app := tegeltest.New(t, env(t, "app.db"))
 	wire(app, fstest.MapFS{"index.html": {Data: []byte("<div id=root></div>")}})
