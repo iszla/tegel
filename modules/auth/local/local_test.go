@@ -19,6 +19,7 @@ import (
 	"github.com/iszla/tegel/modules/auth/local"
 	"github.com/iszla/tegel/modules/db"
 	"github.com/iszla/tegel/modules/db/sqlite"
+	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/session"
 	"github.com/iszla/tegel/tegeltest"
 )
@@ -27,6 +28,7 @@ func setup(t *testing.T, env ...string) (*core.App, *db.DB, *local.Users) {
 	t.Helper()
 	app := tegeltest.New(t, tegeltest.WithEnv(env...))
 	database := sqlite.New(app, sqlite.WithPath(t.TempDir()+"/app.db"))
+	migrate.New(app, database, migrate.MustMerge(local.Migrations))
 	return app, database, local.New(app, database)
 }
 
@@ -199,6 +201,7 @@ func TestBasicAuthAndThrottling(t *testing.T) {
 func TestSessionLoginRoutes(t *testing.T) {
 	app := tegeltest.New(t)
 	database := sqlite.New(app, sqlite.WithPath(t.TempDir()+"/app.db"))
+	migrate.New(app, database, migrate.MustMerge(local.Migrations))
 	sm := session.New(app)
 	users := local.New(app, database, local.WithSessionRoutes())
 	a := auth.New(app, auth.Session(sm))
@@ -250,6 +253,7 @@ func TestSessionLoginRoutes(t *testing.T) {
 func TestDisabledAndDeletedUsersLoseTheirSessions(t *testing.T) {
 	app := tegeltest.New(t)
 	database := sqlite.New(app, sqlite.WithPath(t.TempDir()+"/app.db"))
+	migrate.New(app, database, migrate.MustMerge(local.Migrations))
 	sm := session.New(app)
 	users := local.New(app, database, local.WithSessionRoutes())
 	a := auth.New(app, auth.Session(sm))
@@ -317,7 +321,9 @@ func TestUsersCommand(t *testing.T) {
 	run := func(stdin string, args ...string) (string, error) {
 		var out bytes.Buffer
 		app := tegeltest.New(t, tegeltest.WithCoreOptions(core.WithArgs(args), core.WithStdout(&out), core.WithStdin(strings.NewReader(stdin))))
-		local.New(app, sqlite.New(app, sqlite.WithPath(dir+"/app.db")))
+		d := sqlite.New(app, sqlite.WithPath(dir+"/app.db"))
+		migrate.New(app, d, migrate.MustMerge(local.Migrations))
+		local.New(app, d)
 		err := app.RunContext(ctx)
 		return out.String(), err
 	}

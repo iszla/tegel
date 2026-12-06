@@ -9,6 +9,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
+	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -99,9 +100,6 @@ type NewUser struct {
 // Option configures Users.
 type Option func(*Users)
 
-// WithTable sets the users table (default tegel_users).
-func WithTable(name string) Option { return func(u *Users) { u.table = name } }
-
 // WithSessionRoutes mounts POST login_path and logout_path, which sign in
 // and out through modules/session. The app needs session.New.
 func WithSessionRoutes() Option { return func(u *Users) { u.routes = true } }
@@ -121,7 +119,6 @@ type Users struct {
 	db      *db.DB
 	cfg     Config
 	log     *slog.Logger
-	table   string
 	routes  bool
 	now     func() time.Time
 	limiter *ratelimit.Limiter
@@ -135,17 +132,23 @@ type Users struct {
 const idPrefix = "usr_"
 
 var (
-	identifier  = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 	placeholder = regexp.MustCompile(`\$\d+`)
 	validName   = regexp.MustCompile(`^[a-z0-9][a-z0-9._@-]{0,63}$`)
 )
 
-// New stores users in database. Construct it after the database: its
-// tables are created at start. Failed logins are rate limited per username
+// Migrations are the module's SQL (tables tegel_users, tegel_users_setup).
+// The service applies them through its migrations/ folder; see
+// modules/migrate.
+//
+//go:embed migrations/*.sql
+var Migrations embed.FS
+
+// New stores users in database, in tables from Migrations (checked at
+// start). Failed logins are rate limited per username
 // (section ratelimit_login, default 10 per minute).
 func New(app *core.App, database *db.DB, opts ...Option) *Users {
 	u := &Users{
-		app: app, db: database, cfg: DefaultConfig(), log: app.Logger("auth.local"), table: "tegel_users", now: time.Now,
+		app: app, db: database, cfg: DefaultConfig(), log: app.Logger("auth.local"), now: time.Now,
 		cache: map[[32]byte]cached{},
 		dummy: sync.OnceValue(func() string { h, _ := HashPassword("tegel dummy password"); return h }),
 	}
@@ -153,10 +156,6 @@ func New(app *core.App, database *db.DB, opts ...Option) *Users {
 		o(u)
 	}
 	u.limiter = ratelimit.New(app, "login", ratelimit.Rate{Limit: 10, Period: time.Minute}, ratelimit.WithClock(u.now))
-	if !identifier.MatchString(u.table) {
-		app.AddError(fmt.Errorf("auth/local: table %q is not a valid identifier", u.table))
-		return u
-	}
 	if err := app.Bind("auth_local", &u.cfg); err != nil {
 		return u
 	}
@@ -172,7 +171,6 @@ func New(app *core.App, database *db.DB, opts ...Option) *Users {
 }
 
 func (u *Users) q(query string) string {
-	query = strings.ReplaceAll(query, "{table}", u.table)
 	if u.db.Dialect() == db.Postgres {
 		return query
 	}
@@ -180,18 +178,11 @@ func (u *Users) q(query string) string {
 }
 
 func (u *Users) start(ctx context.Context) error {
-	for _, stmt := range []string{`CREATE TABLE IF NOT EXISTS {table} (
-	id            TEXT PRIMARY KEY,
-	username      TEXT NOT NULL UNIQUE,
-	name          TEXT NOT NULL,
-	password_hash TEXT NOT NULL,
-	roles         TEXT NOT NULL,
-	disabled      BOOLEAN NOT NULL DEFAULT FALSE,
-	created_ms    BIGINT NOT NULL
-)`, `CREATE TABLE IF NOT EXISTS {table}_setup (id INTEGER PRIMARY KEY)`} {
-		if _, err := u.db.ExecContext(ctx, u.q(stmt)); err != nil {
-			return fmt.Errorf("auth/local: creating tables: %w", err)
-		}
+	if err := u.db.CheckTables(ctx, "auth/local", map[string][]string{
+		"tegel_users":       {"id", "username", "name", "password_hash", "roles", "disabled", "created_ms"},
+		"tegel_users_setup": {"id"},
+	}); err != nil {
+		return err
 	}
 	b := u.cfg.Bootstrap
 	if b.Username == "" {
@@ -232,7 +223,7 @@ type execer interface {
 func (u *Users) insert(ctx context.Context, ex execer, nu NewUser, hash string) (User, error) {
 	user := User{ID: idPrefix + strings.ToLower(rand.Text()[:16]), Username: nu.Username, Name: nu.Name, Roles: nu.Roles, Created: u.now().UTC().Truncate(time.Millisecond)}
 	roles, _ := json.Marshal(user.Roles)
-	res, err := ex.ExecContext(ctx, u.q(`INSERT INTO {table} (id, username, name, password_hash, roles, disabled, created_ms)
+	res, err := ex.ExecContext(ctx, u.q(`INSERT INTO tegel_users (id, username, name, password_hash, roles, disabled, created_ms)
 VALUES ($1, $2, $3, $4, $5, FALSE, $6) ON CONFLICT (username) DO NOTHING`),
 		user.ID, user.Username, user.Name, hash, string(roles), user.Created.UnixMilli())
 	if err != nil {
@@ -274,11 +265,11 @@ func (u *Users) Setup(ctx context.Context, nu NewUser) (User, error) {
 	var user User
 	err = u.db.Tx(ctx, func(tx *sql.Tx) error {
 		// The lock row serializes setups; it never outlives the transaction.
-		if _, err := tx.ExecContext(ctx, u.q(`INSERT INTO {table}_setup (id) VALUES (1)`)); err != nil {
+		if _, err := tx.ExecContext(ctx, u.q(`INSERT INTO tegel_users_setup (id) VALUES (1)`)); err != nil {
 			return ErrSetupDone
 		}
 		var n int
-		if err := tx.QueryRowContext(ctx, u.q(`SELECT COUNT(*) FROM {table}`)).Scan(&n); err != nil {
+		if err := tx.QueryRowContext(ctx, u.q(`SELECT COUNT(*) FROM tegel_users`)).Scan(&n); err != nil {
 			return err
 		}
 		if n > 0 {
@@ -288,7 +279,7 @@ func (u *Users) Setup(ctx context.Context, nu NewUser) (User, error) {
 		if user, err = u.insert(ctx, tx, nu, hash); err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, u.q(`DELETE FROM {table}_setup`))
+		_, err = tx.ExecContext(ctx, u.q(`DELETE FROM tegel_users_setup`))
 		return err
 	})
 	return user, err
@@ -317,17 +308,17 @@ func scanUser(s scanner, extra ...any) (User, error) {
 
 // Get returns a user by ID.
 func (u *Users) Get(ctx context.Context, id string) (User, error) {
-	return scanUser(u.db.QueryRowContext(ctx, u.q(`SELECT `+columns+` FROM {table} WHERE id = $1`), id))
+	return scanUser(u.db.QueryRowContext(ctx, u.q(`SELECT `+columns+` FROM tegel_users WHERE id = $1`), id))
 }
 
 // GetByUsername returns a user by username (case-insensitive).
 func (u *Users) GetByUsername(ctx context.Context, username string) (User, error) {
-	return scanUser(u.db.QueryRowContext(ctx, u.q(`SELECT `+columns+` FROM {table} WHERE username = $1`), normalize(username)))
+	return scanUser(u.db.QueryRowContext(ctx, u.q(`SELECT `+columns+` FROM tegel_users WHERE username = $1`), normalize(username)))
 }
 
 // List returns all users by username.
 func (u *Users) List(ctx context.Context) ([]User, error) {
-	rows, err := u.db.QueryContext(ctx, u.q(`SELECT `+columns+` FROM {table} ORDER BY username`))
+	rows, err := u.db.QueryContext(ctx, u.q(`SELECT `+columns+` FROM tegel_users ORDER BY username`))
 	if err != nil {
 		return nil, err
 	}
@@ -346,12 +337,12 @@ func (u *Users) List(ctx context.Context) ([]User, error) {
 // Count returns the number of users.
 func (u *Users) Count(ctx context.Context) (int, error) {
 	var n int
-	err := u.db.QueryRowContext(ctx, u.q(`SELECT COUNT(*) FROM {table}`)).Scan(&n)
+	err := u.db.QueryRowContext(ctx, u.q(`SELECT COUNT(*) FROM tegel_users`)).Scan(&n)
 	return n, err
 }
 
 func (u *Users) update(ctx context.Context, id, set string, arg any) error {
-	res, err := u.db.ExecContext(ctx, u.q(`UPDATE {table} SET `+set+` = $1 WHERE id = $2`), arg, id)
+	res, err := u.db.ExecContext(ctx, u.q(`UPDATE tegel_users SET `+set+` = $1 WHERE id = $2`), arg, id)
 	if err != nil {
 		return err
 	}
@@ -400,7 +391,7 @@ func (u *Users) SetDisabled(ctx context.Context, id string, disabled bool) error
 
 // Delete removes a user.
 func (u *Users) Delete(ctx context.Context, id string) error {
-	res, err := u.db.ExecContext(ctx, u.q(`DELETE FROM {table} WHERE id = $1`), id)
+	res, err := u.db.ExecContext(ctx, u.q(`DELETE FROM tegel_users WHERE id = $1`), id)
 	if err != nil {
 		return err
 	}
@@ -429,7 +420,7 @@ func (u *Users) Active(ctx context.Context, p *auth.Principal) error {
 		return nil
 	}
 	var disabled bool
-	err := u.db.QueryRowContext(ctx, u.q(`SELECT disabled FROM {table} WHERE id = $1`), p.Subject).Scan(&disabled)
+	err := u.db.QueryRowContext(ctx, u.q(`SELECT disabled FROM tegel_users WHERE id = $1`), p.Subject).Scan(&disabled)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		return auth.ErrInvalidCredentials
@@ -452,7 +443,7 @@ func (u *Users) Verify(ctx context.Context, username, password string) (*auth.Pr
 	username = normalize(username)
 	key := "user:" + username
 	var hash string
-	user, err := scanUser(u.db.QueryRowContext(ctx, u.q(`SELECT `+columns+`, password_hash FROM {table} WHERE username = $1`), username), &hash)
+	user, err := scanUser(u.db.QueryRowContext(ctx, u.q(`SELECT `+columns+`, password_hash FROM tegel_users WHERE username = $1`), username), &hash)
 	if err != nil && !errors.Is(err, ErrNotFound) {
 		return nil, fmt.Errorf("%w: %w", auth.ErrUnavailable, err)
 	}
@@ -490,7 +481,7 @@ func (u *Users) Verify(ctx context.Context, username, password string) (*auth.Pr
 	u.limiter.Reset(ctx, key)
 	if rehash {
 		if newHash, err := HashPassword(password); err == nil {
-			if _, err := u.db.ExecContext(ctx, u.q(`UPDATE {table} SET password_hash = $1 WHERE id = $2 AND password_hash = $3`), newHash, user.ID, hash); err == nil {
+			if _, err := u.db.ExecContext(ctx, u.q(`UPDATE tegel_users SET password_hash = $1 WHERE id = $2 AND password_hash = $3`), newHash, user.ID, hash); err == nil {
 				hash = newHash
 			}
 		}

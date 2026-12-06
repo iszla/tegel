@@ -16,7 +16,7 @@ if errors.Is(err, local.ErrSetupDone) { /* 409 */ }
 
 ## Zero-config behaviour
 
-- **Table:** `tegel_users` (plus `tegel_users_setup`, always empty) is created at start on SQLite or Postgres.
+- **Tables:** `tegel_users` (plus `tegel_users_setup`, always empty), on SQLite or Postgres, from `local.Migrations` (`migrations/V1__auth_local_init.sql`). `tegel` copies them into the service's `migrations/`; the module checks them at start and never creates them.
 - **Usernames** are case-insensitive (stored lowercase): 1–64 characters out of `a-z 0-9 . _ @ -`. User IDs are opaque (`usr_…`) and become `Principal.Subject`. Roles are stored with the user.
 - **Passwords:** at least `min_password_length` (8) characters, hashed with argon2id (19 MiB, 2 passes). bcrypt hashes can be imported with `SetPasswordHash` and are upgraded to argon2id at the next login.
 - **Verification** gives the same `auth.ErrInvalidCredentials` for an unknown user, a wrong password, a disabled user and a throttled username. Unknown users are checked against a dummy hash, so timing doesn't reveal which usernames exist.
@@ -44,4 +44,4 @@ Use `TEGEL_AUTH_LOCAL_BOOTSTRAP_PASSWORD_FILE` for the bootstrap password in pro
 
 - `users.Verify(ctx, username, password)` for your own login flows, e.g. issuing API tokens to devices: `Verify`, then `tokens.Issue`.
 - `HashPassword` / `CheckPassword` on their own.
-- `WithTable(name)` for another table name.
+-  for another table name.

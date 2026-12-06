@@ -9,13 +9,16 @@ import (
 
 	"github.com/iszla/tegel/modules/auth/local"
 	"github.com/iszla/tegel/modules/db/postgres"
+	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/tegeltest"
 	"github.com/iszla/tegel/tegeltest/containers"
 )
 
 func TestPostgres(t *testing.T) {
 	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_URL="+containers.Postgres(t)))
-	users := local.New(app, postgres.New(app))
+	d := postgres.New(app)
+	migrate.New(app, d, migrate.MustMerge(local.Migrations))
+	users := local.New(app, d)
 	tegeltest.Start(t, app)
 
 	var wg sync.WaitGroup
