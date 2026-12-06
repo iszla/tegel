@@ -33,7 +33,7 @@ p, ok := auth.From(ctx)
 - An authenticator failure (for example a database outage) is a `500` problem, logged with the scheme name. Details are never leaked to the client.
 - `Require(...)` answers anonymous requests with `401` and a `WWW-Authenticate` challenge for each scheme. A principal the rules reject gets `403`. Both are `application/problem+json`.
 - Session cookies don't send a challenge, so browsers never pop up a login dialog for the SPA.
-- **Revoked users:** sessions and tokens remember who logged in. `a.CheckSubjects(check)` runs `check` on every accepted principal; it returns `ErrInvalidCredentials` (401) for one that has lost access, nil for subjects it doesn't manage. With `auth/local`, wire `a.CheckSubjects(users.Active)` so disabled and deleted users are refused on their next request, on every scheme. It costs one primary-key lookup per authenticated request.
+- **Revoked users:** sessions and tokens remember who logged in. `a.CheckSubjects(check)` runs `check` on every accepted principal; it returns `ErrInvalidCredentials` (401) for one that has lost access, nil for subjects it doesn't manage. A rejected session principal leaves the request anonymous instead of 401, so the browser can still reach public pages, log in as someone else and log out; the session itself is kept, so re-enabling the user restores it. With `auth/local`, wire `a.CheckSubjects(users.Active)` so disabled and deleted users are refused on their next request, on every scheme. It costs one primary-key lookup per authenticated request.
 
 ## Rules
 

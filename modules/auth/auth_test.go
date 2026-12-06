@@ -200,6 +200,73 @@ func TestSessionLoginAndLogout(t *testing.T) {
 	}
 }
 
+// A browser holding the session of a user who was since rejected (deleted,
+// disabled) is anonymous, not locked out: public pages, login and logout
+// keep working.
+func TestRejectedSessionPrincipalIsAnonymous(t *testing.T) {
+	app := tegeltest.New(t)
+	sm := session.New(app)
+	a := auth.New(app, auth.Session(sm), staticBearer())
+	a.CheckSubjects(func(_ context.Context, p *auth.Principal) error {
+		if p.Name == "bert" {
+			return auth.ErrInvalidCredentials
+		}
+		return nil
+	})
+	app.Routes(func(r chi.Router) {
+		r.Post("/login/{name}", func(w http.ResponseWriter, r *http.Request) {
+			p := map[string]*auth.Principal{"anna": anna, "bert": bert}[chi.URLParam(r, "name")]
+			if err := auth.Login(r.Context(), p); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
+		})
+		r.Post("/logout", func(_ http.ResponseWriter, r *http.Request) { auth.Logout(r.Context()) })
+		r.Get("/public", whoami)
+		r.With(a.Require()).Get("/me", whoami)
+	})
+	srv := tegeltest.Start(t, app)
+	do := func(method, path string, c *http.Cookie, header ...string) (tegeltest.Response, *http.Cookie) {
+		req := srv.NewRequest(method, path, nil)
+		if c != nil {
+			req.AddCookie(c)
+		}
+		for i := 0; i+1 < len(header); i += 2 {
+			req.Header.Set(header[i], header[i+1])
+		}
+		res := srv.Do(req)
+		cookies := (&http.Response{Header: res.Header}).Cookies()
+		if len(cookies) == 0 {
+			return res, nil
+		}
+		return res, cookies[0]
+	}
+	_, bertCookie := do(http.MethodPost, "/login/bert", nil)
+	if bertCookie == nil {
+		t.Fatal("login: no cookie")
+	}
+	if res, _ := do(http.MethodGet, "/public", bertCookie); res.Status != http.StatusOK || res.Body != "anonymous" {
+		t.Fatalf("public: %+v", res)
+	}
+	if res, _ := do(http.MethodGet, "/me", bertCookie); res.Status != http.StatusUnauthorized {
+		t.Fatalf("me: %+v", res)
+	}
+	// Other credentials still count.
+	if res, _ := do(http.MethodGet, "/me", bertCookie, "Authorization", "Bearer good-anna"); res.Body != "anna via bearer" {
+		t.Fatalf("bearer next to a rejected session: %+v", res)
+	}
+	if res, c := do(http.MethodPost, "/logout", bertCookie); res.Status != http.StatusOK || c == nil || c.MaxAge >= 0 {
+		t.Fatalf("logout: %+v %v", res, c)
+	}
+	_, bertCookie = do(http.MethodPost, "/login/bert", nil)
+	res, annaCookie := do(http.MethodPost, "/login/anna", bertCookie)
+	if res.Status != http.StatusOK || annaCookie == nil {
+		t.Fatalf("login over a rejected session: %+v", res)
+	}
+	if res, _ := do(http.MethodGet, "/me", annaCookie); res.Body != "anna via session" {
+		t.Fatalf("me after login: %+v", res)
+	}
+}
+
 func TestPrincipalHelpers(t *testing.T) {
 	if !anna.HasRole("admin") || bert.HasRole("admin") || !bert.HasAnyRole("x", "user") {
 		t.Fatal("roles")

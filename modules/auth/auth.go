@@ -102,6 +102,7 @@ func New(app *core.App, authenticators ...Authenticator) *Auth {
 // in, so this is where a user who was disabled or deleted since loses
 // access: check returns ErrInvalidCredentials (401) for them, nil for
 // principals it has no say over, and any other error when it can't tell.
+// A rejected session principal leaves the request anonymous instead.
 // Call it before the app starts, e.g. a.CheckSubjects(users.Active).
 func (a *Auth) CheckSubjects(check func(ctx context.Context, p *Principal) error) {
 	a.checks = append(a.checks, check)
@@ -149,7 +150,12 @@ func (a *Auth) middleware(next http.Handler) http.Handler {
 			}
 			switch {
 			case errors.Is(err, ErrInvalidCredentials):
-				invalid = true
+				// A session the browser sends on its own isn't a credential
+				// the client chose: a rejected one leaves the request
+				// anonymous, so public pages, login and logout still work.
+				if _, isSession := au.(*sessionAuth); !isSession {
+					invalid = true
+				}
 				continue
 			case errors.Is(err, ErrUnavailable):
 				a.log.WarnContext(r.Context(), "authentication unavailable", "scheme", au.Scheme().Name, "err", err)
