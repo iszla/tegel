@@ -1,6 +1,7 @@
 package scaffold
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -49,8 +50,11 @@ type FinalizeOptions struct {
 	// service's kits need.
 	GoGet       []string
 	NPMPackages []string
-	Stdout      io.Writer
-	Stderr      io.Writer
+	// Verbose shows the tools' own output; otherwise it is shown only
+	// for a step that fails.
+	Verbose bool
+	Stdout  io.Writer
+	Stderr  io.Writer
 }
 
 // Finalize runs in a freshly written service: go mod tidy (resolving tegel
@@ -66,7 +70,7 @@ func Finalize(ctx context.Context, dir string, c *catalog.Catalog, o Options, f 
 	for _, m := range mods {
 		has[m.ID] = true
 	}
-	sh := shell{ctx: ctx, dir: dir, stdout: f.Stdout, stderr: f.Stderr}
+	sh := shell{ctx: ctx, dir: dir, stdout: f.Stdout, stderr: f.Stderr, verbose: f.Verbose}
 
 	// manual is how the developer runs a step by hand, in the service.
 	type step struct {
@@ -128,6 +132,9 @@ func Finalize(ctx context.Context, dir string, c *catalog.Catalog, o Options, f 
 	}
 
 	for i, s := range steps {
+		if _, err := fmt.Fprintf(f.Stdout, "Running %s\n", s.manual); err != nil {
+			return err
+		}
 		if err := s.run(); err != nil {
 			var left []string
 			for _, s := range steps[i:] {
@@ -186,10 +193,13 @@ func CopyModuleMigrations(ctx context.Context, dir string, stdout io.Writer) err
 	return err
 }
 
-// AddDependencies installs a kit's dependencies in an existing service:
-// go get, go mod tidy, and npm install in web/ when it has npm packages.
-func AddDependencies(ctx context.Context, dir string, goGet, npmPackages []string, stdout, stderr io.Writer) error {
-	sh := shell{ctx: ctx, dir: dir, stdout: stdout, stderr: stderr}
+// AddDependencies installs a kit's dependencies (f.GoGet, f.NPMPackages)
+// in an existing service: go get, go mod tidy, and npm install in web/
+// when it has npm packages.
+func AddDependencies(ctx context.Context, dir string, f FinalizeOptions) error {
+	stdout := f.Stdout
+	sh := shell{ctx: ctx, dir: dir, stdout: stdout, stderr: f.Stderr, verbose: f.Verbose}
+	goGet, npmPackages := f.GoGet, f.NPMPackages
 	if len(goGet) > 0 {
 		if err := sh.run("", "go", append([]string{"get"}, goGet...)...); err != nil {
 			return fmt.Errorf("go get: %w", err)
@@ -213,6 +223,7 @@ type shell struct {
 	ctx            context.Context
 	dir            string
 	stdout, stderr io.Writer
+	verbose        bool // pass the tools' output through, not only on failure
 }
 
 func (s shell) cmd(sub, name string, args ...string) *exec.Cmd {
@@ -221,14 +232,24 @@ func (s shell) cmd(sub, name string, args ...string) *exec.Cmd {
 	// The new service is its own module, even when created inside a workspace;
 	// never hang on a git credential prompt.
 	cmd.Env = append(os.Environ(), "GOWORK=off", "GIT_TERMINAL_PROMPT=0")
-	cmd.Stderr = s.stderr
 	return cmd
 }
 
+// run runs a tool. Its output (go's module lookups, npm's progress) is
+// shown when the tool fails or the shell is verbose.
 func (s shell) run(sub, name string, args ...string) error {
 	cmd := s.cmd(sub, name, args...)
-	cmd.Stdout = s.stdout
-	return cmd.Run()
+	if s.verbose {
+		cmd.Stdout, cmd.Stderr = s.stdout, s.stderr
+		return cmd.Run()
+	}
+	var out bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &out
+	err := cmd.Run()
+	if err != nil {
+		_, _ = s.stderr.Write(out.Bytes())
+	}
+	return err
 }
 
 func (s shell) output(name string, args ...string) ([]byte, error) {

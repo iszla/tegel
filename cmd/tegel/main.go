@@ -42,6 +42,7 @@ Flags for new:
   --kit <ids>         comma-separated kits; the modules they need are added
   --local <dir>       build against a local tegel checkout (replace directives)
   --skip-install      only write files: no go mod tidy, no npm
+  --verbose           show the output of go and npm (else only when they fail)
 `
 
 func main() {
@@ -141,6 +142,7 @@ func runNew(c *catalog.Catalog, args []string, stdin io.Reader, stdout, stderr i
 	fs.StringVar(&kitIDs, "kit", "", "comma-separated kit ids")
 	fs.StringVar(&o.Local, "local", "", "local tegel checkout")
 	fs.BoolVar(&skipInstall, "skip-install", false, "only write files")
+	verbose := fs.Bool("verbose", false, "show the output of go and npm")
 
 	// Allow the directory anywhere among the flags, but nothing else:
 	// a stray argument would silently drop the flags after it.
@@ -236,7 +238,7 @@ func runNew(c *catalog.Catalog, args []string, stdin io.Reader, stdout, stderr i
 	if !skipInstall {
 		_, npmErr := exec.LookPath("npm")
 		err := scaffold.Finalize(context.Background(), dir, c, o, scaffold.FinalizeOptions{
-			NPM: npmErr == nil, GoGet: goGet, NPMPackages: npmPkgs, Stdout: stdout, Stderr: stderr,
+			NPM: npmErr == nil, GoGet: goGet, NPMPackages: npmPkgs, Verbose: *verbose, Stdout: stdout, Stderr: stderr,
 		})
 		if err != nil {
 			return fmt.Errorf("files are written to %s, but setup failed: %w", dir, err)
@@ -297,6 +299,7 @@ func runAddKit(c *catalog.Catalog, args []string, stdout, stderr io.Writer, tty 
 	fs.SetOutput(stderr)
 	dir := fs.String("dir", ".", "the service directory")
 	skipInstall := fs.Bool("skip-install", false, "only copy files: no go get, go mod tidy or npm")
+	verbose := fs.Bool("verbose", false, "show the output of go and npm")
 	var ids []string
 	for len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 		ids, args = append(ids, strings.Split(args[0], ",")...), args[1:]
@@ -343,7 +346,10 @@ func runAddKit(c *catalog.Catalog, args []string, stdout, stderr io.Writer, tty 
 		fmt.Fprintf(stdout, "Copied kit %s into %s (recorded in %s).\n", k.ID, *dir, kit.RecordPath)
 	}
 	if !*skipInstall {
-		if err := scaffold.AddDependencies(context.Background(), *dir, goGet, npmPkgs, stdout, stderr); err != nil {
+		err := scaffold.AddDependencies(context.Background(), *dir, scaffold.FinalizeOptions{
+			GoGet: goGet, NPMPackages: npmPkgs, Verbose: *verbose, Stdout: stdout, Stderr: stderr,
+		})
+		if err != nil {
 			return fmt.Errorf("the kit files are copied, but installing dependencies failed: %w", err)
 		}
 	} else {

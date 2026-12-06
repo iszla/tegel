@@ -22,6 +22,7 @@ tegel migrations --dir shop    # copy new module migrations, e.g. after upgradin
 | `--kit` | comma-separated kits; the modules and kits they need are added |
 | `--local <dir>` | build against a local tegel checkout (`replace` directives for every tegel module) |
 | `--skip-install` | only write files: no `go mod tidy`, no npm |
+| `--verbose` | show the output of go and npm (by default only a failing step shows it); also for `tegel add kit` |
 
 ## Module migrations
 
