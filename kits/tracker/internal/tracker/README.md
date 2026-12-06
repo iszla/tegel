@@ -39,7 +39,7 @@ Work tracking: tasks nested to any depth (initiatives → epics → tasks → su
 
 ## The app
 
-At `/tracker` (`/<tenant>/tracker` in tenant path mode). The list's filters live in the URL, so views can be shared; which columns and fields show on the list, cards and the task page is each user's choice, kept on the server per view (`/prefs/{view}`, JSON the app owns). `Ctrl/Cmd+K` jumps to a key, searches, or runs a command. Admin holds projects and their access (for leads), statuses and members (for admins). The first user with the `admin` role (`app users create <name> --role admin`) becomes the tenant's owner (`authz.WithBootstrapRole("admin")` in `main.go`).
+At `/tracker` (`/<tenant>/tracker` in tenant path mode). The list's filters live in the URL, so views can be shared; which columns and fields show on the list, cards and the task page is each user's choice, kept on the server per view (`/prefs/{view}`, JSON the app owns). `Ctrl/Cmd+K` jumps to a key, searches, or runs a command. Admin holds projects and their access (for leads), statuses and members (for admins). The first user with the `admin` role (`go run . users create <name> --role admin`, as the service's README shows) becomes the tenant's owner (`authz.WithBootstrapRole("admin")` in `main.go`).
 
 ## Who may do what
 
