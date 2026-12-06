@@ -17,6 +17,7 @@ import (
 	"github.com/iszla/tegel/modules/audit"
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/authz"
+	"github.com/iszla/tegel/modules/db"
 	"github.com/iszla/tegel/modules/db/sqlite"
 	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/tenant"
@@ -63,6 +64,7 @@ type change struct {
 
 type env struct {
 	az  *authz.Authz
+	db  *db.DB
 	srv *tegeltest.Server
 
 	mu      sync.Mutex
@@ -91,6 +93,7 @@ func setupWith(t *testing.T, opts []authz.Option, envVars ...string) *env {
 	migrate.New(app, database, migrate.MustMerge(authz.Migrations))
 	a := auth.New(app, bearer{})
 	e.az = authz.New(app, database, opts...)
+	e.db = database
 	e.az.OnChange(func(_ context.Context, tenant string, users []string) {
 		e.mu.Lock()
 		defer e.mu.Unlock()

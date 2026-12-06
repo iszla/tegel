@@ -24,6 +24,14 @@ r.With(a.Require(), az.Require("task.edit", func(r *http.Request) string { retur
 
 // Outside a request (webhooks, live streams, jobs)
 az.For("acme", "app:github").Can(ctx, "task.view", "project:design")
+
+// Inside a transaction: read through it, never the pool
+err := database.Tx(ctx, func(tx *sql.Tx) error {
+	ok, err := az.In(tx).Can(ctx, "task.edit", "project:design")             // the caller in ctx
+	ok, err = az.In(tx).For("acme", "user:anna").Can(ctx, "task.view", scope) // anyone
+	scopes, all, err := az.In(tx).Scopes(ctx, "task.view")
+	…
+})
 ```
 
 ## Model
@@ -41,6 +49,7 @@ az.For("acme", "app:github").Can(ctx, "task.view", "project:design")
 - `Can`, `Scopes` and `Require` use the tenant and principal in ctx. Without a tenant they fail with `ErrNoTenant`; without a principal the answer is no.
 - **Fail closed:** `Require` answers 500 on an error, 403 when denied. Put it after `auth`'s `Require`, so anonymous callers get 401.
 - Grants are loaded once per request (one query) and kept for the request. `For` returns a `Checker` that loads once and keeps its answers: make a new one to see later changes, and use `OnChange` to know when.
+- **Inside a transaction, check through it:** `az.In(tx)` has `Can`, `Scopes` and `For`, and reads through `tx` (any `authz.Querier`: `*sql.Tx`, `*db.DB`, sqlc's DBTX). `az.Can`, `az.Scopes` and `az.For(…)` read through the pool, so a check while your transaction is open needs a second connection while you hold one: with as many concurrent requests as the pool has connections (`db.pool.max_open_conns`, default 10), every one waits for a connection only they can free, until their context ends (on SQLite, also behind the transaction's write lock). The exception is a check already loaded earlier in the same request, before the transaction started. Checks through `In` see the transaction's own uncommitted writes, load on every `Can`/`Scopes` call (reuse a `Checker` from `In(tx).For` for many checks of one subject) and never bootstrap an owner (the request middleware does that before the handler).
 - **OnChange** is called after every committed change with the users whose permissions may have changed, or `nil` for every user of the tenant (role changes, `Everyone` grants). Grants to apps call nothing.
 
 ## Zero-config behaviour

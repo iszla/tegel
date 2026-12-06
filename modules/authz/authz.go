@@ -653,6 +653,7 @@ func (a *Authz) Grants(ctx context.Context, f GrantFilter) ([]GrantEntry, error)
 // later changes.
 type Checker struct {
 	a       *Authz
+	q       Querier // nil: the pool
 	tenant  string
 	subject string
 	roles   []string // for bootstrap; only from a request's principal
@@ -666,6 +667,75 @@ type Checker struct {
 // webhook owners, live streams, background jobs.
 func (a *Authz) For(tenantID, subject string) *Checker {
 	return &Checker{a: a, tenant: tenantID, subject: subject}
+}
+
+// Querier is what checks read through: a transaction (*sql.Tx), the pool
+// (*db.DB, *sql.DB) or sqlc's DBTX.
+type Querier interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
+// Checks are permission checks that read through a Querier, from In.
+type Checks struct {
+	a *Authz
+	q Querier
+}
+
+// In returns checks that read through q, usually the caller's
+// transaction, instead of the pool. Use it for every check made while a
+// transaction is open: a check through the pool needs a second connection
+// while the transaction holds one, so as many concurrent callers as the
+// pool has connections wait on each other until their deadline (and on
+// SQLite, a reader waits for the transaction's write lock). Checks through
+// q also see q's uncommitted writes. They don't use the request's cache
+// and never bootstrap an owner (the request middleware does that before
+// the handler).
+//
+//	err := database.Tx(ctx, func(tx *sql.Tx) error {
+//	    ok, err := az.In(tx).Can(ctx, "task.edit", scope)               // the caller in ctx
+//	    ok, err = az.In(tx).For(tenantID, "user:anna").Can(ctx, perm, scope) // anyone
+//	    ...
+//	})
+func (a *Authz) In(q Querier) Checks { return Checks{a: a, q: q} }
+
+// For returns a Checker for subject in tenant that reads through the
+// Checks' Querier.
+func (c Checks) For(tenantID, subject string) *Checker {
+	return &Checker{a: c.a, q: c.q, tenant: tenantID, subject: subject}
+}
+
+// Can reports whether the caller in ctx has perm on scope, like Authz.Can.
+func (c Checks) Can(ctx context.Context, perm, scope string) (bool, error) {
+	ch, err := c.caller(ctx)
+	if ch == nil || err != nil {
+		return false, err
+	}
+	return ch.Can(ctx, perm, scope)
+}
+
+// Scopes lists the scopes on which the caller in ctx has perm, like
+// Authz.Scopes.
+func (c Checks) Scopes(ctx context.Context, perm string) (scopes []string, all bool, err error) {
+	ch, err := c.caller(ctx)
+	if ch == nil || err != nil {
+		return nil, false, err
+	}
+	return ch.Scopes(ctx, perm)
+}
+
+// caller returns a Checker for ctx's tenant and principal; nil without a
+// principal.
+func (c Checks) caller(ctx context.Context) (*Checker, error) {
+	t, ok := tenant.Lookup(ctx)
+	if !ok {
+		return nil, ErrNoTenant
+	}
+	p, ok := auth.From(ctx)
+	if !ok {
+		return nil, nil
+	}
+	return c.For(t, SubjectOf(p)), nil
 }
 
 // SubjectOf returns the authz subject of an authenticated principal.
@@ -806,11 +876,17 @@ func (c *Checker) Scopes(ctx context.Context, perm string) (scopes []string, all
 }
 
 func (c *Checker) load(ctx context.Context) error {
-	c.once.Do(func() { c.perms, c.err = c.a.load(ctx, c.tenant, c.subject, c.roles) })
+	c.once.Do(func() {
+		q := c.q
+		if q == nil {
+			q = c.a.db
+		}
+		c.perms, c.err = c.a.load(ctx, q, c.tenant, c.subject, c.roles)
+	})
 	return c.err
 }
 
-func (a *Authz) load(ctx context.Context, t, subject string, roles []string) (map[string]map[string]bool, error) {
+func (a *Authz) load(ctx context.Context, q Querier, t, subject string, roles []string) (map[string]map[string]bool, error) {
 	perms := map[string]map[string]bool{}
 	kind, id, _ := strings.Cut(subject, ":")
 	var query string
@@ -821,7 +897,7 @@ func (a *Authz) load(ctx context.Context, t, subject string, roles []string) (ma
 			return nil, err
 		}
 		var one int
-		err := a.db.QueryRowContext(ctx, a.q(`SELECT 1 FROM tegel_authz_members WHERE tenant_id = $1 AND user_id = $2`), t, id).Scan(&one)
+		err := q.QueryRowContext(ctx, a.q(`SELECT 1 FROM tegel_authz_members WHERE tenant_id = $1 AND user_id = $2`), t, id).Scan(&one)
 		if errors.Is(err, sql.ErrNoRows) {
 			return perms, nil
 		}
@@ -835,7 +911,7 @@ func (a *Authz) load(ctx context.Context, t, subject string, roles []string) (ma
 	default:
 		return nil, fmt.Errorf("%w: subject %q", ErrInvalid, subject)
 	}
-	rows, err := a.db.QueryContext(ctx, a.q(`SELECT g.scope, CASE WHEN g.role_id = 'owner' THEN '*' ELSE COALESCE(p.perm, '') END
+	rows, err := q.QueryContext(ctx, a.q(`SELECT g.scope, CASE WHEN g.role_id = 'owner' THEN '*' ELSE COALESCE(p.perm, '') END
 FROM tegel_authz_grants g
 LEFT JOIN tegel_authz_role_perms p ON p.tenant_id = g.tenant_id AND p.role_id = g.role_id
 WHERE g.tenant_id = $1 AND (`+query+`)`), args...)
