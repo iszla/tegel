@@ -9,6 +9,7 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
+	"embed"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -127,7 +128,14 @@ var (
 	roleID      = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,62}$`)
 )
 
-// New stores authz data in database; its tables are created at start.
+// Migrations are the module's SQL (tables tegel_authz_*). The service
+// applies them through its migrations/ folder; see modules/migrate.
+//
+//go:embed migrations/*.sql
+var Migrations embed.FS
+
+// New stores authz data in database, in tables from Migrations (checked at
+// start).
 func New(app *core.App, database *db.DB, opts ...Option) *Authz {
 	a := &Authz{db: database, log: app.Logger("authz"), now: time.Now, cfg: Config{BootstrapTenants: []string{"default"}}}
 	for _, o := range opts {
@@ -169,57 +177,15 @@ func (a *Authz) q(query string) string {
 }
 
 func (a *Authz) start(ctx context.Context) error {
-	for _, stmt := range []string{
-		`CREATE TABLE IF NOT EXISTS tegel_authz_members (
-	tenant_id  TEXT NOT NULL,
-	user_id    TEXT NOT NULL,
-	created_ms BIGINT NOT NULL,
-	PRIMARY KEY (tenant_id, user_id)
-)`,
-		`CREATE TABLE IF NOT EXISTS tegel_authz_groups (
-	tenant_id TEXT NOT NULL,
-	id        TEXT NOT NULL,
-	name      TEXT NOT NULL,
-	PRIMARY KEY (tenant_id, id)
-)`,
-		`CREATE TABLE IF NOT EXISTS tegel_authz_group_members (
-	tenant_id TEXT NOT NULL,
-	group_id  TEXT NOT NULL,
-	user_id   TEXT NOT NULL,
-	PRIMARY KEY (tenant_id, group_id, user_id)
-)`,
-		`CREATE INDEX IF NOT EXISTS tegel_authz_group_members_user ON tegel_authz_group_members (tenant_id, user_id)`,
-		`CREATE TABLE IF NOT EXISTS tegel_authz_roles (
-	tenant_id TEXT NOT NULL,
-	id        TEXT NOT NULL,
-	name      TEXT NOT NULL,
-	PRIMARY KEY (tenant_id, id)
-)`,
-		`CREATE TABLE IF NOT EXISTS tegel_authz_role_perms (
-	tenant_id TEXT NOT NULL,
-	role_id   TEXT NOT NULL,
-	perm      TEXT NOT NULL,
-	PRIMARY KEY (tenant_id, role_id, perm)
-)`,
-		`CREATE TABLE IF NOT EXISTS tegel_authz_grants (
-	tenant_id TEXT NOT NULL,
-	subject   TEXT NOT NULL,
-	role_id   TEXT NOT NULL,
-	scope     TEXT NOT NULL,
-	PRIMARY KEY (tenant_id, subject, role_id, scope)
-)`,
-		`CREATE INDEX IF NOT EXISTS tegel_authz_grants_role ON tegel_authz_grants (tenant_id, role_id, scope)`,
-		`CREATE TABLE IF NOT EXISTS tegel_authz_bootstrap (
-	tenant_id  TEXT PRIMARY KEY,
-	user_id    TEXT NOT NULL,
-	created_ms BIGINT NOT NULL
-)`,
-	} {
-		if _, err := a.db.ExecContext(ctx, a.q(stmt)); err != nil {
-			return fmt.Errorf("authz: creating tables: %w", err)
-		}
-	}
-	return nil
+	return a.db.CheckTables(ctx, "authz", map[string][]string{
+		"tegel_authz_members":       {"tenant_id", "user_id", "created_ms"},
+		"tegel_authz_groups":        {"tenant_id", "id", "name"},
+		"tegel_authz_group_members": {"tenant_id", "group_id", "user_id"},
+		"tegel_authz_roles":         {"tenant_id", "id", "name"},
+		"tegel_authz_role_perms":    {"tenant_id", "role_id", "perm"},
+		"tegel_authz_grants":        {"tenant_id", "subject", "role_id", "scope"},
+		"tegel_authz_bootstrap":     {"tenant_id", "user_id", "created_ms"},
+	})
 }
 
 // change runs fn in a transaction. After commit it notifies OnChange with

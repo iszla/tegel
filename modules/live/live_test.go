@@ -17,6 +17,7 @@ import (
 	"github.com/iszla/tegel/modules/db"
 	"github.com/iszla/tegel/modules/db/sqlite"
 	"github.com/iszla/tegel/modules/live"
+	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/telemetry"
 	"github.com/iszla/tegel/modules/tenant"
 	"github.com/iszla/tegel/tegeltest"
@@ -81,6 +82,7 @@ func setupOn(t *testing.T, open func(*core.App) *db.DB, before func(*core.App), 
 	app.Use(tenantFromHeader)
 	d := open(app)
 	auth.New(app, bearer{})
+	migrate.New(app, d, migrate.MustMerge(authz.Migrations))
 	az := authz.New(app, d)
 	l := live.New(app, d, az)
 	// Boards are open to anyone, their events checked with task.view.

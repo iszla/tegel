@@ -11,13 +11,16 @@ import (
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/authz"
 	"github.com/iszla/tegel/modules/db/postgres"
+	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/tegeltest"
 	"github.com/iszla/tegel/tegeltest/containers"
 )
 
 func TestPostgres(t *testing.T) {
-	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_URL="+containers.Postgres(t), "TEGEL_AUTHZ_BOOTSTRAP_ROLE=admin"))
-	az := authz.New(app, postgres.New(app))
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_URL="+containers.Postgres(t), "TEGEL_AUTHZ_BOOTSTRAP_ROLE=admin", "TEGEL_AUTHZ_BOOTSTRAP_TENANTS=acme"))
+	d := postgres.New(app)
+	migrate.New(app, d, migrate.MustMerge(authz.Migrations))
+	az := authz.New(app, d)
 	tegeltest.Start(t, app)
 
 	// Bootstrap through a principal, outside HTTP.

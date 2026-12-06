@@ -10,6 +10,7 @@ require (
 	github.com/iszla/tegel/modules/db v0.2.1
 	github.com/iszla/tegel/modules/db/postgres v0.2.1
 	github.com/iszla/tegel/modules/db/sqlite v0.3.1
+	github.com/iszla/tegel/modules/migrate v0.0.0
 	github.com/iszla/tegel/modules/telemetry v0.2.1
 	github.com/iszla/tegel/modules/tenant v0.1.0
 	github.com/iszla/tegel/tegeltest v0.2.1
@@ -138,3 +139,5 @@ replace github.com/iszla/tegel/tegeltest => ../../tegeltest
 replace github.com/iszla/tegel/tegeltest/containers => ../../tegeltest/containers
 
 replace github.com/iszla/tegel/modules/telemetry => ../telemetry
+
+replace github.com/iszla/tegel/modules/migrate => ../migrate

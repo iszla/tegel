@@ -88,6 +88,7 @@ func setupWith(t *testing.T, opts []authz.Option, envVars ...string) *env {
 	app := tegeltest.New(t, tegeltest.WithEnv(envVars...))
 	app.Use(tenantFromHeader)
 	database := sqlite.New(app, sqlite.WithPath(t.TempDir()+"/a.db"))
+	migrate.New(app, database, migrate.MustMerge(authz.Migrations))
 	a := auth.New(app, bearer{})
 	e.az = authz.New(app, database, opts...)
 	e.az.OnChange(func(_ context.Context, tenant string, users []string) {
@@ -404,7 +405,9 @@ func TestGrantOwnerCommand(t *testing.T) {
 	dir := t.TempDir()
 	run := func(args ...string) error {
 		app := tegeltest.New(t, tegeltest.WithCoreOptions(core.WithArgs(args)))
-		authz.New(app, sqlite.New(app, sqlite.WithPath(dir+"/a.db")))
+		d := sqlite.New(app, sqlite.WithPath(dir+"/a.db"))
+		migrate.New(app, d, migrate.MustMerge(authz.Migrations))
+		authz.New(app, d)
 		return app.RunContext(context.Background())
 	}
 	if err := run("authz", "grant-owner", "acme"); err == nil {
@@ -414,7 +417,9 @@ func TestGrantOwnerCommand(t *testing.T) {
 		t.Fatal(err)
 	}
 	app := tegeltest.New(t)
-	az := authz.New(app, sqlite.New(app, sqlite.WithPath(dir+"/a.db")))
+	d := sqlite.New(app, sqlite.WithPath(dir+"/a.db"))
+	migrate.New(app, d, migrate.MustMerge(authz.Migrations))
+	az := authz.New(app, d)
 	tegeltest.Start(t, app)
 	ctx := tenant.With(context.Background(), "acme")
 	if ok, _ := az.IsMember(ctx, "usr_1"); !ok {
@@ -506,7 +511,7 @@ func TestOnChange(t *testing.T) {
 func TestChangesAreAudited(t *testing.T) {
 	app := tegeltest.New(t)
 	database := sqlite.New(app, sqlite.WithPath(t.TempDir()+"/a.db"))
-	migrate.New(app, database, migrate.MustMerge(audit.Migrations))
+	migrate.New(app, database, migrate.MustMerge(audit.Migrations, authz.Migrations))
 	log := audit.New(app, database)
 	az := authz.New(app, database, authz.WithAudit(log))
 	tegeltest.Start(t, app)

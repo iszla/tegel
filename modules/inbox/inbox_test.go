@@ -17,6 +17,7 @@ import (
 	"github.com/iszla/tegel/modules/db/sqlite"
 	"github.com/iszla/tegel/modules/inbox"
 	"github.com/iszla/tegel/modules/live"
+	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/tenant"
 	"github.com/iszla/tegel/modules/tenant/tenanttest"
 	"github.com/iszla/tegel/tegeltest"
@@ -46,6 +47,7 @@ func setup(t testing.TB) *env {
 func setupWith(t testing.TB, app *core.App, d *db.DB) *env {
 	t.Helper()
 	e := &env{t: t, db: d, now: time.UnixMilli(1_000_000_000_000).UTC()}
+	migrate.New(app, d, migrate.MustMerge(authz.Migrations))
 	e.az = authz.New(app, d)
 	l := live.New(app, d, e.az)
 	e.inbox = inbox.New(app, d, e.az, inbox.WithLive(l))

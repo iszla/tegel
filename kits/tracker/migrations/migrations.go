@@ -11,6 +11,7 @@ import (
 	"github.com/iszla/tegel/modules/audit"
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/auth/local"
+	"github.com/iszla/tegel/modules/authz"
 	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/session"
 )
@@ -23,6 +24,7 @@ var FS = migrate.MustMerge( //nolint:gochecknoglobals // stands in for a service
 	audit.Migrations,
 	auth.Migrations,
 	local.Migrations,
+	authz.Migrations,
 	session.Migrations,
 	own,
 )

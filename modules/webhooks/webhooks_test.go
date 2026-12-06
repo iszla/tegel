@@ -23,6 +23,7 @@ import (
 	"github.com/iszla/tegel/modules/db/sqlite"
 	"github.com/iszla/tegel/modules/jobs"
 	"github.com/iszla/tegel/modules/keyring"
+	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/tenant"
 	"github.com/iszla/tegel/modules/tenant/tenanttest"
 	"github.com/iszla/tegel/modules/webhooks"
@@ -115,6 +116,7 @@ func setup(t testing.TB) *env {
 func setupWith(t testing.TB, app *core.App, d *db.DB) *env {
 	t.Helper()
 	e := &env{t: t, app: app, db: d, recv: newReceiver(t)}
+	migrate.New(app, d, migrate.MustMerge(authz.Migrations))
 	e.az = authz.New(app, d)
 	keys := keyring.New(app)
 	j := jobs.New(app)
