@@ -187,15 +187,26 @@ func retryAfter(res *http.Response) (time.Duration, bool) {
 	return 0, false
 }
 
+// firstHost is the host a call started at: a redirected request carries the
+// response that caused it, back to the first request.
+func firstHost(req *http.Request) string {
+	for req.Response != nil && req.Response.Request != nil {
+		req = req.Response.Request
+	}
+	return req.URL.Host
+}
+
 func (t *transport) RoundTrip(req *http.Request) (*http.Response, error) {
 	ctx := req.Context()
 	req = req.Clone(ctx)
 	if req.Header.Get("User-Agent") == "" && t.cfg.UserAgent != "" {
 		req.Header.Set("User-Agent", t.cfg.UserAgent)
 	}
-	for k, v := range t.cfg.Headers {
-		if req.Header.Get(k) == "" {
-			req.Header.Set(k, v)
+	if firstHost(req) == req.URL.Host {
+		for k, v := range t.cfg.Headers {
+			if req.Header.Get(k) == "" {
+				req.Header.Set(k, v)
+			}
 		}
 	}
 	canRetry := retryable(req)

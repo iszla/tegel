@@ -44,7 +44,7 @@ if errors.Is(err, httpclient.ErrBlocked) { ... } // refused, not retried
 |---|---|
 | `timeout` | `30s` (`0`: none) |
 | `user_agent` | `<app name> (tegel)` |
-| `headers` | `{}`, added when the request doesn't set them (e.g. an API key: `TEGEL_HTTPCLIENT_WEATHER_HEADERS_FILE`) |
+| `headers` | `{}`, added when the request doesn't set them (e.g. an API key: `TEGEL_HTTPCLIENT_WEATHER_HEADERS_FILE`). Not added after a redirect to another host, so the key stays with the API |
 | `retries` | `2` |
 | `retry_wait_min` / `retry_wait_max` | `500ms` / `10s` |
 | `rate.limit` / `rate.period` | `0` (off) / |

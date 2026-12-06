@@ -178,6 +178,35 @@ func TestHeadersAndBaseTransport(t *testing.T) {
 	}
 }
 
+// Configured headers (API keys) go only to the host the call started at,
+// never along a redirect to another host.
+func TestHeadersStayOnTheFirstHost(t *testing.T) {
+	var other atomic.Value
+	elsewhere := server(t, func(_ http.ResponseWriter, r *http.Request) { other.Store(r.Header.Get("X-Api-Key")) })
+	var same atomic.Value
+	api := server(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/same":
+			http.Redirect(w, r, "/landed", http.StatusFound)
+		case "/landed":
+			same.Store(r.Header.Get("X-Api-Key"))
+		default:
+			// The same server under another host name.
+			http.Redirect(w, r, strings.Replace(elsewhere.URL, "127.0.0.1", "localhost", 1)+"/x", http.StatusFound)
+		}
+	})
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_HTTPCLIENT_API_HEADERS=X-Api-Key=s3cret"))
+	c := httpclient.New(app, "api")
+	get(t, c, api.URL+"/away")
+	get(t, c, api.URL+"/same")
+	if got := other.Load(); got != "" {
+		t.Errorf("redirect target got %q", got)
+	}
+	if got := same.Load(); got != "s3cret" {
+		t.Errorf("same-host redirect got %q", got)
+	}
+}
+
 func TestTimeout(t *testing.T) {
 	s := server(t, func(http.ResponseWriter, *http.Request) { time.Sleep(200 * time.Millisecond) })
 	c := httpclient.New(tegeltest.New(t, tegeltest.WithEnv("TEGEL_HTTPCLIENT_API_TIMEOUT=50ms", "TEGEL_HTTPCLIENT_API_RETRIES=0")), "api")
