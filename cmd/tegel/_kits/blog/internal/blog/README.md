@@ -32,7 +32,7 @@ Those roles are global, but tenants are not: with more than one tenant (`tenant.
 |---|---|---|
 | `prefix` | `/blog` | where the public pages live |
 | `title`, `description` | `Blog`, empty | shown in pages and RSS |
-| `base_url` | the request's host | for absolute links in RSS, e.g. `https://example.com` |
+| `base_url` | the request's host | for absolute links in RSS, e.g. `https://example.com`. Set it in production: without it the links follow the request's `Host` and `X-Forwarded-Proto`, so the feed is sent `Cache-Control: private` (`public` with it) |
 | `page_size` | `10` | posts per page |
 | `date_format` | `2 January 2006` | Go time layout |
 

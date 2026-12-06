@@ -84,6 +84,10 @@ func (b *Blog) rss(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/rss+xml; charset=utf-8")
-	w.Header().Set("Cache-Control", "public, max-age=300")
+	cache := "public, max-age=300"
+	if b.cfg.BaseURL == "" {
+		cache = "private, max-age=300" // links come from the request's Host: no shared cache may keep them
+	}
+	w.Header().Set("Cache-Control", cache)
 	_, _ = w.Write(append([]byte(xml.Header), out...))
 }

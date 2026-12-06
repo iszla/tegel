@@ -78,14 +78,14 @@ func (c client) do(method, path, user string, body any) tegeltest.Response {
 	return c.srv.Do(req)
 }
 
-func start(t *testing.T) client {
+func start(t *testing.T, env ...string) client {
 	t.Helper()
-	app := tegeltest.New(t, tegeltest.WithEnv(
-		"TEGEL_DB_PATH="+filepath.Join(t.TempDir(), "blog.db"),
-		"TEGEL_STORAGE_ROOT="+t.TempDir(),
-		"TEGEL_KEYRING_KEYS=test="+testKey,
+	app := tegeltest.New(t, tegeltest.WithEnv(append([]string{
+		"TEGEL_DB_PATH=" + filepath.Join(t.TempDir(), "blog.db"),
+		"TEGEL_STORAGE_ROOT=" + t.TempDir(),
+		"TEGEL_KEYRING_KEYS=test=" + testKey,
 		"TEGEL_SSR_COOKIE_SECURE=false",
-	))
+	}, env...)...))
 	d := sqlite.New(app)
 	migrate.New(app, d, migrations.FS)
 	app.Use(func(next http.Handler) http.Handler {
@@ -201,6 +201,27 @@ func TestSignedInWithoutRoleIsForbidden(t *testing.T) {
 	r := c.do(http.MethodGet, "/api/blog/me", "usr_n:none", nil)
 	if r.Status != http.StatusForbidden || !strings.Contains(r.Body, "blog-writer") {
 		t.Fatalf("no role: %d %s", r.Status, r.Body)
+	}
+}
+
+// Without base_url the feed's links come from the request's Host, so no
+// shared cache may keep it for other readers; with base_url they may.
+func TestFeedFromRequestHostIsNotSharedCached(t *testing.T) {
+	for _, c := range []struct {
+		env, origin, cache string
+	}{
+		{"", "http://evil.example/", "private, max-age=300"},
+		{"TEGEL_BLOG_BASE_URL=https://blog.example", "https://blog.example/", "public, max-age=300"},
+	} {
+		cl := start(t, c.env)
+		p := decode[blog.PostDTO](t, cl.do(http.MethodPost, "/api/blog/posts", "usr_e:editor", blog.DraftDTO{Title: "Hi", Body: doc("x")}))
+		cl.do(http.MethodPost, "/api/blog/posts/"+p.ID+"/publish", "usr_e:editor", map[string]any{})
+		req := cl.srv.NewRequest(http.MethodGet, "/blog/rss.xml", nil)
+		req.Host = "evil.example"
+		r := cl.srv.Do(req)
+		if got := r.Header.Get("Cache-Control"); got != c.cache || !strings.Contains(r.Body, "<link>"+c.origin) {
+			t.Errorf("%q: Cache-Control %q, body %s", c.env, got, r.Body)
+		}
 	}
 }
 
