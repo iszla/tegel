@@ -151,6 +151,42 @@ func TestCreateProject(t *testing.T) {
 	}
 }
 
+// A project whose roles can't be granted isn't created: no orphan only
+// the owner sees, and its key stays free.
+func TestCreateProjectWithoutItsRolesCreatesNothing(t *testing.T) {
+	e := start(t)
+	_, err := e.tr.Types(e.as("olle")) // the tenant's default roles
+	e.must(err)
+	roles, err := e.az.Roles(e.in("acme"))
+	e.must(err)
+	for _, missing := range []string{"tracker-lead", "tracker-member"} {
+		e.must(e.az.DeleteRole(e.in("acme"), missing))
+		if _, err := e.tr.CreateProject(e.as("olle"), tracker.NewProject{Key: "OPS", Name: "Ops"}); !errors.Is(err, tracker.ErrInvalid) {
+			t.Fatalf("without %s: %v", missing, err)
+		}
+		if _, err := e.tr.Project(e.as("olle"), "OPS"); !errors.Is(err, tracker.ErrNotFound) {
+			t.Fatalf("without %s, the project exists: %v", missing, err)
+		}
+		for _, r := range roles {
+			if r.ID == missing {
+				e.must(e.az.PutRole(e.in("acme"), r))
+			}
+		}
+	}
+	grants, err := e.az.Grants(e.in("acme"), authz.GrantFilter{})
+	e.must(err)
+	for _, g := range grants {
+		if g.Scope != authz.All {
+			t.Fatalf("grant left behind: %+v", g)
+		}
+	}
+	ops, err := e.tr.CreateProject(e.as("olle"), tracker.NewProject{Key: "OPS", Name: "Ops"})
+	e.must(err)
+	if ok, _ := e.az.Can(e.as("anna"), tracker.PermEdit, "project:"+ops.ID); !ok {
+		t.Fatal("public project isn't public")
+	}
+}
+
 func TestPrivateProjectsAreHidden(t *testing.T) {
 	e := start(t)
 	sec, err := e.tr.CreateProject(e.as("olle"), tracker.NewProject{Key: "SEC", Name: "Security", Private: true})

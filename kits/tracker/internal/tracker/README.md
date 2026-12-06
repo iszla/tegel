@@ -53,7 +53,7 @@ Access goes through `modules/authz`, with scopes `*` (the tenant) and `project:<
 | `tracker-field-viewer` | `tracker.field.view`, given on `fieldgroup:<id>` |
 | `owner` (authz) | everything, including `tracker.project.create` and `tracker.admin` (statuses, members, field groups) |
 
-The roles are created the first time a tenant uses the tracker, and only if missing, so edit them freely afterwards. A new project's creator becomes its lead; a public project also gives `group:everyone` the member role (making it private is removing that grant). Hidden projects and their tasks answer 404, never 403.
+The roles are created the first time a tenant uses the tracker, and only if missing, so edit them freely afterwards. A new project's creator becomes its lead; a public project also gives `group:everyone` the member role (making it private is removing that grant). Keep `tracker-lead` and `tracker-member`, though: creating a project grants them first and is refused (nothing created, the key stays free) when they're missing. Hidden projects and their tasks answer 404, never 403.
 
 Users come from `People` (`tracker.LocalPeople(users)` for tegel's local users); implement its two methods for another user system.
 

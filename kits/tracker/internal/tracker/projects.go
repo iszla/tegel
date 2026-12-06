@@ -54,6 +54,34 @@ func (t *Tracker) CreateProject(ctx context.Context, np NewProject) (Project, er
 		return Project{}, err
 	}
 	p := Project{ID: newID("prj_"), Key: np.Key, Name: np.Name, Private: np.Private, Created: time.UnixMilli(t.millis()).UTC(), Estimates: EstimatePoints}
+	// Grant first, on the new id: grants can't join the tracker's
+	// transaction, and grants on a project that never comes to be are
+	// inert, while a project without them would be an orphan with a
+	// key burnt forever.
+	if err := t.ensure(ctx); err != nil { // the tenant's default roles
+		return Project{}, err
+	}
+	var granted []authz.GrantEntry
+	if user := actor(ctx); user != "" {
+		granted = append(granted, authz.GrantEntry{Subject: "user:" + user, Role: creatorRole, Scope: projectScope(p.ID)})
+	}
+	if !p.Private {
+		granted = append(granted, authz.GrantEntry{Subject: authz.Everyone, Role: publicRole, Scope: projectScope(p.ID)})
+	}
+	revoke := func() {
+		for _, g := range granted {
+			if err := t.az.Revoke(ctx, g.Subject, g.Role, g.Scope); err != nil {
+				t.log.WarnContext(ctx, "revoking a grant on a project not created", "project", p.ID, "err", err)
+			}
+		}
+	}
+	for i, g := range granted {
+		if err := t.az.Grant(ctx, g.Subject, g.Role, g.Scope); err != nil {
+			granted = granted[:i]
+			revoke()
+			return Project{}, fmt.Errorf("granting %s: %w", g.Role, authzError(err))
+		}
+	}
 	err := t.tx(ctx, func(tx *sql.Tx, tenantID string) error {
 		if err := t.reserveKey(ctx, tx, tenantID, p.Key, p.ID); err != nil {
 			return err
@@ -66,17 +94,8 @@ VALUES ($1, $2, $3, $4, $5, $6, $7)`),
 		return t.defaultBoard(ctx, tx, tenantID, p)
 	})
 	if err != nil {
+		revoke()
 		return Project{}, err
-	}
-	if user := actor(ctx); user != "" {
-		if err := t.az.Grant(ctx, "user:"+user, creatorRole, projectScope(p.ID)); err != nil {
-			return p, err
-		}
-	}
-	if !p.Private {
-		if err := t.az.Grant(ctx, authz.Everyone, publicRole, projectScope(p.ID)); err != nil {
-			return p, err
-		}
 	}
 	return p, nil
 }
