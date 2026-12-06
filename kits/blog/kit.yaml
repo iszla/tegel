@@ -13,11 +13,11 @@ imports: ["{{.Module}}/internal/blog"]
 wire: |
   blog.New(app, blog.Deps{DB: db, API: api, Pages: pages, Images: imgs, Storage: store, Jobs: j, Keys: keys, Tenants: tenants, Authors: blog.LocalAuthors(users, tenants, az)})
 web: |
-  // The editor at /admin/blog, loaded only there:
+  // The editor at /admin/blog (/<tenant>/admin/blog in tenant path mode), loaded only there:
   import { lazy, Suspense } from "react";
   const BlogAdmin = lazy(() => import("./blog").then((m) => ({ default: m.BlogAdmin })));
   // first thing in App():
-  if (window.location.pathname.startsWith("/admin/blog")) {
+  if (/^(\/[^/]+)?\/admin\/blog(\/|$)/.test(window.location.pathname)) {
     return <Suspense fallback={<p>Loading…</p>}><BlogAdmin /></Suspense>;
   }
 npm:

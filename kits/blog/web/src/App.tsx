@@ -1,11 +1,12 @@
 import { lazy, Suspense } from "react";
 
-// The editor (TipTap) loads only on /admin/blog. The public blog is
+// The editor (TipTap) loads only on /admin/blog, or /<tenant>/admin/blog
+// in tenant path mode. The public blog is
 // server-rendered at /blog.
 const BlogAdmin = lazy(() => import("./blog").then((m) => ({ default: m.BlogAdmin })));
 
 export function App() {
-  if (window.location.pathname.startsWith("/admin/blog")) {
+  if (/^(\/[^/]+)?\/admin\/blog(\/|$)/.test(window.location.pathname)) {
     return (
       <Suspense fallback={<p>Loading…</p>}>
         <BlogAdmin />

@@ -9,7 +9,7 @@ A blog: posts written in a rich text editor, image uploads, preview links, perma
 | `internal/blog/` | Go: storage (`posts.go`, `images.go`), the TipTap renderer (`render.go`), public pages (`pages.go`), RSS (`feed.go`), the editor API (`api.go`), wiring (`blog.go`) |
 | `migrations/V<n>__blog_init.sql` | the tables, numbered after this service's migrations |
 | `views/templates/blog/`, `views/templates/layouts/blog.html`, `views/static/blog/` | the public pages and their CSS |
-| `web/src/blog/` | the editor (React + TipTap), mounted at `/admin/blog` in `web/src/App.tsx` |
+| `web/src/blog/` | the editor (React + TipTap), mounted at `/admin/blog` in `web/src/App.tsx`; in tenant path mode at `/<tenant>/admin/blog`, and its API calls and sign-in go under the same prefix |
 
 ## What it does
 
