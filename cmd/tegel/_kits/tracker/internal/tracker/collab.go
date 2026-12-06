@@ -232,7 +232,7 @@ func (t *Tracker) AddComment(ctx context.Context, idOrKey string, nc NewComment)
 		if err != nil {
 			return err
 		}
-		if err := t.can(ctx, PermEdit, projectScope(r.ProjectID)); err != nil {
+		if err := t.can(ctx, tx, PermEdit, projectScope(r.ProjectID)); err != nil {
 			return err
 		}
 		if nc.ParentID != "" {
@@ -334,7 +334,7 @@ func (t *Tracker) ownComment(ctx context.Context, id string, manage bool, fn fun
 			if !manage {
 				return ErrForbidden
 			}
-			if err := t.can(ctx, PermManage, projectScope(r.ProjectID)); err != nil {
+			if err := t.can(ctx, tx, PermManage, projectScope(r.ProjectID)); err != nil {
 				return err
 			}
 		}
@@ -446,7 +446,7 @@ func (t *Tracker) SetLabels(ctx context.Context, idOrKey string, labels []string
 		if err != nil {
 			return err
 		}
-		if err := t.can(ctx, PermEdit, projectScope(r.ProjectID)); err != nil {
+		if err := t.can(ctx, tx, PermEdit, projectScope(r.ProjectID)); err != nil {
 			return err
 		}
 		have, err := t.labelsOf(ctx, tx, tenantID, r.ID)

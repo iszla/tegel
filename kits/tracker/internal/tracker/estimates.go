@@ -39,7 +39,7 @@ func (t *Tracker) SetProjectEstimates(ctx context.Context, projectID, scheme str
 	default:
 		return fmt.Errorf("%w: unknown estimate scheme %q", ErrInvalid, scheme)
 	}
-	if err := t.can(ctx, PermManage, projectScope(projectID)); err != nil {
+	if err := t.can(ctx, t.db, PermManage, projectScope(projectID)); err != nil {
 		return err
 	}
 	return t.tx(ctx, func(tx *sql.Tx, tenantID string) error {
@@ -79,7 +79,7 @@ func (t *Tracker) Sizes(ctx context.Context) ([]Size, error) {
 // the new value as their estimate, from now on (no history, like a status
 // remap). The caller needs PermAdmin.
 func (t *Tracker) PutSize(ctx context.Context, s Size) error {
-	if err := t.can(ctx, PermAdmin, authz.All); err != nil {
+	if err := t.can(ctx, t.db, PermAdmin, authz.All); err != nil {
 		return err
 	}
 	if !sizeID.MatchString(s.ID) || s.Value < 0 {
@@ -129,7 +129,7 @@ WHERE tk.tenant_id = $3 AND tk.size = $4`), seq, now, tenantID, s.ID); err != ni
 
 // DeleteSize deletes a size no task has. The caller needs PermAdmin.
 func (t *Tracker) DeleteSize(ctx context.Context, id string) error {
-	if err := t.can(ctx, PermAdmin, authz.All); err != nil {
+	if err := t.can(ctx, t.db, PermAdmin, authz.All); err != nil {
 		return err
 	}
 	return t.tx(ctx, func(tx *sql.Tx, tenantID string) error {

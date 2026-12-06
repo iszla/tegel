@@ -114,7 +114,7 @@ WHERE f.tenant_id = $1 ORDER BY f.position, f.id`), tenantID)
 	if !anyRestricted {
 		return v, nil
 	}
-	scopes, all, err := t.az.Scopes(ctx, PermFieldView)
+	scopes, all, err := t.checks(q).Scopes(ctx, PermFieldView)
 	if err != nil {
 		return nil, err
 	}
@@ -416,7 +416,7 @@ func (t *Tracker) FieldGroups(ctx context.Context) ([]FieldGroup, error) {
 // PutFieldGroup creates (empty ID) or changes a field group. The caller
 // needs PermAdmin.
 func (t *Tracker) PutFieldGroup(ctx context.Context, g FieldGroup) (FieldGroup, error) {
-	if err := t.can(ctx, PermAdmin, authz.All); err != nil {
+	if err := t.can(ctx, t.db, PermAdmin, authz.All); err != nil {
 		return g, err
 	}
 	if g.Name = strings.TrimSpace(g.Name); g.Name == "" {
@@ -438,7 +438,7 @@ ON CONFLICT (tenant_id, id) DO UPDATE SET name = excluded.name, restricted = exc
 // DeleteFieldGroup deletes an unused field group. The caller needs
 // PermAdmin.
 func (t *Tracker) DeleteFieldGroup(ctx context.Context, id string) error {
-	if err := t.can(ctx, PermAdmin, authz.All); err != nil {
+	if err := t.can(ctx, t.db, PermAdmin, authz.All); err != nil {
 		return err
 	}
 	err := t.tx(ctx, func(tx *sql.Tx, tenantID string) error {
@@ -467,7 +467,7 @@ func (t *Tracker) DeleteFieldGroup(ctx context.Context, id string) error {
 // FieldGroupAccess lists the roles held on a field group. The caller needs
 // PermAdmin.
 func (t *Tracker) FieldGroupAccess(ctx context.Context, id string) ([]Access, error) {
-	if err := t.can(ctx, PermAdmin, authz.All); err != nil {
+	if err := t.can(ctx, t.db, PermAdmin, authz.All); err != nil {
 		return nil, err
 	}
 	return t.access(ctx, fieldGroupScope(id))
@@ -476,7 +476,7 @@ func (t *Tracker) FieldGroupAccess(ctx context.Context, id string) ([]Access, er
 // SetFieldGroupRole gives subject a tracker role on a field group (as
 // SetProjectRole does on a project). The caller needs PermAdmin.
 func (t *Tracker) SetFieldGroupRole(ctx context.Context, id, subject, role string) error {
-	if err := t.can(ctx, PermAdmin, authz.All); err != nil {
+	if err := t.can(ctx, t.db, PermAdmin, authz.All); err != nil {
 		return err
 	}
 	return t.setRole(ctx, fieldGroupScope(id), subject, role)
@@ -514,7 +514,7 @@ func (t *Tracker) Fields(ctx context.Context, projectID string) ([]Field, error)
 // CreateField adds a field to a project. The caller needs PermManage on
 // it.
 func (t *Tracker) CreateField(ctx context.Context, f Field) (Field, error) {
-	if err := t.can(ctx, PermManage, projectScope(f.ProjectID)); err != nil {
+	if err := t.can(ctx, t.db, PermManage, projectScope(f.ProjectID)); err != nil {
 		return f, err
 	}
 	f.ID = newID("fld_")
@@ -552,7 +552,7 @@ func (t *Tracker) UpdateField(ctx context.Context, f Field) error {
 		if !ok {
 			return ErrNotFound
 		}
-		if err := t.can(ctx, PermManage, projectScope(cur.ProjectID)); err != nil {
+		if err := t.can(ctx, tx, PermManage, projectScope(cur.ProjectID)); err != nil {
 			return err
 		}
 		if f.Kind != "" && f.Kind != cur.Kind {
@@ -582,7 +582,7 @@ func (t *Tracker) ArchiveField(ctx context.Context, id string) error {
 		if !ok {
 			return ErrNotFound
 		}
-		if err := t.can(ctx, PermManage, projectScope(cur.ProjectID)); err != nil {
+		if err := t.can(ctx, tx, PermManage, projectScope(cur.ProjectID)); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, t.q(`UPDATE tracker_fields SET archived_ms = $1 WHERE tenant_id = $2 AND id = $3`), t.millis(), tenantID, id); err != nil {

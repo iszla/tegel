@@ -184,7 +184,7 @@ func (t *Tracker) visible(ctx context.Context, q querier, tenantID, idOrKey stri
 	if err != nil {
 		return r, err
 	}
-	if err := t.can(ctx, PermView, projectScope(r.ProjectID)); err != nil {
+	if err := t.can(ctx, q, PermView, projectScope(r.ProjectID)); err != nil {
 		if errors.Is(err, ErrForbidden) {
 			return row{}, ErrNotFound
 		}
@@ -203,7 +203,7 @@ func (t *Tracker) visibleProject(ctx context.Context, q querier, tenantID, id st
 	if err != nil {
 		return err
 	}
-	if err := t.can(ctx, PermView, projectScope(id)); errors.Is(err, ErrForbidden) {
+	if err := t.can(ctx, q, PermView, projectScope(id)); errors.Is(err, ErrForbidden) {
 		return ErrNotFound
 	} else if err != nil {
 		return err
@@ -294,11 +294,11 @@ func (t *Tracker) CreateTask(ctx context.Context, nt NewTask) (Task, error) {
 		if err := t.visibleProject(ctx, tx, tenantID, nt.ProjectID); err != nil {
 			return err
 		}
-		if err := t.can(ctx, PermCreate, projectScope(nt.ProjectID)); err != nil {
+		if err := t.can(ctx, tx, PermCreate, projectScope(nt.ProjectID)); err != nil {
 			return err
 		}
 		if parent.ID != "" && parent.ProjectID != nt.ProjectID {
-			if err := t.can(ctx, PermEdit, projectScope(parent.ProjectID)); err != nil {
+			if err := t.can(ctx, tx, PermEdit, projectScope(parent.ProjectID)); err != nil {
 				return err
 			}
 		}
@@ -479,7 +479,7 @@ func (t *Tracker) Update(ctx context.Context, idOrKey string, p Patch) (Task, er
 		if err != nil {
 			return err
 		}
-		if err := t.can(ctx, PermEdit, projectScope(cur.ProjectID)); err != nil {
+		if err := t.can(ctx, tx, PermEdit, projectScope(cur.ProjectID)); err != nil {
 			return err
 		}
 		before, err := t.ancestry(ctx, tx, tenantID, []string{cur.ID})
@@ -614,7 +614,7 @@ func (u *update) project(ctx context.Context, p Patch) error {
 	if err := u.t.visibleProject(ctx, u.tx, u.tenantID, to); err != nil {
 		return err
 	}
-	if err := u.t.can(ctx, PermEdit, projectScope(to)); err != nil {
+	if err := u.t.can(ctx, u.tx, PermEdit, projectScope(to)); err != nil {
 		return err
 	}
 	from := u.cur.ProjectID
@@ -654,7 +654,7 @@ func (u *update) parent(ctx context.Context, p Patch) error {
 			return fmt.Errorf("%w: %w", ErrInvalid, errArchivedParent)
 		}
 		if parent.ProjectID != u.cur.ProjectID {
-			if err := u.t.can(ctx, PermEdit, projectScope(parent.ProjectID)); err != nil {
+			if err := u.t.can(ctx, u.tx, PermEdit, projectScope(parent.ProjectID)); err != nil {
 				return err
 			}
 		}

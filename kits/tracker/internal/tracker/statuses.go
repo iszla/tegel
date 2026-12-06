@@ -28,7 +28,7 @@ func (t *Tracker) PutStatus(ctx context.Context, s Status) error {
 	case !s.Category.Valid():
 		return fmt.Errorf("%w: category %q", ErrInvalid, s.Category)
 	}
-	if err := t.can(ctx, PermAdmin, authz.All); err != nil {
+	if err := t.can(ctx, t.db, PermAdmin, authz.All); err != nil {
 		return err
 	}
 	return t.tx(ctx, func(tx *sql.Tx, tenantID string) error {
@@ -83,7 +83,7 @@ WHERE tk.tenant_id = $3 AND tk.status_id = $4`), seq, now, tenantID, status); er
 // DeleteStatus deletes a status no task uses. The last status in the to-do
 // category can't go: new tasks start there. The caller needs PermAdmin.
 func (t *Tracker) DeleteStatus(ctx context.Context, id string) error {
-	if err := t.can(ctx, PermAdmin, authz.All); err != nil {
+	if err := t.can(ctx, t.db, PermAdmin, authz.All); err != nil {
 		return err
 	}
 	return t.tx(ctx, func(tx *sql.Tx, tenantID string) error {

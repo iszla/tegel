@@ -59,7 +59,7 @@ func (t *Tracker) SetRemoteLink(ctx context.Context, idOrKey string, l RemoteLin
 		if err != nil {
 			return err
 		}
-		if err := t.can(ctx, PermEdit, projectScope(r.ProjectID)); err != nil {
+		if err := t.can(ctx, tx, PermEdit, projectScope(r.ProjectID)); err != nil {
 			return err
 		}
 		err = tx.QueryRowContext(ctx, t.q(`SELECT id FROM tracker_remote_links WHERE tenant_id = $1 AND task_id = $2 AND owner = $3 AND url = $4`),
@@ -164,7 +164,7 @@ func (t *Tracker) DeleteRemoteLink(ctx context.Context, id string) error {
 		if owner == subject(ctx) {
 			perm = PermEdit
 		}
-		if err := t.can(ctx, perm, projectScope(r.ProjectID)); err != nil {
+		if err := t.can(ctx, tx, perm, projectScope(r.ProjectID)); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, t.q(`DELETE FROM tracker_remote_links WHERE tenant_id = $1 AND id = $2`), tenantID, id); err != nil {

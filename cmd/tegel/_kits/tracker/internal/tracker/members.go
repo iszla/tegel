@@ -23,7 +23,7 @@ type Access struct {
 
 // Members lists the tenant's members. The caller needs PermAdmin.
 func (t *Tracker) Members(ctx context.Context) ([]Member, error) {
-	if err := t.can(ctx, PermAdmin, authz.All); err != nil {
+	if err := t.can(ctx, t.db, PermAdmin, authz.All); err != nil {
 		return nil, err
 	}
 	ids, err := t.az.Members(ctx)
@@ -44,7 +44,7 @@ func (t *Tracker) Members(ctx context.Context) ([]Member, error) {
 // AddMember adds a user to the tenant; public projects open up to them at
 // once. The caller needs PermAdmin.
 func (t *Tracker) AddMember(ctx context.Context, user string) error {
-	if err := t.can(ctx, PermAdmin, authz.All); err != nil {
+	if err := t.can(ctx, t.db, PermAdmin, authz.All); err != nil {
 		return err
 	}
 	return authzError(t.az.AddMember(ctx, user))
@@ -53,7 +53,7 @@ func (t *Tracker) AddMember(ctx context.Context, user string) error {
 // RemoveMember removes a user, with their grants and group memberships.
 // The last owner can't be removed. The caller needs PermAdmin.
 func (t *Tracker) RemoveMember(ctx context.Context, user string) error {
-	if err := t.can(ctx, PermAdmin, authz.All); err != nil {
+	if err := t.can(ctx, t.db, PermAdmin, authz.All); err != nil {
 		return err
 	}
 	return authzError(t.az.RemoveMember(ctx, user))
@@ -62,7 +62,7 @@ func (t *Tracker) RemoveMember(ctx context.Context, user string) error {
 // ProjectAccess lists the tracker roles held on a project. The caller
 // needs PermManage on it.
 func (t *Tracker) ProjectAccess(ctx context.Context, projectID string) ([]Access, error) {
-	if err := t.can(ctx, PermManage, projectScope(projectID)); err != nil {
+	if err := t.can(ctx, t.db, PermManage, projectScope(projectID)); err != nil {
 		return nil, err
 	}
 	return t.access(ctx, projectScope(projectID))
@@ -86,7 +86,7 @@ func (t *Tracker) access(ctx context.Context, scope string) ([]Access, error) {
 // tracker. The caller needs PermManage on the project.
 func (t *Tracker) SetProjectRole(ctx context.Context, projectID, subject, role string) error {
 	scope := projectScope(projectID)
-	if err := t.can(ctx, PermManage, scope); err != nil {
+	if err := t.can(ctx, t.db, PermManage, scope); err != nil {
 		return err
 	}
 	return t.setRole(ctx, scope, subject, role)

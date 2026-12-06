@@ -50,7 +50,7 @@ func (t *Tracker) Attach(ctx context.Context, idOrKey, name, contentType string,
 	if err != nil {
 		return Attachment{}, err
 	}
-	if err := t.can(ctx, PermEdit, projectScope(task.ProjectID)); err != nil {
+	if err := t.can(ctx, t.db, PermEdit, projectScope(task.ProjectID)); err != nil {
 		return Attachment{}, err
 	}
 	a := Attachment{ID: newID("att_"), TaskID: task.ID, Name: name, ContentType: contentType, Author: actor(ctx), Created: time.UnixMilli(t.millis())}
@@ -164,10 +164,10 @@ func (t *Tracker) DeleteAttachment(ctx context.Context, id string) error {
 			return err
 		}
 		if a.Author != actor(ctx) {
-			if err := t.can(ctx, PermManage, projectScope(task.ProjectID)); err != nil {
+			if err := t.can(ctx, tx, PermManage, projectScope(task.ProjectID)); err != nil {
 				return err
 			}
-		} else if err := t.can(ctx, PermEdit, projectScope(task.ProjectID)); err != nil {
+		} else if err := t.can(ctx, tx, PermEdit, projectScope(task.ProjectID)); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, t.q(`DELETE FROM tracker_attachments WHERE tenant_id = $1 AND id = $2`), tenantID, id); err != nil {

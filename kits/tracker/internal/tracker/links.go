@@ -106,7 +106,7 @@ func (t *Tracker) linkEnds(ctx context.Context, tx *sql.Tx, tenantID, idOrKey, o
 	if err != nil {
 		return row{}, row{}, err
 	}
-	if err := t.can(ctx, PermEdit, projectScope(task.ProjectID)); err != nil {
+	if err := t.can(ctx, tx, PermEdit, projectScope(task.ProjectID)); err != nil {
 		return row{}, row{}, err
 	}
 	other, err := t.visible(ctx, tx, tenantID, otherIDOrKey)

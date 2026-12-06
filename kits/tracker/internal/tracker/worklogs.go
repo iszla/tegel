@@ -30,7 +30,7 @@ func (t *Tracker) SetProjectWorklogs(ctx context.Context, projectRef string, on 
 	if err != nil {
 		return err
 	}
-	if err := t.can(ctx, PermManage, projectScope(p.ID)); err != nil {
+	if err := t.can(ctx, t.db, PermManage, projectScope(p.ID)); err != nil {
 		return err
 	}
 	return t.tx(ctx, func(tx *sql.Tx, tenantID string) error {
@@ -70,7 +70,7 @@ func (t *Tracker) LogTime(ctx context.Context, e WorklogEntry) error {
 		} else if err := t.visibleProject(ctx, tx, tenantID, e.ProjectID); err != nil {
 			return err
 		}
-		if err := t.can(ctx, PermEdit, projectScope(e.ProjectID)); err != nil {
+		if err := t.can(ctx, tx, PermEdit, projectScope(e.ProjectID)); err != nil {
 			return err
 		}
 		var on int
@@ -127,7 +127,7 @@ func (t *Tracker) WorklogSummary(ctx context.Context, projectRef, from, to strin
 	if err != nil {
 		return nil, err
 	}
-	if err := t.can(ctx, PermManage, projectScope(p.ID)); err != nil {
+	if err := t.can(ctx, t.db, PermManage, projectScope(p.ID)); err != nil {
 		return nil, err
 	}
 	return t.worklogs(ctx, `project_id = $2 AND day >= $3 AND day <= $4`, p.ID, from, to)

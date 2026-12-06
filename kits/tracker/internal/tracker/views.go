@@ -64,9 +64,9 @@ func (t *Tracker) mayManageView(ctx context.Context, tenantID string, v SavedVie
 		if err := t.visibleProject(ctx, t.db, tenantID, v.ProjectID); err != nil {
 			return err
 		}
-		return t.can(ctx, PermManage, projectScope(v.ProjectID))
+		return t.can(ctx, t.db, PermManage, projectScope(v.ProjectID))
 	case ViewTenant:
-		return t.can(ctx, PermAdmin, "*")
+		return t.can(ctx, t.db, PermAdmin, "*")
 	}
 	return fmt.Errorf("%w: scope is personal, project or tenant", ErrInvalid)
 }

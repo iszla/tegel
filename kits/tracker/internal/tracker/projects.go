@@ -50,7 +50,7 @@ func (t *Tracker) CreateProject(ctx context.Context, np NewProject) (Project, er
 	if np.Name == "" {
 		return Project{}, fmt.Errorf("%w: empty name", ErrInvalid)
 	}
-	if err := t.can(ctx, PermCreateProject, authz.All); err != nil {
+	if err := t.can(ctx, t.db, PermCreateProject, authz.All); err != nil {
 		return Project{}, err
 	}
 	p := Project{ID: newID("prj_"), Key: np.Key, Name: np.Name, Private: np.Private, Created: time.UnixMilli(t.millis()).UTC(), Estimates: EstimatePoints}
@@ -100,7 +100,7 @@ func (t *Tracker) RenameProjectKey(ctx context.Context, projectID, key string) e
 	if !projectKey.MatchString(key) {
 		return fmt.Errorf("%w: key %q", ErrInvalid, key)
 	}
-	if err := t.can(ctx, PermManage, projectScope(projectID)); err != nil {
+	if err := t.can(ctx, t.db, PermManage, projectScope(projectID)); err != nil {
 		return err
 	}
 	return t.tx(ctx, func(tx *sql.Tx, tenantID string) error {
@@ -186,7 +186,7 @@ WHERE p.tenant_id = $1 AND (p.id = $2 OR p.id = (SELECT project_id FROM tracker_
 	if err != nil {
 		return Project{}, err
 	}
-	if err := t.can(ctx, PermView, projectScope(p.ID)); err != nil {
+	if err := t.can(ctx, t.db, PermView, projectScope(p.ID)); err != nil {
 		return Project{}, ErrNotFound // hidden projects don't exist for the caller
 	}
 	return p, nil

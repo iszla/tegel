@@ -182,9 +182,28 @@ func actor(ctx context.Context) string {
 	return ""
 }
 
-// can checks perm on scope for the caller, as an error.
-func (t *Tracker) can(ctx context.Context, perm, scope string) error {
-	ok, err := t.az.Can(ctx, perm, scope)
+// checker answers the caller's permission questions.
+type checker interface {
+	Can(ctx context.Context, perm, scope string) (bool, error)
+	Scopes(ctx context.Context, perm string) (scopes []string, all bool, err error)
+}
+
+// checks returns the caller's permission checks reading through q. On the
+// pool they use the request's cache. Inside a transaction (q is the tx)
+// they read through it: a check through the pool would need a second
+// connection while the transaction holds one, and with as many
+// concurrent writers as the pool has connections every one would wait.
+func (t *Tracker) checks(q querier) checker {
+	if d, ok := q.(*db.DB); ok && d == t.db {
+		return t.az
+	}
+	return t.az.In(q)
+}
+
+// can checks perm on scope for the caller, as an error, reading through q
+// (t.db, or the open transaction).
+func (t *Tracker) can(ctx context.Context, q querier, perm, scope string) error {
+	ok, err := t.checks(q).Can(ctx, perm, scope)
 	if err != nil {
 		return err
 	}

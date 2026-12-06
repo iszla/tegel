@@ -47,7 +47,7 @@ func nextDay(s string) string {
 // last, so periods never overlap or leave gaps. The caller needs PermAdmin.
 func (t *Tracker) CreatePeriod(ctx context.Context, np NewPeriod) (Period, error) {
 	p := Period{Name: strings.TrimSpace(np.Name), Start: np.Start, End: np.End}
-	if err := t.can(ctx, PermAdmin, authz.All); err != nil {
+	if err := t.can(ctx, t.db, PermAdmin, authz.All); err != nil {
 		return p, err
 	}
 	if p.Name == "" || len(p.Name) > 80 {
@@ -84,7 +84,7 @@ func (t *Tracker) CreatePeriod(ctx context.Context, np NewPeriod) (Period, error
 // RenamePeriod renames a period. The caller needs PermAdmin.
 func (t *Tracker) RenamePeriod(ctx context.Context, id, name string) (Period, error) {
 	name = strings.TrimSpace(name)
-	if err := t.can(ctx, PermAdmin, authz.All); err != nil {
+	if err := t.can(ctx, t.db, PermAdmin, authz.All); err != nil {
 		return Period{}, err
 	}
 	if name == "" || len(name) > 80 {
@@ -108,7 +108,7 @@ func (t *Tracker) RenamePeriod(ctx context.Context, id, name string) (Period, er
 // DeletePeriod deletes the first or the last period, if no task targets
 // it. The caller needs PermAdmin.
 func (t *Tracker) DeletePeriod(ctx context.Context, id string) error {
-	if err := t.can(ctx, PermAdmin, authz.All); err != nil {
+	if err := t.can(ctx, t.db, PermAdmin, authz.All); err != nil {
 		return err
 	}
 	return t.tx(ctx, func(tx *sql.Tx, tenantID string) error {

@@ -44,7 +44,7 @@ WHERE c.tenant_id = $1 AND c.ancestor_id = $2`), tenantID, root.ID)
 		checked := map[string]bool{}
 		for _, m := range subtree {
 			if !checked[m.project] {
-				if err := t.can(ctx, PermEdit, projectScope(m.project)); err != nil {
+				if err := t.can(ctx, tx, PermEdit, projectScope(m.project)); err != nil {
 					return err
 				}
 				checked[m.project] = true
@@ -114,7 +114,7 @@ GROUP BY a.tenant_id, a.ancestor_id, tk.project_id, s.category`), tenantID, tena
 // are; the project is hidden from lists by default. The caller needs
 // PermManage on it.
 func (t *Tracker) ArchiveProject(ctx context.Context, id string, archived bool) error {
-	if err := t.can(ctx, PermManage, projectScope(id)); err != nil {
+	if err := t.can(ctx, t.db, PermManage, projectScope(id)); err != nil {
 		return err
 	}
 	stamp := int64(0)

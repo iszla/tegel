@@ -148,7 +148,7 @@ func (t *Tracker) InstallApp(ctx context.Context, m AppManifest) (InstalledApp, 
 	if err := t.ensure(ctx); err != nil {
 		return InstalledApp{}, err
 	}
-	if err := t.can(ctx, PermAdmin, authz.All); err != nil {
+	if err := t.can(ctx, t.db, PermAdmin, authz.All); err != nil {
 		return InstalledApp{}, err
 	}
 	if err := t.checkManifest(ctx, &m); err != nil {
@@ -218,7 +218,7 @@ func (t *Tracker) issueAppToken(ctx context.Context, m AppManifest) (string, err
 // RotateAppToken replaces an app's token (admins); the old one stops
 // working at once.
 func (t *Tracker) RotateAppToken(ctx context.Context, id string) (string, error) {
-	if err := t.can(ctx, PermAdmin, authz.All); err != nil {
+	if err := t.can(ctx, t.db, PermAdmin, authz.All); err != nil {
 		return "", err
 	}
 	a, err := t.app(ctx, tenant.From(ctx), id)
@@ -233,7 +233,7 @@ func (t *Tracker) RotateAppToken(ctx context.Context, id string) (string, error)
 
 // RotateAppSecret replaces an app's webhook secret (admins).
 func (t *Tracker) RotateAppSecret(ctx context.Context, id string) (string, error) {
-	if err := t.can(ctx, PermAdmin, authz.All); err != nil {
+	if err := t.can(ctx, t.db, PermAdmin, authz.All); err != nil {
 		return "", err
 	}
 	a, err := t.app(ctx, tenant.From(ctx), id)
@@ -249,7 +249,7 @@ func (t *Tracker) RotateAppSecret(ctx context.Context, id string) (string, error
 // EnableAppWebhook switches an app's webhook back on after it was turned
 // off for failing (admins).
 func (t *Tracker) EnableAppWebhook(ctx context.Context, id string) error {
-	if err := t.can(ctx, PermAdmin, authz.All); err != nil {
+	if err := t.can(ctx, t.db, PermAdmin, authz.All); err != nil {
 		return err
 	}
 	a, err := t.app(ctx, tenant.From(ctx), id)
@@ -280,7 +280,7 @@ func (t *Tracker) revokeAppTokens(ctx context.Context, id string) error {
 // UninstallApp removes an app (admins): its token, grants, webhook and
 // remote links. Tasks it wrote stay.
 func (t *Tracker) UninstallApp(ctx context.Context, id string) error {
-	if err := t.can(ctx, PermAdmin, authz.All); err != nil {
+	if err := t.can(ctx, t.db, PermAdmin, authz.All); err != nil {
 		return err
 	}
 	tenantID := tenant.From(ctx)
@@ -379,7 +379,7 @@ func (t *Tracker) Apps(ctx context.Context) ([]App, error) {
 	if err := t.ensure(ctx); err != nil {
 		return nil, err
 	}
-	if err := t.can(ctx, PermAdmin, authz.All); err != nil {
+	if err := t.can(ctx, t.db, PermAdmin, authz.All); err != nil {
 		return nil, err
 	}
 	rows, err := t.db.QueryContext(ctx, t.q(`SELECT `+appColumns+` FROM tracker_apps WHERE tenant_id = $1 ORDER BY name, id`), tenant.From(ctx))
@@ -470,7 +470,7 @@ func (t *Tracker) resolveApps(ctx context.Context, refs []string) (map[string]in
 // AppAttempts lists the latest delivery attempts of an app's webhook,
 // newest first (admins).
 func (t *Tracker) AppAttempts(ctx context.Context, id string) ([]webhooks.Attempt, error) {
-	if err := t.can(ctx, PermAdmin, authz.All); err != nil {
+	if err := t.can(ctx, t.db, PermAdmin, authz.All); err != nil {
 		return nil, err
 	}
 	a, err := t.app(ctx, tenant.From(ctx), id)
@@ -485,7 +485,7 @@ func (t *Tracker) AppAttempts(ctx context.Context, id string) ([]webhooks.Attemp
 
 // RedeliverApp sends one of an app's deliveries again (admins).
 func (t *Tracker) RedeliverApp(ctx context.Context, id, delivery string) error {
-	if err := t.can(ctx, PermAdmin, authz.All); err != nil {
+	if err := t.can(ctx, t.db, PermAdmin, authz.All); err != nil {
 		return err
 	}
 	a, err := t.app(ctx, tenant.From(ctx), id)

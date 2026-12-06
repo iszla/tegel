@@ -60,7 +60,7 @@ func (t *Tracker) CreateBoard(ctx context.Context, nb NewBoard) (Board, error) {
 		nb.DoneDays = defaultDoneDays
 	}
 	b := Board{ID: newID("brd_"), ProjectID: nb.ProjectID, Name: strings.TrimSpace(nb.Name), Filter: nb.Filter, Columns: nb.Columns, GroupBy: nb.GroupBy, DoneDays: nb.DoneDays}
-	if err := t.can(ctx, PermManage, projectScope(b.ProjectID)); err != nil {
+	if err := t.can(ctx, t.db, PermManage, projectScope(b.ProjectID)); err != nil {
 		return Board{}, err
 	}
 	if err := t.validBoard(ctx, b); err != nil {
@@ -221,7 +221,7 @@ WHERE tenant_id = $1 AND id = $2`), tenant.From(ctx), id))
 	if err != nil {
 		return Board{}, err
 	}
-	if t.can(ctx, PermView, projectScope(b.ProjectID)) != nil {
+	if t.can(ctx, t.db, PermView, projectScope(b.ProjectID)) != nil {
 		return Board{}, ErrNotFound
 	}
 	return b, nil
@@ -246,7 +246,7 @@ func (t *Tracker) UpdateBoard(ctx context.Context, b Board) error {
 	if err != nil {
 		return err
 	}
-	if err := t.can(ctx, PermManage, projectScope(cur.ProjectID)); err != nil {
+	if err := t.can(ctx, t.db, PermManage, projectScope(cur.ProjectID)); err != nil {
 		return err
 	}
 	b.ProjectID, b.Name = cur.ProjectID, strings.TrimSpace(b.Name)
@@ -272,7 +272,7 @@ func (t *Tracker) DeleteBoard(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
-	if err := t.can(ctx, PermManage, projectScope(b.ProjectID)); err != nil {
+	if err := t.can(ctx, t.db, PermManage, projectScope(b.ProjectID)); err != nil {
 		return err
 	}
 	return t.tx(ctx, func(tx *sql.Tx, tenantID string) error {

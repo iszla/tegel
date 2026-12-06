@@ -112,3 +112,43 @@ func TestReadingCommentsAndHistoryNeedsOneConnection(t *testing.T) {
 		return err
 	})
 }
+
+// Writes run in t.tx, which holds a connection and the tenant lock, so
+// every check inside (permissions, inbox recipients, webhook owners)
+// reads through the transaction.
+func TestWritesNeedOneConnection(t *testing.T) {
+	w := startSmallPool(t)
+	_, err := w.tr.InstallApp(w.as("olle"), tracker.AppManifest{ID: "ci", Name: "CI", Role: "tracker-viewer", WebhookURL: "https://ci.example.com/hook", Events: []string{"*"}})
+	w.must(err)
+	tasks := make([]tracker.Task, callers)
+	for i := range tasks {
+		tasks[i] = w.create("olle", tracker.NewTask{ProjectID: w.be.ID, TypeID: "task", Title: fmt.Sprintf("Task %d", i)})
+	}
+	title, desc, anna := "Renamed", "for @[Anna](user:anna)", "anna"
+	concurrently(t, func(ctx context.Context, i int) error {
+		bert := withCtx(ctx, w.as("bert"))
+		key := tasks[i].Key
+		switch i % 8 {
+		case 0:
+			return w.tr.Watch(bert, key)
+		case 1:
+			_, err := w.tr.AddComment(bert, key, tracker.NewComment{Body: "hi @[Anna](user:anna), see " + tasks[0].Key})
+			return err
+		case 2:
+			_, err := w.tr.Update(bert, key, tracker.Patch{Title: &title, Description: &desc, AssigneeID: &anna})
+			return err
+		case 3:
+			_, err := w.tr.CreateTask(bert, tracker.NewTask{ProjectID: w.be.ID, TypeID: "subtask", ParentID: key, Title: "Child", AssigneeID: "anna"})
+			return err
+		case 4:
+			return w.tr.SetLabels(bert, key, []string{"api"})
+		case 5:
+			return w.tr.Link(bert, key, "relates", tasks[0].Key)
+		case 6:
+			_, err := w.tr.SetRemoteLink(bert, key, tracker.RemoteLink{URL: "https://example.com/pr/1", Title: "PR 1"})
+			return err
+		default:
+			return w.tr.Archive(bert, key, true)
+		}
+	})
+}
