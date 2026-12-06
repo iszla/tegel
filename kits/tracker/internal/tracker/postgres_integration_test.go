@@ -6,6 +6,7 @@ import (
 	"errors"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/iszla/tegel/kits/tracker/internal/tracker"
 	"github.com/iszla/tegel/modules/db/postgres"
@@ -92,6 +93,20 @@ func TestPostgres(t *testing.T) {
 	}
 	if fixed, err := w.tr.Reconcile(w.in("acme")); err != nil || fixed != 0 {
 		t.Fatalf("reconcile after revalue %d %v", fixed, err)
+	}
+	w.must(w.tr.Archive(w.as("olle"), sized.Key, true))
+	w.must(w.tr.Archive(w.as("olle"), other.Key, true))
+	w.must(w.tr.Archive(w.as("olle"), other.Key, false))
+	if !w.get("olle", sized.Key).Archived {
+		t.Fatal("restore took back a task archived on its own")
+	}
+	period, err := w.tr.CreatePeriod(w.as("olle"), tracker.NewPeriod{Name: "Long", Start: "2020-01-01", End: "2099-12-31"})
+	w.must(err)
+	if n, err := w.tr.RecordPeriodStarts(w.in("acme"), time.Now()); err != nil || n != 0 {
+		t.Fatalf("job recorded a period added after its start: %d %v", n, err)
+	}
+	if p, err := w.tr.TakePeriodStart(w.as("olle"), period.ID); err != nil || p.Started.IsZero() {
+		t.Fatalf("take start %+v %v", p, err)
 	}
 	w.corrupt(t, `UPDATE tracker_rollups SET count = 9`)
 	if fixed, err := w.tr.Reconcile(w.in("acme")); err != nil || fixed == 0 {
