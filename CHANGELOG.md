@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **breaking** module tables come from the service's migrations (ADR-0020). audit, auth (tokens), auth/local, auth/totp, authz, session, jobs, live, inbox and webhooks ship `migrations/` (`<pkg>.Migrations`) and only check their tables at start. `WithTable`/`WithTokenTable` are removed; `session.NewSQLStore` and `jobs.NewSQLStore` take only the database. Existing services: upgrade, run `tegel migrations`, start (V1 adopts existing tables). Databases from before v0.4 start once on v0.4.x first.
+- `cmd/tegel`: `tegel migrations` copies module migrations into a service; `new` and `add kit` run it. `sqlite` and `postgres` require `migrate`.
+- `modules/migrate`: `Merge`/`MustMerge` renumber several migration sets into one; migrations apply on start for every command, not only `serve`.
+- `modules/db`: `CheckTables`.
 - core: TLS key pairs load before binding; `Stopping` taken before Start closes at shutdown.
 - `modules/session`: **breaking** `Store.Update`; a slow request can no longer undo a logout.
 - `modules/messaging`: retries get a fresh context; handling time must fit the broker's redelivery (`Redeliverer`; NATS/SQL/AWS default 3m).

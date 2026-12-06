@@ -9,7 +9,7 @@ pg := postgres.New(app)
 bus := messaging.New(app, msgsql.New(app, pg))
 ```
 
-- Each topic is a table (`watermill_<topic>`), created on first use. Consumer groups track their offsets in `watermill_offsets_<topic>`.
+- Each topic is a table (`watermill_<topic>`), created on first use. This is the one module that still creates tables itself (Watermill's schema adapter does it), so they don't appear in the service's `migrations/`. Consumer groups track their offsets in `watermill_offsets_<topic>`.
 - Subscribers poll every `poll_interval`. Expect up to a second of latency by default, plus some load on the database. Good when you already run Postgres and don't want another piece of infrastructure.
 - Postgres only. SQLite isn't supported, and startup fails with a clear error. Use `messaging.NewInMemory()` or NATS with SQLite.
 
