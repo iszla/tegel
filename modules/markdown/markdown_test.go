@@ -2,10 +2,12 @@ package markdown_test
 
 import (
 	"context"
+	"math"
 	"regexp"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/iszla/tegel/modules/markdown"
 )
@@ -109,6 +111,30 @@ func TestContentAfterUnsafeAutolinkIsChecked(t *testing.T) {
 	})
 	lacks(t, html, "evil.example", `href="tel:`, `href="intent:`, "/api/logout", `href="ftp:`)
 	contains(t, html, "ftp://a.example.com", `href="/tasks/BE-1"`)
+}
+
+// linear fails when f on 4n units takes far more than 4x as long as on n:
+// a quadratic f takes 16x. The fastest of a few runs evens out noise.
+func linear(t *testing.T, n int, f func(n int)) {
+	t.Helper()
+	fastest := func(n int) time.Duration {
+		best := time.Duration(math.MaxInt64)
+		for range 3 {
+			start := time.Now()
+			f(n)
+			best = min(best, time.Since(start))
+		}
+		return best
+	}
+	small, big := fastest(n), fastest(4*n)
+	if big > 8*small {
+		t.Errorf("4x the input took %.1fx as long (%v vs %v)", float64(big)/float64(small), big, small)
+	}
+}
+
+func TestMentionParsingIsLinear(t *testing.T) {
+	md := markdown.New()
+	linear(t, 500, func(n int) { md.Parse(strings.Repeat("@[", n)) })
 }
 
 func TestMentions(t *testing.T) {

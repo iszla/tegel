@@ -24,7 +24,7 @@ html, err := md.Render(ctx, body, markdown.Resolvers{
 - **Raw HTML is never rendered**, whether a block or inline.
 - **Links:** `http`, `https`, `mailto` and relative URLs. Others (`javascript:`, `data:`, …) show their text without a link.
 - **Images:** only from the prefixes given to `WithImageOrigins`, never with `..`. Others show their alt text. No images by default.
-- **Mentions:** `@[Name](user:<id>)`. The id is what counts. The name is looked up through `Resolvers.People` when rendered; the stored name is shown, unlinked, when the resolver doesn't return the id (a deleted user, or none given). `user:` works only as a mention, never as a link.
+- **Mentions:** `@[Name](user:<id>)`. The id is what counts. The name is looked up through `Resolvers.People` when rendered; the stored name is shown, unlinked, when the resolver doesn't return the id (a deleted user, or none given). `user:` works only as a mention, never as a link. Name and id are at most 200 bytes each; longer ones stay plain text.
 - **References:** text matching a `Reference` pattern on word boundaries, outside code and links. Rendered as a link when `Resolvers.References` returns it; as plain text when not (unknown, or hidden from this viewer).
 
 ## Rendering

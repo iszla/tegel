@@ -263,7 +263,15 @@ func (n *Mention) Dump(source []byte, level int) {
 	ast.DumpHelper(n, source, level, map[string]string{"ID": n.ID, "Name": n.Name}, nil)
 }
 
-var mentionSyntax = regexp.MustCompile(`^@\[([^\]\n]+)\]\(user:([^()\s]+)\)`)
+// Mention names and ids are bounded, so a failed match costs the same
+// whatever the length of the line: "@[@[@[…" stays linear.
+const (
+	maxMentionName = 200
+	maxMentionID   = 200
+	maxMentionLen  = len("@[](user:)") + maxMentionName + maxMentionID
+)
+
+var mentionSyntax = regexp.MustCompile(fmt.Sprintf(`^@\[([^\]\n]{1,%d})\]\(user:([^()\s]{1,%d})\)`, maxMentionName, maxMentionID))
 
 type mentionParser struct{}
 
@@ -271,7 +279,7 @@ func (mentionParser) Trigger() []byte { return []byte{'@'} }
 
 func (mentionParser) Parse(_ ast.Node, block text.Reader, _ parser.Context) ast.Node {
 	line, _ := block.PeekLine()
-	m := mentionSyntax.FindSubmatch(line)
+	m := mentionSyntax.FindSubmatch(line[:min(len(line), maxMentionLen)])
 	if m == nil {
 		return nil
 	}
