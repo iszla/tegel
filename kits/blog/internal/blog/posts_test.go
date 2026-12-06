@@ -285,6 +285,31 @@ func TestUpdateSeesAPublishThatLandsFirst(t *testing.T) {
 	}
 }
 
+// SQLite's LOWER folds ASCII only, so search can't lean on it for "Åsa".
+func TestSearchFoldsNonASCIICase(t *testing.T) {
+	p, _ := testPosts(t)
+	ctx := ctxFor("acme")
+	post, _ := p.Create(ctx, "usr_w", Draft{Title: "Åsa på Öland", Body: body("Älgar i ÖSTRA skogen")})
+	if _, err := p.Publish(ctx, post.ID, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{"Åsa", "åsa", "Öland", "älgar", "östra"} {
+		page, err := p.Feed(ctx, FeedQuery{Query: q})
+		if err != nil || len(page.Posts) != 1 {
+			t.Errorf("q=%q found %d posts (%v)", q, len(page.Posts), err)
+		}
+	}
+	upd := Draft{Title: "Ändrad", Body: body("Ny text")}
+	if _, err := p.Update(ctx, post.ID, upd, nil); err != nil {
+		t.Fatal(err)
+	}
+	for q, want := range map[string]int{"ändrad": 1, "ny text": 1, "åsa": 0} {
+		if page, _ := p.Feed(ctx, FeedQuery{Query: q}); len(page.Posts) != want {
+			t.Errorf("after update q=%q found %d posts, want %d", q, len(page.Posts), want)
+		}
+	}
+}
+
 func ignoreNotFound(err error) error {
 	if errors.Is(err, ErrNotFound) {
 		return nil

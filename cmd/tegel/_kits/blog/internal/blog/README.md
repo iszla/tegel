@@ -7,13 +7,13 @@ A blog: posts written in a rich text editor, image uploads, preview links, perma
 | | |
 |---|---|
 | `internal/blog/` | Go: storage (`posts.go`, `images.go`), the TipTap renderer (`render.go`), public pages (`pages.go`), RSS (`feed.go`), the editor API (`api.go`), wiring (`blog.go`) |
-| `migrations/V<n>__blog_init.sql` | the tables, numbered after this service's migrations |
+| `migrations/V<n>__blog_*.sql` | the tables, numbered after this service's migrations |
 | `views/templates/blog/`, `views/templates/layouts/blog.html`, `views/static/blog/` | the public pages and their CSS |
 | `web/src/blog/` | the editor (React + TipTap), mounted at `/admin/blog` in `web/src/App.tsx`; in tenant path mode at `/<tenant>/admin/blog`, and its API calls and sign-in go under the same prefix |
 
 ## What it does
 
-- **Public pages** (server-rendered, no JavaScript): `/blog` (newest first, paged, `?q=` searches titles and text with `LIKE`), `/blog/{slug}`, `/blog/tags/{tag}`, `/blog/rss.xml` and `/blog/tags/{tag}/rss.xml` (RSS 2.0, whole posts).
+- **Public pages** (server-rendered, no JavaScript): `/blog` (newest first, paged, `?q=` searches titles and text with `LIKE`, case-insensitive for any letter, Å and Ö included), `/blog/{slug}`, `/blog/tags/{tag}`, `/blog/rss.xml` and `/blog/tags/{tag}/rss.xml` (RSS 2.0, whole posts).
 - **Writing** at `/admin/blog`: writers create and edit their own posts until they are published; editors edit anything, publish now or at a set time, and unpublish. Preview links (`/blog/preview/{id}?t=…`) work for 24 hours for anyone who has one, and aren't indexed.
 - **Permalinks:** the slug comes from the title. Changing a published post's slug makes the old one answer `301` to the new one.
 - **Bodies** are stored as TipTap JSON and rendered to HTML by `render.go` when published, from a fixed set of nodes and marks: no HTML from the browser is ever stored or served. Links must be `http(s)`, `mailto` or site paths; images must be the blog's own. Anything else is left out and logged.

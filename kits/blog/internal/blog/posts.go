@@ -196,9 +196,9 @@ func (p *Posts) Create(ctx context.Context, authorID string, d Draft) (Post, err
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, p.q(`INSERT INTO blog_posts
-			(id, tenant_id, slug, title, summary, body_json, author_id, status, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
-			id, tid, slug, d.Title, d.Summary, string(d.Body), authorID, StatusDraft, now, now); err != nil {
+			(id, tenant_id, slug, title, summary, body_json, author_id, status, search_text, created_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+			id, tid, slug, d.Title, d.Summary, string(d.Body), authorID, StatusDraft, searchText(d.Title, ""), now, now); err != nil {
 			return err
 		}
 		return p.setTags(ctx, tx, tid, id, d.Tags)
@@ -288,8 +288,8 @@ func (p *Posts) Update(ctx context.Context, id string, d Draft, allow func(Post)
 			html, text = r.HTML, r.Text
 		}
 		if _, err := tx.ExecContext(ctx, p.q(`UPDATE blog_posts SET slug = ?, title = ?, summary = ?, body_json = ?,
-			body_html = ?, body_text = ?, updated_at = ? WHERE tenant_id = ? AND id = ?`),
-			slug, d.Title, d.Summary, string(d.Body), html, text, fmtTime(now), tid, id); err != nil {
+			body_html = ?, body_text = ?, search_text = ?, updated_at = ? WHERE tenant_id = ? AND id = ?`),
+			slug, d.Title, d.Summary, string(d.Body), html, text, searchText(d.Title, text), fmtTime(now), tid, id); err != nil {
 			return err
 		}
 		return p.setTags(ctx, tx, tid, id, d.Tags)
@@ -298,6 +298,12 @@ func (p *Posts) Update(ctx context.Context, id string, d Draft, allow func(Post)
 		return Post{}, err
 	}
 	return p.Get(ctx, id)
+}
+
+// searchText is what search matches: title and text, lowercased in Go
+// because SQLite's LOWER folds ASCII only.
+func searchText(title, text string) string {
+	return strings.ToLower(title + " " + text)
 }
 
 func (p *Posts) render(ctx context.Context, id string, body []byte) rendered {
@@ -320,8 +326,8 @@ func (p *Posts) Publish(ctx context.Context, id string, at time.Time) (Post, err
 		at = now
 	}
 	r := p.render(ctx, id, cur.Body)
-	if _, err := p.db.ExecContext(ctx, p.q(`UPDATE blog_posts SET status = ?, publish_at = ?, body_html = ?, body_text = ?, updated_at = ?
-		WHERE tenant_id = ? AND id = ?`), StatusPublished, fmtTime(at), r.HTML, r.Text, fmtTime(now), tenant.From(ctx), id); err != nil {
+	if _, err := p.db.ExecContext(ctx, p.q(`UPDATE blog_posts SET status = ?, publish_at = ?, body_html = ?, body_text = ?, search_text = ?, updated_at = ?
+		WHERE tenant_id = ? AND id = ?`), StatusPublished, fmtTime(at), r.HTML, r.Text, searchText(cur.Title, r.Text), fmtTime(now), tenant.From(ctx), id); err != nil {
 		return Post{}, err
 	}
 	return p.Get(ctx, id)
@@ -429,8 +435,8 @@ func (p *Posts) Feed(ctx context.Context, f FeedQuery) (Page, error) {
 	}
 	if q := strings.TrimSpace(f.Query); q != "" {
 		like := "%" + strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(strings.ToLower(q)) + "%"
-		where = append(where, `(LOWER(title) LIKE ? ESCAPE '\' OR LOWER(body_text) LIKE ? ESCAPE '\')`)
-		args = append(args, like, like)
+		where = append(where, `search_text LIKE ? ESCAPE '\'`)
+		args = append(args, like)
 	}
 	if at, id, ok := strings.Cut(f.After, "|"); ok {
 		where = append(where, "(publish_at < ? OR (publish_at = ? AND id < ?))")
