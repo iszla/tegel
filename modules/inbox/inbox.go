@@ -9,6 +9,7 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
+	"embed"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -143,8 +144,15 @@ type Inbox struct {
 	stop, stopped chan struct{}
 }
 
-// New creates the inbox. Its tables are created at start; old entries are
-// pruned hourly.
+// Migrations are the module's SQL (tables tegel_inbox and
+// tegel_inbox_prefs). The service applies them through its migrations/
+// folder; see modules/migrate.
+//
+//go:embed migrations/*.sql
+var Migrations embed.FS
+
+// New creates the inbox. Its tables come from Migrations and are checked
+// at start; old entries are pruned hourly.
 func New(app *core.App, database *db.DB, az *authz.Authz, opts ...Option) *Inbox {
 	i := &Inbox{
 		db: database, az: az, log: app.Logger("inbox"), now: time.Now,
@@ -195,36 +203,11 @@ func (i *Inbox) q(query string) string {
 }
 
 func (i *Inbox) start(ctx context.Context) error {
-	for _, stmt := range []string{
-		`CREATE TABLE IF NOT EXISTS tegel_inbox (
-	tenant_id  TEXT NOT NULL,
-	id         TEXT NOT NULL,
-	user_id    TEXT NOT NULL,
-	kind       TEXT NOT NULL,
-	ref        TEXT NOT NULL,
-	scope      TEXT NOT NULL,
-	group_key  TEXT NOT NULL,
-	actor_id   TEXT NOT NULL,
-	count      INTEGER NOT NULL,
-	created_ms BIGINT NOT NULL,
-	updated_ms BIGINT NOT NULL,
-	read_ms    BIGINT NOT NULL,
-	PRIMARY KEY (tenant_id, id)
-)`,
-		`CREATE INDEX IF NOT EXISTS tegel_inbox_user ON tegel_inbox (tenant_id, user_id, updated_ms)`,
-		`CREATE INDEX IF NOT EXISTS tegel_inbox_updated ON tegel_inbox (updated_ms)`,
-		`CREATE UNIQUE INDEX IF NOT EXISTS tegel_inbox_group ON tegel_inbox (tenant_id, user_id, group_key) WHERE read_ms = 0 AND group_key <> ''`,
-		`CREATE TABLE IF NOT EXISTS tegel_inbox_prefs (
-	tenant_id TEXT NOT NULL,
-	user_id   TEXT NOT NULL,
-	kind      TEXT NOT NULL,
-	enabled   INTEGER NOT NULL,
-	PRIMARY KEY (tenant_id, user_id, kind)
-)`,
-	} {
-		if _, err := i.db.ExecContext(ctx, stmt); err != nil {
-			return fmt.Errorf("inbox: %w", err)
-		}
+	if err := i.db.CheckTables(ctx, "inbox", map[string][]string{
+		"tegel_inbox":       {"tenant_id", "id", "user_id", "kind", "ref", "scope", "group_key", "actor_id", "count", "created_ms", "updated_ms", "read_ms"},
+		"tegel_inbox_prefs": {"tenant_id", "user_id", "kind", "enabled"},
+	}); err != nil {
+		return err
 	}
 	i.stop, i.stopped = make(chan struct{}), make(chan struct{})
 	go i.pruneLoop(context.WithoutCancel(ctx))

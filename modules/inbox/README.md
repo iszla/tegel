@@ -37,7 +37,7 @@ The module has no HTTP API of its own: expose it through your API's DTOs (the tr
 - **Grouping.** Unread notifications with the same `Group` collapse into one entry: its count goes up and it shows the latest kind, ref and actor. Once read, the next one starts a new entry. An empty `Group` never collapses.
 - **Live.** With `WithLive`, every entry written publishes `{type: "inbox", id}` on `user:<id>` (scope `user:<id>`), in the same transaction. Rolled back notifications push nothing.
 - **Paging:** newest first by last update; `Next` is an opaque cursor for `After`. `Unread` counts all unread entries.
-- **Tables** `tegel_inbox` and `tegel_inbox_prefs` are created at start; every row carries `tenant_id`. Entries not updated within `retention` are deleted hourly (`Prune`), in every tenant.
+- **Tables** `tegel_inbox` and `tegel_inbox_prefs` come from `inbox.Migrations` (`migrations/V1__inbox_init.sql`), which `tegel` copies into the service's `migrations/`; the module checks them at start. Every row carries `tenant_id`. Entries not updated within `retention` are deleted hourly (`Prune`), in every tenant.
 
 ## Configuration (`inbox` section)
 

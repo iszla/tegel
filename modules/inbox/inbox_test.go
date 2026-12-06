@@ -47,7 +47,7 @@ func setup(t testing.TB) *env {
 func setupWith(t testing.TB, app *core.App, d *db.DB) *env {
 	t.Helper()
 	e := &env{t: t, db: d, now: time.UnixMilli(1_000_000_000_000).UTC()}
-	migrate.New(app, d, migrate.MustMerge(authz.Migrations, live.Migrations))
+	migrate.New(app, d, migrate.MustMerge(authz.Migrations, live.Migrations, inbox.Migrations))
 	e.az = authz.New(app, d)
 	l := live.New(app, d, e.az)
 	e.inbox = inbox.New(app, d, e.az, inbox.WithLive(l))
