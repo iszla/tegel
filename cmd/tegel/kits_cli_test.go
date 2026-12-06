@@ -23,6 +23,9 @@ func TestKitsLists(t *testing.T) {
 	if err != nil || !strings.Contains(out, "greet") || !strings.Contains(out, "Greeting") {
 		t.Fatalf("%v\n%s", err, out)
 	}
+	if !strings.Contains(out, "needs: migrate,ssr") {
+		t.Errorf("want the modules each kit needs, got:\n%s", out)
+	}
 }
 
 func TestNewWithKitWiresAndRecordsIt(t *testing.T) {
@@ -87,6 +90,9 @@ func TestAddKitRefusesServiceWithoutItsModules(t *testing.T) {
 	_, err := runWithKits(t, "add", "kit", "greet", "--dir", dir, "--skip-install")
 	if err == nil || !strings.Contains(err.Error(), "migrate") || !strings.Contains(err.Error(), "ssr") {
 		t.Fatalf("want the missing modules named, got %v", err)
+	}
+	if !strings.Contains(err.Error(), "tegel new <dir> --kit greet") {
+		t.Errorf("want the way to get a service with the kit, got %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "internal", "greet")); err == nil {
 		t.Fatal("nothing may be copied when a check fails")

@@ -8,9 +8,9 @@ go install github.com/iszla/tegel/cmd/tegel@latest
 tegel new shop --module github.com/acme/shop --with openapi,sqlite,migrate,spa
 tegel new shop                 # in a terminal: prompts for anything not given as a flag
 tegel modules                  # list modules
-tegel kits                     # list kits
+tegel kits                     # list kits and the modules each needs
 tegel new shop --module github.com/acme/shop --kit blog
-tegel add kit blog --dir shop  # into an existing service
+tegel add kit blog --dir shop  # into an existing service that has every module the kit needs
 tegel migrations --dir shop    # copy new module migrations, e.g. after upgrading tegel
 ```
 

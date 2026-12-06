@@ -137,7 +137,7 @@ func (t *Target) Check(k *Kit, c *catalog.Catalog) error {
 	}
 	var errs []error
 	if len(missing) > 0 {
-		errs = append(errs, fmt.Errorf("kit %s needs modules this service doesn't have: %s (adding modules to an existing service isn't supported yet)", k.ID, strings.Join(missing, ", ")))
+		errs = append(errs, fmt.Errorf("kit %s needs modules this service doesn't have: %s (adding modules to an existing service isn't supported yet; `tegel new <dir> --kit %s` creates a service with every module the kit needs: %s)", k.ID, strings.Join(missing, ", "), k.ID, strings.Join(k.Requires.Modules, ",")))
 	}
 	var old []string
 	for _, r := range t.gomod.Require {

@@ -106,6 +106,7 @@ func dispatch(args []string, stdin io.Reader, stdout, stderr io.Writer, tty cons
 		for _, id := range ks.IDs() {
 			k, _ := ks.Get(id)
 			fmt.Fprintf(tw, "%s\t%s\t%s\n", k.ID, k.Title, k.Description)
+			fmt.Fprintf(tw, "\t\tneeds: %s\n", strings.Join(k.Requires.Modules, ","))
 		}
 		return tw.Flush()
 	case "new":
