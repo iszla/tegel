@@ -34,7 +34,8 @@ type Options struct {
 	Name string
 	// Inline shows the file in the browser instead of downloading it.
 	Inline bool
-	// ContentType overrides detection by extension, then by content.
+	// ContentType overrides detection by the name's extension. Content is
+	// never sniffed: without either, the type is application/octet-stream.
 	ContentType string
 	// CacheControl sets Cache-Control (default "no-cache": revalidate with
 	// the ETag every time).
