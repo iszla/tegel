@@ -329,6 +329,55 @@ func TestFailedSectionIsNotUnused(t *testing.T) {
 	}
 }
 
+// A misspelled variable must not be ignored silently.
+func TestUnusedEnvReportsUnknownVariables(t *testing.T) {
+	pw := writeFile(t, "pw", "s3cret")
+	c := load(t, config.Options{EnvPrefix: "TEGEL", Environ: []string{
+		"TEGEL_SERVER_ADDR=:1",
+		"TEGEL_SERVER_PASSWORD_FILE=" + pw,
+		"TEGEL_SERVER_TLS_CERT=c",
+		"TEGEL_SERVER_TRUSTED_PROXY=172.18.0.0/16",
+		"TEGEL_MANAGEMNT_ADDR=:9090",
+		"TEGELX=1",
+		"HOME=/root",
+	}})
+	bind(t, c)
+	if got := c.UnusedEnv(); !slices.Equal(got, []string{"TEGEL_MANAGEMNT_ADDR", "TEGEL_SERVER_TRUSTED_PROXY"}) {
+		t.Fatalf("unused env = %v", got)
+	}
+}
+
+// Variables of a section that failed to bind are reported with that
+// failure, not a second time as unknown.
+func TestUnusedEnvSkipsFailedSections(t *testing.T) {
+	c := load(t, config.Options{EnvPrefix: "TEGEL", Environ: []string{"TEGEL_APP_PORT=0", "TEGEL_APP_PROT=1"}})
+	v := validated{}
+	if err := c.Bind("app", &v); err == nil {
+		t.Fatal("validation passed")
+	}
+	if got := c.UnusedEnv(); len(got) != 0 {
+		t.Fatalf("unused env = %v", got)
+	}
+}
+
+func TestUnusedEnvWithoutPrefixIsEmpty(t *testing.T) {
+	c := load(t, config.Options{Environ: []string{"TEGEL_NOPE=1"}})
+	bind(t, c)
+	if got := c.UnusedEnv(); len(got) != 0 {
+		t.Fatalf("unused env = %v", got)
+	}
+}
+
+// NAME and NAME_FILE together are ambiguous: one would win silently.
+func TestEnvAndEnvFileTogetherIsAnError(t *testing.T) {
+	pw := writeFile(t, "pw", "s3cret")
+	c := load(t, config.Options{EnvPrefix: "TEGEL", Environ: []string{"TEGEL_SERVER_PASSWORD=x", "TEGEL_SERVER_PASSWORD_FILE=" + pw}})
+	s := defaults()
+	if err := c.Bind("server", &s); err == nil || !strings.Contains(err.Error(), "TEGEL_SERVER_PASSWORD_FILE") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
 func TestCheckPath(t *testing.T) {
 	for _, ok := range []string{"/manage", "/a/b-c_d.e", "/"} {
 		if err := config.CheckPath("x.path", ok); err != nil {

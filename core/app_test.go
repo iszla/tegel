@@ -485,6 +485,15 @@ func TestUnknownCommandListsCommands(t *testing.T) {
 	}
 }
 
+func TestUnknownEnvVariableFailsStart(t *testing.T) {
+	h := newApp(t, nil, "TEGEL_SERVER_TRUSTED_PROXY=172.18.0.0/16")
+	err := h.app.Start(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "TEGEL_SERVER_TRUSTED_PROXY") {
+		_ = h.app.Stop(context.Background())
+		t.Fatalf("err = %v", err)
+	}
+}
+
 // A module whose config fails doesn't register its command; the config
 // error must still be shown, not only "unknown command".
 func TestUnknownCommandShowsConfigErrors(t *testing.T) {

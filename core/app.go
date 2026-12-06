@@ -229,14 +229,17 @@ func (a *App) AddError(err error) {
 	a.errs = append(a.errs, err)
 }
 
-// Err returns every construction error, including config sections that no
-// module bound, or nil.
+// Err returns every construction error, including config sections and env
+// variables that no module uses, or nil.
 func (a *App) Err() error {
 	a.mu.Lock()
 	errs := append([]error(nil), a.errs...)
 	a.mu.Unlock()
 	for _, s := range a.cfg.Unused() {
 		errs = append(errs, fmt.Errorf("unknown config section %q (no module uses it)", s))
+	}
+	for _, s := range a.cfg.UnusedEnv() {
+		errs = append(errs, fmt.Errorf("unknown environment variable %s (no config key uses it)", s))
 	}
 	if len(errs) == 0 {
 		return nil

@@ -179,11 +179,14 @@ func (c *Config) Bind(section string, target any) error {
 }
 
 func (c *Config) envValue(section string, f field) (value any, source string, ok bool, err error) {
-	name := strings.ToUpper(c.prefix + "_" + section + "_" + strings.Join(f.path, "_"))
+	name := c.envName(section, f.path)
 	raw, found := c.env[name]
+	file, fileFound := c.env[name+"_FILE"]
 	source = "env:" + name
+	if found && fileFound {
+		return nil, "", false, fmt.Errorf("config: both %s and %s are set; set one", name, name+"_FILE")
+	}
 	if !found {
-		file, fileFound := c.env[name+"_FILE"]
 		if !fileFound {
 			return nil, "", false, nil
 		}
@@ -221,6 +224,45 @@ func (c *Config) Unused() []string {
 		}
 	}
 	return slices.Sorted(maps.Keys(set))
+}
+
+// UnusedEnv returns the environment variables with the prefix that no
+// bound key reads (as NAME or NAME_FILE): misspelled keys or sections.
+// Variables of sections that failed to bind are left out; that failure is
+// reported already.
+func (c *Config) UnusedEnv() []string {
+	if c.prefix == "" {
+		return nil
+	}
+	used := map[string]bool{}
+	for section, bs := range c.bound {
+		for _, l := range bs.leaves {
+			name := c.envName(section, l.path)
+			used[name], used[name+"_FILE"] = true, true
+		}
+	}
+	var failed []string
+	for section := range c.claimed {
+		if c.bound[section] == nil {
+			failed = append(failed, strings.ToUpper(c.prefix+"_"+section+"_"))
+		}
+	}
+	var out []string
+	for name := range c.env {
+		if !strings.HasPrefix(name, c.prefix+"_") || used[name] {
+			continue
+		}
+		if slices.ContainsFunc(failed, func(p string) bool { return strings.HasPrefix(name, p) }) {
+			continue
+		}
+		out = append(out, name)
+	}
+	slices.Sort(out)
+	return out
+}
+
+func (c *Config) envName(section string, path []string) string {
+	return strings.ToUpper(c.prefix + "_" + section + "_" + strings.Join(path, "_"))
 }
 
 // Explain lists every bound value, its effective value and its source,
