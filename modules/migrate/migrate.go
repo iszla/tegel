@@ -6,8 +6,10 @@
 //
 // Applied migrations are recorded with checksums in schema_history and
 // validated on every run: editing an applied migration fails startup.
-// Migrations are forward-only, each runs in its own transaction, and on
-// PostgreSQL an advisory lock keeps concurrent replicas from racing.
+// Migrations are forward-only and each runs in its own transaction.
+// Concurrent migrators apply each one once: on PostgreSQL an advisory lock
+// serializes them; on SQLite the transaction that applies a migration also
+// re-reads the history under its write lock.
 package migrate
 
 import (
@@ -150,41 +152,71 @@ func (m *Migrator) Migrate(ctx context.Context) (int, error) {
 		return 0, err
 	}
 	applied := 0
+	log := m.app.Logger("migrate")
 	err = m.locked(ctx, func(conn *sql.Conn) error {
-		rows, err := m.history(ctx, conn)
-		if err != nil {
-			return err
-		}
-		if len(rows) == 0 && m.cfg.BaselineVersion != "" {
-			empty, err := m.emptySchema(ctx, conn)
-			if err != nil {
-				return err
-			}
-			if !empty {
-				if err := m.insertBaseline(ctx, conn, m.cfg.BaselineVersion); err != nil {
-					return err
-				}
-			}
-			if rows, err = m.history(ctx, conn); err != nil {
-				return err
-			}
-		}
-		p := makePlan(scripts, rows, m.cfg.OutOfOrder)
-		if err := p.err(); err != nil {
-			return err
-		}
-		log := m.app.Logger("migrate")
-		for _, s := range p.pending {
+		for {
 			start := time.Now()
-			if err := m.apply(ctx, conn, s, start); err != nil {
-				return fmt.Errorf("migration %s failed: %w", s.name, err)
+			s, ok, err := m.applyNext(ctx, conn, scripts, start)
+			if err != nil || !ok {
+				return err
 			}
 			log.InfoContext(ctx, "applied migration", "script", s.name, "duration", time.Since(start))
 			applied++
 		}
-		return nil
 	})
 	return applied, err
+}
+
+// applyNext applies the first pending migration, if any, in one
+// transaction that also reads the history and plans. Postgres holds the
+// advisory lock already; on SQLite the transaction is IMMEDIATE, so its
+// write lock keeps another process from applying the same migration.
+func (m *Migrator) applyNext(ctx context.Context, conn *sql.Conn, scripts []script, start time.Time) (script, bool, error) {
+	tx, err := conn.BeginTx(ctx, nil)
+	if err != nil {
+		return script{}, false, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	rows, err := m.history(ctx, tx)
+	if err != nil {
+		return script{}, false, err
+	}
+	if len(rows) == 0 && m.cfg.BaselineVersion != "" {
+		empty, err := m.emptySchema(ctx, tx)
+		if err != nil {
+			return script{}, false, err
+		}
+		if !empty {
+			if err := m.insertBaseline(ctx, tx, m.cfg.BaselineVersion); err != nil {
+				return script{}, false, err
+			}
+			if rows, err = m.history(ctx, tx); err != nil {
+				return script{}, false, err
+			}
+		}
+	}
+	p := makePlan(scripts, rows, m.cfg.OutOfOrder)
+	if err := p.err(); err != nil {
+		return script{}, false, err
+	}
+	if len(p.pending) == 0 {
+		return script{}, false, tx.Commit() // keeps a baseline just recorded
+	}
+	s := p.pending[0]
+	if _, err := tx.ExecContext(ctx, s.sql); err != nil {
+		return script{}, false, fmt.Errorf("migration %s failed: %w", s.name, err)
+	}
+	var version any
+	if !s.repeatable() {
+		version = s.version.String()
+	}
+	if err := m.insert(ctx, tx, version, s.description, typeSQL, s.name, s.checksum, time.Since(start)); err != nil {
+		return script{}, false, fmt.Errorf("migration %s failed: record in %s: %w", s.name, m.cfg.Table, err)
+	}
+	if err := tx.Commit(); err != nil {
+		return script{}, false, fmt.Errorf("migration %s failed: %w", s.name, err)
+	}
+	return s, true, nil
 }
 
 // Validate reports edited, missing or out-of-order migrations without
@@ -228,14 +260,22 @@ func (m *Migrator) Baseline(ctx context.Context, v string) error {
 		return err
 	}
 	return m.locked(ctx, func(conn *sql.Conn) error {
-		rows, err := m.history(ctx, conn)
+		tx, err := conn.BeginTx(ctx, nil) // IMMEDIATE on SQLite: the check and the insert are atomic
+		if err != nil {
+			return err
+		}
+		defer func() { _ = tx.Rollback() }()
+		rows, err := m.history(ctx, tx)
 		if err != nil {
 			return err
 		}
 		if len(rows) > 0 {
 			return fmt.Errorf("cannot baseline: %s already has %d entries", m.cfg.Table, len(rows))
 		}
-		return m.insertBaseline(ctx, conn, v)
+		if err := m.insertBaseline(ctx, tx, v); err != nil {
+			return err
+		}
+		return tx.Commit()
 	})
 }
 
@@ -263,7 +303,7 @@ func (m *Migrator) locked(ctx context.Context, fn func(*sql.Conn) error) error {
 // emptySchema reports whether the database has no tables besides the
 // history table: a new install, which gets every migration even with
 // baseline_version set.
-func (m *Migrator) emptySchema(ctx context.Context, conn *sql.Conn) (bool, error) {
+func (m *Migrator) emptySchema(ctx context.Context, conn querier) (bool, error) {
 	q := `SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> ?`
 	if m.db.Dialect() == db.Postgres {
 		q = `SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name <> $1`
@@ -298,7 +338,13 @@ func (m *Migrator) ensureTable(ctx context.Context, conn *sql.Conn) error {
 	return nil
 }
 
-func (m *Migrator) history(ctx context.Context, conn *sql.Conn) ([]row, error) {
+// querier is a connection or a transaction.
+type querier interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
+func (m *Migrator) history(ctx context.Context, conn querier) ([]row, error) {
 	//nolint:gosec // table is validated as a plain identifier in Config.Validate
 	rs, err := conn.QueryContext(ctx, `SELECT installed_rank, COALESCE(version, ''), description, type, script,
 		COALESCE(checksum, 0), installed_on, success FROM `+m.cfg.Table+` ORDER BY installed_rank`)
@@ -333,37 +379,13 @@ func (m *Migrator) insert(ctx context.Context, tx *sql.Tx, version any, descript
 	return err
 }
 
-func (m *Migrator) apply(ctx context.Context, conn *sql.Conn, s script, start time.Time) error {
-	tx, err := conn.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = tx.Rollback() }()
-	if _, err := tx.ExecContext(ctx, s.sql); err != nil {
-		return err
-	}
-	var version any
-	if !s.repeatable() {
-		version = s.version.String()
-	}
-	if err := m.insert(ctx, tx, version, s.description, typeSQL, s.name, s.checksum, time.Since(start)); err != nil {
-		return fmt.Errorf("record in %s: %w", m.cfg.Table, err)
-	}
-	return tx.Commit()
-}
-
-func (m *Migrator) insertBaseline(ctx context.Context, conn *sql.Conn, v string) error {
+func (m *Migrator) insertBaseline(ctx context.Context, tx *sql.Tx, v string) error {
 	parsed, err := parseVersion(v)
 	if err != nil {
 		return err
 	}
-	tx, err := conn.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = tx.Rollback() }()
 	if err := m.insert(ctx, tx, parsed.String(), "<< Baseline >>", typeBaseline, "<< Baseline >>", nil, 0); err != nil {
 		return fmt.Errorf("baseline: %w", err)
 	}
-	return tx.Commit()
+	return nil
 }

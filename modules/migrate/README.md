@@ -30,7 +30,7 @@ Subdirectories are scanned too. A `.sql` file with any other name fails startup,
   - A migration that was applied but is missing locally fails startup.
   - A new version older than the latest applied one fails unless `out_of_order: true`.
 - Forward-only: there are no down migrations.
-- On PostgreSQL an advisory lock means concurrent replicas apply each migration exactly once.
+- Concurrent migrators apply each migration exactly once: on PostgreSQL an advisory lock serializes them; on SQLite each migration reads the history, plans and applies inside one write (IMMEDIATE) transaction, so a second process sharing the file sees what the first applied.
 - Not supported yet: statements that can't run in a transaction, such as `CREATE INDEX CONCURRENTLY`.
 
 ## Commands

@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"testing/fstest"
 
@@ -400,4 +401,39 @@ func TestMergeRenumbersInOrder(t *testing.T) {
 		}
 	}()
 	migrate.MustMerge(fstest.MapFS{"v1.sql": file("x")})
+}
+
+// Two processes migrating one SQLite file at once, e.g. `app migrate`
+// during a deploy next to a starting server: each migration runs once.
+func TestConcurrentSQLiteMigratorsApplyEachMigrationOnce(t *testing.T) {
+	e := newEnv(t)
+	first := fstest.MapFS{"V0__init.sql": file("CREATE TABLE other (id INTEGER);")}
+	e.mustDeploy(first) // the history table exists, as on any redeploy
+	fsys := fstest.MapFS{
+		"V0__init.sql": first["V0__init.sql"],
+		"V1__seed.sql": file(`CREATE TABLE IF NOT EXISTS seed (n INTEGER);
+INSERT INTO seed WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c WHERE x < 100000) SELECT x FROM c;`),
+	}
+	var wg sync.WaitGroup
+	dbs := make([]*db.DB, 2)
+	errs := make([]error, 2)
+	for i := range dbs {
+		wg.Go(func() { dbs[i], errs[i] = e.deploy(fsys, "TEGEL_DB_BUSY_TIMEOUT=60s") })
+	}
+	wg.Wait()
+	for _, err := range errs {
+		if err != nil {
+			t.Fatalf("start: %v", err)
+		}
+	}
+	var history, seeds int
+	if err := dbs[0].QueryRowContext(context.Background(), `SELECT COUNT(*) FROM schema_history WHERE version = '1'`).Scan(&history); err != nil {
+		t.Fatal(err)
+	}
+	if err := dbs[0].QueryRowContext(context.Background(), `SELECT COUNT(*) FROM seed`).Scan(&seeds); err != nil {
+		t.Fatal(err)
+	}
+	if history != 1 || seeds != 100000 {
+		t.Fatalf("V1 recorded %d times, %d seed rows", history, seeds)
+	}
 }
