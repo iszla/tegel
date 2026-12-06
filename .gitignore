@@ -16,8 +16,8 @@ coverage.out
 
 # Local working notes
 _planning/
-STATUS.md
-BACKLOG.md
+/STATUS.md
+/BACKLOG.md
 
 # SQLite files from test runs
 *.db
