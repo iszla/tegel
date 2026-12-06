@@ -347,7 +347,9 @@ func (t *Tracker) ownComment(ctx context.Context, id string, manage bool, fn fun
 
 const commentColumns = `id, task_id, parent_id, author, body, created_ms, edited_ms, deleted_ms`
 
-func (t *Tracker) scanComment(ctx context.Context, s scanner) (Comment, error) {
+// scanComment reads a comment without rendering it: rendering queries
+// the pool, so it must not run while rows hold a connection.
+func scanComment(s scanner) (Comment, error) {
 	var c Comment
 	var created, edited, deleted int64
 	if err := s.Scan(&c.ID, &c.TaskID, &c.ParentID, &c.Author, &c.Body, &created, &edited, &deleted); err != nil {
@@ -358,18 +360,25 @@ func (t *Tracker) scanComment(ctx context.Context, s scanner) (Comment, error) {
 		c.Edited = time.UnixMilli(edited)
 	}
 	c.Deleted = deleted != 0
-	if !c.Deleted {
-		html, err := t.renderDescription(ctx, c.Body)
-		if err != nil {
-			return c, err
-		}
-		c.HTML = html
-	}
 	return c, nil
 }
 
+// render fills in a live comment's HTML for the caller.
+func (t *Tracker) render(ctx context.Context, c *Comment) error {
+	if c.Deleted {
+		return nil
+	}
+	html, err := t.renderDescription(ctx, c.Body)
+	c.HTML = html
+	return err
+}
+
 func (t *Tracker) comment(ctx context.Context, id string) (Comment, error) {
-	return t.scanComment(ctx, t.db.QueryRowContext(ctx, t.q(`SELECT `+commentColumns+` FROM tracker_comments WHERE tenant_id = $1 AND id = $2`), tenant.From(ctx), id))
+	c, err := scanComment(t.db.QueryRowContext(ctx, t.q(`SELECT `+commentColumns+` FROM tracker_comments WHERE tenant_id = $1 AND id = $2`), tenant.From(ctx), id))
+	if err != nil {
+		return c, err
+	}
+	return c, t.render(ctx, &c)
 }
 
 // Comments are a visible task's comments, oldest first; replies follow
@@ -387,16 +396,26 @@ func (t *Tracker) Comments(ctx context.Context, idOrKey string) ([]Comment, erro
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = rows.Close() }()
 	out := []Comment{}
 	for rows.Next() {
-		c, err := t.scanComment(ctx, rows)
+		c, err := scanComment(rows)
 		if err != nil {
+			_ = rows.Close()
 			return nil, err
 		}
 		out = append(out, c)
 	}
-	return out, rows.Err()
+	_ = rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	// Render after closing the rows: rendering queries the pool.
+	for i := range out {
+		if err := t.render(ctx, &out[i]); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
 }
 
 // Labels: lowercase, no spaces, up to 40 bytes.

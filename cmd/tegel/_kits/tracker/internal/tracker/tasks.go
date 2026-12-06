@@ -861,15 +861,24 @@ WHERE tenant_id = $1 AND task_id = $2 ORDER BY seq`), tenantID, r.ID)
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = rows.Close() }()
-	out := []Change{}
+	var all []Change
 	for rows.Next() {
 		c := Change{TaskID: r.ID}
 		var ms int64
 		if err := rows.Scan(&c.Seq, &c.Field, &c.Old, &c.New, &c.Actor, &ms, &c.Category, &c.ProjectID, &c.PeriodID); err != nil {
+			_ = rows.Close()
 			return nil, err
 		}
 		c.Time = time.UnixMilli(ms).UTC()
+		all = append(all, c)
+	}
+	_ = rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	// Check links after closing the rows: visible queries the pool.
+	out := []Change{}
+	for _, c := range all {
 		if id, ok := strings.CutPrefix(c.Field, fieldFilterPre); ok {
 			if _, sees := view.sees(id); !sees {
 				continue // a field the caller can't see (or archived)
@@ -885,7 +894,7 @@ WHERE tenant_id = $1 AND task_id = $2 ORDER BY seq`), tenantID, r.ID)
 		}
 		out = append(out, c)
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 // Intervals returns a visible task's state intervals, oldest first.
