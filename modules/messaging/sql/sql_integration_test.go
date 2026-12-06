@@ -85,3 +85,58 @@ func TestOutboxPublishesOnlyCommittedMessages(t *testing.T) {
 	case <-time.After(300 * time.Millisecond):
 	}
 }
+
+// A CLI command can write to the outbox on a fresh database, but only a
+// serving instance forwards: the message waits for it.
+func TestOutboxForwardsOnlyWhenServing(t *testing.T) {
+	dsn := containers.Postgres(t)
+	ctx := context.Background()
+
+	cli := tegeltest.New(t, tegeltest.WithEnv(fast("TEGEL_DB_URL="+dsn)...), tegeltest.WithCoreOptions(core.WithArgs([]string{"oneoff"})))
+	cliDB := postgres.New(cli)
+	cliBus := messaging.New(cli, messaging.NewInMemory())
+	cliOutbox := msgsql.NewOutbox(cli, cliDB, cliBus)
+	cli.Command(core.Command{Name: "oneoff", WithHooks: true, Run: func(ctx context.Context, _ []string) error {
+		sub, err := cliBus.Broker().Subscriber("watch")
+		if err != nil {
+			return err
+		}
+		forwarded, err := sub.Subscribe(ctx, "orders.created")
+		if err != nil {
+			return err
+		}
+		if err := cliDB.Tx(ctx, func(tx *sql.Tx) error {
+			return cliOutbox.PublishJSON(ctx, tx, "orders.created", event{ID: "from-cli"})
+		}); err != nil {
+			return err
+		}
+		select {
+		case <-forwarded:
+			return errors.New("the outbox forwarder ran during a CLI command")
+		case <-time.After(500 * time.Millisecond):
+			return nil
+		}
+	}})
+	if err := cli.RunContext(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	app := tegeltest.New(t, tegeltest.WithEnv(fast("TEGEL_DB_URL="+dsn)...))
+	db := postgres.New(app)
+	bus := messaging.New(app, messaging.NewInMemory())
+	msgsql.NewOutbox(app, db, bus)
+	got := make(chan string, 1)
+	messaging.HandleJSON(bus, "receiver", "orders.created", func(_ context.Context, e event) error {
+		got <- e.ID
+		return nil
+	})
+	tegeltest.Start(t, app)
+	select {
+	case id := <-got:
+		if id != "from-cli" {
+			t.Fatalf("got %s", id)
+		}
+	case <-time.After(15 * time.Second):
+		t.Fatal("message from the CLI not forwarded by the serving instance")
+	}
+}

@@ -113,6 +113,7 @@ func (b *Broker) Subscriber(group string) (message.Subscriber, error) {
 // announcing it can't get out of step. A forwarder moves them from the
 // outbox table to the broker, at least once.
 type Outbox struct {
+	app  *core.App
 	cfg  OutboxConfig
 	db   *db.DB
 	bus  *messaging.Bus
@@ -125,7 +126,7 @@ type Outbox struct {
 // NewOutbox creates the outbox on database (Postgres) for bus. Construct it
 // after bus so the forwarder stops before the broker.
 func NewOutbox(app *core.App, database *db.DB, bus *messaging.Bus) *Outbox {
-	o := &Outbox{cfg: OutboxConfig{Config: DefaultConfig(), Topic: "tegel_outbox"}, db: database, bus: bus, wlog: watermill.NewSlogLogger(app.Logger("messaging.outbox"))}
+	o := &Outbox{app: app, cfg: OutboxConfig{Config: DefaultConfig(), Topic: "tegel_outbox"}, db: database, bus: bus, wlog: watermill.NewSlogLogger(app.Logger("messaging.outbox"))}
 	if app.Bind("messaging_outbox", &o.cfg) != nil || !requirePostgres(app, database, "outbox") {
 		return o
 	}
@@ -139,6 +140,11 @@ func (o *Outbox) start(ctx context.Context) error {
 	sub, err := o.cfg.subscriber(o.db, "tegel_forwarder", o.wlog)
 	if err != nil {
 		return err
+	}
+	if o.app.CommandName() != "serve" {
+		// CLI commands can write to the outbox; a serving instance
+		// forwards what they wrote.
+		return errors.Join(sub.(message.SubscribeInitializer).SubscribeInitialize(o.cfg.Topic), sub.Close())
 	}
 	out, err := busPublisher(o.bus)
 	if err != nil {

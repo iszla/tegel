@@ -31,7 +31,7 @@ err := pg.Tx(ctx, func(tx *sql.Tx) error {
 
 - Messages reach the broker **only if the transaction commits**, at least once. Consumers should be idempotent: the message UUID is stable across redeliveries.
 - Trace context and correlation ID are captured when `Publish` is called, so the consumer's span links to the request that wrote the data.
-- The forwarder runs on every replica as one consumer group, so each message is forwarded once.
+- The forwarder runs on every serving replica as one consumer group, so each message is forwarded once. CLI commands that start hooks (`migrate`, `users`, …) can write to the outbox but don't forward; a serving instance does.
 - Construct the outbox after the bus, so on shutdown the forwarder stops before the broker.
 
 ## Configuration
