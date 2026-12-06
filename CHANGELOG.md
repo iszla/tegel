@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+- Code review fixes (2026-12-06, `_planning/research/2026-12-06-code-review-findings.md`): all high and medium findings fixed test-first, each with a regression test.
+- **upgrade** `modules/auth/totp`: new migration `V2__auth_totp_lockout.sql`. Run `tegel migrations` before upgrading, or startup fails the table check.
+- `modules/auth/oidc`: `return_to` with a backslash anywhere is refused (open redirect); the JWKS is cached across bearer requests, and a key fetch outage answers 503.
+- `modules/auth/local`: lost roles drop from sessions and tokens on the next request; `local.WithSessions` lets `users passwd` end sessions; password hashing is bounded (`hash_concurrency`); the login throttle is per username and client (`ratelimit_login`) with a per-username cap (`ratelimit_login_user`, 100/min); `local.WithClient`.
+- `modules/auth/totp`: escalating lockout after failed codes in a row (`lockout_after`, `lockout`, `max_lockout`); `Failures`.
+- `modules/auth`: a session principal rejected by `CheckSubjects` is anonymous instead of 401 everywhere.
+- `modules/session`: a request that outlives its session no longer expires a freshly issued cookie.
+- `modules/authz`: `In(q)` checks read through the caller's transaction (no second pool connection); `RenameGroup` placeholders fixed (cross-tenant rename on SQLite); last-owner guard counts effective owners and locks on Postgres; audit events record the actor.
+- **breaking** `modules/webhooks`: `Access` takes the querier; `Emit` checks through its transaction. `modules/inbox`: `Notify` checks through the caller's transaction.
+- core: `Command.HooksUntil`; `migrate` starts only the hooks up to itself, so it works on a fresh database. A body put back by middleware survives `SetMaxBody`.
+- core/config: `secret:"true"` tag; `config print` hides keyring keys and password/token query parameters in URLs.
+- `modules/messaging`, `modules/messaging/sql`, `modules/live`: routers, the outbox forwarder and the live poller run only under `serve`. The outbox retries a rejected message (`max_retries`), then moves it to `poison_topic`.
+- `modules/messaging/nats`: consumers use `ack_wait`, existing ones are updated.
+- `modules/migrate`: SQLite plans and applies under the write lock; concurrent migrators no longer apply a migration twice.
+- `modules/jobs`: `Enqueue` with `Key` retries when the waiting twin is claimed meanwhile. `modules/cache`: `GetOrLoad` keeps the caller's deadline.
+- `modules/connect`: connect's per-message limit applies, not the server body limit.
+- `modules/openapi`: 5xx causes are logged, not returned. `modules/telemetry`: unknown HTTP methods are `_OTHER`.
+- `modules/markdown`: images in links and content after unsafe autolinks are checked; mentions parse in linear time; `DefaultMaxLength` (128 KiB), `WithMaxLength`, `Check`, `ErrTooLong`.
+- `modules/files`: `MaxFormBytes` (1 MiB) and `MaxFormFields` (1000); an oversized field is an error, not cut short. `modules/httpclient`: configured headers stay on the first host. `modules/audit`: invalid UTF-8 is stored replaced, not dropped. `modules/ratelimit`: the overflow bucket keeps its period; long keys are hashed.
+- tracker kit: no second pool connection inside transactions or while rows are open; keys past int64 are not found; apps get no more than their installer holds; filter trees have a budget; project creation is all or nothing; descriptions over 128 KiB are refused.
+- **breaking** blog kit: roles count only in tenants the user is an authz member of (requires `authz`; `LocalAuthors(users, tenants, az)`); the editor works under a tenant path prefix.
+- `cmd/tegel`: dev and observability compose ports bind to 127.0.0.1; `add kit a,b` writes nothing unless every kit fits; `new` rejects stray arguments and parses flags after the directory.
 - core: config struct tags are `config:"…"`; `koanf:"…"` still works for this train and is dropped in the next.
 - **breaking** module tables come from the service's migrations (ADR-0020). audit, auth (tokens), auth/local, auth/totp, authz, session, jobs, live, inbox and webhooks ship `migrations/` (`<pkg>.Migrations`) and only check their tables at start. `WithTable`/`WithTokenTable` are removed; `session.NewSQLStore` and `jobs.NewSQLStore` take only the database. Existing services: upgrade, run `tegel migrations`, start (V1 adopts existing tables). Databases from before v0.4 start once on v0.4.x first.
 - `cmd/tegel`: `tegel migrations` copies module migrations into a service; `new` and `add kit` run it. `sqlite` and `postgres` require `migrate`.
