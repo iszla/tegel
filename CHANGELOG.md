@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- Code review round 2 (2026-12-06): low findings, dogfood issues and four decisions, fixed test-first.
+- **upgrade** `modules/auth/totp`: migration `V3` (`pending_ms`); blog kit: migration `V2` (`search_text`); tracker kit: migration `V12` (`tracker_periods.created_ms`). Run `tegel migrations` before upgrading.
+- **breaking** core: unknown `TEGEL_*` env vars fail startup (misspelled keys or sections); setting `NAME` and `NAME_FILE` is an error; a map key given twice in an env value is an error.
+- **breaking** core: incoming `X-Request-Id` is kept only from `server.trusted_proxies`; middleware order is RequestID → AccessLog → Recover, so a panicking request gets an access record. `middleware.FromTrustedProxy`.
+- core: shutdown closes servers after `shutdown_timeout` and hooks get their own time; a second signal exits. An unknown command also shows config errors. `config print` redacts passwords in URLs that don't parse.
+- **breaking** `modules/messaging`: a message that keeps failing goes to `poison_topic` (default `tegel_messaging_poison`) after `max_deliveries` (5); permanent errors go there too instead of being dropped. `max_deliveries: 1` restores the old behaviour. `DeliveriesKey` for backends that count deliveries.
+- `modules/messaging/nats`: durable consumers survive an app stop (messages published during a deploy were lost); naks back off (`nak_delay` 1s, `nak_max_delay` 1m); deliveries are counted on the server. `modules/messaging/aws`: deliveries counted by SQS's receive count.
+- **breaking** `modules/connect`: gRPC reflection is off by default (`reflection: true` in development); health answers are cached for `health_cache` (1s).
+- `modules/telemetry`: `trust_incoming` (`all`, `trusted_proxies`, `none`) decides whether inbound trace context and baggage are honoured.
+- `modules/webhooks`: auto-disable counts only a failing spell without quiet gaps longer than `retry_for`; the delivery that triggers it, and those pending, are held and sent if the subscription is enabled again. Blocked addresses stay out of the attempt log.
+- **breaking** `modules/authz`: a role's `"*"` permission no longer acts as owner; `authz.WithTenants` makes `grant-owner` refuse unknown tenants (wired in scaffolds and kits).
+- `modules/auth/totp`: Confirm is throttled and pending secrets expire (`enrolment_timeout`); recovery codes have 80 bits. `modules/auth/local`: disabled users take as long as active ones; setup lock errors are reported; the bootstrap user gets exactly `bootstrap.roles`. `modules/auth`: `Login` fails outside the session middleware. `modules/auth/oidc`: login-attempt sessions expire in 10 min; discovery attempts are shared and failures remembered; a warning for SameSite=Strict cookies.
+- `modules/keyring`: generated key IDs are `k<YYYYMMDD>-<6 chars>`.
+- `modules/jobs`: reclaimed items past `max_age` die; bulk retry takes the newest dead item per key; runs skipped on a lease error are logged. `modules/cache`: non-string keys are encoded as JSON (existing entries miss once). `modules/live`: `write_timeout` ends streams whose client stops reading. `modules/audit`, `modules/ratelimit`: restart works. NATS and Redis URL credentials are hidden in errors.
+- `modules/markdown`: image origins end at a path boundary. `modules/storage`: an FS taken before start reads the opened directory.
+- tracker kit: API for tenant members only; a hidden parent's id is never sent; archive/restore are exact and emit `task.updated`, as do labels; works under a tenant path prefix; uploads limit each file, not their sum; late periods get an admin-taken start record; `New` records missing Deps.
+- blog kit: `Update` reads inside its transaction; 403 for users without a blog role; exact image URLs only; search folds non-ASCII case on SQLite; one bad image no longer stops variants; host-derived RSS isn't cached publicly.
+- `cmd/tegel`: `new --kit` wires the kit's screen into App.tsx and `add kit` prints pasteable wiring; `kits` and `modules` show what each needs; go and npm output only on failure or `--verbose`; files 0644, dirs and scripts 0755; `hello` has a test; README covers ports, keyring and the first user; `new .`; `-mod=readonly` module listing; migrations only with `migrate`; hex `POSTGRES_PASSWORD`; Renovate pins digests; key files out of the docker context; `--help` exits 0.
 - Code review fixes (2026-12-06, `_planning/research/2026-12-06-code-review-findings.md`): all high and medium findings fixed test-first, each with a regression test.
 - **upgrade** `modules/auth/totp`: new migration `V2__auth_totp_lockout.sql`. Run `tegel migrations` before upgrading, or startup fails the table check.
 - `modules/auth/oidc`: `return_to` with a backslash anywhere is refused (open redirect); the JWKS is cached across bearer requests, and a key fetch outage answers 503.
