@@ -180,6 +180,15 @@ func TestBootstrapFailsWhenTheSetupLockFails(t *testing.T) {
 	}
 }
 
+func TestBootstrapRolesAreUsedAsGiven(t *testing.T) {
+	app, _, users := setup(t, "TEGEL_AUTH_LOCAL_BOOTSTRAP_USERNAME=root", "TEGEL_AUTH_LOCAL_BOOTSTRAP_PASSWORD=bootstrap secret", "TEGEL_AUTH_LOCAL_BOOTSTRAP_ROLES=viewer")
+	tegeltest.Start(t, app)
+	u, err := users.GetByUsername(ctx, "root")
+	if err != nil || !slices.Equal(u.Roles, []string{"viewer"}) {
+		t.Fatalf("bootstrap user roles %v: %v", u.Roles, err)
+	}
+}
+
 func TestBootstrapAdminFromConfig(t *testing.T) {
 	app, _, users := setup(t, "TEGEL_AUTH_LOCAL_BOOTSTRAP_USERNAME=root", "TEGEL_AUTH_LOCAL_BOOTSTRAP_PASSWORD=bootstrap secret")
 	tegeltest.Start(t, app)

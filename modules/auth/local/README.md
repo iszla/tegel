@@ -25,7 +25,7 @@ if errors.Is(err, local.ErrSetupDone) { /* 409 */ }
 - **Brute force:** failed logins are limited per username and client IP via `ratelimit_login` (10 per minute, refilled evenly), and per username across all clients via `ratelimit_login_user` (100 per minute). A successful login resets the per-client counter. One client guessing a known username can't lock its owner out from elsewhere; only a spread-out attack past the per-username ceiling does, and the owner then gets the same `wrong username or password` (the throttle is logged at WARN). Behind a proxy, set `server.trusted_proxies` so the client IP is right. Add `ratelimit` middleware `ByIP` on the login route to also limit attempts across usernames.
 - **Hashing is bounded:** at most `hash_concurrency` password checks run at once (GOMAXPROCS by default), so a flood of logins or Basic headers with random usernames can't allocate 19 MiB per request. The rest wait for a slot; one whose request context ends first gets 503.
 - **Basic auth cost:** successful checks are cached in memory for `cache_ttl` (5 min), keyed by a hash of username and password. Changing the password, roles or disabled flag drops the cache entry. WebDAV clients and scripts that send Basic on every request don't pay argon2 each time.
-- **Setup:** `Setup` creates the first user with `setup_roles` (`admin`) and fails with `ErrSetupDone` once any user exists, even under concurrent calls. Any other failure, such as a missing INSERT privilege on `tegel_users_setup`, is returned as an error. `bootstrap.username` and `bootstrap.password` do the same at start, for unattended deploys: bootstrap is skipped (logged at INFO) when users exist, and any other error fails start.
+- **Setup:** `Setup` creates the first user with `setup_roles` (`admin`) and fails with `ErrSetupDone` once any user exists, even under concurrent calls. Any other failure, such as a missing INSERT privilege on `tegel_users_setup`, is returned as an error. `bootstrap.username` and `bootstrap.password` do the same at start, for unattended deploys, giving the user exactly `bootstrap.roles` (`setup_roles` are not added): bootstrap is skipped (logged at INFO) when users exist, and any other error fails start.
 - **Login routes** (`WithSessionRoutes`): `POST login_path` accepts JSON or a form with `username` and `password`. It answers `Me` JSON and sets the session cookie, or a 401 problem. `POST logout_path` answers 204.
 - **Command:** `app users list`, `app users create <name> [--role admin]`, `app users passwd <name>`. The password is read from stdin.
 
@@ -35,7 +35,7 @@ if errors.Is(err, local.ErrSetupDone) { /* 409 */ }
 |---|---|
 | `min_password_length` | `8` |
 | `bootstrap.username` / `bootstrap.password` | (none) |
-| `bootstrap.roles` | `[admin]` |
+| `bootstrap.roles` | `[admin]`: roles of the bootstrap user, used as given |
 | `setup_roles` | `[admin]` |
 | `login_path` / `logout_path` | `/auth/login` / `/auth/logout` |
 | `cache_ttl` | `5m` (`0` disables) |

@@ -44,7 +44,8 @@ var (
 // Config is the auth_local config section.
 type Config struct {
 	MinPasswordLength int `config:"min_password_length"`
-	// Bootstrap creates an admin at start when there are no users yet.
+	// Bootstrap creates a user at start when there are no users yet, with
+	// exactly Bootstrap.Roles (SetupRoles aren't added).
 	Bootstrap struct {
 		Username string   `config:"username"`
 		Password string   `config:"password"`
@@ -217,7 +218,7 @@ func (u *Users) start(ctx context.Context) error {
 	if b.Username == "" {
 		return nil
 	}
-	_, err := u.Setup(ctx, NewUser{Username: b.Username, Password: b.Password, Roles: b.Roles})
+	_, err := u.setup(ctx, NewUser{Username: b.Username, Password: b.Password, Roles: b.Roles}, nil)
 	switch {
 	case errors.Is(err, ErrSetupDone):
 		u.log.InfoContext(ctx, "users exist, bootstrap user not created", "username", b.Username)
@@ -283,11 +284,17 @@ func (u *Users) SetupDone(ctx context.Context) (bool, error) {
 // Setup creates the first user, with setup_roles added, and fails with
 // ErrSetupDone once any user exists. Concurrent calls create one user.
 func (u *Users) Setup(ctx context.Context, nu NewUser) (User, error) {
+	return u.setup(ctx, nu, u.cfg.SetupRoles)
+}
+
+// setup is Setup with the roles to add; bootstrap adds none, so
+// bootstrap.roles stands as configured.
+func (u *Users) setup(ctx context.Context, nu NewUser, extraRoles []string) (User, error) {
 	nu, hash, err := u.prepare(nu)
 	if err != nil {
 		return User{}, err
 	}
-	for _, r := range u.cfg.SetupRoles {
+	for _, r := range extraRoles {
 		if !slices.Contains(nu.Roles, r) {
 			nu.Roles = append(nu.Roles, r)
 		}
