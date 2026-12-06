@@ -104,10 +104,12 @@ func New(app *core.App, opts ...Option) *DB {
     db := &DB{log: app.Logger("db")}
     app.Hook(core.Hook{Name: "db", Start: db.connect, Stop: db.close})
     app.Health().Add(health.Check{Name: "db", Func: db.ping})
-    app.Command(core.Command{Name: "migrate", WithHooks: true, Run: db.migrate})
+    app.Command(core.Command{Name: "migrate", WithHooks: true, HooksUntil: "db", Run: db.migrate})
     return db
 }
 ```
+
+A command with `WithHooks` starts the module hooks (not the servers) around `Run`; `HooksUntil` limits that to the hooks up to and including the named one, so `migrate` doesn't start modules whose tables it is about to create.
 
 Other extension points:
 - `app.Use(mw)` adds middleware after the defaults. It's safe to call after routes were registered, because the router is built at start.

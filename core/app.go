@@ -46,7 +46,11 @@ type Command struct {
 	Usage string
 	// WithHooks starts module hooks (but not the servers) around Run.
 	WithHooks bool
-	Run       func(ctx context.Context, args []string) error
+	// HooksUntil, with WithHooks, starts only the hooks up to and including
+	// the first one with this name, e.g. migrate starts the database and
+	// itself but not the modules that check for tables it creates.
+	HooksUntil string
+	Run        func(ctx context.Context, args []string) error
 }
 
 type options struct {

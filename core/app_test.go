@@ -432,6 +432,48 @@ func TestCustomCommandWithHooks(t *testing.T) {
 	}
 }
 
+// A command can start only the hooks it needs: those up to and including
+// a named one, e.g. migrate needs the database but not the modules whose
+// tables it is about to create.
+func TestCommandStartsHooksUntilANamedHook(t *testing.T) {
+	h := newApp(t, []string{"migrate"})
+	rec := &recorder{}
+	h.app.Hook(hook(rec, "db", nil))
+	h.app.Hook(hook(rec, "migrate", nil))
+	h.app.Hook(hook(rec, "jobs", errors.New("table missing")))
+	h.app.Command(core.Command{
+		Name:       "migrate",
+		WithHooks:  true,
+		HooksUntil: "migrate",
+		Run: func(context.Context, []string) error {
+			rec.add("run")
+			return nil
+		},
+	})
+	if err := h.app.RunContext(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(rec.list(), ","); got != "start db,start migrate,run,stop migrate,stop db" {
+		t.Fatalf("events = %s", got)
+	}
+}
+
+func TestCommandHooksUntilAnUnknownHookIsAnError(t *testing.T) {
+	h := newApp(t, []string{"migrate"})
+	rec := &recorder{}
+	h.app.Hook(hook(rec, "db", nil))
+	h.app.Command(core.Command{Name: "migrate", WithHooks: true, HooksUntil: "nope", Run: func(context.Context, []string) error {
+		rec.add("run")
+		return nil
+	}})
+	if err := h.app.RunContext(context.Background()); err == nil || !strings.Contains(err.Error(), "nope") {
+		t.Fatalf("err = %v", err)
+	}
+	if got := strings.Join(rec.list(), ","); got != "" {
+		t.Fatalf("events = %s", got)
+	}
+}
+
 func TestUnknownCommandListsCommands(t *testing.T) {
 	h := newApp(t, []string{"bogus"})
 	err := h.app.RunContext(context.Background())

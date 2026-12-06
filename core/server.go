@@ -92,7 +92,7 @@ func (a *App) Start(ctx context.Context) error {
 	a.running = &runState{stopping: stopping}
 	a.stopping = stopping
 	a.mu.Unlock()
-	if err := a.startHooks(ctx); err != nil {
+	if err := a.startHooks(ctx, ""); err != nil {
 		return err
 	}
 
@@ -111,10 +111,19 @@ func (a *App) Start(ctx context.Context) error {
 	return nil
 }
 
-func (a *App) startHooks(ctx context.Context) error {
+// startHooks starts the hooks in order: all of them, or with until only
+// those up to and including the first hook named until.
+func (a *App) startHooks(ctx context.Context, until string) error {
 	a.mu.Lock()
 	hooks := append([]Hook(nil), a.hooks...)
 	a.mu.Unlock()
+	if until != "" {
+		i := slices.IndexFunc(hooks, func(h Hook) bool { return h.Name == until })
+		if i < 0 {
+			return fmt.Errorf("no hook named %q to start until", until)
+		}
+		hooks = hooks[:i+1]
+	}
 	for _, h := range hooks {
 		if h.Start != nil {
 			if err := h.Start(ctx); err != nil {

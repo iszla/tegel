@@ -98,7 +98,9 @@ func New(app *core.App, database *db.DB, fsys fs.FS, opts ...Option) *Migrator {
 		Name:      "migrate",
 		Usage:     "apply migrations; or: migrate info | validate | baseline [version]",
 		WithHooks: true,
-		Run:       m.command,
+		// Modules constructed after migrate check for the tables it creates.
+		HooksUntil: "migrate",
+		Run:        m.command,
 	})
 	return m
 }

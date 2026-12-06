@@ -42,7 +42,7 @@ app migrate validate           check checksums and order without applying
 app migrate baseline [version] adopt an existing database: record a baseline, skip older migrations
 ```
 
-`info`, `validate` and `baseline` never apply migrations, even with `on_start: true`.
+`info`, `validate` and `baseline` never apply migrations, even with `on_start: true`. The `migrate` commands start only the hooks up to and including migrate's own (the database and whatever comes before it), so modules constructed after it don't check for tables that are about to be created.
 
 ## Module migrations
 

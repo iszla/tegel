@@ -338,6 +338,23 @@ func TestCodeOptions(t *testing.T) {
 	}
 }
 
+// The migrate commands start only the hooks up to migrate's own: modules
+// constructed after it check for tables those commands are about to create.
+func TestMigrateCommandsSkipLaterHooks(t *testing.T) {
+	for _, args := range [][]string{{"migrate"}, {"migrate", "info"}, {"migrate", "validate"}} {
+		e := newEnv(t)
+		app := e.app(nil, tegeltest.WithCoreOptions(core.WithArgs(args)))
+		d := sqlite.New(app)
+		migrate.New(app, d, base(), migrate.WithOnStart(false))
+		app.Hook(core.Hook{Name: "needs todo", Start: func(ctx context.Context) error {
+			return d.CheckTables(ctx, "todo", map[string][]string{"todo": {"id"}})
+		}})
+		if err := app.RunContext(context.Background()); err != nil {
+			t.Fatalf("%v: %v", args, err)
+		}
+	}
+}
+
 // Module tables come from migrations, so other commands that start hooks
 // (`users create` on a fresh database) find them applied.
 func TestOtherCommandsApplyOnStart(t *testing.T) {

@@ -27,6 +27,23 @@ func eventually(t *testing.T, what string, cond func() bool) {
 	t.Fatalf("timed out waiting for %s", what)
 }
 
+// `app migrate` creates the jobs tables on a fresh database: the queue's
+// table check must not run before it.
+func TestMigrateCommandOnAFreshDatabase(t *testing.T) {
+	var out strings.Builder
+	app := tegeltest.New(t, tegeltest.WithCoreOptions(core.WithArgs([]string{"migrate"}), core.WithStdout(&out)))
+	d := sqlite.New(app, sqlite.WithPath(dbPath(t)))
+	migrate.New(app, d, migrate.MustMerge(jobs.Migrations), migrate.WithOnStart(false))
+	j := jobs.New(app)
+	jobs.NewQueue(j, d, "q", func(context.Context, jobs.Item[mail]) error { return nil })
+	if err := app.RunContext(context.Background()); err != nil {
+		t.Fatalf("migrate on a fresh database: %v", err)
+	}
+	if !strings.Contains(out.String(), "applied 1 migration(s)") {
+		t.Fatalf("output: %q", out.String())
+	}
+}
+
 func TestEveryRunsUntilStop(t *testing.T) {
 	app := tegeltest.New(t)
 	j := jobs.New(app)
