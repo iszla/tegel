@@ -23,8 +23,10 @@ import (
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	amazonsns "github.com/aws/aws-sdk-go-v2/service/sns"
 	amazonsqs "github.com/aws/aws-sdk-go-v2/service/sqs"
+	sqstypes "github.com/aws/aws-sdk-go-v2/service/sqs/types"
 
 	"github.com/iszla/tegel/core"
+	"github.com/iszla/tegel/modules/messaging"
 )
 
 // Config is the aws_messaging config section.
@@ -189,6 +191,8 @@ func (b *Broker) Subscriber(group string) (message.Subscriber, error) {
 		DoNotCreateQueueIfNotExists: !b.cfg.CreateResources,
 		QueueConfigAttributes:       sqs.QueueConfigAttributes{VisibilityTimeout: strconv.Itoa(int(b.cfg.VisibilityTimeout.Seconds()))},
 		ConsumeWorkers:              b.cfg.Workers,
+		GenerateReceiveMessageInput: receiveWithCount,
+		Unmarshaler:                 countingUnmarshaler{},
 	}, b.wlog)
 	if err != nil {
 		return nil, fmt.Errorf("aws messaging: subscriber: %w", err)
@@ -212,6 +216,34 @@ func (s *subscriber) Subscribe(ctx context.Context, topic string) (<-chan *messa
 		}
 	}
 	return s.Subscriber.Subscribe(ctx, topic)
+}
+
+// receiveWithCount asks SQS for each message's receive count.
+func receiveWithCount(ctx context.Context, queue sqs.QueueURL) (*amazonsqs.ReceiveMessageInput, error) {
+	in, err := sqs.GenerateReceiveMessageInputDefault(ctx, queue)
+	if err != nil {
+		return nil, err
+	}
+	in.MessageSystemAttributeNames = append(in.MessageSystemAttributeNames, sqstypes.MessageSystemAttributeNameApproximateReceiveCount)
+	return in, nil
+}
+
+// countingUnmarshaler passes SQS's receive count on to the bus
+// (messaging.DeliveriesKey), so max_deliveries holds across replicas and
+// restarts.
+type countingUnmarshaler struct {
+	sqs.DefaultMarshalerUnmarshaler
+}
+
+func (u countingUnmarshaler) Unmarshal(m *sqstypes.Message) (*message.Message, error) {
+	msg, err := u.DefaultMarshalerUnmarshaler.Unmarshal(m)
+	if err != nil {
+		return nil, err
+	}
+	if n := m.Attributes[string(sqstypes.MessageSystemAttributeNameApproximateReceiveCount)]; n != "" {
+		msg.Metadata.Set(messaging.DeliveriesKey, n)
+	}
+	return msg, nil
 }
 
 // RedeliverAfter implements messaging.Redeliverer: an unacknowledged

@@ -18,7 +18,7 @@ aws_messaging:
 - SNS topic names are the topic with characters SNS doesn't allow replaced by `_` (`orders.created` → `orders_created`).
 - Queue names are `<group>_<topic>`, shortened with a hash suffix when longer than SQS's 80-character limit.
 - Topics, queues, subscriptions and the queue access policy are created at start. Set `create_resources: false` when Terraform owns them.
-- A nacked message becomes visible again after `visibility_timeout`, and SQS redelivers it then. Configure a redrive policy (DLQ) on the queues if you need one in addition to `messaging`'s poison topic.
+- A nacked message becomes visible again after `visibility_timeout`, and SQS redelivers it then. SQS's receive count (`ApproximateReceiveCount`) is what messaging compares with `max_deliveries`, so the limit holds across replicas and restarts. A redrive policy (DLQ) on the queues isn't needed; if you add one, give it a higher `maxReceiveCount` than `max_deliveries`, or SQS moves the message before the poison topic gets it.
 
 ## Configuration (`aws_messaging` section)
 
