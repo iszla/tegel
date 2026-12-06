@@ -274,6 +274,35 @@ func TestGroupsAndEveryone(t *testing.T) {
 	}
 }
 
+func TestRenameGroup(t *testing.T) {
+	e := setup(t)
+	g, err := e.az.CreateGroup(acme, "Frontend")
+	must(t, err)
+	must(t, e.az.RenameGroup(acme, g.ID, "Backend"))
+	if gs, err := e.az.Groups(acme); err != nil || len(gs) != 1 || gs[0].Name != "Backend" {
+		t.Fatalf("after rename: %+v %v", gs, err)
+	}
+	if err := e.az.RenameGroup(acme, "grp_missing", "x"); !errors.Is(err, authz.ErrUnknownGroup) {
+		t.Fatalf("renaming a missing group: %v", err)
+	}
+}
+
+func TestRenameGroupStaysInTheTenant(t *testing.T) {
+	e := setup(t)
+	g, err := e.az.CreateGroup(globex, "Globex team")
+	must(t, err)
+	// With misbound placeholders, the tenant id and group id swap places.
+	if err := e.az.RenameGroup(acme, "globex", g.ID); !errors.Is(err, authz.ErrUnknownGroup) {
+		t.Fatalf("renaming another tenant's group: %v", err)
+	}
+	if err := e.az.RenameGroup(acme, g.ID, "Mine now"); !errors.Is(err, authz.ErrUnknownGroup) {
+		t.Fatalf("renaming another tenant's group: %v", err)
+	}
+	if gs, _ := e.az.Groups(globex); len(gs) != 1 || gs[0].Name != "Globex team" {
+		t.Fatalf("globex's group changed: %+v", gs)
+	}
+}
+
 func TestApps(t *testing.T) {
 	e := setup(t)
 	must(t, e.az.PutRole(acme, viewer))

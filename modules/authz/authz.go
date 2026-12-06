@@ -169,6 +169,9 @@ func (a *Authz) OnChange(fn ChangeFunc) {
 	a.onChange = append(a.onChange, fn)
 }
 
+// q adapts query to the dialect. On SQLite every $N becomes a positional
+// ?, so placeholders must appear in the order of their numbers
+// (TestPlaceholdersAreInOrder).
 func (a *Authz) q(query string) string {
 	if a.db.Dialect() == db.Postgres {
 		return query
@@ -324,7 +327,7 @@ func (a *Authz) RenameGroup(ctx context.Context, id, name string) error {
 		return fmt.Errorf("%w: empty group name", ErrInvalid)
 	}
 	return a.change(ctx, "authz.group.renamed", "group:"+id, map[string]any{"name": name}, func(tx *sql.Tx, t string) ([]string, bool, error) {
-		res, err := tx.ExecContext(ctx, a.q(`UPDATE tegel_authz_groups SET name = $3 WHERE tenant_id = $1 AND id = $2`), t, id, name)
+		res, err := tx.ExecContext(ctx, a.q(`UPDATE tegel_authz_groups SET name = $1 WHERE tenant_id = $2 AND id = $3`), name, t, id)
 		if err != nil {
 			return nil, false, err
 		}
