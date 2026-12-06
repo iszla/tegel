@@ -146,3 +146,43 @@ func TestStreamsHaveAMaxAge(t *testing.T) {
 		t.Fatalf("max age %v %v", info.Config.MaxAge, err)
 	}
 }
+
+// Consumers get ack_wait on the server, not just in the client, also
+// consumers created before with the server's 30s default. Otherwise the
+// server redelivers after 30s, while messaging.New checks its retry budget
+// against ack_wait.
+func TestConsumersUseTheConfiguredAckWait(t *testing.T) {
+	url := containers.NATS(t)
+	tp := natsTopic("ackwait")
+	nc, js := rawJS(t, url)
+	stream := nats.StreamName("", tp)
+	if _, err := js.AddStream(&natsgo.StreamConfig{Name: stream, Subjects: []string{tp}}); err != nil {
+		t.Fatal(err)
+	}
+	durable := nats.StreamName("", "nats.test_old_"+tp) // messaging prefixes groups with the app name
+	if _, err := js.QueueSubscribe(tp, durable, func(*natsgo.Msg) {}, natsgo.Durable(durable), natsgo.DeliverAll(), natsgo.AckExplicit()); err != nil {
+		t.Fatal(err)
+	}
+	nc.Close() // leaves a consumer with the server's default ack wait behind
+
+	_, js = rawJS(t, url)
+	old, fresh := make(chan string, 10), make(chan string, 10)
+	_, bus := startBus(t, url, map[string]chan string{"old": old, "fresh": fresh}, tp)
+	n := 0
+	for ci := range js.Consumers(stream) {
+		n++
+		if ci.Config.AckWait != 3*time.Minute {
+			t.Errorf("consumer %s: ack_wait %s, want 3m", ci.Name, ci.Config.AckWait)
+		}
+	}
+	if n != 2 {
+		t.Fatalf("%d consumers", n)
+	}
+	publish(t, bus, tp, "e")
+	if s := next(t, old); s != "e" {
+		t.Fatalf("old got %q", s)
+	}
+	if s := next(t, fresh); s != "e" {
+		t.Fatalf("fresh got %q", s)
+	}
+}

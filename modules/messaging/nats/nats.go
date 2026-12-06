@@ -212,15 +212,25 @@ type subscriber struct {
 	subs []*wmnats.Subscriber
 }
 
-// deliverFrom keeps an existing consumer's deliver policy (nats.go refuses
-// a subscription whose policy differs) and starts new ones at new messages.
-func (b *Broker) deliverFrom(stream, durable string) (natsgo.SubOpt, error) {
+// prepareConsumer returns the deliver policy for durable: an existing
+// consumer keeps its own (nats.go refuses a subscription whose policy
+// differs) and new ones start at new messages. An existing consumer with
+// another ack wait, such as the server's 30s default, is updated to
+// ack_wait, since nats.go refuses that mismatch too.
+func (b *Broker) prepareConsumer(stream, durable string) (natsgo.SubOpt, error) {
 	info, err := b.js.ConsumerInfo(stream, durable)
 	switch {
 	case errors.Is(err, natsgo.ErrConsumerNotFound):
 		return natsgo.DeliverNew(), nil
 	case err != nil:
 		return nil, fmt.Errorf("nats: consumer %s: %w", durable, err)
+	}
+	if info.Config.AckWait != b.cfg.AckWait {
+		cfg := info.Config
+		cfg.AckWait = b.cfg.AckWait
+		if _, err := b.js.UpdateConsumer(stream, &cfg); err != nil {
+			return nil, fmt.Errorf("nats: consumer %s: setting ack wait: %w", durable, err)
+		}
 	}
 	switch info.Config.DeliverPolicy {
 	case natsgo.DeliverNewPolicy:
@@ -244,7 +254,7 @@ func (s *subscriber) Subscribe(ctx context.Context, topic string) (<-chan *messa
 		return nil, err
 	}
 	consumer := StreamName("", s.group+"_"+topic)
-	deliver, err := b.deliverFrom(StreamName(b.cfg.StreamPrefix, topic), consumer)
+	deliver, err := b.prepareConsumer(StreamName(b.cfg.StreamPrefix, topic), consumer)
 	if err != nil {
 		return nil, err
 	}
@@ -257,7 +267,7 @@ func (s *subscriber) Subscribe(ctx context.Context, topic string) (<-chan *messa
 			return &wmnats.SubjectDetail{Primary: topic, QueueGroup: consumer}
 		},
 		JetStream: wmnats.JetStreamConfig{
-			SubscribeOptions:  []natsgo.SubOpt{natsgo.AckExplicit(), deliver},
+			SubscribeOptions:  []natsgo.SubOpt{natsgo.AckExplicit(), natsgo.AckWait(b.cfg.AckWait), deliver},
 			DurableCalculator: func(string, string) string { return consumer },
 		},
 	}, b.wlog)
