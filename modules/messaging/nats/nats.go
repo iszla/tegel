@@ -95,6 +95,25 @@ func New(app *core.App) *Broker {
 	return b
 }
 
+// redactUserinfo hides user and password in a server list such as
+// nats://user:pass@a:4222,nats://user:pass@b:4222, parsed or not.
+func redactUserinfo(urls string) string {
+	parts := strings.Split(urls, ",")
+	for i, p := range parts {
+		scheme, rest, ok := strings.Cut(strings.TrimSpace(p), "://")
+		if !ok {
+			scheme, rest = "", strings.TrimSpace(p)
+		} else {
+			scheme += "://"
+		}
+		if at := strings.LastIndex(rest, "@"); at >= 0 {
+			rest = "xxxxx" + rest[at:]
+		}
+		parts[i] = scheme + rest
+	}
+	return strings.Join(parts, ",")
+}
+
 // StreamName is the JetStream stream used for topic.
 func StreamName(prefix, topic string) string {
 	name := strings.NewReplacer(".", "_", "*", "_", ">", "_", " ", "_").Replace(topic)
@@ -107,7 +126,7 @@ func StreamName(prefix, topic string) string {
 func (b *Broker) start(context.Context) error {
 	conn, err := natsgo.Connect(b.cfg.URL, natsgo.Timeout(b.cfg.ConnectTimeout), natsgo.MaxReconnects(-1))
 	if err != nil {
-		return fmt.Errorf("nats: connecting to %s: %w", b.cfg.URL, err)
+		return fmt.Errorf("nats: connecting to %s: %w", redactUserinfo(b.cfg.URL), err)
 	}
 	js, err := conn.JetStream()
 	if err != nil {

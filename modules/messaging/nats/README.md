@@ -26,4 +26,4 @@ bus := messaging.New(app, nats.New(app))
 | `subscribers` | `1` (concurrent consumers per handler) |
 | `close_timeout` | `30s` |
 
-Credentials and TLS: put them in the URL (`nats://user:pass@host:4222`, or `tls://…`).
+Credentials and TLS: put them in the URL (`nats://user:pass@host:4222`, or `tls://…`). Startup errors name the servers with user and password hidden.

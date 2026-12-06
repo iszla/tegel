@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"strings"
 	"time"
 
@@ -34,9 +35,25 @@ func (c Config) Validate() error {
 		return errors.New("url is required (e.g. TEGEL_REDIS_URL=redis://localhost:6379/0)")
 	}
 	if _, err := goredis.ParseURL(c.URL); err != nil {
+		if _, ok := errors.AsType[*url.Error](err); ok {
+			// url.Parse quotes the whole URL, password included.
+			return fmt.Errorf("url %s doesn't parse (percent-encode special characters in the user and password)", redactUserinfo(c.URL))
+		}
 		return fmt.Errorf("url: %w", err)
 	}
 	return nil
+}
+
+// redactUserinfo hides user and password in a URL that may not parse.
+func redactUserinfo(raw string) string {
+	scheme, rest, ok := strings.Cut(raw, "://")
+	if !ok {
+		return "(not shown)"
+	}
+	if i := strings.LastIndex(rest, "@"); i >= 0 {
+		rest = "xxxxx" + rest[i:]
+	}
+	return scheme + "://" + rest
 }
 
 // Redis owns the client.
