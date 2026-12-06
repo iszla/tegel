@@ -255,7 +255,10 @@ func (b *Bus) start(ctx context.Context) error {
 		return fmt.Errorf("messaging publisher: %w", err)
 	}
 	b.pub = pub
-	if len(b.handlers) == 0 {
+	// Only serving consumes. CLI commands that start hooks (migrate,
+	// users, jobs run) can publish but are too short-lived to handle
+	// messages, and migrate runs them before the schema is up to date.
+	if len(b.handlers) == 0 || b.app.CommandName() != "serve" {
 		return nil
 	}
 

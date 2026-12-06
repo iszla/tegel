@@ -243,6 +243,30 @@ func TestReadinessReportsRouter(t *testing.T) {
 	}
 }
 
+// CLI commands that start hooks (migrate, users, jobs run) can publish,
+// but only `serve` consumes: a short-lived process must not handle
+// messages, least of all against a schema migrate hasn't updated yet.
+func TestHandlersRunOnlyWhenServing(t *testing.T) {
+	app := tegeltest.New(t, tegeltest.WithCoreOptions(core.WithArgs([]string{"oneoff"})))
+	bus := messaging.New(app, messaging.NewInMemory())
+	handled := make(chan struct{}, 1)
+	bus.Handle("h", "t", func(*message.Message) error { handled <- struct{}{}; return nil })
+	app.Command(core.Command{Name: "oneoff", WithHooks: true, Run: func(ctx context.Context, _ []string) error {
+		if err := bus.Publish(ctx, "t", messaging.NewMessage([]byte("x"))); err != nil {
+			return err
+		}
+		select {
+		case <-handled:
+			return errors.New("handler consumed a message during a CLI command")
+		case <-time.After(200 * time.Millisecond):
+			return nil
+		}
+	}})
+	if err := app.RunContext(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+}
+
 type recordingPublisher struct{ got []*message.Message }
 
 func (r *recordingPublisher) Publish(_ string, msgs ...*message.Message) error {

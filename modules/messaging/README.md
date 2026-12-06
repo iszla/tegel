@@ -25,6 +25,7 @@ err := bus.PublishJSON(ctx, "orders.created", OrderCreated{ID: id})
 ## Zero-config behaviour
 
 - **Consumer groups:** each handler is a consumer group named `<app name>_<handler name>`. Every handler gets every message on its topic, and replicas of the same app share the work.
+- **Only `serve` consumes:** CLI commands that start hooks (`migrate`, `users`, `jobs run`, …) can publish, but don't run handlers.
 - **Retries:** a handler error is retried in-process with exponential backoff (3 retries, 100 ms → 10 s). After that the message is nacked, so the broker redelivers it, or it goes to the poison topic if one is configured.
 - **Permanent errors:** wrap an error in `messaging.Permanent(err)` to skip retries. Payloads that aren't valid JSON for `HandleJSON` count as permanent. They go to the poison topic, or, without one, are dropped and logged at error level, so a bad message can't block the queue forever.
 - **Panics** in handlers are recovered and treated as errors.
