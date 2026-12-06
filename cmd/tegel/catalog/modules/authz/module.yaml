@@ -7,7 +7,7 @@ order: 29
 imports:
   - github.com/iszla/tegel/modules/authz
 wire: |
-  az := authz.New(app, db{{if .Has "audit"}}, authz.WithAudit(auditLog){{end}}{{if .Has "auth-local"}}, authz.WithBootstrapRole("admin"){{end}})
+  az := authz.New(app, db{{if .Has "audit"}}, authz.WithAudit(auditLog){{end}}{{if .Has "auth-local"}}, authz.WithBootstrapRole("admin"){{end}}, authz.WithTenants(tenants))
   _ = az // az.PutRole(ctx, authz.Role{...}); r.With(az.Require("task.edit", scopeFn)); az.Can(ctx, perm, scope)
 config: |
   # authz:

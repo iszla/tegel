@@ -45,7 +45,7 @@ func wire(app *core.App, frontend fs.FS) {
 	users := local.New(app, db, local.WithSessionRoutes())
 	authn := auth.New(app, auth.Session(sm))
 	authn.CheckSubjects(users.Active)
-	az := authz.New(app, db, authz.WithBootstrapRole("admin"))
+	az := authz.New(app, db, authz.WithBootstrapRole("admin"), authz.WithTenants(tenants))
 	api := openapi.New(app)
 	j := jobs.New(app, jobs.WithStore(jobs.NewSQLStore(db)))
 	pages := ssr.New(app, views.FS)

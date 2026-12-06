@@ -46,7 +46,7 @@ func wire(app *core.App) {
 	authn := auth.New(app, auth.Session(sm))
 	authn.CheckSubjects(users.Active) // disabled and deleted users lose their sessions and tokens
 	_ = authn                         // r.With(authn.Require(auth.Roles("admin"))).Get(...)
-	az := authz.New(app, db, authz.WithAudit(auditLog), authz.WithBootstrapRole("admin"))
+	az := authz.New(app, db, authz.WithAudit(auditLog), authz.WithBootstrapRole("admin"), authz.WithTenants(tenants))
 	_ = az // az.PutRole(ctx, authz.Role{...}); r.With(az.Require("task.edit", scopeFn)); az.Can(ctx, perm, scope)
 	api := openapi.New(app)
 	hello.Register(api)
