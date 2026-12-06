@@ -12,7 +12,7 @@ client := &http.Client{Transport: tel.Transport(nil)} // outgoing calls join the
 
 ## Zero-config defaults
 
-- Every HTTP request gets a server span named after its route (`GET /items/{id}`, never the raw path). An incoming W3C `traceparent` header continues the caller's trace. Responses with status 5xx, including recovered panics, mark the span as an error.
+- Every HTTP request gets a server span named after its route (`GET /items/{id}`, never the raw path). An incoming W3C `traceparent` header continues the caller's trace, and its sampled flag decides whether the request is recorded, whatever `sample_ratio` says. Incoming W3C `baggage` is put in the request context, and `tel.Transport` sends it on to every outgoing call made with that context. Both come from any client on the public port, so don't trust baggage values for decisions, and expect clients to be able to force sampling. Responses with status 5xx, including recovered panics, mark the span as an error.
 - Request metrics follow the OTel HTTP semantic conventions: `http.server.request.duration` and `http.server.active_requests`, labelled with method, route, scheme and status code. Requests that match no route get no `http.route` label, so random paths can't explode cardinality. Methods outside the standard set (GET, POST, …, QUERY) are recorded as `_OTHER` for the same reason; the span keeps the original in `http.request.method_original`.
 - Every log record written with a request context carries `trace_id` and `span_id`, including the access log.
 - Go runtime metrics (`go.memory.used`, `go.goroutine.count`, …).
