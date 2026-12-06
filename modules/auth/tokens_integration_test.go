@@ -4,7 +4,6 @@ package auth_test
 
 import (
 	"context"
-	"database/sql"
 	"net/http"
 	"testing"
 
@@ -12,14 +11,16 @@ import (
 
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/db/postgres"
-	"github.com/iszla/tegel/modules/tenant"
+	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/tegeltest"
 	"github.com/iszla/tegel/tegeltest/containers"
 )
 
 func TestTokensOnPostgres(t *testing.T) {
 	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_URL="+containers.Postgres(t)))
-	tokens := auth.NewTokens(app, postgres.New(app))
+	d := postgres.New(app)
+	migrate.New(app, d, migrate.MustMerge(auth.Migrations))
+	tokens := auth.NewTokens(app, d)
 	a := auth.New(app, tokens)
 	app.Routes(func(r chi.Router) { r.With(a.Require()).Get("/me", whoami) })
 	srv := tegeltest.Start(t, app)
@@ -39,35 +40,6 @@ func TestTokensOnPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	if res := get(srv, "/me", "Authorization", "Bearer "+tok); res.Status != http.StatusUnauthorized {
-		t.Fatalf("%+v", res)
-	}
-}
-
-func TestTokensOnPostgresAddTenantColumn(t *testing.T) {
-	url := containers.Postgres(t)
-	old, err := sql.Open("pgx", url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := old.Exec(`CREATE TABLE tegel_api_tokens (id TEXT PRIMARY KEY, hash TEXT NOT NULL UNIQUE, subject TEXT NOT NULL,
-label TEXT NOT NULL, principal TEXT NOT NULL, created_ms BIGINT NOT NULL, expires_ms BIGINT NOT NULL, last_used_ms BIGINT NOT NULL)`); err != nil {
-		t.Fatal(err)
-	}
-	_ = old.Close()
-	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_URL="+url))
-	app.Use(tenantFromHeader)
-	tokens := auth.NewTokens(app, postgres.New(app))
-	a := auth.New(app, tokens)
-	app.Routes(func(r chi.Router) { r.With(a.Require()).Get("/me", whoami) })
-	srv := tegeltest.Start(t, app)
-	tok, _, err := tokens.Issue(tenant.With(context.Background(), "acme"), auth.TokenSpec{Principal: *agent})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if res := get(srv, "/me", "Authorization", "Bearer "+tok, "X-Tenant", "acme"); res.Status != http.StatusOK {
-		t.Fatalf("%+v", res)
-	}
-	if res := get(srv, "/me", "Authorization", "Bearer "+tok, "X-Tenant", "globex"); res.Status != http.StatusUnauthorized {
 		t.Fatalf("%+v", res)
 	}
 }

@@ -12,6 +12,7 @@ import (
 
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/db/sqlite"
+	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/tenant"
 	"github.com/iszla/tegel/tegeltest"
 )
@@ -28,6 +29,7 @@ func newTokens(t *testing.T, opts ...auth.TokenOption) *tokenEnv {
 	app := tegeltest.New(t)
 	db := sqlite.New(app, sqlite.WithPath(t.TempDir()+"/a.db"))
 	opts = append([]auth.TokenOption{auth.WithTokenClock(func() time.Time { return e.now })}, opts...)
+	migrate.New(app, db, migrate.MustMerge(auth.Migrations))
 	e.tokens = auth.NewTokens(app, db, opts...)
 	a := auth.New(app, e.tokens)
 	app.Routes(func(r chi.Router) {
@@ -86,6 +88,7 @@ func TestTokensExpire(t *testing.T) {
 func TestForeignBearerTokensAreLeftToOtherAuthenticators(t *testing.T) {
 	app := tegeltest.New(t)
 	db := sqlite.New(app, sqlite.WithPath(t.TempDir()+"/a.db"))
+	migrate.New(app, db, migrate.MustMerge(auth.Migrations))
 	a := auth.New(app, auth.NewTokens(app, db), staticBearer())
 	app.Routes(func(r chi.Router) { r.With(a.Require()).Get("/me", whoami) })
 	srv := tegeltest.Start(t, app)
@@ -138,7 +141,9 @@ func newTenantTokens(t *testing.T, path string) (*auth.Tokens, *tegeltest.Server
 	t.Helper()
 	app := tegeltest.New(t)
 	app.Use(tenantFromHeader)
-	tokens := auth.NewTokens(app, sqlite.New(app, sqlite.WithPath(path)))
+	d := sqlite.New(app, sqlite.WithPath(path))
+	migrate.New(app, d, migrate.MustMerge(auth.Migrations))
+	tokens := auth.NewTokens(app, d)
 	a := auth.New(app, tokens)
 	app.Routes(func(r chi.Router) { r.With(a.Require()).Get("/me", whoami) })
 	return tokens, tegeltest.Start(t, app)
@@ -179,7 +184,9 @@ func TestTokensAreBoundToTheirTenant(t *testing.T) {
 	}
 }
 
-func TestTokensAddTenantColumnToExistingTable(t *testing.T) {
+// A table from before tenant_id (tegel ≤ v0.3) fails start: the module
+// never alters tables.
+func TestOutdatedTokenTableFailsStart(t *testing.T) {
 	path := t.TempDir() + "/a.db"
 	old, err := sql.Open("sqlite", path)
 	if err != nil {
@@ -190,12 +197,11 @@ label TEXT NOT NULL, principal TEXT NOT NULL, created_ms BIGINT NOT NULL, expire
 		t.Fatal(err)
 	}
 	_ = old.Close()
-	tokens, srv := newTenantTokens(t, path)
-	tok, _, err := tokens.Issue(tenant.With(context.Background(), "acme"), auth.TokenSpec{Principal: *agent})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if res := get(srv, "/me", "Authorization", "Bearer "+tok, "X-Tenant", "acme"); res.Status != http.StatusOK {
-		t.Fatalf("%+v", res)
+	app := tegeltest.New(t)
+	auth.NewTokens(app, sqlite.New(app, sqlite.WithPath(path)))
+	err = app.Start(context.Background())
+	_ = app.Stop(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "tegel_api_tokens lacks columns tenant_id") {
+		t.Fatalf("start: %v", err)
 	}
 }

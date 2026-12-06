@@ -61,7 +61,7 @@ tokens.RevokeAll(ctx, user.ID)  // e.g. on password change
 - **Tenants:** a token issued with a tenant in ctx (`modules/tenant`), or with `TokenSpec.Tenant`, only authenticates requests for that tenant; anywhere else it is rejected as invalid (401). Construct `tenant.New` before `auth.New` so the tenant is known when tokens are checked. `List` with a tenant in ctx shows only that tenant's tokens. Tokens issued without a tenant, including those from before this column existed, work for every tenant. `RevokeAll` revokes across all tenants, for password changes.
 - `last_used` is updated at most once a minute.
 - Bearer tokens without the prefix are left to the other authenticators, so `Tokens` and an OIDC bearer authenticator can sit side by side.
-- The table (`tegel_api_tokens`, `WithTokenTable`) is created at start. Construct `NewTokens` after the database.
+- The table `tegel_api_tokens` comes from `auth.Migrations` (`migrations/V1__auth_tokens_init.sql`), which `tegel` copies into the service's `migrations/`. `NewTokens` checks it at start and never creates or alters it; databases from tegel v0.3 or older start once on v0.4.x first.
 
 ## Huma
 
