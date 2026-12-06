@@ -156,7 +156,7 @@ func TestBySlugRedirectsAndHidesUnpublished(t *testing.T) {
 	_, _ = p.Publish(ctx, x.ID, time.Time{})
 	d := draft("Renamed")
 	d.Slug = "renamed"
-	if _, err := p.Update(ctx, x.ID, d); err != nil {
+	if _, err := p.Update(ctx, x.ID, d, nil); err != nil {
 		t.Fatal(err)
 	}
 	if _, to, err := p.BySlug(ctx, "original"); err != nil || to != "renamed" {
@@ -194,7 +194,7 @@ func TestDraftSlugChangesLeaveNoRedirect(t *testing.T) {
 	x, _ := p.Create(ctx, "usr_1", draft("Draft one"))
 	d := draft("Draft one")
 	d.Slug = "better"
-	_, _ = p.Update(ctx, x.ID, d)
+	_, _ = p.Update(ctx, x.ID, d, nil)
 	_, _ = p.Publish(ctx, x.ID, time.Time{})
 	if _, _, err := p.BySlug(ctx, "draft-one"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("a slug nobody could see needs no redirect: %v", err)
@@ -234,10 +234,55 @@ func TestTenantsStayApart(t *testing.T) {
 		},
 		"list": func(ctx context.Context) (bool, error) { ps, err := p.List(ctx, ListQuery{}); return len(ps) > 0, err },
 		"update": func(ctx context.Context) (bool, error) {
-			_, err := p.Update(ctx, id, draft("Secret", "hidden"))
+			_, err := p.Update(ctx, id, draft("Secret", "hidden"), nil)
 			return err == nil, ignoreNotFound(err)
 		},
 	})
+}
+
+// A Publish that commits between Update's start and its write must not
+// leave the live post without a body.
+func TestUpdateSeesAPublishThatLandsFirst(t *testing.T) {
+	p, clk := testPosts(t)
+	ctx := ctxFor("acme")
+	post, _ := p.Create(ctx, "usr_w", draft("Racy"))
+	second, _ := p.Create(ctx, "usr_w", draft("Second"))
+	target := post.ID
+	other := &Posts{db: p.db, now: clk.Now, imagePrefix: p.imagePrefix}
+	fired := false
+	p.now = func() time.Time {
+		if !fired {
+			fired = true
+			if _, err := other.Publish(ctx, target, time.Time{}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return clk.Now()
+	}
+	if _, err := p.Update(ctx, post.ID, draft("Racy"), nil); err != nil {
+		t.Fatal(err)
+	}
+	got := mustGet(ctx, t, other, post.ID)
+	if got.Status != StatusPublished || !strings.Contains(got.HTML, "Racy body") {
+		t.Fatalf("live post lost its body: status=%s html=%q", got.Status, got.HTML)
+	}
+
+	// The permission check sees the post as Update writes it: a writer's
+	// save of a draft that went live in the meantime is refused.
+	fired, target = false, second.ID
+	errLive := errors.New("live")
+	draftsOnly := func(cur Post) error {
+		if cur.Status == StatusPublished {
+			return errLive
+		}
+		return nil
+	}
+	if _, err := p.Update(ctx, second.ID, draft("Changed"), draftsOnly); !errors.Is(err, errLive) {
+		t.Fatalf("check saw a stale post: %v", err)
+	}
+	if got := mustGet(ctx, t, other, second.ID); got.Title != "Second" {
+		t.Fatalf("refused update still wrote: %q", got.Title)
+	}
 }
 
 func ignoreNotFound(err error) error {

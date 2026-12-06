@@ -126,7 +126,7 @@ func (b *Blog) who(ctx context.Context, need Role) (Author, Role, error) {
 // mayEdit checks that the caller may change the post: editors any, writers
 // their own posts that aren't live.
 func (b *Blog) mayEdit(ctx context.Context, id string) error {
-	a, role, err := b.who(ctx, Writer)
+	allow, err := b.editCheck(ctx)
 	if err != nil {
 		return err
 	}
@@ -134,10 +134,22 @@ func (b *Blog) mayEdit(ctx context.Context, id string) error {
 	if err != nil {
 		return apiErr(err)
 	}
-	if role < Editor && (p.AuthorID != a.ID || p.Status == StatusPublished) {
-		return huma.Error403Forbidden("writers change their own posts until an editor publishes them")
+	return allow(p)
+}
+
+// editCheck returns the caller's check for changing a post, for Update to
+// run against the post as it is when it writes.
+func (b *Blog) editCheck(ctx context.Context) (func(Post) error, error) {
+	a, role, err := b.who(ctx, Writer)
+	if err != nil {
+		return nil, err
 	}
-	return nil
+	return func(p Post) error {
+		if role < Editor && (p.AuthorID != a.ID || p.Status == StatusPublished) {
+			return huma.Error403Forbidden("writers change their own posts until an editor publishes them")
+		}
+		return nil
+	}, nil
 }
 
 func apiErr(err error) error {
@@ -231,14 +243,15 @@ func (b *Blog) registerAPI(api *openapi.API) {
 	})
 
 	huma.Register(api, op("blogUpdatePost", http.MethodPut, "/posts/{id}", "Save a post"), func(ctx context.Context, in *updateIn) (*postOut, error) {
-		if err := b.mayEdit(ctx, in.ID); err != nil {
+		allow, err := b.editCheck(ctx)
+		if err != nil {
 			return nil, err
 		}
 		d, err := in.Body.draft()
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity("body", err)
 		}
-		p, err := b.posts.Update(ctx, in.ID, d)
+		p, err := b.posts.Update(ctx, in.ID, d, allow)
 		return b.one(ctx, p, err)
 	})
 

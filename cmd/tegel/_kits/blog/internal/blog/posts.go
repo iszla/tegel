@@ -247,18 +247,29 @@ func (p *Posts) setTags(ctx context.Context, tx *sql.Tx, tid, id string, tags []
 }
 
 // Update changes a post's content. A published post is rendered again,
-// and when its slug changes the old one redirects to it.
-func (p *Posts) Update(ctx context.Context, id string, d Draft) (Post, error) {
+// and when its slug changes the old one redirects to it. allow, when not
+// nil, sees the post as it is inside the transaction and refuses the
+// change by returning an error.
+func (p *Posts) Update(ctx context.Context, id string, d Draft, allow func(Post) error) (Post, error) {
 	d, err := d.check()
-	if err != nil {
-		return Post{}, err
-	}
-	cur, err := p.Get(ctx, id)
 	if err != nil {
 		return Post{}, err
 	}
 	tid, now := tenant.From(ctx), p.now()
 	err = p.db.Tx(ctx, func(tx *sql.Tx) error {
+		lock := "" // SQLite's immediate transaction already holds the write lock
+		if p.db.Dialect() == db.Postgres {
+			lock = " FOR UPDATE"
+		}
+		cur, err := scanPost(tx.QueryRowContext(ctx, p.q(`SELECT `+postColumns+` FROM blog_posts WHERE tenant_id = ? AND id = ?`+lock), tid, id))
+		if err != nil {
+			return err
+		}
+		if allow != nil {
+			if err := allow(cur); err != nil {
+				return err
+			}
+		}
 		slug := cur.Slug
 		if d.Slug != "" && d.Slug != cur.Slug {
 			if slug, err = p.freeSlug(ctx, tx, tid, d.Slug, id, true); err != nil {
