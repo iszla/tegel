@@ -9,7 +9,10 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -212,4 +215,34 @@ func (d *DB) Tx(ctx context.Context, fn func(tx *sql.Tx) error) (err error) {
 	}
 	committed = true
 	return nil
+}
+
+// CheckTables makes sure the tables a module needs exist with the given
+// columns. Modules call it at start instead of creating tables: their SQL
+// is in the service's migrations. The error names what is missing and
+// how to get it, prefixed with module.
+func (d *DB) CheckTables(ctx context.Context, module string, tables map[string][]string) error {
+	var problems []string
+	for _, table := range slices.Sorted(maps.Keys(tables)) {
+		cols := tables[table]
+		if _, err := d.ExecContext(ctx, "SELECT "+strings.Join(cols, ", ")+" FROM "+table+" WHERE 1 = 0"); err == nil {
+			continue
+		}
+		if _, err := d.ExecContext(ctx, "SELECT 1 FROM "+table+" WHERE 1 = 0"); err != nil {
+			problems = append(problems, "table "+table+" is missing")
+			continue
+		}
+		var missing []string
+		for _, c := range cols {
+			if _, err := d.ExecContext(ctx, "SELECT "+c+" FROM "+table+" WHERE 1 = 0"); err != nil {
+				missing = append(missing, c)
+			}
+		}
+		slices.Sort(missing)
+		problems = append(problems, table+" lacks columns "+strings.Join(missing, ", "))
+	}
+	if len(problems) == 0 {
+		return nil
+	}
+	return fmt.Errorf("%s: %s; add the module's migrations to the service's migrations/ (`tegel migrations`) and let migrate apply them", module, strings.Join(problems, "; "))
 }

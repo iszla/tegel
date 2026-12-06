@@ -24,6 +24,10 @@ sql:
       go: { package: store, out: internal/store, sql_package: database/sql }
 ```
 
+## Module schemas
+
+Modules never create tables. Their SQL ships as migrations that the service applies (see `modules/migrate`), and at start they call `d.CheckTables(ctx, "audit", map[string][]string{"tegel_audit": {"id", "action", …}})`. A missing table or column fails start with a message saying which migrations to add.
+
 ## Shared configuration (inside the driver's section, default `db`)
 
 | Key | Default |

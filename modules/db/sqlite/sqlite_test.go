@@ -195,3 +195,30 @@ func TestTimeFormat(t *testing.T) {
 		t.Fatalf("invalid time_format: %v", err)
 	}
 }
+
+func TestCheckTables(t *testing.T) {
+	app := tegeltest.New(t)
+	d := sqlite.New(app, sqlite.WithPath(filepath.Join(t.TempDir(), "app.db")))
+	tegeltest.Start(t, app)
+	ctx := context.Background()
+	if _, err := d.ExecContext(ctx, `CREATE TABLE tegel_audit (id TEXT PRIMARY KEY, action TEXT NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.CheckTables(ctx, "audit", map[string][]string{"tegel_audit": {"id", "action"}}); err != nil {
+		t.Fatalf("complete schema: %v", err)
+	}
+	err := d.CheckTables(ctx, "audit", map[string][]string{
+		"tegel_audit":       {"id", "action", "tenant_id", "actor"},
+		"tegel_audit_other": {"id"},
+	})
+	for _, want := range []string{
+		"audit:",
+		"tegel_audit lacks columns actor, tenant_id",
+		"table tegel_audit_other is missing",
+		"tegel migrations",
+	} {
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("missing %q in %v", want, err)
+		}
+	}
+}
