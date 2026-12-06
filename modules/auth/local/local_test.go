@@ -276,6 +276,24 @@ func TestThrottleIsPerClient(t *testing.T) {
 	}
 }
 
+// Forgetting session.New must not look like a working login that sets no
+// cookie, with every following request anonymous.
+func TestSessionLoginRoutesWithoutSessionsFail(t *testing.T) {
+	app := tegeltest.New(t)
+	database := sqlite.New(app, sqlite.WithPath(t.TempDir()+"/app.db"))
+	migrate.New(app, database, migrate.MustMerge(local.Migrations))
+	users := local.New(app, database, local.WithSessionRoutes())
+	srv := tegeltest.Start(t, app)
+	if _, err := users.Create(ctx, local.NewUser{Username: "lee", Password: "session password"}); err != nil {
+		t.Fatal(err)
+	}
+	req := srv.NewRequest(http.MethodPost, "/auth/login", bytes.NewBufferString(`{"username":"lee","password":"session password"}`))
+	req.Header.Set("Content-Type", "application/json")
+	if res := srv.Do(req); res.Status != http.StatusInternalServerError {
+		t.Fatalf("login without session.New: %d %s", res.Status, res.Body)
+	}
+}
+
 func TestSessionLoginRoutes(t *testing.T) {
 	app := tegeltest.New(t)
 	database := sqlite.New(app, sqlite.WithPath(t.TempDir()+"/app.db"))

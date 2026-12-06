@@ -321,3 +321,11 @@ func TestCheckSubjectsRefusesPrincipalsItRejects(t *testing.T) {
 		t.Fatalf("agent: %+v", res)
 	}
 }
+
+// Without the session middleware nothing would be saved, so a login that
+// "succeeded" would leave every following request anonymous.
+func TestLoginWithoutSessionMiddlewareFails(t *testing.T) {
+	if err := auth.Login(context.Background(), anna); err == nil || !strings.Contains(err.Error(), "session.New") {
+		t.Fatalf("login outside the session middleware: %v", err)
+	}
+}

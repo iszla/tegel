@@ -279,6 +279,10 @@ func From(ctx context.Context) *Session {
 	return &Session{loaded: true, values: map[string]json.RawMessage{}}
 }
 
+// Detached reports whether s came from outside the middleware, so it is
+// never saved.
+func (s *Session) Detached() bool { return s.m == nil }
+
 // Session is one client's server-side state. It is loaded on first use, and
 // saved just before the response headers are written, so make changes
 // before writing the response.

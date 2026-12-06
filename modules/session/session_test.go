@@ -394,6 +394,9 @@ func TestCleanupRemovesExpiredSessions(t *testing.T) {
 
 func TestFromWithoutMiddlewareIsAnEmptyDetachedSession(t *testing.T) {
 	s := session.From(context.Background())
+	if !s.Detached() {
+		t.Fatal("a session from outside the middleware isn't detached")
+	}
 	if err := s.Set("k", 1); err != nil {
 		t.Fatal(err)
 	}

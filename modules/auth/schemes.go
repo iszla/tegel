@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 
@@ -88,9 +89,13 @@ func (s *sessionAuth) Authenticate(r *http.Request) (*Principal, error) {
 // Login stores p in the request's session under a fresh session token, so
 // later requests authenticate through Session. The session's owner is
 // p.Subject, so sm.DestroyOwner(ctx, p.Subject, nil) logs them out
-// everywhere.
+// everywhere. It fails outside the session middleware (no session.New),
+// where nothing would be saved.
 func Login(ctx context.Context, p *Principal) error {
 	s := session.From(ctx)
+	if s.Detached() {
+		return errors.New("auth: login needs the session middleware; call session.New(app)")
+	}
 	s.Renew()
 	s.SetOwner(p.Subject)
 	return s.Set(sessionKey, p)
