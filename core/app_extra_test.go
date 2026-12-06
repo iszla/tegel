@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/json"
 	"encoding/pem"
 	"errors"
 	"io"
@@ -246,6 +247,36 @@ func TestWrapRunsOutsideDefaultsAndSeesRecoveredPanics(t *testing.T) {
 	if strings.Join(order, ",") != "wrap:,use" {
 		t.Fatalf("order %v", order)
 	}
+}
+
+// A request that panics still gets its access-log record, with status 500.
+func TestAccessLogRecordsPanickingRequests(t *testing.T) {
+	h := newApp(t, nil, "TEGEL_LOG_FORMAT=json")
+	h.app.Routes(func(r chi.Router) {
+		r.Get("/boom", func(http.ResponseWriter, *http.Request) { panic("boom") })
+	})
+	start(t, h)
+	if res, _ := get(t, "http://"+h.app.Addr()+"/boom"); res.StatusCode != http.StatusInternalServerError {
+		t.Fatalf("status %d", res.StatusCode)
+	}
+	if err := h.app.Stop(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	for line := range strings.Lines(h.stderr.String()) {
+		var rec struct {
+			Logger string `json:"logger"`
+			Path   string `json:"path"`
+			Status int    `json:"status"`
+			Level  string `json:"level"`
+		}
+		if json.Unmarshal([]byte(line), &rec) == nil && rec.Logger == "http.access" && rec.Path == "/boom" {
+			if rec.Status != http.StatusInternalServerError || rec.Level != "ERROR" {
+				t.Fatalf("access record %+v", rec)
+			}
+			return
+		}
+	}
+	t.Fatalf("no access-log record for /boom:\n%s", h.stderr)
 }
 
 type statusRecorder struct {

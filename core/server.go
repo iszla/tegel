@@ -48,8 +48,9 @@ func (a *App) build() {
 		r.Use(a.wrappers...)
 		r.Use(
 			middleware.RequestID,
-			middleware.Recover(a.Logger("http")),
+			// Recover inside AccessLog, so panics get an access record.
 			middleware.AccessLog(a.Logger("http.access")),
+			middleware.Recover(a.Logger("http")),
 			middleware.SecurityHeaders(a.server.HSTSMaxAge),
 			middleware.CORS(a.server.CORS),
 			middleware.BodyLimit(a.server.MaxBodyBytes),
