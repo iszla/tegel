@@ -4,7 +4,7 @@ The app's shared Redis client ([go-redis](https://github.com/redis/go-redis)). V
 
 ```go
 rd := redis.New(app)
-products := cache.New[string, Product](app, "products", cache.WithStore(cache.NewRedisStore(rd)))
+products := cache.New[string, Product](app, "products", cache.WithStore(redis.NewCacheStore(rd)))
 rd.Client().Incr(ctx, rd.Key("visits")) // or use the client directly
 ```
 
