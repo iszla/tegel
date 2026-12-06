@@ -312,3 +312,15 @@ func TestComposeDevPortsBindLoopback(t *testing.T) {
 		t.Fatalf("found %d published ports, want 6", ports)
 	}
 }
+
+// The build stage copies the whole context (COPY . .), so key files the
+// keyring setup leaves in the service must stay out of it, as out of git.
+func TestDockerignoreKeepsSecretsOutOfTheBuild(t *testing.T) {
+	files := render(t, scaffold.Options{Name: "k", Module: "example.com/k", Modules: []string{"keyring"}})
+	ignored := strings.Fields(string(files[".dockerignore"]))
+	for _, want := range []string{"secrets/", "*.key", "*.pem", ".env*"} {
+		if !slices.Contains(ignored, want) {
+			t.Errorf(".dockerignore lacks %s:\n%s", want, files[".dockerignore"])
+		}
+	}
+}
