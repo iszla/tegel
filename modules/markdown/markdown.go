@@ -307,7 +307,10 @@ type transformer struct{ m *Markdown }
 
 func (t *transformer) Transform(doc *ast.Document, reader text.Reader, _ parser.Context) {
 	source := reader.Source()
+	// The tree changes only after the walk: replacing a node during it ends
+	// the walk of its siblings.
 	var unwrap, remove []ast.Node
+	var autolinks []*ast.AutoLink
 	var texts []*ast.Text
 	inLink := 0 // no references inside links; images there are still checked
 	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
@@ -330,8 +333,7 @@ func (t *transformer) Transform(doc *ast.Document, reader text.Reader, _ parser.
 			return ast.WalkContinue, nil
 		case *ast.AutoLink:
 			if !safeLink(string(n.URL(source))) {
-				label := ast.NewString(n.Label(source))
-				n.Parent().ReplaceChild(n.Parent(), n, label)
+				autolinks = append(autolinks, n)
 			}
 			return ast.WalkSkipChildren, nil
 		case *ast.Image:
@@ -350,6 +352,9 @@ func (t *transformer) Transform(doc *ast.Document, reader text.Reader, _ parser.
 	})
 	for _, n := range remove {
 		n.Parent().RemoveChild(n.Parent(), n)
+	}
+	for _, n := range autolinks {
+		n.Parent().ReplaceChild(n.Parent(), n, ast.NewString(n.Label(source)))
 	}
 	for _, n := range unwrap {
 		parent := n.Parent()

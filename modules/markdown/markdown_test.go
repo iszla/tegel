@@ -101,6 +101,16 @@ func TestImagesInsideLinksAreChecked(t *testing.T) {
 	contains(t, html, `<a href="https://example.com">a</a>`, `src="/files/b.png"`)
 }
 
+// Dropping an unsafe autolink must not stop the checks on what follows it.
+func TestContentAfterUnsafeAutolinkIsChecked(t *testing.T) {
+	md := markdown.New(markdown.WithImageOrigins("/files/"), markdown.WithReferences(keys))
+	html := render(t, md, "ftp://a.example.com ![x](https://evil.example/t.png) [call](tel:123) BE-1\n\n<ftp://a> [x](intent://x#Intent;scheme=http;end) ![a](/api/logout)", markdown.Resolvers{
+		References: tasks{"BE-1": "t"}.resolve,
+	})
+	lacks(t, html, "evil.example", `href="tel:`, `href="intent:`, "/api/logout", `href="ftp:`)
+	contains(t, html, "ftp://a.example.com", `href="/tasks/BE-1"`)
+}
+
 func TestMentions(t *testing.T) {
 	md := markdown.New()
 	src := "Hi @[Anna](user:42) and @[Old Name](user:7), see `@[Code](user:9)`."
