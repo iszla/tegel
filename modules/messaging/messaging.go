@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"sync"
 	"time"
 
@@ -39,9 +40,19 @@ type Broker interface {
 	Subscriber(group string) (message.Subscriber, error)
 }
 
+// DeliveriesKey is the metadata key a backend sets on a received message
+// to how often the broker has delivered it, counting this delivery, when
+// the broker tracks that (NATS, SQS). The bus reads and removes it before
+// the handler runs; without it, the bus counts deliveries in the process.
+const DeliveriesKey = "tegel_deliveries"
+
 // Config is the messaging config section.
 type Config struct {
-	Retry          RetryConfig   `config:"retry"`
+	Retry RetryConfig `config:"retry"`
+	// MaxDeliveries is how often the broker may deliver a message that
+	// keeps failing (each delivery with its retries) before it moves to
+	// PoisonTopic.
+	MaxDeliveries  int           `config:"max_deliveries"`
 	PoisonTopic    string        `config:"poison_topic"`
 	HandlerTimeout time.Duration `config:"handler_timeout"`
 	CloseTimeout   time.Duration `config:"close_timeout"`
@@ -60,6 +71,8 @@ type RetryConfig struct {
 func DefaultConfig() Config {
 	return Config{
 		Retry:          RetryConfig{MaxRetries: 3, InitialInterval: 100 * time.Millisecond, MaxInterval: 10 * time.Second, Multiplier: 2},
+		MaxDeliveries:  5,
+		PoisonTopic:    "tegel_messaging_poison",
 		HandlerTimeout: 30 * time.Second,
 		CloseTimeout:   30 * time.Second,
 	}
@@ -73,6 +86,12 @@ func (c Config) Validate() error {
 	}
 	if c.Retry.InitialInterval < 0 || c.Retry.MaxInterval < c.Retry.InitialInterval {
 		errs = append(errs, errors.New("retry intervals must satisfy 0 <= initial_interval <= max_interval"))
+	}
+	if c.MaxDeliveries < 1 {
+		errs = append(errs, errors.New("max_deliveries must be at least 1"))
+	}
+	if c.PoisonTopic == "" {
+		errs = append(errs, errors.New("poison_topic must not be empty"))
 	}
 	if c.Retry.Multiplier < 1 {
 		errs = append(errs, errors.New("retry.multiplier must be at least 1"))
@@ -89,12 +108,27 @@ func (p permanent) Error() string { return p.err.Error() }
 func (p permanent) Unwrap() error { return p.err }
 
 // Permanent marks err as not worth retrying (invalid input, for example).
-// The message goes to the poison topic, or is dropped with an error log
-// when there is none.
+// The message goes straight to the poison topic.
 func Permanent(err error) error { return permanent{err} }
 
 // IsPermanent reports whether err was marked with Permanent.
 func IsPermanent(err error) bool { return errors.As(err, new(permanent)) }
+
+// exhausted is the error of a message's last allowed delivery.
+type exhausted struct {
+	err        error
+	deliveries int
+}
+
+func (e exhausted) Error() string {
+	return fmt.Sprintf("gave up after %d deliveries: %v", e.deliveries, e.err)
+}
+func (e exhausted) Unwrap() error { return e.err }
+
+// maxTracked bounds the in-process delivery counts. A count is dropped
+// when its message is handled or poisoned; one whose redelivery went to
+// another replica lingers until the map is reset at this size.
+const maxTracked = 10_000
 
 type handler struct {
 	name, topic string
@@ -111,15 +145,20 @@ type Bus struct {
 
 	mu       sync.Mutex
 	handlers []handler
-	started  bool
-	pub      message.Publisher
-	router   *message.Router
+
+	// deliveries counts deliveries per handler and message, for brokers
+	// that don't count them (see DeliveriesKey).
+	countMu    sync.Mutex
+	deliveries map[string]int
+	started    bool
+	pub        message.Publisher
+	router     *message.Router
 }
 
 // New creates the bus on broker. Register handlers before the app starts.
 func New(app *core.App, broker Broker) *Bus {
 	log := app.Logger("messaging")
-	b := &Bus{app: app, broker: broker, cfg: DefaultConfig(), log: log, wlog: watermill.NewSlogLogger(log)}
+	b := &Bus{app: app, broker: broker, cfg: DefaultConfig(), log: log, wlog: watermill.NewSlogLogger(log), deliveries: map[string]int{}}
 	if err := app.Bind("messaging", &b.cfg); err != nil {
 		return b
 	}
@@ -267,15 +306,13 @@ func (b *Bus) start(ctx context.Context) error {
 		return err
 	}
 	router.AddMiddleware(b.trace, middleware.CorrelationID)
-	if b.cfg.PoisonTopic != "" {
-		poison, err := middleware.PoisonQueue(pub, b.cfg.PoisonTopic)
-		if err != nil {
-			return err
-		}
-		router.AddMiddleware(poison)
-	} else {
-		router.AddMiddleware(b.dropPermanent)
+	poison, err := middleware.PoisonQueueWithFilter(pub, b.cfg.PoisonTopic, func(err error) bool {
+		return IsPermanent(err) || errors.As(err, new(exhausted))
+	})
+	if err != nil {
+		return err
 	}
+	router.AddMiddleware(poison, b.countDeliveries)
 	router.AddMiddleware(middleware.Retry{
 		MaxRetries:      b.cfg.Retry.MaxRetries,
 		InitialInterval: b.cfg.Retry.InitialInterval,
@@ -329,15 +366,57 @@ func (b *Bus) stop(context.Context) error {
 	return router.Close()
 }
 
-func (b *Bus) dropPermanent(h message.HandlerFunc) message.HandlerFunc {
+// countDeliveries marks the error of a message's last allowed delivery,
+// so the poison middleware moves it to the poison topic instead of the
+// broker redelivering it forever.
+func (b *Bus) countDeliveries(h message.HandlerFunc) message.HandlerFunc {
 	return func(m *message.Message) ([]*message.Message, error) {
+		key := message.HandlerNameFromCtx(m.Context()) + "\x00" + m.UUID
+		n := b.delivery(m, key)
+		// The handler timeout cancels the context it set on m; restore
+		// the delivery's own, which the poison topic publishes with.
+		ctx := m.Context()
 		out, err := h(m)
-		if err != nil && IsPermanent(err) {
-			b.log.ErrorContext(m.Context(), "dropping message after a permanent error", "message_uuid", m.UUID, "err", err)
-			return nil, nil
+		m.SetContext(ctx)
+		switch {
+		case err == nil:
+			b.forget(key)
+			return out, nil
+		case IsPermanent(err):
+			b.forget(key)
+		case n >= b.cfg.MaxDeliveries:
+			b.forget(key)
+			err = exhausted{err: err, deliveries: n}
+		default:
+			return out, err
 		}
+		b.log.ErrorContext(m.Context(), "moving message to the poison topic", "message_uuid", m.UUID,
+			"poison_topic", b.cfg.PoisonTopic, "err", err)
 		return out, err
 	}
+}
+
+// delivery returns which delivery of m this is: the broker's count when it
+// set one, otherwise the bus's own.
+func (b *Bus) delivery(m *message.Message, key string) int {
+	stamped := m.Metadata.Get(DeliveriesKey)
+	delete(m.Metadata, DeliveriesKey)
+	if n, err := strconv.Atoi(stamped); err == nil && n > 0 {
+		return n
+	}
+	b.countMu.Lock()
+	defer b.countMu.Unlock()
+	if len(b.deliveries) >= maxTracked {
+		clear(b.deliveries)
+	}
+	b.deliveries[key]++
+	return b.deliveries[key]
+}
+
+func (b *Bus) forget(key string) {
+	b.countMu.Lock()
+	defer b.countMu.Unlock()
+	delete(b.deliveries, key)
 }
 
 func (b *Bus) trace(h message.HandlerFunc) message.HandlerFunc {

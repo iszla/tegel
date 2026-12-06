@@ -32,6 +32,7 @@ func Run(t *testing.T, newBus NewBus) {
 	t.Run("RoundTripWithMetadata", func(t *testing.T) { roundTrip(t, newBus) })
 	t.Run("EveryHandlerGetsEveryMessage", func(t *testing.T) { fanOut(t, newBus) })
 	t.Run("NackedMessagesAreRedelivered", func(t *testing.T) { redelivery(t, newBus) })
+	t.Run("MessagesThatKeepFailingArePoisoned", func(t *testing.T) { poisoned(t, newBus) })
 }
 
 func topic(name string) string {
@@ -104,5 +105,44 @@ func redelivery(t *testing.T, newBus NewBus) {
 	}
 	if n := wait(t, done); n != 2 {
 		t.Fatalf("attempts %d", n)
+	}
+}
+
+// poisoned checks that a message that keeps failing moves to the poison
+// topic after max_deliveries, and doesn't hold up the messages behind it.
+func poisoned(t *testing.T, newBus NewBus) {
+	poison := topic("poison")
+	app, bus := newBus(t, "TEGEL_MESSAGING_RETRY_MAX_RETRIES=0", "TEGEL_MESSAGING_MAX_DELIVERIES=3", "TEGEL_MESSAGING_POISON_TOPIC="+poison)
+	tp := topic("failing")
+	var attempts atomic.Int32
+	next := make(chan event, 1)
+	messaging.HandleJSON(bus, "broken", tp, func(_ context.Context, e event) error {
+		if e.N == 1 {
+			attempts.Add(1)
+			return errors.New("always fails")
+		}
+		next <- e
+		return nil
+	})
+	got := make(chan *message.Message, 1)
+	bus.Handle("poison-watcher", poison, func(m *message.Message) error {
+		got <- m
+		return nil
+	})
+	tegeltest.Start(t, app)
+	for n := range 2 {
+		if err := bus.PublishJSON(context.Background(), tp, event{N: n + 1}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m := wait(t, got)
+	if string(m.Payload) != `{"n":1}` || !strings.Contains(m.Metadata.Get("reason_poisoned"), "3 deliveries") {
+		t.Fatalf("poisoned %s %v", m.Payload, m.Metadata)
+	}
+	if wait(t, next).N != 2 {
+		t.Fatal("wrong message after the poisoned one")
+	}
+	if n := attempts.Load(); n != 3 {
+		t.Fatalf("attempts %d, want 3", n)
 	}
 }

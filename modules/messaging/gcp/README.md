@@ -16,7 +16,7 @@ gcp_pubsub:
 - Credentials come from Application Default Credentials: the workload identity on GKE or Cloud Run, or `GOOGLE_APPLICATION_CREDENTIALS` elsewhere.
 - Topics are Pub/Sub topics. Each consumer group gets one subscription per topic, named `<group>_<topic>` (characters Pub/Sub doesn't allow become `_`). Every handler gets every message, and replicas share a subscription.
 - Missing topics and subscriptions are created at start. Set `create_resources: false` when they're managed elsewhere (Terraform) and the service account may only publish and subscribe.
-- A nack makes Pub/Sub redeliver the message. Configure retry backoff and dead-lettering on the subscription if you need them in addition to `messaging`'s poison topic.
+- A nack makes Pub/Sub redeliver the message, by default at once. Pub/Sub doesn't report delivery counts without a dead-letter policy, so messaging counts them in the process for `max_deliveries` (see [messaging](../README.md)). Configure a retry backoff on the subscription if redeliveries should wait.
 
 ## Configuration (`gcp_pubsub` section)
 

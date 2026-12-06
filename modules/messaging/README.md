@@ -26,10 +26,11 @@ err := bus.PublishJSON(ctx, "orders.created", OrderCreated{ID: id})
 
 - **Consumer groups:** each handler is a consumer group named `<app name>_<handler name>`. Every handler gets every message on its topic, and replicas of the same app share the work.
 - **Only `serve` consumes:** CLI commands that start hooks (`migrate`, `users`, `jobs run`, …) can publish, but don't run handlers.
-- **Retries:** a handler error is retried in-process with exponential backoff (3 retries, 100 ms → 10 s). After that the message is nacked, so the broker redelivers it, or it goes to the poison topic if one is configured.
-- **Permanent errors:** wrap an error in `messaging.Permanent(err)` to skip retries. Payloads that aren't valid JSON for `HandleJSON` count as permanent. They go to the poison topic, or, without one, are dropped and logged at error level, so a bad message can't block the queue forever.
+- **Retries:** a handler error is retried in-process with exponential backoff (3 retries, 100 ms → 10 s). After that the message is nacked, so the broker redelivers it.
+- **Poison topic:** a message that has failed `max_deliveries` (5) deliveries, each with its retries, moves to the poison topic `tegel_messaging_poison` and is logged at error level. Nothing is lost and the topic keeps flowing: on the SQL broker, the messages behind a failing one wait only until it moves. The poisoned message keeps its payload and metadata, plus `reason_poisoned`, `topic_poisoned` and `handler_poisoned`. Fix the cause, then republish it from there.
+- **Permanent errors:** wrap an error in `messaging.Permanent(err)` to skip retries and redeliveries: the message goes straight to the poison topic. Payloads that aren't valid JSON for `HandleJSON` count as permanent.
 - **Panics** in handlers are recovered and treated as errors.
-- **Nothing caps redeliveries** of a message that keeps failing with a non-permanent error (or keeps panicking): without a poison topic it is redelivered until the broker drops it. On NATS that is an immediate redelivery loop until the stream's `max_age`; on the SQL broker the consumer group's offset doesn't move, so every later message on that topic waits behind it. Return `messaging.Permanent` for errors a retry can't fix, and set `poison_topic` in production.
+- **Counting deliveries:** NATS and SQS count deliveries on the server, so the limit holds across replicas and restarts. The other brokers (SQL, Pub/Sub, in-memory) are counted in the process, which starts over after a restart and per replica; a message can then get up to `max_deliveries` deliveries on each.
 - **Timeout:** each handler call gets a 30 s context deadline.
 - **Tracing:** `Publish` injects the W3C trace context into the message metadata, and handlers continue the trace with a consumer span. This uses the global OTel providers, which `modules/telemetry` installs. Without telemetry these are no-ops.
 - **Correlation:** messages carry `correlation_id`, by default the publishing request's ID. Handler contexts expose it as the request ID, so logs from both sides line up.
@@ -44,7 +45,8 @@ err := bus.PublishJSON(ctx, "orders.created", OrderCreated{ID: id})
 | `retry.initial_interval` | `100ms` |
 | `retry.max_interval` | `10s` |
 | `retry.multiplier` | `2` |
-| `poison_topic` | (none) |
+| `max_deliveries` | `5` (deliveries before a failing message moves to `poison_topic`; at least 1) |
+| `poison_topic` | `tegel_messaging_poison` |
 | `handler_timeout` | `30s` (`0` disables) |
 | `close_timeout` | `30s` |
 
@@ -57,4 +59,4 @@ A message can spend up to `(max_retries + 1) × handler_timeout` plus the backof
 
 ## Writing a backend
 
-Implement `messaging.Broker`: `Publisher()` and `Subscriber(group)`, both valid once the backend's own start hook has run. If the broker redelivers unacknowledged messages after a deadline, also implement `messaging.Redeliverer`. Then pass `messagingtest.Run` in an integration test against the real broker.
+Implement `messaging.Broker`: `Publisher()` and `Subscriber(group)`, both valid once the backend's own start hook has run. If the broker redelivers unacknowledged messages after a deadline, also implement `messaging.Redeliverer`. If it counts deliveries, set `messaging.DeliveriesKey` in each received message's metadata to the count (this delivery included); the bus removes it before the handler runs. Then pass `messagingtest.Run` in an integration test against the real broker.

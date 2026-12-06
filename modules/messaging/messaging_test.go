@@ -93,7 +93,7 @@ func TestRetriesThenSucceeds(t *testing.T) {
 }
 
 func TestExhaustedRetriesAndPanicsGoToPoisonTopic(t *testing.T) {
-	bus, start := newBus(t, append(fastRetry, "TEGEL_MESSAGING_POISON_TOPIC=poison")...)
+	bus, start := newBus(t, append(fastRetry, "TEGEL_MESSAGING_POISON_TOPIC=poison", "TEGEL_MESSAGING_MAX_DELIVERIES=2")...)
 	var attempts atomic.Int32
 	messaging.HandleJSON(bus, "broken", "orders", func(_ context.Context, o order) error {
 		attempts.Add(1)
@@ -117,8 +117,8 @@ func TestExhaustedRetriesAndPanicsGoToPoisonTopic(t *testing.T) {
 			t.Fatalf("poisoned %s %v", m.Payload, m.Metadata)
 		}
 	}
-	if n := attempts.Load(); n != 6 {
-		t.Fatalf("attempts %d, want 3 per message", n)
+	if n := attempts.Load(); n != 12 {
+		t.Fatalf("attempts %d, want 3 per delivery and 2 deliveries per message", n)
 	}
 }
 
@@ -146,7 +146,40 @@ func TestPermanentErrorsAndBadJSONAreNotRetried(t *testing.T) {
 	}
 }
 
-func TestPermanentErrorWithoutPoisonTopicIsDropped(t *testing.T) {
+// Zero-config, a message that keeps failing must not be redelivered
+// forever: it would hot-loop on NATS and, on the SQL broker, block every
+// later message on its topic.
+func TestMessageThatKeepsFailingGoesToTheDefaultPoisonTopic(t *testing.T) {
+	bus, start := newBus(t, fastRetry...)
+	var attempts atomic.Int32
+	next := make(chan struct{}, 1)
+	messaging.HandleJSON(bus, "broken", "orders", func(_ context.Context, o order) error {
+		if o.ID == "good" {
+			next <- struct{}{}
+			return nil
+		}
+		attempts.Add(1)
+		panic("nil field")
+	})
+	poisoned := make(chan *message.Message, 1)
+	bus.Handle("poison-watcher", "tegel_messaging_poison", func(m *message.Message) error {
+		poisoned <- m
+		return nil
+	})
+	start()
+	_ = bus.PublishJSON(context.Background(), "orders", order{ID: "bad"})
+	_ = bus.PublishJSON(context.Background(), "orders", order{ID: "good"})
+	m := wait(t, poisoned)
+	if !strings.Contains(string(m.Payload), "bad") || !strings.Contains(m.Metadata.Get("reason_poisoned"), "5 deliveries") {
+		t.Fatalf("poisoned %s %v", m.Payload, m.Metadata)
+	}
+	wait(t, next)
+	if n := attempts.Load(); n != 15 {
+		t.Fatalf("attempts %d, want 3 per delivery and 5 deliveries", n)
+	}
+}
+
+func TestPermanentErrorWithoutPoisonTopicGoesToTheDefaultOne(t *testing.T) {
 	bus, start := newBus(t, fastRetry...)
 	var attempts atomic.Int32
 	next := make(chan struct{}, 1)
@@ -158,11 +191,78 @@ func TestPermanentErrorWithoutPoisonTopicIsDropped(t *testing.T) {
 		next <- struct{}{}
 		return nil
 	})
+	poisoned := make(chan *message.Message, 1)
+	bus.Handle("poison-watcher", "tegel_messaging_poison", func(m *message.Message) error {
+		poisoned <- m
+		return nil
+	})
 	start()
 	_ = bus.PublishJSON(context.Background(), "orders", order{ID: "bad"})
 	_ = bus.PublishJSON(context.Background(), "orders", order{ID: "good"})
+	wait(t, poisoned)
 	wait(t, next)
 	eventually(t, func() bool { return attempts.Load() == 2 })
+}
+
+// countingBroker stamps each delivery with a count, as brokers that track
+// deliveries themselves (NATS, SQS) do.
+type countingBroker struct {
+	*messaging.InMemory
+	count string
+}
+
+type countingSubscriber struct {
+	message.Subscriber
+	count string
+}
+
+func (b countingBroker) Subscriber(group string) (message.Subscriber, error) {
+	sub, err := b.InMemory.Subscriber(group)
+	return countingSubscriber{sub, b.count}, err
+}
+
+func (s countingSubscriber) Subscribe(ctx context.Context, topic string) (<-chan *message.Message, error) {
+	in, err := s.Subscriber.Subscribe(ctx, topic)
+	if err != nil {
+		return nil, err
+	}
+	out := make(chan *message.Message)
+	go func() {
+		defer close(out)
+		for m := range in {
+			m.Metadata.Set(messaging.DeliveriesKey, s.count)
+			out <- m
+		}
+	}()
+	return out, nil
+}
+
+// A broker's own delivery count wins over the bus's in-process one, which
+// starts at zero on every replica and after every restart.
+func TestBrokersDeliveryCountDecidesWhenToGiveUp(t *testing.T) {
+	app := tegeltest.New(t, tegeltest.WithEnv(append(fastRetry, "TEGEL_MESSAGING_MAX_DELIVERIES=3")...))
+	bus := messaging.New(app, countingBroker{messaging.NewInMemory(), "3"})
+	var attempts atomic.Int32
+	var leaked atomic.Bool
+	bus.Handle("broken", "orders", func(m *message.Message) error {
+		attempts.Add(1)
+		leaked.Store(m.Metadata.Get(messaging.DeliveriesKey) != "")
+		return errors.New("always fails")
+	})
+	poisoned := make(chan *message.Message, 1)
+	bus.Handle("poison-watcher", "tegel_messaging_poison", func(m *message.Message) error {
+		poisoned <- m
+		return nil
+	})
+	tegeltest.Start(t, app)
+	_ = bus.Publish(context.Background(), "orders", messaging.NewMessage([]byte("{}")))
+	m := wait(t, poisoned)
+	if n := attempts.Load(); n != 3 {
+		t.Fatalf("attempts %d, want one delivery with 2 retries", n)
+	}
+	if leaked.Load() || m.Metadata.Get(messaging.DeliveriesKey) != "" {
+		t.Fatal("the delivery count leaked into the handler or the poisoned message")
+	}
 }
 
 func TestTraceContextFlowsFromPublisherToHandler(t *testing.T) {
@@ -226,10 +326,16 @@ func TestDuplicateHandlerNamesAreAnError(t *testing.T) {
 }
 
 func TestInvalidConfig(t *testing.T) {
-	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_MESSAGING_RETRY_MAX_RETRIES=-1"))
-	messaging.New(app, messaging.NewInMemory())
-	if err := app.Start(context.Background()); err == nil || !strings.Contains(err.Error(), "max_retries") {
-		t.Fatalf("err %v", err)
+	for env, want := range map[string]string{
+		"TEGEL_MESSAGING_RETRY_MAX_RETRIES=-1": "max_retries",
+		"TEGEL_MESSAGING_MAX_DELIVERIES=0":     "max_deliveries",
+		"TEGEL_MESSAGING_POISON_TOPIC=":        "poison_topic",
+	} {
+		app := tegeltest.New(t, tegeltest.WithEnv(env))
+		messaging.New(app, messaging.NewInMemory())
+		if err := app.Start(context.Background()); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: err %v", env, err)
+		}
 	}
 }
 
@@ -333,4 +439,42 @@ func TestRetriesMustFitTheBrokersRedelivery(t *testing.T) {
 	ok := tegeltest.New(t, tegeltest.WithEnv("TEGEL_MESSAGING_HANDLER_TIMEOUT=5s"))
 	messaging.New(ok, redelivering{messaging.NewInMemory(), 30 * time.Second})
 	tegeltest.Start(t, ok)
+}
+
+// ctxCheckingBroker refuses to publish with a cancelled context, as
+// database-backed publishers (messaging/sql) do.
+type ctxCheckingBroker struct{ *messaging.InMemory }
+
+type ctxCheckingPublisher struct{ message.Publisher }
+
+func (b ctxCheckingBroker) Publisher() (message.Publisher, error) {
+	pub, err := b.InMemory.Publisher()
+	return ctxCheckingPublisher{pub}, err
+}
+
+func (p ctxCheckingPublisher) Publish(topic string, msgs ...*message.Message) error {
+	for _, m := range msgs {
+		if err := m.Context().Err(); err != nil {
+			return err
+		}
+	}
+	return p.Publisher.Publish(topic, msgs...)
+}
+
+// The handler timeout's context ends with the handler; moving the message
+// to the poison topic afterwards must not use it.
+func TestPoisonTopicPublishesWithALiveContext(t *testing.T) {
+	app := tegeltest.New(t, tegeltest.WithEnv(append(fastRetry, "TEGEL_MESSAGING_MAX_DELIVERIES=1", "TEGEL_MESSAGING_HANDLER_TIMEOUT=10s")...))
+	bus := messaging.New(app, ctxCheckingBroker{messaging.NewInMemory()})
+	bus.Handle("broken", "orders", func(*message.Message) error { return errors.New("always fails") })
+	poisoned := make(chan *message.Message, 1)
+	bus.Handle("poison-watcher", "tegel_messaging_poison", func(m *message.Message) error {
+		poisoned <- m
+		return nil
+	})
+	tegeltest.Start(t, app)
+	if err := bus.Publish(context.Background(), "orders", messaging.NewMessage([]byte("{}"))); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, poisoned)
 }
