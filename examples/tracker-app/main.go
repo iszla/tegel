@@ -31,10 +31,11 @@ func main() {
 
 func run(log *slog.Logger) error {
 	cfg := config{
-		Addr:    env("ADDR", ":8090"),
-		Tracker: os.Getenv("TRACKER_URL"),
-		Token:   os.Getenv("TRACKER_TOKEN"),
-		Secret:  os.Getenv("WEBHOOK_SECRET"),
+		Addr:     env("ADDR", ":8090"),
+		Tracker:  os.Getenv("TRACKER_URL"),
+		Token:    os.Getenv("TRACKER_TOKEN"),
+		Secret:   os.Getenv("WEBHOOK_SECRET"),
+		PullHost: env("PR_HOST", "github.com"),
 	}
 	if cfg.Tracker == "" || cfg.Token == "" || cfg.Secret == "" {
 		return errors.New("set TRACKER_URL, TRACKER_TOKEN and WEBHOOK_SECRET")

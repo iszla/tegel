@@ -68,7 +68,7 @@ var comment = map[string]any{
 
 func TestLinksPullRequests(t *testing.T) {
 	tr := newFakeTracker(t, http.StatusOK)
-	h := newApp(config{Tracker: tr.URL, Token: "tok_x", Secret: secret}, tr.Client(), slog.New(slog.DiscardHandler))
+	h := newApp(config{Tracker: tr.URL, Token: "tok_x", Secret: secret, PullHost: "git.example"}, tr.Client(), slog.New(slog.DiscardHandler))
 	signed := func(body []byte) string { return sign("msg_1", time.Now(), body) }
 	if code := deliver(t, h, signed, comment); code != http.StatusNoContent {
 		t.Fatalf("delivery %d", code)
@@ -83,9 +83,27 @@ func TestLinksPullRequests(t *testing.T) {
 	}
 }
 
+// Comments are untrusted: only https URLs of the configured host, shaped
+// like a pull request, become links.
+func TestLinksOnlyPullRequestsOnTheConfiguredHost(t *testing.T) {
+	tr := newFakeTracker(t, http.StatusOK)
+	h := newApp(config{Tracker: tr.URL, Token: "tok_x", Secret: secret, PullHost: "git.example"}, tr.Client(), slog.New(slog.DiscardHandler))
+	signed := func(body []byte) string { return sign("msg_1", time.Now(), body) }
+	body := "https://evil.example/login?x=/pull/1 https://git.example.evil.net/a/b/pull/2 " +
+		"https://git.example@evil.net/a/b/pull/3 http://git.example/a/b/pull/4 https://git.example/a/b/c/pull/5 " +
+		"https://git.example/acme/api/pull/9"
+	c := map[string]any{"task": map[string]string{"id": "tsk_1"}, "comment": map[string]string{"body": body}}
+	if code := deliver(t, h, signed, c); code != http.StatusNoContent {
+		t.Fatalf("delivery %d", code)
+	}
+	if len(tr.calls) != 1 || !strings.Contains(tr.calls[0], `"url":"https://git.example/acme/api/pull/9"`) {
+		t.Fatalf("calls %q", tr.calls)
+	}
+}
+
 func TestRejectsBadSignatures(t *testing.T) {
 	tr := newFakeTracker(t, http.StatusOK)
-	h := newApp(config{Tracker: tr.URL, Token: "tok_x", Secret: secret}, tr.Client(), slog.New(slog.DiscardHandler))
+	h := newApp(config{Tracker: tr.URL, Token: "tok_x", Secret: secret, PullHost: "git.example"}, tr.Client(), slog.New(slog.DiscardHandler))
 	for name, sig := range map[string]func([]byte) string{
 		"unsigned":  func([]byte) string { return "" },
 		"tampered":  func(b []byte) string { return sign("msg_1", time.Now(), append(b, ' ')) },
@@ -104,7 +122,7 @@ func TestRejectsBadSignatures(t *testing.T) {
 
 func TestTrackerErrorsAreRetried(t *testing.T) {
 	tr := newFakeTracker(t, http.StatusForbidden)
-	h := newApp(config{Tracker: tr.URL, Token: "tok_x", Secret: secret}, tr.Client(), slog.New(slog.DiscardHandler))
+	h := newApp(config{Tracker: tr.URL, Token: "tok_x", Secret: secret, PullHost: "git.example"}, tr.Client(), slog.New(slog.DiscardHandler))
 	signed := func(body []byte) string { return sign("msg_1", time.Now(), body) }
 	if code := deliver(t, h, signed, comment); code != http.StatusBadGateway {
 		t.Fatalf("delivery %d", code)

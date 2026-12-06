@@ -2,7 +2,7 @@
 
 A sample app for the tracker kit (`kits/tracker`), built the way a third party would: only the tracker's public HTTP API and its signed webhooks, and only the Go standard library.
 
-It links pull requests to tasks. When someone comments on a task with a pull request URL (`…/pull/42`), it adds a remote link "PR #42 · open" to the task.
+It links pull requests to tasks. When someone comments on a task with a pull request URL (`https://github.com/acme/api/pull/42`), it adds a remote link "PR #42 · open" to the task. Only `https` URLs on `PR_HOST` (default `github.com`) of the form `/<owner>/<repo>/pull/<n>` count.
 
 ## Try it
 
@@ -23,4 +23,5 @@ It links pull requests to tasks. When someone comments on a task with a pull req
 - **Verifying deliveries** (`verify` in `app.go`): the `Webhook-Signature` header is `v1,` and the base64 HMAC-SHA256 of `<Webhook-Id>.<Webhook-Timestamp>.<body>`, under the secret's key (the base64 after `whsec_`). Reject old timestamps.
 - **Idempotency:** deliveries aren't ordered and may come twice. It skips ids it has handled, and setting a remote link with the same URL replaces it.
 - **Retries:** answering 5xx makes the tracker try again later, backing off for up to about a day.
+- **Comments are untrusted input:** anyone who can comment writes the text the app reads. It links only URLs on the configured host, so a comment can't make an arbitrary URL look like a link from the integration.
 - **Access:** the app sees only what its role allows. A comment on a task in a project it can't see never reaches it.

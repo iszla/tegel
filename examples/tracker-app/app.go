@@ -22,6 +22,9 @@ import (
 
 type config struct {
 	Addr, Tracker, Token, Secret string
+	// PullHost is the only host whose pull request URLs are linked
+	// ("github.com").
+	PullHost string
 }
 
 // app receives webhook deliveries on /hook.
@@ -30,13 +33,14 @@ type app struct {
 	client *http.Client
 	log    *slog.Logger
 	now    func() time.Time
+	pulls  *regexp.Regexp
 
 	mu   sync.Mutex
 	seen map[string]time.Time // delivery ids, for idempotency
 }
 
 func newApp(cfg config, client *http.Client, log *slog.Logger) http.Handler {
-	a := &app{cfg: cfg, client: client, log: log, now: time.Now, seen: map[string]time.Time{}}
+	a := &app{cfg: cfg, client: client, log: log, now: time.Now, pulls: pullURL(cfg.PullHost), seen: map[string]time.Time{}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /hook", a.hook)
 	return mux
@@ -122,13 +126,17 @@ func (a *app) forget(id string) {
 	delete(a.seen, id)
 }
 
-// pullURL matches pull request URLs ("https://github.com/acme/api/pull/42").
-var pullURL = regexp.MustCompile(`https?://[^\s)>\]]+/pull/(\d+)`)
+// pullURL matches pull request URLs on host ("https://github.com/acme/api/pull/42").
+// Comments are untrusted: an exact host and path shape keep a comment from
+// turning any URL into a trusted-looking "PR #N" link.
+func pullURL(host string) *regexp.Regexp {
+	return regexp.MustCompile(`https://` + regexp.QuoteMeta(host) + `/[\w.-]+/[\w.-]+/pull/(\d+)\b`)
+}
 
 // linkPulls adds a remote link for every pull request in the comment.
 // Setting the same URL again replaces the link, so retries are harmless.
 func (a *app) linkPulls(ctx context.Context, c commentCreated) error {
-	for _, m := range pullURL.FindAllStringSubmatch(c.Comment.Body, 10) {
+	for _, m := range a.pulls.FindAllStringSubmatch(c.Comment.Body, 10) {
 		link := map[string]string{"url": m[0], "title": "PR #" + m[1], "status": "open", "tone": "neutral"}
 		if err := a.call(ctx, http.MethodPut, "/api/tracker/tasks/"+url.PathEscape(c.Task.ID)+"/remote-links", link); err != nil {
 			return err
