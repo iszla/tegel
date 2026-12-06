@@ -3,7 +3,10 @@
 package audit_test
 
 import (
+	"net/http"
 	"testing"
+
+	"github.com/go-chi/chi/v5"
 
 	"github.com/iszla/tegel/modules/audit"
 	"github.com/iszla/tegel/modules/db/postgres"
@@ -29,5 +32,31 @@ func TestPostgres(t *testing.T) {
 	}
 	if _, err := log.Prune(ctx); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// Postgres rejects invalid UTF-8 in text columns, so a client must not be
+// able to suppress audit events with a crafted User-Agent.
+func TestPostgresInvalidUTF8UserAgent(t *testing.T) {
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_URL="+containers.Postgres(t)))
+	d := postgres.New(app)
+	migrate.New(app, d, migrate.MustMerge(audit.Migrations))
+	log := audit.New(app, d)
+	var recErr error
+	app.Routes(func(r chi.Router) {
+		r.Post("/act", func(w http.ResponseWriter, r *http.Request) {
+			recErr = log.Record(r.Context(), audit.Event{Action: "authz.granted", Target: "user:x"})
+			w.WriteHeader(http.StatusNoContent)
+		})
+	})
+	srv := tegeltest.Start(t, app)
+	req := srv.NewRequest(http.MethodPost, "/act", nil)
+	req.Header.Set("User-Agent", "evil\xff\xfe")
+	srv.Do(req)
+	if recErr != nil {
+		t.Fatalf("record: %v", recErr)
+	}
+	if err := log.Record(ctx, audit.Event{Action: "x", Actor: "a\x00b"}); err != nil {
+		t.Fatalf("record NUL: %v", err)
 	}
 }

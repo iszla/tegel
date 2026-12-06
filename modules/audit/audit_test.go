@@ -10,6 +10,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
 
@@ -70,6 +71,32 @@ func TestRecordFromRequest(t *testing.T) {
 	if e.ID == "" || e.Action != "login.failed" || e.Actor != "usr_admin" || e.Target != "usr_anna" || e.IP != "203.0.113.9" ||
 		e.UserAgent != "test-agent" || e.RequestID == "" || e.RequestID != res.Header.Get("X-Request-Id") || !e.Time.Equal(c.now()) || e.Data["reason"] != "password" {
 		t.Fatalf("event %+v (request id header %q)", e, res.Header.Get("X-Request-Id"))
+	}
+}
+
+// Request headers may carry any bytes; stored text is always valid UTF-8
+// (Postgres rejects anything else), and a long user agent is cut on a rune
+// boundary.
+func TestRecordStoresValidUTF8(t *testing.T) {
+	log, _, srv := setup(t)
+	for _, ua := range []string{"evil\xff\xfe", strings.Repeat("a", 511) + "é"} {
+		req := srv.NewRequest(http.MethodPost, "/login", nil)
+		req.Header.Set("User-Agent", ua)
+		srv.Do(req)
+	}
+	if err := log.Record(ctx, audit.Event{Action: "x\xff", Actor: "a\xfe", Target: "t\x00"}); err != nil {
+		t.Fatal(err)
+	}
+	page, err := log.List(ctx, audit.Filter{})
+	if err != nil || len(page.Events) != 3 {
+		t.Fatalf("%+v %v", page, err)
+	}
+	for _, e := range page.Events {
+		for _, s := range []string{e.Action, e.Actor, e.Target, e.UserAgent} {
+			if !utf8.ValidString(s) || strings.ContainsRune(s, 0) {
+				t.Errorf("stored %q", s)
+			}
+		}
 	}
 }
 

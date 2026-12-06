@@ -149,9 +149,9 @@ func origin(next http.Handler) http.Handler {
 		if err != nil {
 			ip = r.RemoteAddr
 		}
-		ua := r.UserAgent()
+		ua := text(r.UserAgent())
 		if len(ua) > 512 {
-			ua = ua[:512]
+			ua = strings.ToValidUTF8(ua[:512], "")
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), originKey{}, requestOrigin{ip, ua})))
 	})
@@ -178,6 +178,9 @@ func (l *Log) Record(ctx context.Context, e Event) error {
 		e.UserAgent = cmp(e.UserAgent, o.userAgent)
 	}
 	e.RequestID = cmp(e.RequestID, requestid.From(ctx))
+	for _, s := range []*string{&e.Action, &e.Actor, &e.Target, &e.IP, &e.UserAgent, &e.RequestID, &e.Tenant} {
+		*s = text(*s)
+	}
 	// IDs sort by time, so they double as paging cursors.
 	e.ID = fmt.Sprintf("evt_%013d%s", e.Time.UnixMilli(), strings.ToLower(rand.Text()[:10]))
 	data := []byte("{}")
@@ -194,6 +197,12 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`), e.ID, e.Time.UnixMilli(), e.
 		return fmt.Errorf("audit: %w", err)
 	}
 	return nil
+}
+
+// text makes s storable in a text column: Postgres rejects invalid UTF-8
+// and NUL bytes, which would drop the whole event.
+func text(s string) string {
+	return strings.ReplaceAll(strings.ToValidUTF8(s, "�"), "\x00", "�")
 }
 
 func cmp(a, b string) string {

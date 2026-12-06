@@ -16,7 +16,8 @@ page, _ := log.List(ctx, audit.Filter{Action: "login.", Subject: user.ID, Limit:
 next, _ := log.List(ctx, audit.Filter{Action: "login.", Subject: user.ID, Limit: 50, Before: page.Next})
 ```
 
-- **Request details:** events recorded during a request get the client IP, user agent and request ID automatically. The IP honours `server.trusted_proxies`. `New` installs the middleware that does this.
+- **Request details:** events recorded during a request get the client IP, user agent and request ID automatically. The IP honours `server.trusted_proxies`. `New` installs the middleware that does this. The user agent is cut to 512 bytes on a character boundary.
+- **Stored text is valid UTF-8:** invalid bytes and NUL in any event field become U+FFFD, so a crafted header can't make the insert fail (Postgres rejects such text).
 - **Actor:** filled by `WithActor` when the event doesn't set one. Use `"system"` for jobs.
 - **Action:** a dotted name. A filter ending in `.` matches the prefix: `login.` matches `login.ok` and `login.failed`.
 - **Tenant:** events recorded with a tenant in ctx (`modules/tenant`) carry it; events outside a tenant (jobs, startup) have none. `List` inside a tenant (a request with one in ctx) sees only that tenant's events; `Filter.Tenant` picks one explicitly, `AllTenants` lists every tenant's. Tables created before this column existed get it added at start, with no tenant on their old events.
