@@ -24,7 +24,7 @@ The browser opens one stream per tab: `new EventSource("/live?topics=board:1,use
 ## How it works
 
 - **Publish** inserts into `tegel_live_events` inside the caller's transaction, with a per-tenant sequence from `tegel_live_seq`. Rolled back changes publish nothing; nothing is seen before commit. Both tables come from `live.Migrations` (`migrations/V1__live_init.sql`), which `tegel` copies into the service's `migrations/`; the module checks them at start.
-- **Every instance polls** the table (`poll`) for the tenants it has streams for, so every instance sees every event, on SQLite and Postgres alike.
+- **Every serving instance polls** the table (`poll`) for the tenants it has streams for, so every instance sees every event, on SQLite and Postgres alike. CLI commands that start hooks can `Publish` but don't poll or prune.
 - **Topic families.** A topic belongs to the first registered `Family` it matches (`"tasks"` exactly, or `"task:"` as a prefix). `user:<id>` is built in, for that user only. Unregistered topics are refused.
 - **Two checks.** At connect, each topic goes through its family's `Check` (nil: any signed-in user); topics that fail are dropped, and a stream with none left is refused (403). Per event, the scope decides: `""` reaches every subscriber, `user:<id>` only that user, anything else users with the family's `ViewPermission` on it (`authz.Scopes`; no permission: never). Scopes are cached per stream until `Invalidate` or `scope_ttl`.
 - **Tenants:** a stream only ever sees its tenant's events.

@@ -200,6 +200,10 @@ func (l *Live) start(ctx context.Context) error {
 	}); err != nil {
 		return err
 	}
+	// Only serving has streams to feed; CLI commands can still publish.
+	if l.app.CommandName() != "serve" {
+		return nil
+	}
 	l.stop, l.stopped = make(chan struct{}), make(chan struct{})
 	go l.poll(context.WithoutCancel(ctx))
 	return nil

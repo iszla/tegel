@@ -232,6 +232,27 @@ func (s *stream) quiet(t *testing.T) {
 	}
 }
 
+// Streams are served only by `serve`; CLI commands that start hooks can
+// publish but don't poll.
+func TestPollsOnlyWhenServing(t *testing.T) {
+	app := tegeltest.New(t, tegeltest.WithCoreOptions(core.WithArgs([]string{"oneoff"})))
+	d := sqlite.New(app, sqlite.WithPath(t.TempDir()+"/live.db"))
+	migrate.New(app, d, migrate.MustMerge(authz.Migrations, live.Migrations))
+	l := live.New(app, d, authz.New(app, d))
+	app.Command(core.Command{Name: "oneoff", WithHooks: true, Run: func(context.Context, []string) error {
+		if live.Polling(l) {
+			return errors.New("live polls during a CLI command")
+		}
+		return nil
+	}})
+	if err := app.RunContext(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if e := setup(t); !live.Polling(e.live) {
+		t.Fatal("live does not poll when serving")
+	}
+}
+
 func TestDeliversSubscribedTopicsInScope(t *testing.T) {
 	e := setup(t)
 	s := e.open("acme", "anna", "topics=board:1")
