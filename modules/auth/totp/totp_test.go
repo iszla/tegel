@@ -31,10 +31,10 @@ func (c *clock) add(d time.Duration) {
 	c.t = c.t.Add(d)
 }
 
-func setup(t *testing.T) (*totp.TOTP, *db.DB, *clock) {
+func setup(t *testing.T, env ...string) (*totp.TOTP, *db.DB, *clock) {
 	t.Helper()
 	key, _ := keyring.GenerateKey()
-	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_KEYRING_KEYS=k1="+key, "TEGEL_AUTH_TOTP_ISSUER=Example Co"))
+	app := tegeltest.New(t, tegeltest.WithEnv(append([]string{"TEGEL_KEYRING_KEYS=k1=" + key, "TEGEL_AUTH_TOTP_ISSUER=Example Co"}, env...)...))
 	database := sqlite.New(app, sqlite.WithPath(t.TempDir()+"/app.db"))
 	migrate.New(app, database, migrate.MustMerge(totp.Migrations))
 	c := &clock{t: time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC)}
@@ -172,6 +172,50 @@ func TestThrottle(t *testing.T) {
 	c.add(time.Minute)
 	if _, err := tp.Verify(ctx, "usr_1", codeAt(t, secret, c.now())); err != nil {
 		t.Fatalf("after a minute: %v", err)
+	}
+}
+
+// The per-minute throttle alone lets 7200 guesses a day through. After
+// lockout_after failures in a row, each further failure locks the user
+// out for twice as long as the last, up to max_lockout. The count is
+// stored, so restarts and replicas don't reset it.
+func TestConsecutiveFailuresLockOutLonger(t *testing.T) {
+	tp, _, c := setup(t, "TEGEL_RATELIMIT_TOTP_LIMIT=1000",
+		"TEGEL_AUTH_TOTP_LOCKOUT_AFTER=3", "TEGEL_AUTH_TOTP_LOCKOUT=1m", "TEGEL_AUTH_TOTP_MAX_LOCKOUT=3m")
+	secret, _ := enroll(t, tp, c)
+	verify := func() error {
+		_, err := tp.Verify(ctx, "usr_1", codeAt(t, secret, c.now()))
+		return err
+	}
+	fail := func() {
+		t.Helper()
+		if _, err := tp.Verify(ctx, "usr_1", "000000"); !errors.Is(err, totp.ErrInvalidCode) {
+			t.Fatalf("wrong code: %v", err)
+		}
+	}
+	fail()
+	fail()
+	fail() // third in a row: locked for 1m
+	if n, err := tp.Failures(ctx, "usr_1"); err != nil || n != 3 {
+		t.Fatalf("failures %d %v", n, err)
+	}
+	if err := verify(); !errors.Is(err, totp.ErrThrottled) {
+		t.Fatalf("locked: %v", err)
+	}
+	c.add(time.Minute)
+	fail() // fourth: 2m
+	c.add(time.Minute + 30*time.Second)
+	if err := verify(); !errors.Is(err, totp.ErrThrottled) {
+		t.Fatalf("second lockout is longer: %v", err)
+	}
+	c.add(30 * time.Second)
+	fail() // fifth: 4m, capped at 3m
+	c.add(3 * time.Minute)
+	if err := verify(); err != nil {
+		t.Fatalf("after max_lockout: %v", err)
+	}
+	if n, _ := tp.Failures(ctx, "usr_1"); n != 0 {
+		t.Fatalf("a correct code resets failures, got %d", n)
 	}
 }
 

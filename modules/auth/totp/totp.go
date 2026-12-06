@@ -53,6 +53,12 @@ type Config struct {
 	Skew int `config:"skew"`
 	// RecoveryCodes is how many one-time recovery codes Confirm creates.
 	RecoveryCodes int `config:"recovery_codes"`
+	// LockoutAfter is how many failed codes in a row lock the user out.
+	LockoutAfter int `config:"lockout_after"`
+	// Lockout is the first lockout; each further failure doubles it.
+	Lockout time.Duration `config:"lockout"`
+	// MaxLockout caps the lockout.
+	MaxLockout time.Duration `config:"max_lockout"`
 }
 
 // Validate checks the config.
@@ -65,6 +71,9 @@ func (c Config) Validate() error {
 	}
 	if c.RecoveryCodes < 1 || c.RecoveryCodes > 32 {
 		return errors.New("recovery_codes must be 1-32")
+	}
+	if c.LockoutAfter < 1 || c.Lockout <= 0 || c.MaxLockout < c.Lockout {
+		return errors.New("lockout_after must be at least 1, lockout positive and max_lockout at least lockout")
 	}
 	return nil
 }
@@ -102,7 +111,10 @@ var Migrations embed.FS
 // start), sealed with keys. Failed codes are
 // throttled per user (section ratelimit_totp, default 5 per minute).
 func New(app *core.App, database *db.DB, keys *keyring.Keyring, opts ...Option) *TOTP {
-	t := &TOTP{db: database, keys: keys, cfg: Config{Issuer: app.Name(), Skew: 1, RecoveryCodes: 10}, log: app.Logger("auth.totp"), now: time.Now}
+	t := &TOTP{db: database, keys: keys, cfg: Config{
+		Issuer: app.Name(), Skew: 1, RecoveryCodes: 10,
+		LockoutAfter: 10, Lockout: time.Minute, MaxLockout: 24 * time.Hour,
+	}, log: app.Logger("auth.totp"), now: time.Now}
 	for _, o := range opts {
 		o(t)
 	}
@@ -123,7 +135,7 @@ func (t *TOTP) q(query string) string {
 
 func (t *TOTP) start(ctx context.Context) error {
 	return t.db.CheckTables(ctx, "auth/totp", map[string][]string{
-		"tegel_totp":          {"user_id", "secret", "pending_secret", "last_step", "confirmed_ms"},
+		"tegel_totp":          {"user_id", "secret", "pending_secret", "last_step", "confirmed_ms", "failures", "locked_until_ms"},
 		"tegel_totp_recovery": {"user_id", "code_hash"},
 	})
 }
@@ -220,7 +232,9 @@ type Result struct {
 }
 
 // Verify checks a TOTP code or a recovery code for userID. Each TOTP step
-// is accepted once, and never one older than the last accepted.
+// is accepted once, and never one older than the last accepted. While the
+// user is locked out after repeated failures, it returns ErrThrottled even
+// for a correct code.
 func (t *TOTP) Verify(ctx context.Context, userID, code string) (Result, error) {
 	key := "user:" + userID
 	if ok, _ := t.limiter.Allow(ctx, key); !ok {
@@ -228,13 +242,17 @@ func (t *TOTP) Verify(ctx context.Context, userID, code string) (Result, error) 
 		return Result{}, ErrThrottled
 	}
 	var secret sql.NullString
-	var last int64
-	err := t.db.QueryRowContext(ctx, t.q(`SELECT secret, last_step FROM tegel_totp WHERE user_id = $1`), userID).Scan(&secret, &last)
+	var last, lockedUntil int64
+	err := t.db.QueryRowContext(ctx, t.q(`SELECT secret, last_step, locked_until_ms FROM tegel_totp WHERE user_id = $1`), userID).Scan(&secret, &last, &lockedUntil)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && !secret.Valid) {
 		return Result{}, ErrNotEnrolled
 	}
 	if err != nil {
 		return Result{}, err
+	}
+	if t.now().UnixMilli() < lockedUntil {
+		t.log.WarnContext(ctx, "totp locked out", "user", userID, "until", time.UnixMilli(lockedUntil).UTC())
+		return Result{}, ErrThrottled
 	}
 	code = normalize(code)
 	var res Result
@@ -243,11 +261,49 @@ func (t *TOTP) Verify(ctx context.Context, userID, code string) (Result, error) 
 	} else {
 		res, err = t.useRecovery(ctx, userID, code)
 	}
+	if errors.Is(err, ErrInvalidCode) {
+		return Result{}, errors.Join(err, t.failed(ctx, userID))
+	}
 	if err != nil {
 		return Result{}, err
 	}
 	t.limiter.Reset(ctx, key)
+	if _, err := t.db.ExecContext(ctx, t.q(`UPDATE tegel_totp SET failures = 0, locked_until_ms = 0 WHERE user_id = $1`), userID); err != nil {
+		return Result{}, err
+	}
 	return res, nil
+}
+
+// failed counts a failed code and, from LockoutAfter failures in a row on,
+// locks the user out: Lockout, doubled for each further failure, up to
+// MaxLockout.
+func (t *TOTP) failed(ctx context.Context, userID string) error {
+	var n int
+	if err := t.db.QueryRowContext(ctx, t.q(`UPDATE tegel_totp SET failures = failures + 1 WHERE user_id = $1 RETURNING failures`), userID).Scan(&n); err != nil {
+		return err
+	}
+	if n < t.cfg.LockoutAfter {
+		return nil
+	}
+	d := t.cfg.Lockout
+	for i := t.cfg.LockoutAfter; i < n && d < t.cfg.MaxLockout; i++ {
+		d *= 2
+	}
+	d = min(d, t.cfg.MaxLockout)
+	t.log.WarnContext(ctx, "totp locked out after failed codes", "user", userID, "failures", n, "for", d)
+	_, err := t.db.ExecContext(ctx, t.q(`UPDATE tegel_totp SET locked_until_ms = $1 WHERE user_id = $2`), t.now().Add(d).UnixMilli(), userID)
+	return err
+}
+
+// Failures returns how many codes in a row userID got wrong since the last
+// correct one, so the app can alert the user or ask them to log in again.
+func (t *TOTP) Failures(ctx context.Context, userID string) (int, error) {
+	var n int
+	err := t.db.QueryRowContext(ctx, t.q(`SELECT failures FROM tegel_totp WHERE user_id = $1`), userID).Scan(&n)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
+	}
+	return n, err
 }
 
 func (t *TOTP) useStep(ctx context.Context, sealed, userID, code string, last int64) error {
