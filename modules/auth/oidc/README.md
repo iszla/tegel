@@ -22,7 +22,7 @@ With `WithSession`, the module serves:
 
 | Route | |
 |---|---|
-| `GET /auth/login?return_to=/orders/7` | Starts the authorization code flow with PKCE (S256), `state` and `nonce`, kept in the session. |
+| `GET /auth/login?return_to=/orders/7` | Starts the authorization code flow with PKCE (S256), `state` and `nonce`, kept in the session. A session created for the attempt expires after 10 minutes unless the login completes, so anonymous hits don't fill the session store. |
 | `GET /auth/callback` | Checks `state`, exchanges the code on the server, verifies the ID token and its nonce, calls `auth.Login`, then redirects to `return_to`. |
 | `POST /auth/logout` | Destroys the session and redirects to the provider's `end_session_endpoint` (RP-initiated logout) with `id_token_hint`, or to `post_logout_redirect_url`. |
 

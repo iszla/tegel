@@ -93,6 +93,16 @@ func routes(app *core.App) {
 		r.Post("/logout", func(w http.ResponseWriter, r *http.Request) {
 			session.From(r.Context()).Destroy()
 		})
+		r.Post("/attempt", func(w http.ResponseWriter, r *http.Request) {
+			s := session.From(r.Context())
+			s.ExpireWithin(10 * time.Minute)
+			_ = s.Set("attempt", 1)
+		})
+		r.Get("/attempt", func(w http.ResponseWriter, r *http.Request) {
+			if n, ok := session.Get[int](session.From(r.Context()), "attempt"); ok {
+				_, _ = fmt.Fprint(w, n)
+			}
+		})
 		r.Post("/counter", func(w http.ResponseWriter, r *http.Request) {
 			s := session.From(r.Context())
 			n, _ := session.Get[int](s, "n")
@@ -262,6 +272,24 @@ func TestIdleTimeoutAndSlidingRefresh(t *testing.T) {
 	e.clock.Add(61 * time.Minute)
 	if res, _ := e.do(http.MethodGet, "/me", tok); res.Status != http.StatusUnauthorized {
 		t.Fatalf("idle session survived: %+v", res)
+	}
+}
+
+func TestExpireWithinShortensOnlyThisSave(t *testing.T) {
+	e := setup(t)
+	_, c := e.do(http.MethodPost, "/attempt", "")
+	if c == nil || c.MaxAge != 600 {
+		t.Fatalf("short-lived cookie %+v", c)
+	}
+	// A later change, such as the login, gives the usual idle timeout.
+	if _, c := e.do(http.MethodPost, "/login/anna", c.Value); c == nil || c.MaxAge != int((7*24*time.Hour).Seconds()) {
+		t.Fatalf("after login %+v", c)
+	}
+	// Left alone, it ends after the short expiry.
+	_, c = e.do(http.MethodPost, "/attempt", "")
+	e.clock.Add(11 * time.Minute)
+	if res, _ := e.do(http.MethodGet, "/attempt", c.Value); res.Body != "" {
+		t.Fatalf("expired attempt still readable: %q", res.Body)
 	}
 }
 

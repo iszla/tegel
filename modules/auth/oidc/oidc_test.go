@@ -140,6 +140,26 @@ func TestBrowserLoginFlow(t *testing.T) {
 	}
 }
 
+// Each cookieless hit on the login route stores a session for the flow;
+// it must not live for the full idle timeout, or a loop of anonymous
+// requests fills the store for a week. Logging in gives the usual lifetime.
+func TestLoginAttemptSessionsAreShortLived(t *testing.T) {
+	a := setup(t)
+	res, _ := a.do(t, http.MethodGet, "/auth/login")
+	var flow *http.Cookie
+	for _, c := range (&http.Response{Header: res.Header}).Cookies() {
+		flow = c
+	}
+	if flow == nil || flow.MaxAge <= 0 || flow.MaxAge > 600 {
+		t.Fatalf("login attempt cookie %+v", flow)
+	}
+	a.jar = map[string]string{}
+	a.login(t, "/auth/login")
+	if res, _ := a.do(t, http.MethodGet, "/me"); res.StatusCode != http.StatusOK {
+		t.Fatalf("after login: %d", res.StatusCode)
+	}
+}
+
 func TestReturnToMustBeLocal(t *testing.T) {
 	for _, evil := range []string{
 		"https://evil.example", "//evil.example", "/\\evil.example", "/\t/evil.example", "/\n/evil.example", " //evil.example",

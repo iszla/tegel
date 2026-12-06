@@ -100,6 +100,10 @@ type OIDC struct {
 	retryAt  time.Time
 }
 
+// flowLifetime is how long a session created by the login route lasts
+// unless the login completes.
+const flowLifetime = 10 * time.Minute
+
 const (
 	flowKey    = "tegel.oidc.flow"
 	idTokenKey = "tegel.oidc.id_token" //nolint:gosec // a session key name, not a credential
@@ -390,7 +394,13 @@ func (o *OIDC) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f := flow{State: randomString(), Nonce: randomString(), Verifier: oauth2.GenerateVerifier(), ReturnTo: localPath(r.URL.Query().Get("return_to"))}
-	if err := session.From(r.Context()).Set(flowKey, f); err != nil {
+	s := session.From(r.Context())
+	if s.IsNew() {
+		// A session made just for this attempt: abandoned (or scripted)
+		// attempts mustn't each hold a store entry for the idle timeout.
+		s.ExpireWithin(flowLifetime)
+	}
+	if err := s.Set(flowKey, f); err != nil {
 		o.fail(w, r, err, http.StatusInternalServerError, "")
 		return
 	}

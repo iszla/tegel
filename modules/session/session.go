@@ -308,6 +308,7 @@ type Session struct {
 	renew     bool
 	destroyed bool
 	committed bool
+	within    time.Duration // caps this request's expiry; 0 means none
 }
 
 func hash(token string) string {
@@ -393,6 +394,17 @@ func (s *Session) Renew() {
 	s.load()
 	s.renew = true
 	s.changed()
+}
+
+// ExpireWithin makes the session expire within d when this request saves
+// it, instead of after the idle timeout. Use it for short-lived anonymous
+// state, such as a login in progress, so abandoned attempts don't occupy
+// the store for days. Any later request that uses the session (a login,
+// say) gives it the usual expiry again.
+func (s *Session) ExpireWithin(d time.Duration) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.within = d
 }
 
 // Destroy deletes the session and expires the cookie, e.g. on logout.
@@ -488,6 +500,9 @@ func (s *Session) commit(ctx context.Context, w http.ResponseWriter) error {
 	}
 	s.expires = now.Add(m.cfg.IdleTimeout)
 	if limit := s.created.Add(m.cfg.MaxLifetime); limit.Before(s.expires) {
+		s.expires = limit
+	}
+	if limit := now.Add(s.within); s.within > 0 && limit.Before(s.expires) {
 		s.expires = limit
 	}
 	data, err := json.Marshal(s.values)

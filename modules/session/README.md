@@ -21,6 +21,7 @@ s.Destroy()                       // on logout
 - Nothing is written, and no cookie is set, until a handler stores a value. Static assets and anonymous requests cost nothing.
 - Sessions expire after 7 days without use (`idle_timeout`) and 30 days after creation (`max_lifetime`), whichever comes first. Reads slide the idle expiry forward, but at most once a minute, so read-heavy traffic doesn't write on every request.
 - `From` outside the middleware (no `session.New`) returns a detached session that is never saved; `Detached()` reports it.
+- `s.ExpireWithin(d)` shortens the expiry of this request's save to `d`, for short-lived anonymous state such as a login in progress. Any later request that uses the session gives it the usual expiry again.
 - Values are stored as JSON. `Get[T]` decodes into any type.
 - Store: in memory (`NewMemoryStore`). It is lost on restart and not shared between replicas. Use `NewSQLStore(db)` for SQLite or Postgres. Its table `tegel_sessions` comes from `session.Migrations` (`migrations/V1__session_init.sql`), which `tegel` copies into the service's `migrations/`; the store checks it at start. Expired sessions are deleted every 10 minutes.
 - **CSRF:** unsafe requests (POST, PUT, PATCH, DELETE) from another origin are rejected with a `403` problem. This uses Go's `http.CrossOriginProtection`, which checks the `Sec-Fetch-Site` and `Origin` headers that every current browser sends. No tokens to thread through forms or the SPA. Requests without those headers (curl, server-to-server) pass, since they don't carry a victim's cookies.
