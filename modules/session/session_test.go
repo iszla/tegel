@@ -449,3 +449,38 @@ func TestSlowRequestCannotUndoLogout(t *testing.T) {
 		t.Fatalf("logged-out session came back as %q", res.Body)
 	}
 }
+
+// A request that loaded the session before a parallel login renewed it
+// must not expire the cookie: the browser now holds the new token.
+func TestSlowRequestKeepsCookieRenewedMeanwhile(t *testing.T) {
+	c := &clock{now: time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)}
+	app := tegeltest.New(t)
+	session.New(app, session.WithClock(c.Now))
+	routes(app)
+	entered, release := make(chan struct{}), make(chan struct{})
+	app.Routes(func(r chi.Router) {
+		r.Get("/slow", func(_ http.ResponseWriter, r *http.Request) {
+			_, _ = session.Get[string](session.From(r.Context()), "user")
+			close(entered)
+			<-release
+		})
+	})
+	e := &env{srv: tegeltest.Start(t, app)}
+	old := e.login(t)
+	c.Add(2 * time.Minute) // past the touch interval, so the read-only request writes
+	var slow *http.Cookie
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		_, slow = e.do(http.MethodGet, "/slow", old)
+	}()
+	<-entered
+	if _, renewed := e.do(http.MethodPost, "/login/bob", old); renewed == nil || renewed.Value == old {
+		t.Fatalf("login did not renew: %v", renewed)
+	}
+	close(release)
+	<-done
+	if slow != nil {
+		t.Fatalf("slow request set cookie %v", slow)
+	}
+}

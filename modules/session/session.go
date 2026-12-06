@@ -487,13 +487,14 @@ func (s *Session) commit(ctx context.Context, w http.ResponseWriter) error {
 	rec := Record{Data: data, Created: s.created, Expires: s.expires, Owner: s.owner}
 	if s.exists && !s.renew {
 		// Only rewrite a session that still exists: one deleted since this
-		// request loaded it (a logout elsewhere) stays deleted.
+		// request loaded it (a logout elsewhere) stays deleted. The cookie
+		// is left alone: a parallel login may have renewed the session, and
+		// the browser now holds that token. A dead token is anonymous anyway.
 		found, err := m.store.Update(ctx, hash(s.token), rec)
 		if err != nil {
 			return err
 		}
 		if !found {
-			http.SetCookie(w, m.cookie("", -1))
 			return nil
 		}
 	} else if err := m.store.Save(ctx, hash(s.token), rec); err != nil {
