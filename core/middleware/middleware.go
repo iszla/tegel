@@ -27,12 +27,13 @@ type Middleware = func(http.Handler) http.Handler
 const maxRequestIDLen = 128
 
 // RequestID puts a request ID in the context and echoes it in the response.
-// A safe incoming X-Request-Id (from a proxy) is kept, otherwise a new one is
-// generated.
+// A safe incoming X-Request-Id is kept when ClientIP ran first and the peer
+// is a trusted proxy; otherwise a new one is generated, so clients can't
+// choose the ids in logs and audit records.
 func RequestID(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id := r.Header.Get(requestid.Header)
-		if !safeID(id) {
+		if trusted, _ := r.Context().Value(trustedPeerKey{}).(bool); !trusted || !safeID(id) {
 			id = requestid.New()
 		}
 		w.Header().Set(requestid.Header, id)
@@ -256,6 +257,9 @@ func MaxBody(limit int64) Middleware {
 	}
 }
 
+// trustedPeerKey marks a request whose direct peer is a trusted proxy.
+type trustedPeerKey struct{}
+
 // SetMaxBody is MaxBody inside a handler: it replaces the body limit of r.
 // The new limit counts the whole body, including bytes a middleware has
 // already read and put back in front of r.Body, which stays as it is.
@@ -270,7 +274,8 @@ func SetMaxBody(w http.ResponseWriter, r *http.Request, limit int64) {
 // ClientIP replaces r.RemoteAddr with the client address from
 // X-Forwarded-For when the connection comes from a trusted proxy (CIDRs
 // or single IPs). It takes the rightmost address that isn't itself a
-// trusted proxy, which a client can't spoof. The port becomes 0.
+// trusted proxy, which a client can't spoof. The port becomes 0. It also
+// tells RequestID that the peer may set X-Request-Id.
 func ClientIP(trusted []string) (Middleware, error) {
 	var nets []netip.Prefix
 	for _, t := range trusted {
@@ -300,6 +305,7 @@ func ClientIP(trusted []string) (Middleware, error) {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			peer, err := netip.ParseAddrPort(r.RemoteAddr)
 			if err == nil && isTrusted(peer.Addr()) {
+				r = r.WithContext(context.WithValue(r.Context(), trustedPeerKey{}, true))
 				hops := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
 				for _, hop := range slices.Backward(hops) {
 					a, err := netip.ParseAddr(strings.TrimSpace(hop))

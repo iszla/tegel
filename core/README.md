@@ -24,7 +24,7 @@ func main() {
 
 - Main server on `:8080`. It speaks HTTP/1.1 and **h2c** (HTTP/2 without TLS) so gRPC and Connect clients work behind a proxy.
 - Default middleware, in order:
-  1. request ID (an incoming safe `X-Request-Id` is kept, otherwise one is generated, and it's echoed in the response)
+  1. request ID (a safe `X-Request-Id` is kept when it comes from one of `server.trusted_proxies`, otherwise one is generated; it's echoed in the response)
   2. panic recovery (500 problem+json, logged with the stack trace)
   3. access log (logger `http.access`)
   4. security headers

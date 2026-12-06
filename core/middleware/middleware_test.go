@@ -38,24 +38,54 @@ func TestRequestIDGeneratesAndEchoes(t *testing.T) {
 	}
 }
 
-func TestRequestIDAcceptsSafeIncomingAndRejectsUnsafe(t *testing.T) {
+// An incoming X-Request-Id is kept only from a trusted proxy (ClientIP
+// runs first and knows), and only when it is safe to log.
+func TestRequestIDAcceptsSafeIncomingFromTrustedProxyOnly(t *testing.T) {
 	var seen string
-	h := middleware.RequestID(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+	clientIP, err := middleware.ClientIP([]string{"10.0.0.0/8"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := clientIP(middleware.RequestID(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
 		seen = requestid.From(r.Context())
-	}))
-	r := httptest.NewRequest(http.MethodGet, "/", nil)
-	r.Header.Set(requestid.Header, "abc-123_X.y")
-	serve(h, r)
+	})))
+	request := func(peer, id string) *http.Request {
+		r := httptest.NewRequest(http.MethodGet, "/", nil)
+		r.RemoteAddr = peer
+		r.Header.Set(requestid.Header, id)
+		return r
+	}
+	serve(h, request("10.0.0.5:4000", "abc-123_X.y"))
 	if seen != "abc-123_X.y" {
-		t.Fatalf("seen %q", seen)
+		t.Fatalf("from proxy: seen %q", seen)
+	}
+	serve(h, request("203.0.113.9:4000", "abc-123_X.y"))
+	if seen == "abc-123_X.y" || len(seen) != 32 {
+		t.Fatalf("from client: kept %q", seen)
 	}
 	for _, bad := range []string{"has space", "new\nline", strings.Repeat("a", 129)} {
-		r := httptest.NewRequest(http.MethodGet, "/", nil)
-		r.Header.Set(requestid.Header, bad)
-		serve(h, r)
+		serve(h, request("10.0.0.5:4000", bad))
 		if seen == bad || len(seen) != 32 {
 			t.Fatalf("accepted unsafe id %q -> %q", bad, seen)
 		}
+	}
+}
+
+// Without ClientIP in front (or with no trusted proxies) nothing is trusted.
+func TestRequestIDIgnoresIncomingWithoutTrustedProxies(t *testing.T) {
+	var seen string
+	clientIP, err := middleware.ClientIP(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := clientIP(middleware.RequestID(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		seen = requestid.From(r.Context())
+	})))
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r.Header.Set(requestid.Header, "abc-123_X.y")
+	serve(h, r)
+	if seen == "abc-123_X.y" {
+		t.Fatalf("kept client id %q", seen)
 	}
 }
 
