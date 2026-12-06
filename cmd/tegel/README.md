@@ -25,7 +25,7 @@ tegel migrations --dir shop    # copy new module migrations, e.g. after upgradin
 
 ## Module migrations
 
-Modules never create tables. Each one with tables ships its SQL as `migrations/V<n>__<module>_<what>.sql`, and `tegel new`, `tegel add kit` and `tegel migrations` copy the ones your service doesn't have yet into its `migrations/`, numbered after your own. Every table is then in your migration history and in git, where you can review it. The modules that count are the ones whose packages the service builds (`go list -deps`), at the versions in its `go.mod`. A copied file is recognised by its name after the version (`V7__audit_init.sql` is audit's `V1__audit_init.sql`), so running `tegel migrations` again after an upgrade copies only new ones. A module whose tables or columns are missing refuses to start and says so.
+Modules never create tables. Each one with tables ships its SQL as `migrations/V<n>__<module>_<what>.sql`, and `tegel new`, `tegel add kit` and `tegel migrations` copy the ones your service doesn't have yet into its `migrations/`, numbered after your own. Every table is then in your migration history and in git, where you can review it. The modules that count are the ones whose packages the service builds (`go list -deps`), at the versions in its `go.mod`. A service without `migrate` gets none, since nothing would apply them. A copied file is recognised by its name after the version (`V7__audit_init.sql` is audit's `V1__audit_init.sql`), so running `tegel migrations` again after an upgrade copies only new ones. A module whose tables or columns are missing refuses to start and says so.
 
 `ACCESSIBLE=1` switches the prompts to plain line-based input for screen readers.
 

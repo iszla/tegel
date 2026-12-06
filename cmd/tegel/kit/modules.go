@@ -17,6 +17,9 @@ import (
 // tegelPrefix starts the path of every tegel module.
 const tegelPrefix = "github.com/iszla/tegel/"
 
+// MigratePath is the module that applies a service's migrations.
+const MigratePath = tegelPrefix + "modules/migrate"
+
 // ModuleSource is a tegel module the service is built with, and where its
 // files are (the module cache, or a local checkout through replace).
 type ModuleSource struct {
@@ -52,6 +55,11 @@ func BuiltModules(ctx context.Context, dir string) ([]ModuleSource, error) {
 		mods = append(mods, ModuleSource{Path: path, Dir: modDir})
 	}
 	return mods, sc.Err()
+}
+
+// Migrations lists the module's versioned migrations, in version order.
+func (m ModuleSource) Migrations() ([]string, error) {
+	return moduleMigrations(os.DirFS(m.Dir))
 }
 
 // AddModuleMigrations copies the versioned migrations of mods that the

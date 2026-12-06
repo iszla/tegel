@@ -118,6 +118,22 @@ func CopyModuleMigrations(ctx context.Context, dir string, stdout io.Writer) err
 	if err != nil {
 		return fmt.Errorf("module migrations: %w", err)
 	}
+	if !slices.ContainsFunc(mods, func(m kit.ModuleSource) bool { return m.Path == kit.MigratePath }) {
+		// Nothing would apply them, and they'd take the version numbers
+		// the service's own migrations need once it adds a database.
+		var with []string
+		for _, m := range mods {
+			if migs, err := m.Migrations(); err != nil {
+				return fmt.Errorf("module migrations: %s: %w", m.Path, err)
+			} else if len(migs) > 0 {
+				with = append(with, strings.TrimPrefix(m.Path, catalog.TegelRepo+"/"))
+			}
+		}
+		if len(with) > 0 {
+			_, err = fmt.Fprintf(stdout, "Module migrations not copied (%s): the service doesn't use modules/migrate. Run `tegel migrations` after adding it.\n", strings.Join(with, ", "))
+		}
+		return err
+	}
 	added, err := tg.AddModuleMigrations(mods)
 	for _, name := range added {
 		fmt.Fprintf(stdout, "Added migrations/%s\n", name)

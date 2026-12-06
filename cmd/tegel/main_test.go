@@ -105,14 +105,44 @@ func TestLocalFlagAddsReplaces(t *testing.T) {
 	}
 }
 
-func TestMigrationsCopiesModuleMigrations(t *testing.T) {
-	mod := t.TempDir()
-	writeFile(t, mod, "go.mod", "module github.com/iszla/tegel/modules/audit\n\ngo 1.27\n")
-	writeFile(t, mod, "audit.go", "package audit\n\nconst X = 1\n")
-	writeFile(t, mod, "migrations/V1__audit_init.sql", "SELECT 1;\n")
+// moduleService writes a service building fake tegel modules (dirs under
+// modules/, through replace) whose migrations/ get the given files.
+func moduleService(t *testing.T, mods map[string][]string) string {
+	t.Helper()
 	dir := t.TempDir()
-	writeFile(t, dir, "go.mod", "module github.com/acme/shop\n\ngo 1.27\n\nrequire github.com/iszla/tegel/modules/audit v0.0.0\n\nreplace github.com/iszla/tegel/modules/audit => "+mod+"\n")
-	writeFile(t, dir, "main.go", "package main\n\nimport \"github.com/iszla/tegel/modules/audit\"\n\nfunc main() { _ = audit.X }\n")
+	gomod := "module github.com/acme/shop\n\ngo 1.27\n"
+	main := "package main\n\nimport (\n"
+	for name, migs := range mods {
+		mod := t.TempDir()
+		path := "github.com/iszla/tegel/modules/" + name
+		writeFile(t, mod, "go.mod", "module "+path+"\n\ngo 1.27\n")
+		writeFile(t, mod, name+".go", "package "+name+"\n\nconst X = 1\n")
+		for _, m := range migs {
+			writeFile(t, mod, "migrations/"+m, "SELECT 1;\n")
+		}
+		gomod += "\nrequire " + path + " v0.0.0\n\nreplace " + path + " => " + mod + "\n"
+		main += "\t_ \"" + path + "\"\n"
+	}
+	writeFile(t, dir, "go.mod", gomod)
+	writeFile(t, dir, "main.go", main+")\n\nfunc main() {}\n")
+	return dir
+}
+
+// Without modules/migrate nothing applies migrations: copying them would
+// only take version numbers a later migrations/ needs.
+func TestMigrationsNeedTheMigrateModule(t *testing.T) {
+	dir := moduleService(t, map[string][]string{"session": {"V1__session_init.sql"}})
+	out, err := runCLI(t, "migrations", "--dir", dir)
+	if err != nil || !strings.Contains(out, "modules/migrate") {
+		t.Fatalf("want a note naming modules/migrate: %q %v", out, err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "migrations")); err == nil {
+		t.Fatal("migrations/ must not be created")
+	}
+}
+
+func TestMigrationsCopiesModuleMigrations(t *testing.T) {
+	dir := moduleService(t, map[string][]string{"migrate": nil, "audit": {"V1__audit_init.sql"}})
 	writeFile(t, dir, "migrations/V1__init.sql", "-- app\n")
 	out, err := runCLI(t, "migrations", "--dir", dir)
 	if err != nil || !strings.Contains(out, "migrations/V2__audit_init.sql") {
