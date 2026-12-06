@@ -2,6 +2,7 @@ package markdown_test
 
 import (
 	"context"
+	"errors"
 	"math"
 	"regexp"
 	"slices"
@@ -135,6 +136,34 @@ func linear(t *testing.T, n int, f func(n int)) {
 func TestMentionParsingIsLinear(t *testing.T) {
 	md := markdown.New()
 	linear(t, 500, func(n int) { md.Parse(strings.Repeat("@[", n)) })
+}
+
+// Some markdown (deep nesting) costs more than linear time in the parser, so
+// input is bounded: Render refuses longer text, Check tells the write path,
+// and Parse reads only the allowed length.
+func TestInputLengthIsBounded(t *testing.T) {
+	md := markdown.New(markdown.WithMaxLength(20))
+	src := "@[A](user:1) " + strings.Repeat("x", 10) + " @[B](user:2)"
+	if _, err := md.Render(ctx, src, markdown.Resolvers{}); !errors.Is(err, markdown.ErrTooLong) {
+		t.Fatalf("render: %v", err)
+	}
+	if err := md.Check(src); !errors.Is(err, markdown.ErrTooLong) {
+		t.Fatalf("check: %v", err)
+	}
+	if err := md.Check(src[:20]); err != nil {
+		t.Fatalf("check at the limit: %v", err)
+	}
+	if doc := md.Parse(src); !slices.Equal(doc.Mentions, []string{"1"}) {
+		t.Fatalf("parse: %+v", doc)
+	}
+
+	def := markdown.New()
+	if _, err := def.Render(ctx, strings.Repeat(">", markdown.DefaultMaxLength+1), markdown.Resolvers{}); !errors.Is(err, markdown.ErrTooLong) {
+		t.Fatalf("default: %v", err)
+	}
+	if _, err := def.Render(ctx, strings.Repeat("a", markdown.DefaultMaxLength), markdown.Resolvers{}); err != nil {
+		t.Fatalf("default at the limit: %v", err)
+	}
 }
 
 func TestMentions(t *testing.T) {

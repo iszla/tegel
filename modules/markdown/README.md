@@ -8,7 +8,8 @@ md := markdown.New(
 	markdown.WithReferences(markdown.Reference{Pattern: regexp.MustCompile(`[A-Z][A-Z0-9]+-\d+`)}),
 )
 
-// On write: store these next to the text
+// On write: refuse text that is too long, then store these next to it
+if err := md.Check(body); err != nil { … } // markdown.ErrTooLong
 doc := md.Parse(body)  // doc.Mentions (user ids), doc.References, doc.Text (plain text for LIKE search)
 
 // On read: per viewer
@@ -32,4 +33,5 @@ html, err := md.Render(ctx, body, markdown.Resolvers{
 - Each resolver is called at most once per `Render`, with every id or reference in the text, so it can answer with one query.
 - Output is per viewer: don't share rendered HTML between viewers with different permissions.
 - Mentions render as `<a class="mention" data-user="…">` (or `<span>` without a URL); references as `<a class="reference" title="…">`.
+- **Length:** at most 128 KiB (`markdown.DefaultMaxLength`), changed with `WithMaxLength(bytes)`. Deeply nested markdown costs more than linear time to parse, so the bound keeps one text from pinning a core. `Render` refuses longer text with `ErrTooLong`; `Parse` reads only that much. Validate on write with `md.Check`, and keep API limits (such as `maxLength`) within it.
 - `Markdown` is safe for concurrent use. It has no config section and needs no `app`.

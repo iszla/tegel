@@ -7,6 +7,7 @@ package markdown
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"html"
 	"net/url"
@@ -73,6 +74,19 @@ func WithImageOrigins(prefixes ...string) Option {
 	return func(m *Markdown) { m.imageOrigins = append(m.imageOrigins, prefixes...) }
 }
 
+// DefaultMaxLength is the longest text, in bytes, accepted by default.
+const DefaultMaxLength = 128 << 10
+
+// ErrTooLong is returned for text longer than the maximum length.
+var ErrTooLong = errors.New("markdown: text too long")
+
+// WithMaxLength sets the longest text, in bytes, that Render accepts and
+// Parse reads (default DefaultMaxLength). Deeply nested markdown costs more
+// than linear time to parse, so keep it as low as the use allows.
+func WithMaxLength(n int) Option {
+	return func(m *Markdown) { m.maxLength = n }
+}
+
 // WithReferences recognises references matching refs.
 func WithReferences(refs ...Reference) Option {
 	return func(m *Markdown) { m.refs = append(m.refs, refs...) }
@@ -82,13 +96,14 @@ func WithReferences(refs ...Reference) Option {
 type Markdown struct {
 	imageOrigins []string
 	refs         []Reference
+	maxLength    int
 	gm           goldmark.Markdown
 }
 
 // New returns a Markdown with GFM (tables, task lists, strikethrough,
 // autolinks).
 func New(opts ...Option) *Markdown {
-	m := &Markdown{}
+	m := &Markdown{maxLength: DefaultMaxLength}
 	for _, o := range opts {
 		o(m)
 	}
@@ -109,26 +124,40 @@ func (m *Markdown) parse(src []byte) ast.Node {
 	return m.gm.Parser().Parse(text.NewReader(src))
 }
 
-// Parse extracts mentions, references and plain text from src.
+// Check reports ErrTooLong when src is longer than the maximum length:
+// validate text with it before storing.
+func (m *Markdown) Check(src string) error {
+	if len(src) > m.maxLength {
+		return fmt.Errorf("%w: %d bytes, at most %d", ErrTooLong, len(src), m.maxLength)
+	}
+	return nil
+}
+
+// Parse extracts mentions, references and plain text from src. Of a text
+// longer than the maximum length, only that much is read.
 func (m *Markdown) Parse(src string) Doc {
+	if len(src) > m.maxLength {
+		end := m.maxLength
+		for end > 0 && end > m.maxLength-utf8.UTFMax && !utf8.RuneStart(src[end]) {
+			end--
+		}
+		src = src[:end]
+	}
 	source := []byte(src)
 	root := m.parse(source)
-	d := Doc{Mentions: []string{}, References: []string{}}
+	var d Doc
+	var mentions, refs []string
 	var b strings.Builder
 	_ = ast.Walk(root, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		switch n := n.(type) {
 		case *Mention:
 			if entering {
-				if !slices.Contains(d.Mentions, n.ID) {
-					d.Mentions = append(d.Mentions, n.ID)
-				}
+				mentions = append(mentions, n.ID)
 				b.WriteString("@" + n.Name)
 			}
 		case *Ref:
 			if entering {
-				if !slices.Contains(d.References, n.Key) {
-					d.References = append(d.References, n.Key)
-				}
+				refs = append(refs, n.Key)
 				b.WriteString(n.Key)
 			}
 		case *ast.Text:
@@ -167,6 +196,8 @@ func (m *Markdown) Parse(src string) Doc {
 		}
 	}
 	d.Text = strings.Join(lines, "\n")
+	d.Mentions = unique(mentions, func(id string) string { return id })
+	d.References = unique(refs, func(key string) string { return key })
 	return d
 }
 
@@ -184,7 +215,12 @@ func isCodeBlock(n ast.Node) bool {
 
 // Render returns src as safe HTML, with mentions and references resolved
 // through r for the viewer in ctx.
+//
+// Text longer than the maximum length is refused with ErrTooLong.
 func (m *Markdown) Render(ctx context.Context, src string, r Resolvers) (string, error) {
+	if err := m.Check(src); err != nil {
+		return "", err
+	}
 	source := []byte(src)
 	root := m.parse(source)
 	var mentions []*Mention
@@ -232,9 +268,11 @@ func (m *Markdown) Render(ctx context.Context, src string, r Resolvers) (string,
 }
 
 func unique[T any](nodes []T, key func(T) string) []string {
-	var out []string
+	out := []string{}
+	seen := map[string]bool{}
 	for _, n := range nodes {
-		if k := key(n); !slices.Contains(out, k) {
+		if k := key(n); !seen[k] {
+			seen[k] = true
 			out = append(out, k)
 		}
 	}
