@@ -220,6 +220,7 @@ func (u *Users) start(ctx context.Context) error {
 	_, err := u.Setup(ctx, NewUser{Username: b.Username, Password: b.Password, Roles: b.Roles})
 	switch {
 	case errors.Is(err, ErrSetupDone):
+		u.log.InfoContext(ctx, "users exist, bootstrap user not created", "username", b.Username)
 		return nil
 	case err != nil:
 		return fmt.Errorf("auth/local: bootstrap user: %w", err)
@@ -292,10 +293,12 @@ func (u *Users) Setup(ctx context.Context, nu NewUser) (User, error) {
 		}
 	}
 	var user User
+	var lockErr error
 	err = u.db.Tx(ctx, func(tx *sql.Tx) error {
 		// The lock row serializes setups; it never outlives the transaction.
 		if _, err := tx.ExecContext(ctx, u.q(`INSERT INTO tegel_users_setup (id) VALUES (1)`)); err != nil {
-			return ErrSetupDone
+			lockErr = err
+			return err
 		}
 		var n int
 		if err := tx.QueryRowContext(ctx, u.q(`SELECT COUNT(*) FROM tegel_users`)).Scan(&n); err != nil {
@@ -311,6 +314,14 @@ func (u *Users) Setup(ctx context.Context, nu NewUser) (User, error) {
 		_, err = tx.ExecContext(ctx, u.q(`DELETE FROM tegel_users_setup`))
 		return err
 	})
+	if lockErr != nil {
+		// Losing the race to a concurrent setup means setup is done; any
+		// other failure (no privilege, lost connection) is reported as is.
+		if done, cerr := u.SetupDone(ctx); cerr == nil && done {
+			return User{}, ErrSetupDone
+		}
+		return User{}, fmt.Errorf("setup lock: %w", lockErr)
+	}
 	return user, err
 }
 

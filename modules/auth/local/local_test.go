@@ -151,6 +151,35 @@ func TestSetupOnlyOnce(t *testing.T) {
 	}
 }
 
+func TestSetupReportsLockFailuresAsErrors(t *testing.T) {
+	app, database, users := setup(t)
+	tegeltest.Start(t, app)
+	// Stands in for a missing INSERT privilege or a dropped connection.
+	if _, err := database.ExecContext(ctx, `CREATE TRIGGER deny BEFORE INSERT ON tegel_users_setup BEGIN SELECT RAISE(ABORT, 'permission denied'); END`); err != nil {
+		t.Fatal(err)
+	}
+	_, err := users.Setup(ctx, local.NewUser{Username: "first", Password: "long enough pw"})
+	if err == nil || errors.Is(err, local.ErrSetupDone) || !strings.Contains(err.Error(), "permission denied") {
+		t.Fatalf("setup with no users and a failing lock: %v", err)
+	}
+}
+
+func TestBootstrapFailsWhenTheSetupLockFails(t *testing.T) {
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_AUTH_LOCAL_BOOTSTRAP_USERNAME=root", "TEGEL_AUTH_LOCAL_BOOTSTRAP_PASSWORD=bootstrap secret"))
+	database := sqlite.New(app, sqlite.WithPath(t.TempDir()+"/app.db"))
+	migrate.New(app, database, migrate.MustMerge(local.Migrations))
+	app.Hook(core.Hook{Name: "deny setup", Start: func(ctx context.Context) error {
+		_, err := database.ExecContext(ctx, `CREATE TRIGGER deny BEFORE INSERT ON tegel_users_setup BEGIN SELECT RAISE(ABORT, 'permission denied'); END`)
+		return err
+	}})
+	local.New(app, database)
+	err := app.Start(ctx)
+	t.Cleanup(func() { _ = app.Stop(ctx) })
+	if err == nil || !strings.Contains(err.Error(), "bootstrap") {
+		t.Fatalf("start: %v", err)
+	}
+}
+
 func TestBootstrapAdminFromConfig(t *testing.T) {
 	app, _, users := setup(t, "TEGEL_AUTH_LOCAL_BOOTSTRAP_USERNAME=root", "TEGEL_AUTH_LOCAL_BOOTSTRAP_PASSWORD=bootstrap secret")
 	tegeltest.Start(t, app)
