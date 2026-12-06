@@ -12,6 +12,7 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"database/sql"
+	"embed"
 	"encoding/base32"
 	"encoding/binary"
 	"encoding/hex"
@@ -74,39 +75,38 @@ type Option func(*TOTP)
 // WithClock replaces time.Now, for tests.
 func WithClock(now func() time.Time) Option { return func(t *TOTP) { t.now = now } }
 
-// WithTable stores secrets in table (and recovery codes in table_recovery).
-func WithTable(name string) Option { return func(t *TOTP) { t.table = name } }
-
 // TOTP manages second factors.
 type TOTP struct {
 	db      *db.DB
 	keys    *keyring.Keyring
 	cfg     Config
 	log     *slog.Logger
-	table   string
 	now     func() time.Time
 	limiter *ratelimit.Limiter
 }
 
 var (
-	identifier  = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 	placeholder = regexp.MustCompile(`\$\d+`)
 	//nolint:gochecknoglobals // immutable encoding, like base32.StdEncoding itself
 	b32 = base32.StdEncoding.WithPadding(base32.NoPadding)
 )
 
-// New stores secrets in database, sealed with keys. Failed codes are
+// Migrations are the module's SQL (tables tegel_totp, tegel_totp_recovery).
+// The service applies them through its migrations/ folder; see
+// modules/migrate.
+//
+//go:embed migrations/*.sql
+var Migrations embed.FS
+
+// New stores secrets in database (tables from Migrations, checked at
+// start), sealed with keys. Failed codes are
 // throttled per user (section ratelimit_totp, default 5 per minute).
 func New(app *core.App, database *db.DB, keys *keyring.Keyring, opts ...Option) *TOTP {
-	t := &TOTP{db: database, keys: keys, cfg: Config{Issuer: app.Name(), Skew: 1, RecoveryCodes: 10}, log: app.Logger("auth.totp"), table: "tegel_totp", now: time.Now}
+	t := &TOTP{db: database, keys: keys, cfg: Config{Issuer: app.Name(), Skew: 1, RecoveryCodes: 10}, log: app.Logger("auth.totp"), now: time.Now}
 	for _, o := range opts {
 		o(t)
 	}
 	t.limiter = ratelimit.New(app, "totp", ratelimit.Rate{Limit: 5, Period: time.Minute}, ratelimit.WithClock(t.now))
-	if !identifier.MatchString(t.table) {
-		app.AddError(fmt.Errorf("auth/totp: table %q is not a valid identifier", t.table))
-		return t
-	}
 	if err := app.Bind("auth_totp", &t.cfg); err != nil {
 		return t
 	}
@@ -115,7 +115,6 @@ func New(app *core.App, database *db.DB, keys *keyring.Keyring, opts ...Option) 
 }
 
 func (t *TOTP) q(query string) string {
-	query = strings.ReplaceAll(query, "{table}", t.table)
 	if t.db.Dialect() == db.Postgres {
 		return query
 	}
@@ -123,22 +122,10 @@ func (t *TOTP) q(query string) string {
 }
 
 func (t *TOTP) start(ctx context.Context) error {
-	for _, stmt := range []string{`CREATE TABLE IF NOT EXISTS {table} (
-	user_id        TEXT PRIMARY KEY,
-	secret         TEXT,
-	pending_secret TEXT,
-	last_step      BIGINT NOT NULL DEFAULT 0,
-	confirmed_ms   BIGINT
-)`, `CREATE TABLE IF NOT EXISTS {table}_recovery (
-	user_id   TEXT NOT NULL,
-	code_hash TEXT NOT NULL,
-	PRIMARY KEY (user_id, code_hash)
-)`} {
-		if _, err := t.db.ExecContext(ctx, t.q(stmt)); err != nil {
-			return fmt.Errorf("auth/totp: creating tables: %w", err)
-		}
-	}
-	return nil
+	return t.db.CheckTables(ctx, "auth/totp", map[string][]string{
+		"tegel_totp":          {"user_id", "secret", "pending_secret", "last_step", "confirmed_ms"},
+		"tegel_totp_recovery": {"user_id", "code_hash"},
+	})
 }
 
 // Enrollment is a secret waiting for its first code.
@@ -172,7 +159,7 @@ func (t *TOTP) Begin(ctx context.Context, userID, account string) (Enrollment, e
 	if err != nil {
 		return Enrollment{}, err
 	}
-	if _, err := t.db.ExecContext(ctx, t.q(`INSERT INTO {table} (user_id, pending_secret) VALUES ($1, $2)
+	if _, err := t.db.ExecContext(ctx, t.q(`INSERT INTO tegel_totp (user_id, pending_secret) VALUES ($1, $2)
 ON CONFLICT (user_id) DO UPDATE SET pending_secret = excluded.pending_secret`), userID, sealed); err != nil {
 		return Enrollment{}, err
 	}
@@ -186,7 +173,7 @@ ON CONFLICT (user_id) DO UPDATE SET pending_secret = excluded.pending_secret`), 
 func (t *TOTP) Confirm(ctx context.Context, userID, code string) ([]string, error) {
 	var pending sql.NullString
 	var last int64
-	err := t.db.QueryRowContext(ctx, t.q(`SELECT pending_secret, last_step FROM {table} WHERE user_id = $1`), userID).Scan(&pending, &last)
+	err := t.db.QueryRowContext(ctx, t.q(`SELECT pending_secret, last_step FROM tegel_totp WHERE user_id = $1`), userID).Scan(&pending, &last)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && !pending.Valid) {
 		return nil, ErrNotEnrolled
 	}
@@ -199,7 +186,7 @@ func (t *TOTP) Confirm(ctx context.Context, userID, code string) ([]string, erro
 	}
 	codes := t.newRecoveryCodes()
 	err = t.db.Tx(ctx, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx, t.q(`UPDATE {table} SET secret = pending_secret, pending_secret = NULL, last_step = $1, confirmed_ms = $2
+		res, err := tx.ExecContext(ctx, t.q(`UPDATE tegel_totp SET secret = pending_secret, pending_secret = NULL, last_step = $1, confirmed_ms = $2
 WHERE user_id = $3 AND pending_secret = $4`), matched, t.now().UnixMilli(), userID, pending.String)
 		if err != nil {
 			return err
@@ -218,7 +205,7 @@ WHERE user_id = $3 AND pending_secret = $4`), matched, t.now().UnixMilli(), user
 // Enabled reports whether userID has a confirmed secret.
 func (t *TOTP) Enabled(ctx context.Context, userID string) (bool, error) {
 	var secret sql.NullString
-	err := t.db.QueryRowContext(ctx, t.q(`SELECT secret FROM {table} WHERE user_id = $1`), userID).Scan(&secret)
+	err := t.db.QueryRowContext(ctx, t.q(`SELECT secret FROM tegel_totp WHERE user_id = $1`), userID).Scan(&secret)
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
 	}
@@ -242,7 +229,7 @@ func (t *TOTP) Verify(ctx context.Context, userID, code string) (Result, error) 
 	}
 	var secret sql.NullString
 	var last int64
-	err := t.db.QueryRowContext(ctx, t.q(`SELECT secret, last_step FROM {table} WHERE user_id = $1`), userID).Scan(&secret, &last)
+	err := t.db.QueryRowContext(ctx, t.q(`SELECT secret, last_step FROM tegel_totp WHERE user_id = $1`), userID).Scan(&secret, &last)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && !secret.Valid) {
 		return Result{}, ErrNotEnrolled
 	}
@@ -268,7 +255,7 @@ func (t *TOTP) useStep(ctx context.Context, sealed, userID, code string, last in
 	if err != nil {
 		return err
 	}
-	res, err := t.db.ExecContext(ctx, t.q(`UPDATE {table} SET last_step = $1 WHERE user_id = $2 AND last_step < $3`), matched, userID, matched)
+	res, err := t.db.ExecContext(ctx, t.q(`UPDATE tegel_totp SET last_step = $1 WHERE user_id = $2 AND last_step < $3`), matched, userID, matched)
 	if err != nil {
 		return err
 	}
@@ -301,7 +288,7 @@ func (t *TOTP) match(sealed, userID, code string, last int64) (int64, error) {
 }
 
 func (t *TOTP) useRecovery(ctx context.Context, userID, code string) (Result, error) {
-	res, err := t.db.ExecContext(ctx, t.q(`DELETE FROM {table}_recovery WHERE user_id = $1 AND code_hash = $2`), userID, recoveryHash(userID, code))
+	res, err := t.db.ExecContext(ctx, t.q(`DELETE FROM tegel_totp_recovery WHERE user_id = $1 AND code_hash = $2`), userID, recoveryHash(userID, code))
 	if err != nil {
 		return Result{}, err
 	}
@@ -329,7 +316,7 @@ func (t *TOTP) RegenerateRecoveryCodes(ctx context.Context, userID string) ([]st
 // RecoveryCodesLeft counts userID's unused recovery codes.
 func (t *TOTP) RecoveryCodesLeft(ctx context.Context, userID string) (int, error) {
 	var n int
-	err := t.db.QueryRowContext(ctx, t.q(`SELECT COUNT(*) FROM {table}_recovery WHERE user_id = $1`), userID).Scan(&n)
+	err := t.db.QueryRowContext(ctx, t.q(`SELECT COUNT(*) FROM tegel_totp_recovery WHERE user_id = $1`), userID).Scan(&n)
 	return n, err
 }
 
@@ -337,10 +324,10 @@ func (t *TOTP) RecoveryCodesLeft(ctx context.Context, userID string) (int, error
 // reset).
 func (t *TOTP) Disable(ctx context.Context, userID string) error {
 	return t.db.Tx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, t.q(`DELETE FROM {table}_recovery WHERE user_id = $1`), userID); err != nil {
+		if _, err := tx.ExecContext(ctx, t.q(`DELETE FROM tegel_totp_recovery WHERE user_id = $1`), userID); err != nil {
 			return err
 		}
-		_, err := tx.ExecContext(ctx, t.q(`DELETE FROM {table} WHERE user_id = $1`), userID)
+		_, err := tx.ExecContext(ctx, t.q(`DELETE FROM tegel_totp WHERE user_id = $1`), userID)
 		return err
 	})
 }
@@ -355,11 +342,11 @@ func (t *TOTP) newRecoveryCodes() []string {
 }
 
 func (t *TOTP) storeRecovery(ctx context.Context, tx *sql.Tx, userID string, codes []string) error {
-	if _, err := tx.ExecContext(ctx, t.q(`DELETE FROM {table}_recovery WHERE user_id = $1`), userID); err != nil {
+	if _, err := tx.ExecContext(ctx, t.q(`DELETE FROM tegel_totp_recovery WHERE user_id = $1`), userID); err != nil {
 		return err
 	}
 	for _, c := range codes {
-		if _, err := tx.ExecContext(ctx, t.q(`INSERT INTO {table}_recovery (user_id, code_hash) VALUES ($1, $2)`), userID, recoveryHash(userID, normalize(c))); err != nil {
+		if _, err := tx.ExecContext(ctx, t.q(`INSERT INTO tegel_totp_recovery (user_id, code_hash) VALUES ($1, $2)`), userID, recoveryHash(userID, normalize(c))); err != nil {
 			return err
 		}
 	}

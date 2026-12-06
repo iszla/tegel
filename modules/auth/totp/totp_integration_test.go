@@ -11,6 +11,7 @@ import (
 	"github.com/iszla/tegel/modules/auth/totp"
 	"github.com/iszla/tegel/modules/db/postgres"
 	"github.com/iszla/tegel/modules/keyring"
+	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/tegeltest"
 	"github.com/iszla/tegel/tegeltest/containers"
 )
@@ -19,7 +20,9 @@ func TestPostgresConcurrentCodeIsAcceptedOnce(t *testing.T) {
 	key, _ := keyring.GenerateKey()
 	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_URL="+containers.Postgres(t), "TEGEL_KEYRING_KEYS=k1="+key))
 	c := &clock{t: time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC)}
-	tp := totp.New(app, postgres.New(app), keyring.New(app), totp.WithClock(c.now))
+	d := postgres.New(app)
+	migrate.New(app, d, migrate.MustMerge(totp.Migrations))
+	tp := totp.New(app, d, keyring.New(app), totp.WithClock(c.now))
 	tegeltest.Start(t, app)
 
 	secret, codes := enroll(t, tp, c)

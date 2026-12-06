@@ -13,6 +13,7 @@ import (
 	"github.com/iszla/tegel/modules/db"
 	"github.com/iszla/tegel/modules/db/sqlite"
 	"github.com/iszla/tegel/modules/keyring"
+	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/tegeltest"
 )
 
@@ -35,6 +36,7 @@ func setup(t *testing.T) (*totp.TOTP, *db.DB, *clock) {
 	key, _ := keyring.GenerateKey()
 	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_KEYRING_KEYS=k1="+key, "TEGEL_AUTH_TOTP_ISSUER=Example Co"))
 	database := sqlite.New(app, sqlite.WithPath(t.TempDir()+"/app.db"))
+	migrate.New(app, database, migrate.MustMerge(totp.Migrations))
 	c := &clock{t: time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC)}
 	tp := totp.New(app, database, keyring.New(app), totp.WithClock(c.now))
 	tegeltest.Start(t, app)

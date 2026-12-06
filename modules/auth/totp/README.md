@@ -21,7 +21,7 @@ res, err := second.Verify(ctx, user.ID, code)     // a TOTP code or a recovery c
 
 SHA-1, 6 digits and a 30-second period are fixed: they're the only settings every authenticator app supports.
 
-Tables `tegel_totp` and `tegel_totp_recovery` (change with `WithTable`) are created at start, on SQLite or Postgres.
+Tables `tegel_totp` and `tegel_totp_recovery`, on SQLite or Postgres, come from `totp.Migrations` (`migrations/V1__auth_totp_init.sql`), which `tegel` copies into the service's `migrations/`; the module checks them at start.
 
 ## Config (`auth_totp`)
 
