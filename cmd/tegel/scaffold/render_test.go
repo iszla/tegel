@@ -339,3 +339,12 @@ func TestRenovatePinsImageDigests(t *testing.T) {
 		t.Fatalf("renovate.json extends %v", cfg.Extends)
 	}
 }
+
+// The keyring instruction works on a fresh clone: secrets/ isn't in git,
+// and without -T the container's log lines would end up in the key file.
+func TestKeyringInstructionCreatesSecretsDir(t *testing.T) {
+	compose := string(render(t, scaffold.Options{Name: "k", Module: "example.com/k", Modules: []string{"keyring"}})["compose.yaml"])
+	if !strings.Contains(compose, "mkdir -p secrets && docker compose run --rm -T app keyring generate > secrets/keyring") {
+		t.Fatalf("compose.yaml:\n%s", compose)
+	}
+}
