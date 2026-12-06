@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -182,6 +183,35 @@ type envelope struct {
 	Timestamp time.Time         `json:"timestamp"`
 	Sequence  int64             `json:"sequence"`
 	Data      map[string]string `json:"data"`
+}
+
+// Emit checks access inside the caller's transaction. Through the pool,
+// each caller would hold one connection and wait for a second, so more
+// concurrent callers than connections would stall until their deadline.
+func TestEmitNeedsNoSecondConnection(t *testing.T) {
+	const pool, callers = 2, 8
+	app := tegeltest.New(t, tegeltest.WithEnv(append(envFor(t), fmt.Sprintf("TEGEL_DB_POOL_MAX_OPEN_CONNS=%d", pool))...))
+	e := setupWith(t, app, sqlite.New(app, sqlite.WithPath(filepath.Join(t.TempDir(), "hooks.db"))))
+	e.subscribe(in("acme"), "user:anna", "task.*")
+	ctx, cancel := context.WithTimeout(in("acme"), 3*time.Second)
+	defer cancel()
+	errs := make(chan error, callers)
+	var wg sync.WaitGroup
+	for range callers {
+		wg.Go(func() {
+			errs <- e.db.Tx(ctx, func(tx *sql.Tx) error {
+				return e.hooks.Emit(ctx, tx, webhooks.Event{Name: "task.updated", Scope: "project:be"}, e.build)
+			})
+		})
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	eventually(t, "every delivery", func() bool { return len(e.recv.requests()) == callers })
 }
 
 func TestEmitSendsSignedPayloadsToWhoMaySee(t *testing.T) {
@@ -498,7 +528,7 @@ func TestHTTPNeedsConfig(t *testing.T) {
 	app := tegeltest.New(t, tegeltest.WithEnv(testKey(t)))
 	d := sqlite.New(app, sqlite.WithPath(filepath.Join(t.TempDir(), "hooks.db")))
 	migrate.New(app, d, migrate.MustMerge(jobs.Migrations, webhooks.Migrations))
-	hooks := webhooks.New(app, d, jobs.New(app), keyring.New(app), func(context.Context, string, string) (bool, error) { return true, nil })
+	hooks := webhooks.New(app, d, jobs.New(app), keyring.New(app), func(context.Context, authz.Querier, string, string) (bool, error) { return true, nil })
 	tegeltest.Start(t, app)
 	if _, _, err := hooks.Subscribe(in("acme"), webhooks.NewSubscription{URL: "http://example.com", Owner: "user:anna", Events: []string{"*"}}); !errors.Is(err, webhooks.ErrInvalid) {
 		t.Fatalf("http allowed by default: %v", err)
@@ -510,7 +540,7 @@ func TestPrivateAddressesAreBlocked(t *testing.T) {
 	app := tegeltest.New(t, tegeltest.WithEnv(testKey(t), "TEGEL_WEBHOOKS_ALLOW_HTTP=true"))
 	d := sqlite.New(app, sqlite.WithPath(filepath.Join(t.TempDir(), "hooks.db")))
 	migrate.New(app, d, migrate.MustMerge(jobs.Migrations, webhooks.Migrations))
-	hooks := webhooks.New(app, d, jobs.New(app), keyring.New(app), func(context.Context, string, string) (bool, error) { return true, nil },
+	hooks := webhooks.New(app, d, jobs.New(app), keyring.New(app), func(context.Context, authz.Querier, string, string) (bool, error) { return true, nil },
 		webhooks.WithQueueOptions(jobs.PollInterval(5*time.Millisecond), jobs.Backoff(time.Millisecond, 5*time.Millisecond)))
 	tegeltest.Start(t, app)
 	ctx := in("acme")

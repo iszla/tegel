@@ -68,13 +68,16 @@ func (c Config) Validate() error {
 
 // Access reports whether owner (an authz subject such as "user:<id>" or
 // "app:<id>") may see what scope names, in the tenant of ctx. It runs when
-// emitting and before every attempt.
-type Access func(ctx context.Context, owner, scope string) (bool, error)
+// emitting, with q the caller's transaction, and before every attempt,
+// with q the pool. Read through q only: a query through the pool while
+// Emit's transaction holds a connection needs a second one, and
+// concurrent emitters then wait on each other.
+type Access func(ctx context.Context, q authz.Querier, owner, scope string) (bool, error)
 
 // AuthzAccess is the usual Access: owner needs perm on the scope.
 func AuthzAccess(az *authz.Authz, perm string) Access {
-	return func(ctx context.Context, owner, scope string) (bool, error) {
-		return az.For(tenant.From(ctx), owner).Can(ctx, perm, scope)
+	return func(ctx context.Context, q authz.Querier, owner, scope string) (bool, error) {
+		return az.In(q).For(tenant.From(ctx), owner).Can(ctx, perm, scope)
 	}
 }
 

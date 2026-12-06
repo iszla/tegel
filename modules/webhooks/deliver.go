@@ -74,7 +74,8 @@ const responseLimit = 1024
 // Emit enqueues ev for every enabled subscription in the tenant of ctx
 // whose filter matches and whose owner may see ev.Scope, inside tx, the
 // caller's transaction: a rolled-back change sends nothing. build makes
-// each owner's payload.
+// each owner's payload; like the access check, it must read through tx
+// (from its closure), never the pool.
 func (w *Webhooks) Emit(ctx context.Context, tx *sql.Tx, ev Event, build Builder) error {
 	if ev.Name == "" || ev.Scope == "" || build == nil {
 		return fmt.Errorf("%w: an event needs a name, a scope and a builder", ErrInvalid)
@@ -104,7 +105,7 @@ WHERE tenant_id = $1 AND enabled = 1 ORDER BY created_ms, id`), tenantID)
 	}
 	now := w.now()
 	for _, s := range subs {
-		ok, err := w.access(ctx, s.owner, ev.Scope)
+		ok, err := w.access(ctx, tx, s.owner, ev.Scope)
 		if err != nil {
 			return fmt.Errorf("webhooks: checking access: %w", err)
 		}
@@ -253,7 +254,7 @@ WHERE d.tenant_id = $1 AND d.id = $2`), it.Args.Tenant, it.Args.Delivery).
 		log.InfoContext(ctx, "subscription disabled, dropping delivery")
 		return w.record(ctx, rec)
 	}
-	ok, err := w.access(ctx, t.owner, t.scope)
+	ok, err := w.access(ctx, w.db, t.owner, t.scope)
 	if err != nil {
 		return fmt.Errorf("checking access: %w", err)
 	}
