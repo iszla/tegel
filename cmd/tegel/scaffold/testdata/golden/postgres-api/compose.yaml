@@ -7,6 +7,7 @@ services:
       TEGEL_LOG_FORMAT: json
       # Caddy reaches the app over the compose network; the app port is not published.
       TEGEL_SERVER_TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+      # The password goes into the URL unescaped: use hex (openssl rand -hex 32).
       TEGEL_DB_URL: postgres://app:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/app?sslmode=disable
     depends_on:
       db:

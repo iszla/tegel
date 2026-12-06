@@ -348,3 +348,14 @@ func TestKeyringInstructionCreatesSecretsDir(t *testing.T) {
 		t.Fatalf("compose.yaml:\n%s", compose)
 	}
 }
+
+// POSTGRES_PASSWORD goes into TEGEL_DB_URL unescaped, where / or # break
+// the URL: both places that ask for it say to use a hex secret.
+func TestPostgresPasswordAdviceIsURLSafe(t *testing.T) {
+	files := render(t, scaffold.Options{Name: "p", Module: "example.com/p", Modules: []string{"postgres"}})
+	for _, name := range []string{"compose.yaml", "README.md"} {
+		if !strings.Contains(string(files[name]), "openssl rand -hex 32") {
+			t.Errorf("%s doesn't ask for a hex password:\n%s", name, files[name])
+		}
+	}
+}

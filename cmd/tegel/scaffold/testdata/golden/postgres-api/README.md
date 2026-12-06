@@ -18,4 +18,4 @@ Health: `curl localhost:9090/health/ready`.
 
 ## Deploy
 
-`DOMAIN=example.com POSTGRES_PASSWORD=<a long random secret> docker compose up -d --build` on a VPS runs the app behind Caddy with automatic HTTPS.
+`DOMAIN=example.com POSTGRES_PASSWORD=<a long random hex secret: openssl rand -hex 32> docker compose up -d --build` on a VPS runs the app behind Caddy with automatic HTTPS.
