@@ -316,6 +316,116 @@ func TestDisabledAndDeletedUsersLoseTheirSessions(t *testing.T) {
 	}
 }
 
+// Sessions and tokens remember the roles of their login; users.Active
+// takes away the ones the user has lost since. Roles added later need a
+// new login.
+func TestDemotedUsersLoseRolesOnTheirNextRequest(t *testing.T) {
+	app := tegeltest.New(t)
+	database := sqlite.New(app, sqlite.WithPath(t.TempDir()+"/app.db"))
+	migrate.New(app, database, migrate.MustMerge(local.Migrations))
+	sm := session.New(app)
+	users := local.New(app, database, local.WithSessionRoutes())
+	a := auth.New(app, auth.Session(sm))
+	a.CheckSubjects(users.Active)
+	whoami := func(w http.ResponseWriter, r *http.Request) {
+		p, _ := auth.From(r.Context())
+		_, _ = w.Write([]byte(strings.Join(p.Roles, ",")))
+	}
+	app.Routes(func(r chi.Router) {
+		r.With(a.Require()).Get("/me", whoami)
+		r.With(a.Require(auth.Roles("admin"))).Get("/admin", whoami)
+	})
+	srv := tegeltest.Start(t, app)
+	u, err := users.Create(ctx, local.NewUser{Username: "ada", Password: "session password", Roles: []string{"admin", "reader"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := srv.NewRequest(http.MethodPost, "/auth/login", bytes.NewBufferString(`{"username":"ada","password":"session password"}`))
+	req.Header.Set("Content-Type", "application/json")
+	cookies := (&http.Response{Header: srv.Do(req).Header}).Cookies()
+	if len(cookies) != 1 {
+		t.Fatal("login: no cookie")
+	}
+	get := func(path string) tegeltest.Response {
+		req := srv.NewRequest(http.MethodGet, path, nil)
+		req.AddCookie(cookies[0])
+		return srv.Do(req)
+	}
+	if res := get("/admin"); res.Status != http.StatusOK {
+		t.Fatalf("admin: %+v", res)
+	}
+	if err := users.SetRoles(ctx, u.ID, []string{"reader", "editor"}); err != nil {
+		t.Fatal(err)
+	}
+	if res := get("/admin"); res.Status != http.StatusForbidden {
+		t.Errorf("demoted admin: %d", res.Status)
+	}
+	if res := get("/me"); res.Body != "reader" {
+		t.Errorf("roles after demotion: %q", res.Body)
+	}
+	if err := users.SetRoles(ctx, u.ID, []string{"admin", "reader"}); err != nil {
+		t.Fatal(err)
+	}
+	if res := get("/admin"); res.Status != http.StatusOK {
+		t.Errorf("promoted again: %d", res.Status)
+	}
+}
+
+// `users passwd` runs in its own process, so it ends the user's sessions
+// through a shared session store.
+func TestPasswdCommandEndsTheUsersSessions(t *testing.T) {
+	dir := t.TempDir()
+	wire := func(app *core.App) *local.Users {
+		d := sqlite.New(app, sqlite.WithPath(dir+"/app.db"))
+		migrate.New(app, d, migrate.MustMerge(local.Migrations, session.Migrations))
+		sm := session.New(app, session.WithStore(session.NewSQLStore(d)))
+		users := local.New(app, d, local.WithSessionRoutes(), local.WithSessions(sm))
+		auth.New(app, auth.Session(sm)).CheckSubjects(users.Active)
+		return users
+	}
+	app := tegeltest.New(t)
+	users := wire(app)
+	app.Routes(func(r chi.Router) {
+		r.Get("/me", func(w http.ResponseWriter, r *http.Request) {
+			p, _ := auth.From(r.Context())
+			if p == nil {
+				w.WriteHeader(http.StatusUnauthorized)
+			}
+		})
+	})
+	srv := tegeltest.Start(t, app)
+	if _, err := users.Create(ctx, local.NewUser{Username: "sam", Password: "old password"}); err != nil {
+		t.Fatal(err)
+	}
+	req := srv.NewRequest(http.MethodPost, "/auth/login", bytes.NewBufferString(`{"username":"sam","password":"old password"}`))
+	req.Header.Set("Content-Type", "application/json")
+	cookies := (&http.Response{Header: srv.Do(req).Header}).Cookies()
+	if len(cookies) != 1 {
+		t.Fatal("login: no cookie")
+	}
+	me := func() int {
+		req := srv.NewRequest(http.MethodGet, "/me", nil)
+		req.AddCookie(cookies[0])
+		return srv.Do(req).Status
+	}
+	if s := me(); s != http.StatusOK {
+		t.Fatalf("me: %d", s)
+	}
+
+	var out bytes.Buffer
+	cli := tegeltest.New(t, tegeltest.WithCoreOptions(core.WithArgs([]string{"users", "passwd", "sam"}), core.WithStdout(&out), core.WithStdin(strings.NewReader("new password\n"))))
+	wire(cli)
+	if err := cli.RunContext(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "sessions ended: 1") {
+		t.Errorf("output %q", out.String())
+	}
+	if s := me(); s != http.StatusUnauthorized {
+		t.Errorf("session after passwd: %d", s)
+	}
+}
+
 func TestUsersCommand(t *testing.T) {
 	dir := t.TempDir()
 	run := func(stdin string, args ...string) (string, error) {

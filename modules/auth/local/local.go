@@ -28,6 +28,7 @@ import (
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/db"
 	"github.com/iszla/tegel/modules/ratelimit"
+	"github.com/iszla/tegel/modules/session"
 )
 
 // Errors.
@@ -104,6 +105,12 @@ type Option func(*Users)
 // and out through modules/session. The app needs session.New.
 func WithSessionRoutes() Option { return func(u *Users) { u.routes = true } }
 
+// WithSessions lets the users command end a user's sessions: `users
+// passwd` logs them out everywhere. The command runs in its own process,
+// so this needs a session store the server shares, such as
+// session.NewSQLStore.
+func WithSessions(sm *session.Manager) Option { return func(u *Users) { u.sessions = sm } }
+
 // WithClock replaces time.Now (tests).
 func WithClock(now func() time.Time) Option { return func(u *Users) { u.now = now } }
 
@@ -115,14 +122,15 @@ type cached struct {
 
 // Users is the user store and authenticator.
 type Users struct {
-	app     *core.App
-	db      *db.DB
-	cfg     Config
-	log     *slog.Logger
-	routes  bool
-	now     func() time.Time
-	limiter *ratelimit.Limiter
-	dummy   func() string
+	app      *core.App
+	db       *db.DB
+	cfg      Config
+	log      *slog.Logger
+	routes   bool
+	sessions *session.Manager
+	now      func() time.Time
+	limiter  *ratelimit.Limiter
+	dummy    func() string
 
 	mu    sync.Mutex
 	cache map[[32]byte]cached
@@ -413,14 +421,17 @@ func (u *Users) forget(id string) {
 }
 
 // Active refuses principals of users that are disabled or no longer
-// exist, so their sessions and API tokens stop working at once. Subjects
-// that aren't local users pass. Wire it with authn.CheckSubjects(users.Active).
+// exist, so their sessions and API tokens stop working at once, and drops
+// the roles a user has lost since the principal was issued (roles added
+// since need a new login or token). Subjects that aren't local users pass.
+// Wire it with authn.CheckSubjects(users.Active).
 func (u *Users) Active(ctx context.Context, p *auth.Principal) error {
 	if !strings.HasPrefix(p.Subject, idPrefix) {
 		return nil
 	}
 	var disabled bool
-	err := u.db.QueryRowContext(ctx, u.q(`SELECT disabled FROM tegel_users WHERE id = $1`), p.Subject).Scan(&disabled)
+	var roles string
+	err := u.db.QueryRowContext(ctx, u.q(`SELECT disabled, roles FROM tegel_users WHERE id = $1`), p.Subject).Scan(&disabled, &roles)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		return auth.ErrInvalidCredentials
@@ -429,6 +440,17 @@ func (u *Users) Active(ctx context.Context, p *auth.Principal) error {
 	case disabled:
 		return auth.ErrInvalidCredentials
 	}
+	var current []string
+	if err := json.Unmarshal([]byte(roles), &current); err != nil {
+		return fmt.Errorf("user %s roles: %w", p.Subject, err)
+	}
+	kept := make([]string, 0, len(p.Roles))
+	for _, r := range p.Roles {
+		if slices.Contains(current, r) {
+			kept = append(kept, r)
+		}
+	}
+	p.Roles = kept
 	return nil
 }
 
@@ -614,6 +636,14 @@ func (u *Users) command(ctx context.Context, args []string) error {
 			return err
 		}
 		_, _ = fmt.Fprintln(out, "\npassword changed")
+		if u.sessions == nil {
+			return nil
+		}
+		n, err := u.sessions.DestroyOwner(ctx, user.ID, nil)
+		if err != nil {
+			return fmt.Errorf("ending sessions: %w", err)
+		}
+		_, _ = fmt.Fprintf(out, "sessions ended: %d\n", n)
 		return nil
 	}
 	return usage
