@@ -455,3 +455,30 @@ func TestExplainRedactsPasswordsInURLQueries(t *testing.T) {
 		t.Fatalf("got %q", e.Value)
 	}
 }
+
+// A map key given twice in an env value is a mistake (two keyring keys
+// with one id): refuse it instead of keeping only the last.
+func TestEnvMapWithDuplicateKeysIsAnError(t *testing.T) {
+	c := load(t, config.Options{EnvPrefix: "TEGEL", Environ: []string{
+		"TEGEL_X_KEYS=k1=Zmlyc3Q,k1=c2Vjb25k",
+	}})
+	var k keyringConfig
+	err := c.Bind("x", &k)
+	if err == nil || !strings.Contains(err.Error(), "k1") || strings.Contains(err.Error(), "Zmlyc3Q") {
+		t.Fatalf("got %v", err)
+	}
+}
+
+// A URL that doesn't parse is still shown without its password.
+func TestExplainRedactsPasswordsInURLsThatDontParse(t *testing.T) {
+	c := load(t, config.Options{EnvPrefix: "TEGEL", Environ: []string{
+		"TEGEL_X_URL=postgres://app:hun%zzter2@db/app?password=s3cret",
+	}})
+	var d dsnConfig
+	if err := c.Bind("x", &d); err != nil {
+		t.Fatal(err)
+	}
+	if e := entry(t, c, "x.url"); strings.Contains(e.Value, "hun") || strings.Contains(e.Value, "s3cret") || !strings.Contains(e.Value, "db/app") {
+		t.Fatalf("got %q", e.Value)
+	}
+}

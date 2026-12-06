@@ -52,7 +52,7 @@ Precedence, lowest to highest:
 4. `--config file.yaml` files, which can be repeated
 5. env vars `TEGEL_<SECTION>_<KEY>`
 
-`_FILE` env vars read their value from a file (Docker secrets), e.g. `TEGEL_DB_PASSWORD_FILE=/run/secrets/db`. Slices take `a,b` and maps take `k=v,k2=v2`. Setting both `NAME` and `NAME_FILE` is an error.
+`_FILE` env vars read their value from a file (Docker secrets), e.g. `TEGEL_DB_PASSWORD_FILE=/run/secrets/db`. Slices take `a,b` and maps take `k=v,k2=v2` (a key given twice is an error). Setting both `NAME` and `NAME_FILE` is an error.
 
 Unknown keys, unknown sections, `TEGEL_` env vars that no key reads (a misspelling) and invalid values all fail startup, and every error is reported at once. Run `<binary> config print` to see each effective value and where it came from. It redacts values whose key looks secret (`password`, `secret`, `token`, `api_key`, …), passwords in URLs (`user:pass@` and `?password=`), and fields a module tags `secret:"true"` (for a map, the keys stay visible and the values are redacted).
 

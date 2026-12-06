@@ -198,19 +198,26 @@ func (c *Config) envValue(section string, f field) (value any, source string, ok
 		raw = strings.TrimRight(string(b), "\r\n")
 	}
 	if f.kind == reflect.Map {
-		return parsePairs(raw), source, true, nil
+		pairs, err := parsePairs(raw)
+		if err != nil {
+			return nil, "", false, fmt.Errorf("config %s: %w", name, err)
+		}
+		return pairs, source, true, nil
 	}
 	return raw, source, true, nil
 }
 
-func parsePairs(s string) map[string]any {
+func parsePairs(s string) (map[string]any, error) {
 	out := map[string]any{}
 	for pair := range strings.SplitSeq(s, ",") {
 		if k, v, ok := strings.Cut(strings.TrimSpace(pair), "="); ok {
+			if _, dup := out[k]; dup {
+				return nil, fmt.Errorf("key %q is given twice", k)
+			}
 			out[k] = v
 		}
 	}
-	return out
+	return out, nil
 }
 
 // Unused returns the top-level file sections that no Bind call claimed.
@@ -300,7 +307,7 @@ func redactURLPassword(v string) string {
 	}
 	u, err := url.Parse(v)
 	if err != nil {
-		return v
+		return redactRawURL(v)
 	}
 	changed := false
 	if u.RawQuery != "" {
@@ -510,4 +517,31 @@ func CheckPath(key, value string) error {
 		return fmt.Errorf("%s %q must be a plain URL path like /manage", key, value)
 	}
 	return nil
+}
+
+// redactRawURL hides the password and secret query parameters of a URL
+// that url.Parse refuses, working on the text: "scheme://user:pass@host"
+// and "?name=value&…".
+func redactRawURL(v string) string {
+	scheme, rest, _ := strings.Cut(v, "://")
+	end := strings.IndexAny(rest, "/?#")
+	if end < 0 {
+		end = len(rest)
+	}
+	authority, tail := rest[:end], rest[end:]
+	if at := strings.LastIndex(authority, "@"); at >= 0 {
+		if user, _, ok := strings.Cut(authority[:at], ":"); ok {
+			authority = user + ":******" + authority[at:]
+		}
+	}
+	if path, query, ok := strings.Cut(tail, "?"); ok {
+		params := strings.Split(query, "&")
+		for i, p := range params {
+			if k, _, ok := strings.Cut(p, "="); ok && isSecret(k) {
+				params[i] = k + "=******"
+			}
+		}
+		tail = path + "?" + strings.Join(params, "&")
+	}
+	return scheme + "://" + authority + tail
 }

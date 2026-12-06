@@ -26,7 +26,7 @@ myapp keyring generate        # prints k20261203-x7qk2m=<key>
 
 In production, put that line in a secret file and set `TEGEL_KEYRING_KEYS_FILE=/run/secrets/keyring`. **Back the key up separately from the database.** Without the key, sealed values can't be recovered; the protection only works if the key and the database are stored apart.
 
-The ID is the date plus a random suffix, so keys generated on the same day don't collide. Key IDs must be unique: in the env form a repeated ID keeps only the last key.
+The ID is the date plus a random suffix, so keys generated on the same day don't collide. Key IDs must be unique: a repeated ID in the env form fails start.
 
 A missing key fails `serve` at start, but `keyring generate` still runs, so you can create the first key.
 
