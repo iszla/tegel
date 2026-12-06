@@ -133,16 +133,21 @@ func runNew(c *catalog.Catalog, args []string, stdin io.Reader, stdout, stderr i
 	fs.StringVar(&o.Local, "local", "", "local tegel checkout")
 	fs.BoolVar(&skipInstall, "skip-install", false, "only write files")
 
-	// Allow the directory before or after the flags.
+	// Allow the directory anywhere among the flags, but nothing else:
+	// a stray argument would silently drop the flags after it.
 	var dir string
-	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
+	for {
+		if err := fs.Parse(args); err != nil {
+			return err
+		}
+		args = fs.Args()
+		if len(args) == 0 {
+			break
+		}
+		if dir != "" {
+			return fmt.Errorf("unexpected arguments: %s (one directory only; separate --with and --kit ids with commas, no spaces)", strings.Join(args, " "))
+		}
 		dir, args = args[0], args[1:]
-	}
-	if err := fs.Parse(args); err != nil {
-		return err
-	}
-	if dir == "" && fs.NArg() > 0 {
-		dir = fs.Arg(0)
 	}
 	withSet := false
 	fs.Visit(func(f *flag.Flag) { withSet = withSet || f.Name == "with" })

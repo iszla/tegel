@@ -32,6 +32,27 @@ func TestNewWithFlagsWritesProject(t *testing.T) {
 	}
 }
 
+func TestNewRejectsStrayArguments(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "f2")
+	out, err := runCLI(t, "new", dir, "--module", "example.com/f2", "--with", "openapi,", "sqlite", "--skip-install")
+	if err == nil || !strings.Contains(err.Error(), "sqlite") {
+		t.Fatalf("want the stray argument named, got %v\n%s", err, out)
+	}
+	if _, err := os.Stat(dir); err == nil {
+		t.Fatal("nothing may be written")
+	}
+}
+
+func TestNewParsesFlagsAfterTheDirectory(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "f1")
+	if out, err := runCLI(t, "new", "--module", "example.com/f1", dir, "--with", "openapi", "--skip-install"); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if main, _ := os.ReadFile(filepath.Join(dir, "main.go")); !bytes.Contains(main, []byte("openapi.New(")) {
+		t.Fatalf("--with after the directory was ignored:\n%s", main)
+	}
+}
+
 func TestNameDefaultsToDirectoryName(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "order-api")
 	if _, err := runCLI(t, "new", dir, "--module", "example.com/order-api", "--skip-install"); err != nil {
