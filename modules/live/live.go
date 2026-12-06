@@ -369,24 +369,40 @@ func (l *Live) pollOnce(ctx context.Context) error {
 // attach registers s with its tenant's hub and returns the sequence the
 // hub has delivered up to: s gets every later event through its channel.
 func (l *Live) attach(ctx context.Context, s *stream) (int64, error) {
+	if cursor, ok, err := l.join(s, nil); ok || err != nil {
+		return cursor, err
+	}
+	// The tenant has no hub here: a new one starts at the tenant's
+	// sequence. Read it without the lock, which every tenant's fan-out and
+	// disconnects share; the poller catches up on anything committed since.
+	seq, err := l.seq(ctx, s.tenant)
+	if err != nil {
+		return 0, err
+	}
+	cursor, _, err := l.join(s, &seq)
+	return cursor, err
+}
+
+// join adds s to its tenant's hub, creating it at *seq if there is none
+// and seq is given. It reports whether s joined.
+func (l *Live) join(s *stream, seq *int64) (int64, bool, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	key := s.tenant + "\x00" + s.user
 	if l.perUser[key] >= l.cfg.MaxStreamsPerUser {
-		return 0, errTooMany
+		return 0, false, errTooMany
 	}
 	h := l.hubs[s.tenant]
 	if h == nil {
-		cursor, err := l.seq(ctx, s.tenant)
-		if err != nil {
-			return 0, err
+		if seq == nil {
+			return 0, false, nil
 		}
-		h = &hub{cursor: cursor, streams: map[*stream]struct{}{}}
+		h = &hub{cursor: *seq, streams: map[*stream]struct{}{}}
 		l.hubs[s.tenant] = h
 	}
 	h.streams[s] = struct{}{}
 	l.perUser[key]++
-	return h.cursor, nil
+	return h.cursor, true, nil
 }
 
 func (l *Live) detach(s *stream) {

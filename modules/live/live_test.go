@@ -372,6 +372,42 @@ func TestResyncWhenEventsAreGone(t *testing.T) {
 	}
 }
 
+// A slow database while a tenant's first stream attaches doesn't hold up
+// the other tenants' streams: their fan-out and disconnects share a lock.
+func TestAttachDoesNotQueryUnderTheLock(t *testing.T) {
+	e := setup(t)
+	pool := e.db.SQL()
+	pool.SetMaxOpenConns(1)
+	conn, err := pool.Conn(context.Background()) // the only connection: queries wait
+	e.must(err)
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	attached := make(chan error, 1)
+	go func() {
+		_, detach, err := live.Attach(ctx, e.live, "newco", "anna")
+		if err == nil {
+			detach()
+		}
+		attached <- err
+	}()
+	time.Sleep(50 * time.Millisecond) // attach waits for a connection
+	invalidated := make(chan struct{})
+	go func() {
+		e.live.Invalidate(context.Background(), "acme", nil)
+		close(invalidated)
+	}()
+	select {
+	case <-invalidated:
+	case <-time.After(500 * time.Millisecond):
+		t.Error("Invalidate waited for another tenant's attach query")
+	}
+	e.must(conn.Close())
+	if err := <-attached; err != nil {
+		t.Fatal(err)
+	}
+	<-invalidated
+}
+
 func TestStreamsOutliveTheWriteTimeout(t *testing.T) {
 	e := setup(t)
 	s := e.open("acme", "anna", "topics=board:1")
