@@ -9,6 +9,7 @@ import (
 	"embed"
 
 	"github.com/iszla/tegel/modules/auth/local"
+	"github.com/iszla/tegel/modules/authz"
 	"github.com/iszla/tegel/modules/jobs"
 	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/session"
@@ -21,6 +22,7 @@ var own embed.FS
 var FS = migrate.MustMerge( //nolint:gochecknoglobals // stands in for a service's embedded migrations.FS, which copied code refers to
 	session.Migrations,
 	local.Migrations,
+	authz.Migrations,
 	jobs.Migrations,
 	own,
 )

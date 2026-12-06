@@ -2,7 +2,7 @@ id: blog
 title: Blog
 description: Posts in a rich text editor, image uploads, previews, permalinks, a feed with tags and search, and RSS.
 requires:
-  modules: [migrate, ssr, spa, openapi, images, storage, jobs, keyring, tenant, auth-local]
+  modules: [migrate, ssr, spa, openapi, images, storage, jobs, keyring, tenant, auth-local, authz]
 copy:
   - internal/blog
   - views/templates/blog
@@ -11,7 +11,7 @@ copy:
   - web/src/blog
 imports: ["{{.Module}}/internal/blog"]
 wire: |
-  blog.New(app, blog.Deps{DB: db, API: api, Pages: pages, Images: imgs, Storage: store, Jobs: j, Keys: keys, Tenants: tenants, Authors: blog.LocalAuthors(users)})
+  blog.New(app, blog.Deps{DB: db, API: api, Pages: pages, Images: imgs, Storage: store, Jobs: j, Keys: keys, Tenants: tenants, Authors: blog.LocalAuthors(users, tenants, az)})
 web: |
   // The editor at /admin/blog, loaded only there:
   import { lazy, Suspense } from "react";

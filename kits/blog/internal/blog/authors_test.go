@@ -1,9 +1,13 @@
 package blog
 
 import (
+	"context"
+	"errors"
+	"slices"
 	"testing"
 
 	"github.com/iszla/tegel/modules/auth"
+	"github.com/iszla/tegel/modules/tenant"
 )
 
 func TestRoleFromPrincipal(t *testing.T) {
@@ -21,5 +25,50 @@ func TestRoleFromPrincipal(t *testing.T) {
 	}
 	if roleOf(nil) != NoRole {
 		t.Fatal("anonymous")
+	}
+}
+
+// members is a fake Members: tenant to user IDs; nil fails every check.
+type members map[string][]string
+
+func (m members) IsMember(ctx context.Context, user string) (bool, error) {
+	if m == nil {
+		return false, errors.New("members unavailable")
+	}
+	return slices.Contains(m[tenant.From(ctx)], user), nil
+}
+
+type tenantList []string
+
+func (l tenantList) All() []string { return l }
+
+func roleIn(a Authors, tenantID string, p *auth.Principal) Role {
+	_, role, _ := a.Current(tenant.With(auth.WithPrincipal(context.Background(), p), tenantID))
+	return role
+}
+
+func TestRolesCountOnlyInTenantsTheUserBelongsTo(t *testing.T) {
+	anna := &auth.Principal{Subject: "usr_anna", Roles: []string{"blog-editor"}}
+	two := tenantList{"acme", "beta"}
+	a := localAuthors{tenants: two, members: members{"acme": {"usr_anna"}}}
+	if got := roleIn(a, "acme", anna); got != Editor {
+		t.Fatalf("anna in acme: got %v want Editor", got)
+	}
+	if got := roleIn(a, "beta", anna); got != NoRole {
+		t.Fatalf("anna, acme's editor, has role %v in beta", got)
+	}
+	if got := roleIn(localAuthors{tenants: two, members: members(nil)}, "acme", anna); got != NoRole {
+		t.Fatalf("a failing membership check gave role %v", got)
+	}
+	if got := roleIn(localAuthors{tenants: two}, "acme", anna); got != NoRole {
+		t.Fatalf("no membership check with several tenants gave role %v", got)
+	}
+}
+
+func TestRolesNeedNoMembershipWithOneTenant(t *testing.T) {
+	anna := &auth.Principal{Subject: "usr_anna", Roles: []string{"blog-writer"}}
+	a := localAuthors{tenants: tenantList{"default"}, members: members{}}
+	if got := roleIn(a, "default", anna); got != Writer {
+		t.Fatalf("single tenant: got %v want Writer", got)
 	}
 }

@@ -8,6 +8,7 @@ import (
 	"github.com/iszla/tegel/core"
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/auth/local"
+	"github.com/iszla/tegel/modules/authz"
 	"github.com/iszla/tegel/modules/db/sqlite"
 	"github.com/iszla/tegel/modules/images"
 	"github.com/iszla/tegel/modules/jobs"
@@ -44,9 +45,10 @@ func wire(app *core.App, frontend fs.FS) {
 	users := local.New(app, db, local.WithSessionRoutes())
 	authn := auth.New(app, auth.Session(sm))
 	authn.CheckSubjects(users.Active)
+	az := authz.New(app, db, authz.WithBootstrapRole("admin"))
 	api := openapi.New(app)
 	j := jobs.New(app, jobs.WithStore(jobs.NewSQLStore(db)))
 	pages := ssr.New(app, views.FS)
 	spa.New(app, frontend)
-	blog.New(app, blog.Deps{DB: db, API: api, Pages: pages, Images: imgs, Storage: store, Jobs: j, Keys: keys, Tenants: tenants, Authors: blog.LocalAuthors(users)})
+	blog.New(app, blog.Deps{DB: db, API: api, Pages: pages, Images: imgs, Storage: store, Jobs: j, Keys: keys, Tenants: tenants, Authors: blog.LocalAuthors(users, tenants, az)})
 }

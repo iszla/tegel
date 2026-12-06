@@ -6,6 +6,7 @@ import (
 
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/auth/local"
+	"github.com/iszla/tegel/modules/tenant"
 )
 
 // Author is who wrote a post, as the service knows them.
@@ -34,10 +35,29 @@ type Authors interface {
 }
 
 // LocalAuthors uses tegel's local users: the roles admin and blog-editor
-// make an editor, blog-writer a writer.
-func LocalAuthors(users *local.Users) Authors { return localAuthors{users} }
+// make an editor, blog-writer a writer. Those roles are global, so when
+// the service has more than one tenant they count only in the tenants
+// where members says the user is a member; without members, nobody may
+// write there.
+func LocalAuthors(users *local.Users, tenants *tenant.Resolver, members Members) Authors {
+	a := localAuthors{users: users, members: members}
+	if tenants != nil {
+		a.tenants = tenants
+	}
+	return a
+}
 
-type localAuthors struct{ users *local.Users }
+type localAuthors struct {
+	users   *local.Users
+	tenants interface{ All() []string }
+	members Members
+}
+
+// Members says whether a user belongs to the tenant of ctx.
+// *authz.Authz is one (authz.AddMember).
+type Members interface {
+	IsMember(ctx context.Context, user string) (bool, error)
+}
 
 func roleOf(p *auth.Principal) Role {
 	switch {
@@ -57,7 +77,23 @@ func (a localAuthors) Current(ctx context.Context) (Author, Role, bool) {
 		return Author{}, NoRole, false
 	}
 	role := roleOf(p)
+	if role != NoRole && !a.belongs(ctx, p.Subject) {
+		role = NoRole
+	}
 	return Author{ID: p.Subject, Name: p.Name}, role, role != NoRole
+}
+
+// belongs reports whether user may use their role in the tenant of ctx:
+// always with a single tenant, otherwise only as a member. Errors deny.
+func (a localAuthors) belongs(ctx context.Context, user string) bool {
+	if a.tenants != nil && len(a.tenants.All()) == 1 {
+		return true
+	}
+	if _, ok := tenant.Lookup(ctx); !ok || a.members == nil {
+		return false
+	}
+	ok, err := a.members.IsMember(ctx, user)
+	return err == nil && ok
 }
 
 func (a localAuthors) Get(ctx context.Context, ids []string) (map[string]Author, error) {
