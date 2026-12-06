@@ -11,16 +11,21 @@ tegel modules                  # list modules
 tegel kits                     # list kits
 tegel new shop --module github.com/acme/shop --kit blog
 tegel add kit blog --dir shop  # into an existing service
+tegel migrations --dir shop    # copy new module migrations, e.g. after upgrading tegel
 ```
 
 | Flag | |
 |---|---|
 | `--module` | Go module path (required) |
 | `--name` | service name (default: directory name) |
-| `--with` | comma-separated module ids. Required modules are added automatically (`migrate` brings `sqlite` unless `postgres` is chosen). |
+| `--with` | comma-separated module ids. Required modules are added automatically (`migrate` brings `sqlite` unless `postgres` is chosen, and a database brings `migrate`). |
 | `--kit` | comma-separated kits; the modules and kits they need are added |
 | `--local <dir>` | build against a local tegel checkout (`replace` directives for every tegel module) |
 | `--skip-install` | only write files: no `go mod tidy`, no npm |
+
+## Module migrations
+
+Modules never create tables. Each one with tables ships its SQL as `migrations/V<n>__<module>_<what>.sql`, and `tegel new`, `tegel add kit` and `tegel migrations` copy the ones your service doesn't have yet into its `migrations/`, numbered after your own. Every table is then in your migration history and in git, where you can review it. The modules that count are the ones whose packages the service builds (`go list -deps`), at the versions in its `go.mod`. A copied file is recognised by its name after the version (`V7__audit_init.sql` is audit's `V1__audit_init.sql`), so running `tegel migrations` again after an upgrade copies only new ones. A module whose tables or columns are missing refuses to start and says so.
 
 `ACCESSIBLE=1` switches the prompts to plain line-based input for screen readers.
 

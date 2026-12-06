@@ -1,0 +1,92 @@
+package kit_test
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/iszla/tegel/cmd/tegel/kit"
+)
+
+func names(t *testing.T, dir string) []string {
+	t.Helper()
+	entries, err := os.ReadDir(filepath.Join(dir, "migrations"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []string
+	for _, e := range entries {
+		out = append(out, e.Name())
+	}
+	slices.Sort(out)
+	return out
+}
+
+func TestAddModuleMigrations(t *testing.T) {
+	audit, jobs := t.TempDir(), t.TempDir()
+	write(t, audit, "migrations/V1__audit_init.sql", "CREATE TABLE tegel_audit (id TEXT);\n")
+	write(t, audit, "migrations/V2__audit_index.sql", "CREATE INDEX x ON tegel_audit (id);\n")
+	write(t, audit, "migrations/embed.go", "package migrations\n")
+	write(t, jobs, "migrations/V1__jobs_init.sql", "CREATE TABLE tegel_job_items (id TEXT);\n")
+	dir := service(t, "v0.9.0", nil, "V1__init.sql", "V2__orders.sql", "R__views.sql")
+	tg, err := kit.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mods := []kit.ModuleSource{
+		{Path: "github.com/iszla/tegel/modules/audit", Dir: audit},
+		{Path: "github.com/iszla/tegel/modules/jobs", Dir: jobs},
+		{Path: "github.com/iszla/tegel/core", Dir: t.TempDir()}, // no migrations
+	}
+	added, err := tg.AddModuleMigrations(mods)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"V3__audit_init.sql", "V4__audit_index.sql", "V5__jobs_init.sql"}
+	if !slices.Equal(added, want) {
+		t.Fatalf("added %v", added)
+	}
+	b, _ := os.ReadFile(filepath.Join(dir, "migrations", "V3__audit_init.sql"))
+	if !strings.Contains(string(b), "tegel_audit") {
+		t.Fatalf("content %q", b)
+	}
+
+	// Run again after a module release adds a migration: only that one.
+	write(t, jobs, "migrations/V2__jobs_more.sql", "SELECT 1;\n")
+	added, err = tg.AddModuleMigrations(mods)
+	if err != nil || !slices.Equal(added, []string{"V6__jobs_more.sql"}) {
+		t.Fatalf("second run: %v %v", added, err)
+	}
+	if got := names(t, dir); len(got) != 7 {
+		t.Fatalf("migrations %v", got)
+	}
+
+	// A service that never had a migrations/ folder gets one.
+	empty := service(t, "v0.9.0", nil)
+	tg, _ = kit.Open(empty)
+	if added, err := tg.AddModuleMigrations(mods[:1]); err != nil || len(added) != 2 || added[0] != "V1__audit_init.sql" {
+		t.Fatalf("empty service: %v %v", added, err)
+	}
+}
+
+// The modules come from the packages the service builds, through `go
+// list`, so a module's own test dependencies don't count.
+func TestBuiltModules(t *testing.T) {
+	mod := t.TempDir()
+	write(t, mod, "go.mod", "module github.com/iszla/tegel/modules/audit\n\ngo 1.27\n")
+	write(t, mod, "audit.go", "package audit\n\nconst X = 1\n")
+	write(t, mod, "migrations/V1__audit_init.sql", "SELECT 1;\n")
+	dir := t.TempDir()
+	write(t, dir, "go.mod", "module github.com/acme/shop\n\ngo 1.27\n\nrequire github.com/iszla/tegel/modules/audit v0.0.0\n\nreplace github.com/iszla/tegel/modules/audit => "+mod+"\n")
+	write(t, dir, "main.go", "package main\n\nimport \"github.com/iszla/tegel/modules/audit\"\n\nfunc main() { _ = audit.X }\n")
+	mods, err := kit.BuiltModules(context.Background(), dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(mods) != 1 || mods[0].Path != "github.com/iszla/tegel/modules/audit" || mods[0].Dir != mod {
+		t.Fatalf("%+v", mods)
+	}
+}

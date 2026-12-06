@@ -28,6 +28,9 @@ const usage = `tegel scaffolds backend services from tegel modules.
 Usage:
   tegel new <dir> [flags]   create a service (prompts for anything not given as a flag)
   tegel add kit <ids>       copy kits into an existing service (--dir, default .)
+  tegel migrations          copy the migrations of the service's tegel modules
+                            that it doesn't have yet into migrations/ (--dir,
+                            default .); run it after upgrading tegel modules
   tegel modules             list the modules
   tegel kits                list the kits: feature areas copied in as source
   tegel version
@@ -99,6 +102,14 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer, tty console) 
 		return tw.Flush()
 	case "new":
 		return runNew(c, args[1:], stdin, stdout, stderr, tty)
+	case "migrations":
+		fs := flag.NewFlagSet("migrations", flag.ContinueOnError)
+		fs.SetOutput(stderr)
+		dir := fs.String("dir", ".", "the service directory")
+		if err := fs.Parse(args[1:]); err != nil {
+			return err
+		}
+		return scaffold.CopyModuleMigrations(context.Background(), *dir, stdout)
 	case "add":
 		if len(args) < 2 || args[1] != "kit" {
 			return errors.New("usage: tegel add kit <ids> [--dir <service>] [--skip-install]")
@@ -216,6 +227,8 @@ func runNew(c *catalog.Catalog, args []string, stdin io.Reader, stdout, stderr i
 		if err != nil {
 			return fmt.Errorf("files are written to %s, but setup failed: %w", dir, err)
 		}
+	} else if _, err := fmt.Fprintln(stdout, "\nAfter go mod tidy, run `tegel migrations` to copy the modules' migrations."); err != nil {
+		return err
 	}
 
 	ids := make([]string, len(mods))
@@ -310,6 +323,8 @@ func runAddKit(c *catalog.Catalog, args []string, stdout, stderr io.Writer, tty 
 		if err := scaffold.AddDependencies(context.Background(), *dir, goGet, npmPkgs, stdout, stderr); err != nil {
 			return fmt.Errorf("the kit files are copied, but installing dependencies failed: %w", err)
 		}
+	} else {
+		fmt.Fprintln(stdout, "\nAfter go mod tidy, run `tegel migrations` to copy the modules' migrations.")
 	}
 	for _, k := range todo {
 		w, err := k.Wiring(tg.Module)

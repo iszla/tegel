@@ -83,3 +83,35 @@ func TestLocalFlagAddsReplaces(t *testing.T) {
 		t.Fatalf("go.mod:\n%s", gomod)
 	}
 }
+
+func TestMigrationsCopiesModuleMigrations(t *testing.T) {
+	mod := t.TempDir()
+	writeFile(t, mod, "go.mod", "module github.com/iszla/tegel/modules/audit\n\ngo 1.27\n")
+	writeFile(t, mod, "audit.go", "package audit\n\nconst X = 1\n")
+	writeFile(t, mod, "migrations/V1__audit_init.sql", "SELECT 1;\n")
+	dir := t.TempDir()
+	writeFile(t, dir, "go.mod", "module github.com/acme/shop\n\ngo 1.27\n\nrequire github.com/iszla/tegel/modules/audit v0.0.0\n\nreplace github.com/iszla/tegel/modules/audit => "+mod+"\n")
+	writeFile(t, dir, "main.go", "package main\n\nimport \"github.com/iszla/tegel/modules/audit\"\n\nfunc main() { _ = audit.X }\n")
+	writeFile(t, dir, "migrations/V1__init.sql", "-- app\n")
+	out, err := runCLI(t, "migrations", "--dir", dir)
+	if err != nil || !strings.Contains(out, "migrations/V2__audit_init.sql") {
+		t.Fatalf("%q %v", out, err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "migrations", "V2__audit_init.sql")); err != nil {
+		t.Fatal(err)
+	}
+	if out, err = runCLI(t, "migrations", "--dir", dir); err != nil || !strings.Contains(out, "up to date") {
+		t.Fatalf("again: %q %v", out, err)
+	}
+}
+
+func writeFile(t *testing.T, dir, name, content string) {
+	t.Helper()
+	p := filepath.Join(dir, filepath.FromSlash(name))
+	if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}

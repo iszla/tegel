@@ -248,6 +248,23 @@ func (k *Kit) GoGet() []string {
 	return out
 }
 
+// nextVersion is the version after the highest of a service's migrations.
+func nextVersion(migrations []string) (int, error) {
+	next := 1
+	for _, m := range migrations {
+		v := versionRE.FindStringSubmatch(m)
+		if v == nil {
+			continue // repeatable (R__) or not a migration
+		}
+		n, err := strconv.Atoi(v[1])
+		if err != nil {
+			return 0, fmt.Errorf("service migration %s: only whole-number versions can be continued", m)
+		}
+		next = max(next, n+1)
+	}
+	return next, nil
+}
+
 // Service is what Plan needs to know about the target service.
 type Service struct {
 	// Module is the service's Go module path.
@@ -260,17 +277,9 @@ type Service struct {
 // Go imports of the kit's module rewritten to svc.Module, and migrations
 // numbered after svc's highest version.
 func (k *Kit) Plan(svc Service) (map[string][]byte, error) {
-	next := 1
-	for _, m := range svc.Migrations {
-		v := versionRE.FindStringSubmatch(m)
-		if v == nil {
-			continue // repeatable (R__) or not a migration
-		}
-		n, err := strconv.Atoi(v[1])
-		if err != nil {
-			return nil, fmt.Errorf("service migration %s: only whole-number versions can be continued", m)
-		}
-		next = max(next, n+1)
+	next, err := nextVersion(svc.Migrations)
+	if err != nil {
+		return nil, err
 	}
 	files := map[string][]byte{}
 	for _, c := range k.Copy {

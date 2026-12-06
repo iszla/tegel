@@ -3,6 +3,8 @@ title: PostgreSQL
 description: PostgreSQL via pgx; compose files get a postgres service.
 path: modules/db/postgres
 group: database
+# Module tables (users, sessions, jobs, …) come from migrations.
+requires: ["migrate"]
 order: 11
 imports:
   - github.com/iszla/tegel/modules/db/postgres

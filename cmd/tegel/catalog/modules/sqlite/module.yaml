@@ -3,6 +3,8 @@ title: SQLite
 description: Embedded SQL database in a file (pure Go, no CGO). Great on a single VPS.
 path: modules/db/sqlite
 group: database
+# Module tables (users, sessions, jobs, …) come from migrations.
+requires: ["migrate"]
 default: true
 order: 10
 imports:

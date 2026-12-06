@@ -14,6 +14,7 @@ import (
 	"golang.org/x/mod/modfile"
 
 	"github.com/iszla/tegel/cmd/tegel/catalog"
+	"github.com/iszla/tegel/cmd/tegel/kit"
 )
 
 // LocalModules lists the library modules of a tegel checkout at root (from
@@ -77,6 +78,9 @@ func Finalize(ctx context.Context, dir string, c *catalog.Catalog, o Options, f 
 		}
 		return fmt.Errorf("go mod tidy: %w%s", err, hint)
 	}
+	if err := CopyModuleMigrations(ctx, dir, f.Stdout); err != nil {
+		return err
+	}
 	if has["spa"] && has["openapi"] {
 		spec, err := sh.output("go", "run", ".", "openapi")
 		if err != nil {
@@ -101,6 +105,32 @@ func Finalize(ctx context.Context, dir string, c *catalog.Catalog, o Options, f 
 	return nil
 }
 
+// CopyModuleMigrations copies the migrations of the tegel modules the
+// service in dir builds with that it doesn't have yet. Module tables exist
+// only through these files: modules check them at start, never create
+// them. Run it after go mod tidy, and again after upgrading tegel modules.
+func CopyModuleMigrations(ctx context.Context, dir string, stdout io.Writer) error {
+	tg, err := kit.Open(dir)
+	if err != nil {
+		return err
+	}
+	mods, err := kit.BuiltModules(ctx, dir)
+	if err != nil {
+		return fmt.Errorf("module migrations: %w", err)
+	}
+	added, err := tg.AddModuleMigrations(mods)
+	for _, name := range added {
+		fmt.Fprintf(stdout, "Added migrations/%s\n", name)
+	}
+	if err != nil {
+		return fmt.Errorf("module migrations: %w", err)
+	}
+	if len(added) == 0 {
+		_, err = fmt.Fprintln(stdout, "Module migrations are up to date.")
+	}
+	return err
+}
+
 // AddDependencies installs a kit's dependencies in an existing service:
 // go get, go mod tidy, and npm install in web/ when it has npm packages.
 func AddDependencies(ctx context.Context, dir string, goGet, npmPackages []string, stdout, stderr io.Writer) error {
@@ -112,6 +142,9 @@ func AddDependencies(ctx context.Context, dir string, goGet, npmPackages []strin
 	}
 	if err := sh.run("", "go", "mod", "tidy"); err != nil {
 		return fmt.Errorf("go mod tidy: %w", err)
+	}
+	if err := CopyModuleMigrations(ctx, dir, stdout); err != nil {
+		return err
 	}
 	if len(npmPackages) > 0 {
 		if err := sh.run("web", "npm", append([]string{"install"}, npmPackages...)...); err != nil {
