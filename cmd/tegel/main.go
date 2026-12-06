@@ -64,6 +64,14 @@ type console struct {
 }
 
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer, tty console) error {
+	err := dispatch(args, stdin, stdout, stderr, tty)
+	if errors.Is(err, flag.ErrHelp) {
+		return nil // `tegel new --help`: the flag set printed the usage
+	}
+	return err
+}
+
+func dispatch(args []string, stdin io.Reader, stdout, stderr io.Writer, tty console) error {
 	c, err := catalog.Load()
 	if err != nil {
 		return err

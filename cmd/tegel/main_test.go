@@ -105,6 +105,18 @@ func TestModulesAndVersionAndHelp(t *testing.T) {
 	}
 }
 
+func TestSubcommandHelpIsNotAnError(t *testing.T) {
+	for _, args := range [][]string{{"new", "--help"}, {"new", "-h"}, {"add", "kit", "--help"}, {"migrations", "--help"}} {
+		out, err := runCLI(t, args...)
+		if err != nil {
+			t.Errorf("%v: %v", args, err)
+		}
+		if !strings.Contains(out, "-dir") && !strings.Contains(out, "-module") {
+			t.Errorf("%v: want the flags listed, got:\n%s", args, out)
+		}
+	}
+}
+
 func TestLocalFlagAddsReplaces(t *testing.T) {
 	repo, err := filepath.Abs("../..")
 	if err != nil {
