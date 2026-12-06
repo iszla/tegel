@@ -91,6 +91,16 @@ func TestImagesOnlyFromAllowedOrigins(t *testing.T) {
 	lacks(t, html, "evil.example", "/files/../admin")
 }
 
+// A link's text can hold an image (a badge); it is checked like any other.
+func TestImagesInsideLinksAreChecked(t *testing.T) {
+	md := markdown.New(markdown.WithImageOrigins("/files/"), markdown.WithReferences(keys))
+	html := render(t, md, "[![a](https://evil.example/t.png)](https://example.com) [![b](/api/logout)][r] [![ok](/files/b.png) BE-1](/x)\n\n[r]: /x", markdown.Resolvers{
+		References: tasks{"BE-1": "t"}.resolve,
+	})
+	lacks(t, html, "evil.example", "/api/logout", `href="/tasks/BE-1"`)
+	contains(t, html, `<a href="https://example.com">a</a>`, `src="/files/b.png"`)
+}
+
 func TestMentions(t *testing.T) {
 	md := markdown.New()
 	src := "Hi @[Anna](user:42) and @[Old Name](user:7), see `@[Code](user:9)`."

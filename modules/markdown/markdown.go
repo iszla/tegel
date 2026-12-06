@@ -309,8 +309,12 @@ func (t *transformer) Transform(doc *ast.Document, reader text.Reader, _ parser.
 	source := reader.Source()
 	var unwrap, remove []ast.Node
 	var texts []*ast.Text
+	inLink := 0 // no references inside links; images there are still checked
 	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if !entering {
+			if l, ok := n.(*ast.Link); ok && safeLink(string(l.Destination)) {
+				inLink--
+			}
 			return ast.WalkContinue, nil
 		}
 		switch n := n.(type) {
@@ -320,9 +324,10 @@ func (t *transformer) Transform(doc *ast.Document, reader text.Reader, _ parser.
 		case *ast.Link:
 			if !safeLink(string(n.Destination)) {
 				unwrap = append(unwrap, n)
-				return ast.WalkContinue, nil
+			} else {
+				inLink++
 			}
-			return ast.WalkSkipChildren, nil // no references inside links
+			return ast.WalkContinue, nil
 		case *ast.AutoLink:
 			if !safeLink(string(n.URL(source))) {
 				label := ast.NewString(n.Label(source))
@@ -337,7 +342,7 @@ func (t *transformer) Transform(doc *ast.Document, reader text.Reader, _ parser.
 		case *ast.CodeSpan:
 			return ast.WalkSkipChildren, nil
 		case *ast.Text:
-			if len(t.m.refs) > 0 {
+			if len(t.m.refs) > 0 && inLink == 0 {
 				texts = append(texts, n)
 			}
 		}
