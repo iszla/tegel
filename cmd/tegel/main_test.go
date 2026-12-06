@@ -64,6 +64,21 @@ func TestNameDefaultsToDirectoryName(t *testing.T) {
 	}
 }
 
+// `tegel new .` in a freshly cloned repo: the name comes from the
+// directory itself, and .git doesn't count as content.
+func TestNewInCurrentRepo(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "order-api")
+	writeFile(t, dir, ".git/HEAD", "ref: refs/heads/main\n")
+	t.Chdir(dir)
+	if out, err := runCLI(t, "new", ".", "--module", "example.com/order-api", "--skip-install"); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	cfg, _ := os.ReadFile(filepath.Join(dir, "config.yaml"))
+	if !bytes.Contains(cfg, []byte("name: order-api")) {
+		t.Fatalf("config.yaml:\n%s", cfg)
+	}
+}
+
 func TestNonInteractiveErrors(t *testing.T) {
 	for _, args := range [][]string{
 		{"new"},                     // no dir

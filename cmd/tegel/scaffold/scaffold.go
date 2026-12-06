@@ -241,14 +241,26 @@ func renderTree(tree fs.FS, d data, files map[string][]byte) error {
 	})
 }
 
-// Write creates dir (which must be missing or empty) and writes files.
+// Write creates dir and writes files. dir must be missing or empty, apart
+// from dotfiles none of the files would replace (.git of a fresh clone).
 func Write(dir string, files map[string][]byte) error {
 	entries, err := os.ReadDir(dir)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	if len(entries) > 0 {
-		return fmt.Errorf("%s is not empty", dir)
+	written := map[string]bool{} // top-level names of files
+	for p := range files {
+		top, _, _ := strings.Cut(p, "/")
+		written[top] = true
+	}
+	var blocking []string
+	for _, e := range entries {
+		if !strings.HasPrefix(e.Name(), ".") || written[e.Name()] {
+			blocking = append(blocking, e.Name())
+		}
+	}
+	if len(blocking) > 0 {
+		return fmt.Errorf("%s is not empty: %s (only dotfiles tegel doesn't write, like .git, may be there)", dir, strings.Join(blocking, ", "))
 	}
 	for _, p := range slices.Sorted(func(yield func(string) bool) {
 		for p := range files {

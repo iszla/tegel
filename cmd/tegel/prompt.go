@@ -2,7 +2,6 @@ package main
 
 import (
 	"io"
-	"path/filepath"
 	"strings"
 
 	"github.com/charmbracelet/huh"
@@ -18,7 +17,7 @@ func prompt(c *catalog.Catalog, dir *string, o *scaffold.Options, withSet bool, 
 	if *dir == "" {
 		fields = append(fields, huh.NewInput().Title("Directory").Placeholder("shop").Value(dir).
 			Validate(func(s string) error {
-				return (scaffold.Options{Name: filepath.Base(s), Module: "example.com/x"}).Validate()
+				return (scaffold.Options{Name: dirName(s), Module: "example.com/x"}).Validate()
 			}))
 	}
 	if o.Module == "" {

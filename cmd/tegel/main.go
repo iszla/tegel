@@ -164,7 +164,7 @@ func runNew(c *catalog.Catalog, args []string, stdin io.Reader, stdout, stderr i
 		return errors.New("missing directory: tegel new <dir> --module <path>")
 	}
 	if o.Name == "" {
-		o.Name = filepath.Base(dir)
+		o.Name = dirName(dir)
 	}
 	if o.Module == "" {
 		return errors.New("--module is required (e.g. --module github.com/acme/" + o.Name + ")")
@@ -257,6 +257,15 @@ func runNew(c *catalog.Catalog, args []string, stdin io.Reader, stdout, stderr i
 		}
 	}
 	return err
+}
+
+// dirName is the default service name: the directory's own name, also
+// for `tegel new .`.
+func dirName(dir string) string {
+	if abs, err := filepath.Abs(dir); err == nil {
+		dir = abs
+	}
+	return filepath.Base(dir)
 }
 
 func loadKits(tty console) (*kit.Set, error) {

@@ -158,6 +158,30 @@ func TestWriteRefusesNonEmptyDir(t *testing.T) {
 	}
 }
 
+// A fresh `git init` or clone holds .git (and maybe other dotfiles), which
+// tegel doesn't write; a dotfile it would write still counts.
+func TestWriteAcceptsDotfilesItDoesNotWrite(t *testing.T) {
+	dir := t.TempDir()
+	for _, p := range []string{".git/HEAD", ".editorconfig"} {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, p)), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, p), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := scaffold.Write(dir, map[string][]byte{"a": nil, ".github/x": nil}); err != nil {
+		t.Fatal(err)
+	}
+	dir = t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, ".gitignore"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := scaffold.Write(dir, map[string][]byte{".gitignore": nil}); err == nil || !strings.Contains(err.Error(), ".gitignore") {
+		t.Fatalf("a dotfile tegel writes must block: %v", err)
+	}
+}
+
 // Generated services install sqlc with the same pinned, checksum-verified
 // script as this repo; keep the copies identical.
 func TestSqlcInstallerMatchesRepoScript(t *testing.T) {
