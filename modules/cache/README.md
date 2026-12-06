@@ -30,6 +30,6 @@ products.Delete(id) // after an update
 
 ## Shared store
 
-`cache.WithStore(redis.NewCacheStore(rd))` keeps entries in Redis: replicas share them and they survive restarts. Values are JSON-encoded under `<prefix>cache:<name>:<key>`; `max_entries` doesn't apply (Redis's own eviction does), single flight stays per replica. Store errors count as misses and are logged, so a Redis outage slows the app down instead of breaking it. Other stores implement `cache.Store` and run `cachetest.Run`.
+`cache.WithStore(redis.NewCacheStore(rd))` keeps entries in Redis: replicas share them and they survive restarts. Values are JSON-encoded under `<prefix>cache:<name>:<key>` (a string key as it is, any other key JSON-encoded, so composite keys stay distinct and times match across replicas); `max_entries` doesn't apply (Redis's own eviction does), single flight stays per replica. Store errors count as misses and are logged, so a Redis outage slows the app down instead of breaking it. Other stores implement `cache.Store` and run `cachetest.Run`.
 
 All methods take a `context.Context`.

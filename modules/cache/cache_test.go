@@ -237,6 +237,41 @@ func TestStoreBackedCacheSharesEntriesBetweenInstances(t *testing.T) {
 	}
 }
 
+type searchKey struct{ Category, Query string }
+
+// Composite keys must not collide in a store: in memory they compare by Go
+// equality, and a store must keep them just as distinct.
+func TestStoreKeepsCompositeKeysDistinct(t *testing.T) {
+	app := tegeltest.New(t)
+	c := cache.New[searchKey, string](app, "search", cache.WithStore(newMapStore()))
+	tegeltest.Start(t, app)
+	if err := c.Set(ctx, searchKey{"home garden", "tools"}, "A"); err != nil {
+		t.Fatal(err)
+	}
+	if v, ok := c.Get(ctx, searchKey{"home", "garden tools"}); ok {
+		t.Fatalf("got %q for a different key", v)
+	}
+	if v, ok := c.Get(ctx, searchKey{"home garden", "tools"}); !ok || v != "A" {
+		t.Fatalf("got %q %v for the same key", v, ok)
+	}
+}
+
+// Times are keyed by their instant, so replicas (each with its own
+// monotonic clock reading) find each other's entries.
+func TestStoreKeysTimesWithoutMonotonicReading(t *testing.T) {
+	store := newMapStore()
+	app := tegeltest.New(t)
+	c := cache.New[time.Time, string](app, "days", cache.WithStore(store))
+	tegeltest.Start(t, app)
+	now := time.Now()
+	if err := c.Set(ctx, now, "A"); err != nil {
+		t.Fatal(err)
+	}
+	if v, ok := c.Get(ctx, now.Round(0)); !ok || v != "A" {
+		t.Fatalf("got %q %v; store keys %v", v, ok, store.m)
+	}
+}
+
 // A Delete or Clear during a load wins: the load read the old data, so its
 // value isn't cached, and the next GetOrLoad loads afresh.
 func TestDeleteDuringLoadWins(t *testing.T) {

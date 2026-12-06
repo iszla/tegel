@@ -41,7 +41,8 @@ type options struct {
 }
 
 // Store is a shared cache backend (e.g. redis.NewCacheStore). Values are
-// JSON-encoded; keys are "<cache name>:<key>".
+// JSON-encoded; keys are "<cache name>:<key>", with a string key as it is
+// and any other key JSON-encoded.
 type Store interface {
 	Get(ctx context.Context, key string) ([]byte, bool, error)
 	Set(ctx context.Context, key string, value []byte, ttl time.Duration) error
@@ -159,7 +160,19 @@ func (c *Cache[K, V]) removeExpired() {
 	}
 }
 
-func (c *Cache[K, V]) storeKey(key K) string { return c.name + ":" + fmt.Sprint(key) }
+// storeKey encodes key unambiguously: strings as they are, everything else
+// as JSON, so composite keys can't collide and times are keyed by their
+// instant, not by this process's monotonic clock reading.
+func (c *Cache[K, V]) storeKey(key K) string {
+	if s, ok := any(key).(string); ok {
+		return c.name + ":" + s
+	}
+	b, err := json.Marshal(key)
+	if err != nil {
+		return c.name + ":" + fmt.Sprintf("%#v", key)
+	}
+	return c.name + ":" + string(b)
+}
 
 func (c *Cache[K, V]) count(hit bool) {
 	c.mu.Lock()
