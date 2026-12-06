@@ -23,6 +23,8 @@ To see traces and metrics in Grafana (http://localhost:3000):
 docker compose -f compose.dev.yaml -f compose.observability.yaml up
 ```
 
+The app listens on `:8080` and the management server on `127.0.0.1:9090`. When those ports are taken, set `TEGEL_SERVER_ADDR=:8081` and `TEGEL_MANAGEMENT_ADDR=127.0.0.1:9091`. `go run . config print` shows every setting.
+
 ## Deploy
 
 `DOMAIN=example.com docker compose up -d --build` on a VPS runs the app behind Caddy with automatic HTTPS. Data lives on the `data` volume (`/data` in the container).

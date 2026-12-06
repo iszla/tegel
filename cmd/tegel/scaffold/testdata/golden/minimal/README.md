@@ -15,6 +15,8 @@ After `git init`, run `task hooks` once. Every push then runs `task verify`, whi
 
 Health: `curl localhost:9090/health/ready`.
 
+The app listens on `:8080` and the management server on `127.0.0.1:9090`. When those ports are taken, set `TEGEL_SERVER_ADDR=:8081` and `TEGEL_MANAGEMENT_ADDR=127.0.0.1:9091`. `go run . config print` shows every setting.
+
 ## Deploy
 
 `DOMAIN=example.com docker compose up -d --build` on a VPS runs the app behind Caddy with automatic HTTPS.

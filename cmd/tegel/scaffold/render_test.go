@@ -154,6 +154,30 @@ func TestLocalReplacesEveryTegelModule(t *testing.T) {
 	}
 }
 
+// The README gets a developer from a fresh scaffold to a running service:
+// ports, the keyring key that `go run .` needs, and the first user.
+func TestReadmeCoversFirstStart(t *testing.T) {
+	minimal := string(render(t, cases()["minimal"])["README.md"])
+	for _, want := range []string{"TEGEL_SERVER_ADDR", "TEGEL_MANAGEMENT_ADDR"} {
+		if !strings.Contains(minimal, want) {
+			t.Errorf("README.md lacks %q:\n%s", want, minimal)
+		}
+	}
+	for _, unwanted := range []string{"keyring", "users create"} {
+		if strings.Contains(minimal, unwanted) {
+			t.Errorf("README.md of a service without it mentions %q:\n%s", unwanted, minimal)
+		}
+	}
+	o := cases()["access"]
+	o.Modules = append(o.Modules, "keyring")
+	readme := string(render(t, o)["README.md"])
+	for _, want := range []string{"task keys", "keyring generate", "TEGEL_KEYRING_KEYS_FILE", "go run . users create", "--role admin"} {
+		if !strings.Contains(readme, want) {
+			t.Errorf("README.md lacks %q:\n%s", want, readme)
+		}
+	}
+}
+
 func TestWriteRefusesNonEmptyDir(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "x"), nil, 0o600); err != nil {
