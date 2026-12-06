@@ -49,7 +49,7 @@ const (
 	PermEdit          = "tracker.task.edit"
 	PermManage        = "tracker.project.manage"
 	PermCreateProject = "tracker.project.create"
-	PermAdmin         = "tracker.admin" // types, statuses, roles, field groups
+	PermAdmin         = "tracker.admin" // statuses, sizes, members, field groups, periods, apps, tenant views
 	// PermFieldView, on "fieldgroup:<id>", shows a restricted group's fields.
 	PermFieldView = "tracker.field.view"
 	// PermWebhooks, on a project, lets a webhook's owner receive events
