@@ -46,6 +46,10 @@ func checkID(what, id string) error {
 	return nil
 }
 
+// CheckID reports whether id is a valid tenant ID, for commands and
+// provisioning code that take one from a person.
+func CheckID(id string) error { return checkID("tenant", id) }
+
 // Validate checks the config.
 func (c Config) Validate() error {
 	var errs []error

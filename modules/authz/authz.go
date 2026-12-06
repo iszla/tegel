@@ -111,9 +111,15 @@ func WithAudit(log *audit.Log) Option { return func(a *Authz) { a.audit = log } 
 // Config and env still override it.
 func WithBootstrapRole(role string) Option { return func(a *Authz) { a.cfg.BootstrapRole = role } }
 
+// WithTenants makes `authz grant-owner` refuse tenants the resolver
+// doesn't know, so a typo fails instead of granting on a tenant no request
+// resolves to.
+func WithTenants(r *tenant.Resolver) Option { return func(a *Authz) { a.tenants = r } }
+
 // Authz stores membership, groups, roles and grants, and checks them.
 type Authz struct {
 	db       *db.DB
+	tenants  *tenant.Resolver
 	cfg      Config
 	log      *slog.Logger
 	audit    *audit.Log
@@ -154,11 +160,22 @@ func (a *Authz) command(ctx context.Context, args []string) error {
 	if len(args) != 3 || args[0] != "grant-owner" {
 		return errors.New("usage: authz grant-owner <tenant> <user-id>")
 	}
-	ctx = tenant.With(ctx, args[1])
-	if err := a.AddMember(ctx, args[2]); err != nil {
+	id, user := args[1], args[2]
+	if err := tenant.CheckID(id); err != nil {
 		return err
 	}
-	return a.Grant(ctx, "user:"+args[2], Owner, "*")
+	if a.tenants != nil && !slices.Contains(a.tenants.All(), id) {
+		return fmt.Errorf("unknown tenant %q; configured tenants: %s", id, strings.Join(a.tenants.All(), ", "))
+	}
+	ctx = tenant.With(ctx, id)
+	if err := a.AddMember(ctx, user); err != nil {
+		return err
+	}
+	if err := a.Grant(ctx, "user:"+user, Owner, All); err != nil {
+		return err
+	}
+	a.log.InfoContext(ctx, "granted owner", "tenant", id, "user", user)
+	return nil
 }
 
 // OnChange registers fn to be called after every committed change. Wire it

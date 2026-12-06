@@ -549,6 +549,33 @@ func TestGrantOwnerCommand(t *testing.T) {
 	}
 }
 
+// A typo in grant-owner's tenant must fail, not write rows for a tenant no
+// request resolves to.
+func TestGrantOwnerCommandRejectsUnknownTenants(t *testing.T) {
+	dir := t.TempDir()
+	run := func(env []string, withTenants bool, args ...string) error {
+		app := tegeltest.New(t, tegeltest.WithEnv(env...), tegeltest.WithCoreOptions(core.WithArgs(args)))
+		d := sqlite.New(app, sqlite.WithPath(dir+"/a.db"))
+		migrate.New(app, d, migrate.MustMerge(authz.Migrations))
+		var opts []authz.Option
+		if withTenants {
+			opts = append(opts, authz.WithTenants(tenant.New(app)))
+		}
+		authz.New(app, d, opts...)
+		return app.RunContext(context.Background())
+	}
+	if err := run(nil, false, "authz", "grant-owner", "Acme Corp!", "anna"); err == nil || !strings.Contains(err.Error(), "Acme Corp!") {
+		t.Fatalf("invalid tenant id: %v", err)
+	}
+	pathMode := []string{"TEGEL_TENANT_MODE=path", "TEGEL_TENANT_TENANTS=acme,beta"}
+	if err := run(pathMode, true, "authz", "grant-owner", "acme-corp", "anna"); err == nil || !strings.Contains(err.Error(), "acme, beta") {
+		t.Fatalf("unknown tenant: %v", err)
+	}
+	if err := run(pathMode, true, "authz", "grant-owner", "beta", "anna"); err != nil {
+		t.Fatalf("configured tenant: %v", err)
+	}
+}
+
 func TestNoBootstrapWithoutConfig(t *testing.T) {
 	e := setup(t)
 	if got := e.can(t, "acme", "root:admin", "anything", "project:be"); got != "no" {

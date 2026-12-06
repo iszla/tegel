@@ -58,7 +58,7 @@ err := database.Tx(ctx, func(tx *sql.Tx) error {
 - Management methods take the tenant from ctx (`tenant.From`, which panics without one).
 - No bootstrap: nobody owns a tenant until you grant it.
 - **Audit** (with `WithAudit`): every change is recorded as `authz.<what>` with the target subject, and as actor the subject of the principal in ctx (`user:<id>`, `app:<id>`), or `system` without one (commands, jobs). authz sets the actor itself, so `audit.WithActor` isn't needed for its events.
-- **Command:** `app authz grant-owner <tenant> <user-id>` makes a user a member and owner of a tenant, for provisioning new tenants.
+- **Command:** `app authz grant-owner <tenant> <user-id>` makes a user a member and owner of a tenant, for provisioning new tenants. It refuses an invalid tenant ID; with `authz.WithTenants(resolver)` (the `*tenant.Resolver` from `tenant.New`) it also refuses tenants the service isn't configured for and lists the ones it is.
 
 ## Config (`authz`)
 

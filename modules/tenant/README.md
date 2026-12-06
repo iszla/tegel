@@ -23,7 +23,7 @@ for _, id := range tenants.All() { // jobs: once per tenant
 - **Single mode:** every request belongs to tenant `default`. A single-tenant service changes nothing, and its data is ready for more tenants later.
 - `tenant.Required` answers 404 (problem+json) to a request with no tenant: an unknown host or path. Routes without it (health, login) work for every request.
 - `tenant.From(ctx)` **panics** when ctx has no tenant: a query without one could read every tenant's rows, so that is a bug, not a case to handle. `tenant.Lookup(ctx)` returns `(id, ok)` for code where no tenant is fine.
-- Tenant IDs are 1–63 lowercase letters, digits and `-`.
+- Tenant IDs are 1–63 lowercase letters, digits and `-`. `tenant.CheckID(id)` checks one, for commands that take an ID from a person.
 
 ## Configuration (`tenant` section)
 

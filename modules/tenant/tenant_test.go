@@ -133,6 +133,19 @@ func TestInvalidConfigFailsStart(t *testing.T) {
 	}
 }
 
+func TestCheckID(t *testing.T) {
+	for _, id := range []string{"acme", "a", "acme-2", strings.Repeat("a", 63)} {
+		if err := tenant.CheckID(id); err != nil {
+			t.Errorf("%q: %v", id, err)
+		}
+	}
+	for _, id := range []string{"", "Acme", "acme corp", "-acme", "a/b", strings.Repeat("a", 64)} {
+		if err := tenant.CheckID(id); err == nil {
+			t.Errorf("%q accepted", id)
+		}
+	}
+}
+
 func TestContextHelpers(t *testing.T) {
 	ctx := context.Background()
 	if _, ok := tenant.Lookup(ctx); ok {
