@@ -108,7 +108,7 @@ func secret(v string, err error) (*secretOut, error) {
 
 func (t *Tracker) registerAppAPI(api *openapi.API) {
 	huma.Register(api, op("trackerApps", http.MethodGet, "/apps", "Installed apps (admins)"),
-		handle(func(ctx context.Context, _ *struct{}) (*appsOut, error) {
+		handle(t, func(ctx context.Context, _ *struct{}) (*appsOut, error) {
 			apps, err := t.Apps(ctx)
 			out := &appsOut{Body: []AppDTO{}}
 			for _, a := range apps {
@@ -117,29 +117,29 @@ func (t *Tracker) registerAppAPI(api *openapi.API) {
 			return out, err
 		}))
 	huma.Register(api, op("trackerAppEvents", http.MethodGet, "/apps/events", "Webhook events apps may subscribe to"),
-		handle(func(context.Context, *struct{}) (*struct{ Body []string }, error) {
+		handle(t, func(context.Context, *struct{}) (*struct{ Body []string }, error) {
 			return &struct{ Body []string }{Body: AppEvents()}, nil
 		}))
 	huma.Register(api, op("trackerInstallApp", http.MethodPost, "/apps", "Install an app (admins): returns its token and webhook secret, once"),
-		handle(func(ctx context.Context, in *struct{ Body AppManifestDTO }) (*struct{ Body InstalledAppDTO }, error) {
+		handle(t, func(ctx context.Context, in *struct{ Body AppManifestDTO }) (*struct{ Body InstalledAppDTO }, error) {
 			got, err := t.InstallApp(ctx, AppManifest(in.Body))
 			return &struct{ Body InstalledAppDTO }{Body: InstalledAppDTO{App: appDTO(got.App), Token: got.Token, Secret: got.Secret}}, err
 		}))
 	huma.Register(api, noContent(op("trackerUninstallApp", http.MethodDelete, "/apps/{id}", "Uninstall an app: its token, grants, webhook and remote links go (admins)")),
-		handle(func(ctx context.Context, in *appIDIn) (*struct{}, error) { return nil, t.UninstallApp(ctx, in.ID) }))
+		handle(t, func(ctx context.Context, in *appIDIn) (*struct{}, error) { return nil, t.UninstallApp(ctx, in.ID) }))
 	huma.Register(api, op("trackerRotateAppToken", http.MethodPost, "/apps/{id}/token", "Replace an app's token (admins)"),
-		handle(func(ctx context.Context, in *appIDIn) (*secretOut, error) {
+		handle(t, func(ctx context.Context, in *appIDIn) (*secretOut, error) {
 			return secret(t.RotateAppToken(ctx, in.ID))
 		}))
 	huma.Register(api, op("trackerRotateAppSecret", http.MethodPost, "/apps/{id}/secret", "Replace an app's webhook secret (admins)"),
-		handle(func(ctx context.Context, in *appIDIn) (*secretOut, error) {
+		handle(t, func(ctx context.Context, in *appIDIn) (*secretOut, error) {
 			return secret(t.RotateAppSecret(ctx, in.ID))
 		}))
 	huma.Register(api, noContent(op("trackerEnableAppWebhook", http.MethodPost, "/apps/{id}/webhook/enable", "Turn an app's webhook back on (admins)")),
-		handle(func(ctx context.Context, in *appIDIn) (*struct{}, error) { return nil, t.EnableAppWebhook(ctx, in.ID) }))
+		handle(t, func(ctx context.Context, in *appIDIn) (*struct{}, error) { return nil, t.EnableAppWebhook(ctx, in.ID) }))
 
 	huma.Register(api, op("trackerAppAttempts", http.MethodGet, "/apps/{id}/attempts", "The latest delivery attempts of an app's webhook (admins)"),
-		handle(func(ctx context.Context, in *appIDIn) (*struct{ Body []AttemptDTO }, error) {
+		handle(t, func(ctx context.Context, in *appIDIn) (*struct{ Body []AttemptDTO }, error) {
 			list, err := t.AppAttempts(ctx, in.ID)
 			out := &struct{ Body []AttemptDTO }{Body: []AttemptDTO{}}
 			for _, a := range list {
@@ -151,7 +151,7 @@ func (t *Tracker) registerAppAPI(api *openapi.API) {
 			return out, err
 		}))
 	huma.Register(api, noContent(op("trackerRedeliverApp", http.MethodPost, "/apps/{id}/deliveries/{delivery}/redeliver", "Send a delivery again (admins)")),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			ID       string `path:"id"`
 			Delivery string `path:"delivery"`
 		},
@@ -159,7 +159,7 @@ func (t *Tracker) registerAppAPI(api *openapi.API) {
 			return nil, t.RedeliverApp(ctx, in.ID, in.Delivery)
 		}))
 	huma.Register(api, op("trackerRemoteLinks", http.MethodGet, "/tasks/{ref}/remote-links", "A task's remote links"),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			Ref string `path:"ref"`
 		},
 		) (*remoteLinksOut, error) {
@@ -171,7 +171,7 @@ func (t *Tracker) registerAppAPI(api *openapi.API) {
 			return out, err
 		}))
 	huma.Register(api, op("trackerSetRemoteLink", http.MethodPut, "/tasks/{ref}/remote-links", "Add or replace your remote link on a task"),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			Ref  string `path:"ref"`
 			Body RemoteLinkInDTO
 		},
@@ -181,7 +181,7 @@ func (t *Tracker) registerAppAPI(api *openapi.API) {
 			return &struct{ Body RemoteLinkDTO }{Body: remoteLinkDTO(l)}, err
 		}))
 	huma.Register(api, noContent(op("trackerDeleteRemoteLink", http.MethodDelete, "/remote-links/{id}", "Remove a remote link (its owner, or a lead)")),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			ID string `path:"id"`
 		},
 		) (*struct{}, error) {

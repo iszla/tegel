@@ -79,7 +79,7 @@ func startAPI(t *testing.T) api {
 	auth.New(app, tokens, bearer{})
 	az := authz.New(app, d)
 	ib := inbox.New(app, d, az)
-	tracker.New(app, tracker.Deps{DB: d, Authz: az, Inbox: ib, Tokens: tokens, Attachments: storage.New(app).Dir("attachments"), People: fakePeople{"olle": "Olle", "anna": "Anna"}, API: openapi.New(app)})
+	tracker.New(app, tracker.Deps{DB: d, Authz: az, Inbox: ib, Tokens: tokens, Attachments: storage.New(app).Dir("attachments"), People: fakePeople{"olle": "Olle", "anna": "Anna", "eve": "Eve"}, API: openapi.New(app)})
 	srv := tegeltest.Start(t, app)
 	ctx := tenant.With(context.Background(), "default")
 	for _, u := range []string{"olle", "anna"} {
@@ -91,6 +91,23 @@ func startAPI(t *testing.T) api {
 		t.Fatal(err)
 	}
 	return api{t: t, srv: srv}
+}
+
+func TestAPIIsForMembersOnly(t *testing.T) {
+	a := startAPI(t)
+	// eve is a user of the service, but not a member of the tenant.
+	for _, path := range []string{"/api/tracker/me", "/api/tracker/statuses", "/api/tracker/types", "/api/tracker/people?q=e", "/api/tracker/people?ids=olle"} {
+		if s := a.do(http.MethodGet, path, "eve", nil, nil); s != http.StatusForbidden {
+			t.Errorf("non-member GET %s: %d", path, s)
+		}
+	}
+	if s := a.do(http.MethodPut, "/api/tracker/prefs/list", "eve", map[string]any{"prefs": map[string]any{"columns": []string{"key"}}}, nil); s != http.StatusForbidden {
+		t.Errorf("non-member stores prefs: %d", s)
+	}
+	var people []tracker.PersonDTO
+	if s := a.do(http.MethodGet, "/api/tracker/people?q=e", "anna", nil, &people); s != 200 || len(people) != 1 || people[0].ID != "olle" {
+		t.Fatalf("search finds members only: %d %+v", s, people)
+	}
 }
 
 func TestAPI(t *testing.T) {

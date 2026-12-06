@@ -47,7 +47,7 @@ type (
 
 func (t *Tracker) registerFieldAPI(api *openapi.API) {
 	huma.Register(api, op("trackerViewPrefs", http.MethodGet, "/prefs/{view}", "The caller's preferences for a view"),
-		handle(func(ctx context.Context, in *viewIn) (*prefsOut, error) {
+		handle(t, func(ctx context.Context, in *viewIn) (*prefsOut, error) {
 			p, err := t.ViewPrefs(ctx, in.View)
 			if p == "" {
 				p = "null"
@@ -56,7 +56,7 @@ func (t *Tracker) registerFieldAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, noContent(op("trackerSetViewPrefs", http.MethodPut, "/prefs/{view}", "Store the caller's preferences for a view")),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			View string `path:"view" pattern:"^[a-z0-9][a-z0-9:_-]{0,79}$"`
 			Body PrefsDTO
 		},
@@ -65,7 +65,7 @@ func (t *Tracker) registerFieldAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, op("trackerFieldGroups", http.MethodGet, "/field-groups", "Field groups whose fields the caller may see"),
-		handle(func(ctx context.Context, _ *struct{}) (*fieldGroupsOut, error) {
+		handle(t, func(ctx context.Context, _ *struct{}) (*fieldGroupsOut, error) {
 			groups, err := t.FieldGroups(ctx)
 			out := &fieldGroupsOut{Body: []FieldGroupDTO{}}
 			for _, g := range groups {
@@ -75,14 +75,14 @@ func (t *Tracker) registerFieldAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, op("trackerCreateFieldGroup", http.MethodPost, "/field-groups", "Create a field group (admins)"),
-		handle(func(ctx context.Context, in *struct{ Body FieldGroupDTO }) (*fieldGroupOut, error) {
+		handle(t, func(ctx context.Context, in *struct{ Body FieldGroupDTO }) (*fieldGroupOut, error) {
 			in.Body.ID = ""
 			g, err := t.PutFieldGroup(ctx, FieldGroup(in.Body))
 			return &fieldGroupOut{Body: FieldGroupDTO(g)}, err
 		}))
 
 	huma.Register(api, op("trackerUpdateFieldGroup", http.MethodPut, "/field-groups/{id}", "Rename or (un)restrict a field group (admins)"),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			ID   string `path:"id"`
 			Body FieldGroupDTO
 		},
@@ -93,12 +93,12 @@ func (t *Tracker) registerFieldAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, noContent(op("trackerDeleteFieldGroup", http.MethodDelete, "/field-groups/{id}", "Delete an unused field group (admins)")),
-		handle(func(ctx context.Context, in *idIn) (*struct{}, error) {
+		handle(t, func(ctx context.Context, in *idIn) (*struct{}, error) {
 			return nil, t.DeleteFieldGroup(ctx, in.ID)
 		}))
 
 	huma.Register(api, op("trackerFieldGroupAccess", http.MethodGet, "/field-groups/{id}/access", "Roles held on a field group (admins)"),
-		handle(func(ctx context.Context, in *idIn) (*accessOut, error) {
+		handle(t, func(ctx context.Context, in *idIn) (*accessOut, error) {
 			access, err := t.FieldGroupAccess(ctx, in.ID)
 			out := &accessOut{Body: []AccessDTO{}}
 			for _, a := range access {
@@ -108,7 +108,7 @@ func (t *Tracker) registerFieldAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, noContent(op("trackerSetFieldGroupRole", http.MethodPut, "/field-groups/{id}/access", "Give a subject a role on a field group (admins)")),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			ID   string `path:"id"`
 			Body AccessDTO
 		},
@@ -117,7 +117,7 @@ func (t *Tracker) registerFieldAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, op("trackerFields", http.MethodGet, "/projects/{ref}/fields", "A project's fields that the caller may see"),
-		handle(func(ctx context.Context, in *refIn) (*fieldsOut, error) {
+		handle(t, func(ctx context.Context, in *refIn) (*fieldsOut, error) {
 			p, err := t.Project(ctx, in.Ref)
 			if err != nil {
 				return nil, err
@@ -131,7 +131,7 @@ func (t *Tracker) registerFieldAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, op("trackerCreateField", http.MethodPost, "/projects/{ref}/fields", "Add a field to a project (leads)"),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			Ref  string `path:"ref"`
 			Body FieldDTO
 		},
@@ -147,7 +147,7 @@ func (t *Tracker) registerFieldAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, noContent(op("trackerUpdateField", http.MethodPut, "/fields/{id}", "Change a field (leads)")),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			ID   string `path:"id"`
 			Body FieldDTO
 		},
@@ -158,7 +158,7 @@ func (t *Tracker) registerFieldAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, noContent(op("trackerArchiveField", http.MethodPost, "/fields/{id}/archive", "Archive a field (leads)")),
-		handle(func(ctx context.Context, in *idIn) (*struct{}, error) {
+		handle(t, func(ctx context.Context, in *idIn) (*struct{}, error) {
 			return nil, t.ArchiveField(ctx, in.ID)
 		}))
 }
@@ -179,7 +179,7 @@ type (
 
 func (t *Tracker) registerLinkAPI(api *openapi.API) {
 	huma.Register(api, op("trackerTaskLinks", http.MethodGet, "/tasks/{ref}/links", "A task's links"),
-		handle(func(ctx context.Context, in *refIn) (*linksOut, error) {
+		handle(t, func(ctx context.Context, in *refIn) (*linksOut, error) {
 			l, err := t.Links(ctx, in.Ref)
 			out := &linksOut{Body: LinksDTO{Links: []LinkDTO{}, Hidden: l.Hidden}}
 			for _, x := range l.Links {
@@ -189,7 +189,7 @@ func (t *Tracker) registerLinkAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, noContent(op("trackerLinkTask", http.MethodPost, "/tasks/{ref}/links", "Link a task to another (editors of the task)")),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			Ref  string `path:"ref"`
 			Body LinkDTO
 		},
@@ -198,7 +198,7 @@ func (t *Tracker) registerLinkAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, noContent(op("trackerUnlinkTask", http.MethodDelete, "/tasks/{ref}/links/{kind}/{other}", "Remove a link (editors of the task)")),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			Ref   string `path:"ref"`
 			Kind  string `path:"kind"`
 			Other string `path:"other"`
@@ -223,7 +223,7 @@ type (
 
 func (t *Tracker) registerEstimateAPI(api *openapi.API) {
 	huma.Register(api, op("trackerSizes", http.MethodGet, "/sizes", "The tenant's T-shirt sizes"),
-		handle(func(ctx context.Context, _ *struct{}) (*sizesOut, error) {
+		handle(t, func(ctx context.Context, _ *struct{}) (*sizesOut, error) {
 			sizes, err := t.Sizes(ctx)
 			out := &sizesOut{Body: []SizeDTO{}}
 			for _, s := range sizes {
@@ -233,7 +233,7 @@ func (t *Tracker) registerEstimateAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, noContent(op("trackerPutSize", http.MethodPut, "/sizes/{id}", "Add a size or change its value; its tasks follow (admins)")),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			ID   string `path:"id"`
 			Body struct {
 				Value float64 `json:"value" minimum:"0"`
@@ -244,12 +244,12 @@ func (t *Tracker) registerEstimateAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, noContent(op("trackerDeleteSize", http.MethodDelete, "/sizes/{id}", "Delete an unused size (admins)")),
-		handle(func(ctx context.Context, in *idIn) (*struct{}, error) {
+		handle(t, func(ctx context.Context, in *idIn) (*struct{}, error) {
 			return nil, t.DeleteSize(ctx, in.ID)
 		}))
 
 	huma.Register(api, noContent(op("trackerSetProjectEstimates", http.MethodPut, "/projects/{ref}/estimates", "Set how a project's tasks are estimated (leads)")),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			Ref  string `path:"ref"`
 			Body EstimatesDTO
 		},

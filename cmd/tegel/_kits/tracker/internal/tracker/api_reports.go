@@ -79,7 +79,7 @@ func byCategory[V int | float64](m map[Category]V) map[string]V {
 
 func (t *Tracker) registerReportAPI(api *openapi.API) {
 	huma.Register(api, op("trackerReportFlow", http.MethodPost, "/reports/flow", "Tasks and points per category at the end of each day: cumulative flow and burnup"),
-		handle(func(ctx context.Context, in *scopeIn) (*flowOut, error) {
+		handle(t, func(ctx context.Context, in *scopeIn) (*flowOut, error) {
 			days, err := t.Flow(ctx, in.Body.Filter.filter(), in.Body.From, in.Body.To)
 			out := &flowOut{Body: []FlowDayDTO{}}
 			for _, d := range days {
@@ -88,7 +88,7 @@ func (t *Tracker) registerReportAPI(api *openapi.API) {
 			return out, err
 		}))
 	huma.Register(api, op("trackerReportCompletions", http.MethodPost, "/reports/completions", "Tasks first done in the range: throughput, cycle and lead time"),
-		handle(func(ctx context.Context, in *scopeIn) (*completionsOut, error) {
+		handle(t, func(ctx context.Context, in *scopeIn) (*completionsOut, error) {
 			list, err := t.Completions(ctx, in.Body.Filter.filter(), in.Body.From, in.Body.To)
 			out := &completionsOut{Body: []CompletionDTO{}}
 			for _, c := range list {
@@ -97,7 +97,7 @@ func (t *Tracker) registerReportAPI(api *openapi.API) {
 			return out, err
 		}))
 	huma.Register(api, op("trackerReportAging", http.MethodPost, "/reports/aging", "Work in progress or blocked, oldest first"),
-		handle(func(ctx context.Context, in *scopeIn) (*agingOut, error) {
+		handle(t, func(ctx context.Context, in *scopeIn) (*agingOut, error) {
 			list, err := t.AgingWork(ctx, in.Body.Filter.filter())
 			out := &agingOut{Body: []AgingDTO{}}
 			for _, a := range list {
@@ -106,7 +106,7 @@ func (t *Tracker) registerReportAPI(api *openapi.API) {
 			return out, err
 		}))
 	huma.Register(api, op("trackerReportPlanned", http.MethodPost, "/reports/planned", "Planned against delivered for the last periods with a start record"),
-		handle(func(ctx context.Context, in *scopeIn) (*plannedOut, error) {
+		handle(t, func(ctx context.Context, in *scopeIn) (*plannedOut, error) {
 			list, err := t.PlannedDelivered(ctx, in.Body.Filter.filter())
 			out := &plannedOut{Body: []PeriodResultDTO{}}
 			for _, r := range list {

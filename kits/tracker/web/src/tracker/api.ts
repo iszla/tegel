@@ -82,7 +82,9 @@ async function unwrap<T>(p: Promise<Result<T>>): Promise<NonNullable<T>> {
 
 export const api = {
   me: async (): Promise<Me | null> => {
-    const { data } = await sdk.trackerMe();
+    const { data, error, response } = await sdk.trackerMe();
+    // Signed in, but not a member of this tenant: signing in again won't help.
+    if (response?.status === 403) throw new Error(error?.detail || "You aren't a member here.");
     return data ?? null;
   },
   types: () => unwrap(sdk.trackerTypes()),

@@ -56,7 +56,7 @@ func periodDTO(p Period) PeriodDTO {
 
 func (t *Tracker) registerPlanningAPI(api *openapi.API) {
 	huma.Register(api, op("trackerPeriods", http.MethodGet, "/periods", "Planning periods, by start"),
-		handle(func(ctx context.Context, _ *struct{}) (*periodsOut, error) {
+		handle(t, func(ctx context.Context, _ *struct{}) (*periodsOut, error) {
 			list, err := t.Periods(ctx)
 			out := &periodsOut{Body: []PeriodDTO{}}
 			for _, p := range list {
@@ -65,12 +65,12 @@ func (t *Tracker) registerPlanningAPI(api *openapi.API) {
 			return out, err
 		}))
 	huma.Register(api, op("trackerCreatePeriod", http.MethodPost, "/periods", "Add a period before the first or after the last (admins)"),
-		handle(func(ctx context.Context, in *struct{ Body PeriodDTO }) (*periodOut, error) {
+		handle(t, func(ctx context.Context, in *struct{ Body PeriodDTO }) (*periodOut, error) {
 			p, err := t.CreatePeriod(ctx, NewPeriod{Name: in.Body.Name, Start: in.Body.Start, End: in.Body.End})
 			return &periodOut{Body: periodDTO(p)}, err
 		}))
 	huma.Register(api, op("trackerRenamePeriod", http.MethodPatch, "/periods/{id}", "Rename a period (admins)"),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			ID   string `path:"id"`
 			Body struct {
 				Name string `json:"name" minLength:"1" maxLength:"80"`
@@ -81,11 +81,11 @@ func (t *Tracker) registerPlanningAPI(api *openapi.API) {
 			return &periodOut{Body: periodDTO(p)}, err
 		}))
 	huma.Register(api, noContent(op("trackerDeletePeriod", http.MethodDelete, "/periods/{id}", "Delete the first or last period, if no task targets it (admins)")),
-		handle(func(ctx context.Context, in *idIn) (*struct{}, error) {
+		handle(t, func(ctx context.Context, in *idIn) (*struct{}, error) {
 			return nil, t.DeletePeriod(ctx, in.ID)
 		}))
 	huma.Register(api, op("trackerPlan", http.MethodGet, "/periods/{id}/plan", "A period's tasks, committed points and capacity per project"),
-		handle(func(ctx context.Context, in *idIn) (*planOut, error) {
+		handle(t, func(ctx context.Context, in *idIn) (*planOut, error) {
 			p, err := t.Plan(ctx, in.ID)
 			if err != nil {
 				return nil, err
@@ -103,12 +103,12 @@ func (t *Tracker) registerPlanningAPI(api *openapi.API) {
 			return &planOut{Body: out}, nil
 		}))
 	huma.Register(api, op("trackerTakePeriodStart", http.MethodPost, "/periods/{id}/start", "Take or retake a started period's start record now (admins)"),
-		handle(func(ctx context.Context, in *idIn) (*periodOut, error) {
+		handle(t, func(ctx context.Context, in *idIn) (*periodOut, error) {
 			p, err := t.TakePeriodStart(ctx, in.ID)
 			return &periodOut{Body: periodDTO(p)}, err
 		}))
 	huma.Register(api, op("trackerPeriodStart", http.MethodGet, "/periods/{id}/start", "The tasks that were in a period when it started"),
-		handle(func(ctx context.Context, in *idIn) (*startOut, error) {
+		handle(t, func(ctx context.Context, in *idIn) (*startOut, error) {
 			list, err := t.PeriodStart(ctx, in.ID)
 			out := &startOut{Body: []StartEntryDTO{}}
 			for _, e := range list {

@@ -99,7 +99,7 @@ func commentDTO(c Comment) CommentDTO {
 
 func (t *Tracker) registerCollabAPI(api *openapi.API) {
 	huma.Register(api, op("trackerComments", http.MethodGet, "/tasks/{ref}/comments", "A task's comments, oldest first"),
-		handle(func(ctx context.Context, in *refIn) (*commentsOut, error) {
+		handle(t, func(ctx context.Context, in *refIn) (*commentsOut, error) {
 			list, err := t.Comments(ctx, in.Ref)
 			out := &commentsOut{Body: []CommentDTO{}}
 			for _, c := range list {
@@ -108,7 +108,7 @@ func (t *Tracker) registerCollabAPI(api *openapi.API) {
 			return out, err
 		}))
 	huma.Register(api, op("trackerAddComment", http.MethodPost, "/tasks/{ref}/comments", "Comment on a task (editors of the task)"),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			Ref  string `path:"ref"`
 			Body NewCommentDTO
 		},
@@ -117,7 +117,7 @@ func (t *Tracker) registerCollabAPI(api *openapi.API) {
 			return &commentOut{Body: commentDTO(c)}, err
 		}))
 	huma.Register(api, op("trackerEditComment", http.MethodPatch, "/comments/{id}", "Edit your comment"),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			ID   string `path:"id"`
 			Body struct {
 				Body string `json:"body" minLength:"1" maxLength:"65536"`
@@ -128,12 +128,12 @@ func (t *Tracker) registerCollabAPI(api *openapi.API) {
 			return &commentOut{Body: commentDTO(c)}, err
 		}))
 	huma.Register(api, noContent(op("trackerDeleteComment", http.MethodDelete, "/comments/{id}", "Delete your comment (leads: any comment)")),
-		handle(func(ctx context.Context, in *idIn) (*struct{}, error) {
+		handle(t, func(ctx context.Context, in *idIn) (*struct{}, error) {
 			return nil, t.DeleteComment(ctx, in.ID)
 		}))
 
 	huma.Register(api, op("trackerWatchers", http.MethodGet, "/tasks/{ref}/watchers", "A task's watchers"),
-		handle(func(ctx context.Context, in *refIn) (*watchersOut, error) {
+		handle(t, func(ctx context.Context, in *refIn) (*watchersOut, error) {
 			w, err := t.Watchers(ctx, in.Ref)
 			me := actor(ctx)
 			watching := false
@@ -143,16 +143,16 @@ func (t *Tracker) registerCollabAPI(api *openapi.API) {
 			return &watchersOut{Body: WatchersDTO{Watchers: orEmpty(w), Watching: watching}}, err
 		}))
 	huma.Register(api, noContent(op("trackerWatch", http.MethodPut, "/tasks/{ref}/watch", "Watch a task")),
-		handle(func(ctx context.Context, in *refIn) (*struct{}, error) {
+		handle(t, func(ctx context.Context, in *refIn) (*struct{}, error) {
 			return nil, t.Watch(ctx, in.Ref)
 		}))
 	huma.Register(api, noContent(op("trackerUnwatch", http.MethodDelete, "/tasks/{ref}/watch", "Stop watching a task")),
-		handle(func(ctx context.Context, in *refIn) (*struct{}, error) {
+		handle(t, func(ctx context.Context, in *refIn) (*struct{}, error) {
 			return nil, t.Unwatch(ctx, in.Ref)
 		}))
 
 	huma.Register(api, noContent(op("trackerSetLabels", http.MethodPut, "/tasks/{ref}/labels", "Replace a task's labels (editors of the task)")),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			Ref  string `path:"ref"`
 			Body LabelsDTO
 		},
@@ -160,7 +160,7 @@ func (t *Tracker) registerCollabAPI(api *openapi.API) {
 			return nil, t.SetLabels(ctx, in.Ref, in.Body.Labels)
 		}))
 	huma.Register(api, op("trackerLabels", http.MethodGet, "/labels", "Labels on tasks you can see, most used first"),
-		handle(func(ctx context.Context, _ *struct{}) (*labelsOut, error) {
+		handle(t, func(ctx context.Context, _ *struct{}) (*labelsOut, error) {
 			list, err := t.Labels(ctx)
 			out := &labelsOut{Body: []LabelCountDTO{}}
 			for _, l := range list {
@@ -173,7 +173,7 @@ func (t *Tracker) registerCollabAPI(api *openapi.API) {
 		return
 	}
 	huma.Register(api, op("trackerInbox", http.MethodGet, "/inbox", "Your inbox, newest first"),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			Unread bool   `query:"unread"`
 			After  string `query:"after"`
 			Limit  int    `query:"limit" minimum:"0" maximum:"200"`
@@ -189,20 +189,20 @@ func (t *Tracker) registerCollabAPI(api *openapi.API) {
 			return out, err
 		}))
 	huma.Register(api, op("trackerInboxUnread", http.MethodGet, "/inbox/unread", "Your unread count"),
-		handle(func(ctx context.Context, _ *struct{}) (*unreadOut, error) {
+		handle(t, func(ctx context.Context, _ *struct{}) (*unreadOut, error) {
 			n, err := t.inbox.Unread(ctx)
 			return &unreadOut{Body: UnreadDTO{Unread: n}}, err
 		}))
 	huma.Register(api, noContent(op("trackerInboxRead", http.MethodPost, "/inbox/{id}/read", "Mark an entry read")),
-		handle(func(ctx context.Context, in *idIn) (*struct{}, error) {
+		handle(t, func(ctx context.Context, in *idIn) (*struct{}, error) {
 			return nil, t.inbox.MarkRead(ctx, in.ID)
 		}))
 	huma.Register(api, noContent(op("trackerInboxReadAll", http.MethodPost, "/inbox/read", "Mark everything read")),
-		handle(func(ctx context.Context, _ *struct{}) (*struct{}, error) {
+		handle(t, func(ctx context.Context, _ *struct{}) (*struct{}, error) {
 			return nil, t.inbox.MarkAllRead(ctx)
 		}))
 	huma.Register(api, op("trackerInboxPrefs", http.MethodGet, "/inbox/prefs", "Which notifications you get"),
-		handle(func(ctx context.Context, _ *struct{}) (*inboxPrefsOut, error) {
+		handle(t, func(ctx context.Context, _ *struct{}) (*inboxPrefsOut, error) {
 			prefs, err := t.inbox.Prefs(ctx)
 			out := &inboxPrefsOut{Body: []InboxPrefDTO{}}
 			for _, p := range prefs {
@@ -211,7 +211,7 @@ func (t *Tracker) registerCollabAPI(api *openapi.API) {
 			return out, err
 		}))
 	huma.Register(api, noContent(op("trackerSetInboxPref", http.MethodPut, "/inbox/prefs/{id}", "Turn a kind of notification on or off")),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			ID   string `path:"id"`
 			Body struct {
 				On bool `json:"on"`
@@ -239,7 +239,7 @@ type (
 
 func (t *Tracker) registerViewAPI(api *openapi.API) {
 	huma.Register(api, op("trackerSavedViews", http.MethodGet, "/views", "Saved views you can see"),
-		handle(func(ctx context.Context, _ *struct{}) (*savedViewsOut, error) {
+		handle(t, func(ctx context.Context, _ *struct{}) (*savedViewsOut, error) {
 			list, err := t.SavedViews(ctx)
 			out := &savedViewsOut{Body: []SavedViewDTO{}}
 			for _, v := range list {
@@ -248,12 +248,12 @@ func (t *Tracker) registerViewAPI(api *openapi.API) {
 			return out, err
 		}))
 	huma.Register(api, op("trackerSaveView", http.MethodPost, "/views", "Save a view (project: leads; tenant: admins)"),
-		handle(func(ctx context.Context, in *struct{ Body SavedViewDTO }) (*savedViewOut, error) {
+		handle(t, func(ctx context.Context, in *struct{ Body SavedViewDTO }) (*savedViewOut, error) {
 			v, err := t.SaveView(ctx, SavedView(in.Body))
 			return &savedViewOut{Body: SavedViewDTO(v)}, err
 		}))
 	huma.Register(api, noContent(op("trackerDeleteView", http.MethodDelete, "/views/{id}", "Delete a saved view")),
-		handle(func(ctx context.Context, in *idIn) (*struct{}, error) {
+		handle(t, func(ctx context.Context, in *idIn) (*struct{}, error) {
 			return nil, t.DeleteView(ctx, in.ID)
 		}))
 }

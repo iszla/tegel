@@ -43,7 +43,7 @@ At `/tracker`. The list's filters live in the URL, so views can be shared; which
 
 ## Who may do what
 
-Access goes through `modules/authz`, with scopes `*` (the tenant) and `project:<id>`:
+Access goes through `modules/authz`, with scopes `*` (the tenant) and `project:<id>`. Only the tenant's members (authz membership) and apps with a grant in it reach the API at all; anyone else signed in gets 403, and people search finds members only:
 
 | Role (default) | Permissions |
 |---|---|

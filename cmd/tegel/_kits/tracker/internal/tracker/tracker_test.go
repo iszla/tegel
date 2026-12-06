@@ -3,7 +3,9 @@ package tracker_test
 import (
 	"context"
 	"errors"
+	"maps"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -57,7 +59,17 @@ func (f fakePeople) Get(_ context.Context, ids []string) (map[string]tracker.Per
 	return out, nil
 }
 
-func (f fakePeople) Search(context.Context, string, int) ([]tracker.Person, error) { return nil, nil }
+// Search finds everyone whose name contains q, like LocalPeople: users,
+// not members of a tenant.
+func (f fakePeople) Search(_ context.Context, q string, limit int) ([]tracker.Person, error) {
+	out := []tracker.Person{}
+	for _, id := range slices.Sorted(maps.Keys(f)) {
+		if len(out) < limit && strings.Contains(strings.ToLower(f[id]), strings.ToLower(q)) {
+			out = append(out, tracker.Person{ID: id, Name: f[id]})
+		}
+	}
+	return out, nil
+}
 
 func start(t testing.TB) *env {
 	t.Helper()

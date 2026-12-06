@@ -12,6 +12,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/iszla/tegel/modules/auth"
+	"github.com/iszla/tegel/modules/authz"
 	"github.com/iszla/tegel/modules/inbox"
 	"github.com/iszla/tegel/modules/markdown"
 	"github.com/iszla/tegel/modules/openapi"
@@ -307,20 +308,44 @@ func apiError(err error) error {
 }
 
 // signedIn answers 404 without a tenant and 401 without a user.
-func signedIn(ctx context.Context) error {
+func (t *Tracker) signedIn(ctx context.Context) error {
 	if _, ok := tenant.Lookup(ctx); !ok {
 		return huma.Error404NotFound("")
 	}
-	if _, ok := auth.From(ctx); !ok {
+	p, ok := auth.From(ctx)
+	if !ok {
 		return huma.Error401Unauthorized("sign in")
+	}
+	member, err := t.member(ctx, p)
+	if err != nil {
+		return apiError(err)
+	}
+	if !member {
+		return huma.Error403Forbidden(errNotMember)
 	}
 	return nil
 }
 
-// handle wraps a handler with the sign-in check and error mapping.
-func handle[I, O any](fn func(ctx context.Context, in *I) (*O, error)) func(context.Context, *I) (*O, error) {
+const errNotMember = "not a member of this tenant"
+
+// member reports whether p belongs to the tenant: a user who is one of
+// its members (authz membership), or an app with a grant in it. Anyone
+// else signed in, such as another tenant's member in host or path mode,
+// sees nothing of the tracker, not even its people, types or statuses.
+func (t *Tracker) member(ctx context.Context, p *auth.Principal) (bool, error) {
+	kind, id, _ := strings.Cut(authz.SubjectOf(p), ":")
+	if kind == "user" {
+		return t.az.IsMember(ctx, id)
+	}
+	scopes, all, err := t.az.Scopes(ctx, PermView)
+	return all || len(scopes) > 0, err
+}
+
+// handle wraps a handler with the sign-in and membership check and error
+// mapping.
+func handle[I, O any](t *Tracker, fn func(ctx context.Context, in *I) (*O, error)) func(context.Context, *I) (*O, error) {
 	return func(ctx context.Context, in *I) (*O, error) {
-		if err := signedIn(ctx); err != nil {
+		if err := t.signedIn(ctx); err != nil {
 			return nil, err
 		}
 		out, err := fn(ctx, in)
@@ -393,12 +418,12 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 	t.registerReportAPI(api)
 	t.registerAppAPI(api)
 
-	huma.Register(api, op("trackerMe", http.MethodGet, "/me", "The signed-in user"), handle(func(ctx context.Context, _ *struct{}) (*meOut, error) {
+	huma.Register(api, op("trackerMe", http.MethodGet, "/me", "The signed-in user"), handle(t, func(ctx context.Context, _ *struct{}) (*meOut, error) {
 		me, err := t.Me(ctx)
 		return &meOut{Body: MeDTO(me)}, err
 	}))
 
-	huma.Register(api, op("trackerTypes", http.MethodGet, "/types", "Task types"), handle(func(ctx context.Context, _ *struct{}) (*typesOut, error) {
+	huma.Register(api, op("trackerTypes", http.MethodGet, "/types", "Task types"), handle(t, func(ctx context.Context, _ *struct{}) (*typesOut, error) {
 		types, err := t.Types(ctx)
 		out := &typesOut{Body: []TypeDTO{}}
 		for _, ty := range types {
@@ -407,7 +432,7 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 		return out, err
 	}))
 
-	huma.Register(api, op("trackerStatuses", http.MethodGet, "/statuses", "Statuses"), handle(func(ctx context.Context, _ *struct{}) (*statusesOut, error) {
+	huma.Register(api, op("trackerStatuses", http.MethodGet, "/statuses", "Statuses"), handle(t, func(ctx context.Context, _ *struct{}) (*statusesOut, error) {
 		statuses, err := t.Statuses(ctx)
 		out := &statusesOut{Body: []StatusDTO{}}
 		for _, s := range statuses {
@@ -417,7 +442,7 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 	}))
 
 	huma.Register(api, op("trackerPutStatus", http.MethodPut, "/statuses/{id}", "Create or change a status; a new category applies to its tasks from now on (admins)"),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			ID   string `path:"id"`
 			Body struct {
 				Name     string `json:"name" minLength:"1" maxLength:"60"`
@@ -433,7 +458,7 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, op("trackerDeleteStatus", http.MethodDelete, "/statuses/{id}", "Delete a status no task uses (admins)"),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			ID string `path:"id"`
 		},
 		) (*struct{}, error) {
@@ -441,7 +466,7 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, op("trackerProjects", http.MethodGet, "/projects", "Projects the caller can see"),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			Archived bool `query:"archived"`
 		},
 		) (*projectsOut, error) {
@@ -454,19 +479,19 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, op("trackerCreateProject", http.MethodPost, "/projects", "Create a project"),
-		handle(func(ctx context.Context, in *struct{ Body NewProjectDTO }) (*projectOut, error) {
+		handle(t, func(ctx context.Context, in *struct{ Body NewProjectDTO }) (*projectOut, error) {
 			p, err := t.CreateProject(ctx, NewProject{Key: in.Body.Key, Name: in.Body.Name, Private: in.Body.Private})
 			return &projectOut{Body: projectDTO(p)}, err
 		}))
 
 	huma.Register(api, op("trackerProject", http.MethodGet, "/projects/{ref}", "A project, by id or key"),
-		handle(func(ctx context.Context, in *refIn) (*projectOut, error) {
+		handle(t, func(ctx context.Context, in *refIn) (*projectOut, error) {
 			p, err := t.Project(ctx, in.Ref)
 			return &projectOut{Body: projectDTO(p)}, err
 		}))
 
 	huma.Register(api, op("trackerRenameProjectKey", http.MethodPut, "/projects/{ref}/key", "Change a project's key; old keys keep working"),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			Ref  string `path:"ref"`
 			Body struct {
 				Key string `json:"key"`
@@ -486,7 +511,7 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 
 	archiveOp := op("trackerArchiveProject", http.MethodPost, "/projects/{ref}/archive", "Archive or restore a project")
 	archiveOp.DefaultStatus = http.StatusNoContent
-	huma.Register(api, archiveOp, handle(func(ctx context.Context, in *archiveIn) (*struct{}, error) {
+	huma.Register(api, archiveOp, handle(t, func(ctx context.Context, in *archiveIn) (*struct{}, error) {
 		p, err := t.Project(ctx, in.Ref)
 		if err != nil {
 			return nil, err
@@ -495,7 +520,7 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 	}))
 
 	huma.Register(api, op("trackerBoards", http.MethodGet, "/boards", "Boards of projects the caller can see"),
-		handle(func(ctx context.Context, _ *struct{}) (*boardsOut, error) {
+		handle(t, func(ctx context.Context, _ *struct{}) (*boardsOut, error) {
 			boards, err := t.Boards(ctx)
 			out := &boardsOut{Body: []BoardDTO{}}
 			for _, b := range boards {
@@ -505,14 +530,14 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, op("trackerCreateBoard", http.MethodPost, "/boards", "Create a board (project leads)"),
-		handle(func(ctx context.Context, in *struct{ Body BoardDTO }) (*boardOut, error) {
+		handle(t, func(ctx context.Context, in *struct{ Body BoardDTO }) (*boardOut, error) {
 			d := in.Body
 			b, err := t.CreateBoard(ctx, NewBoard{ProjectID: d.ProjectID, Name: d.Name, Filter: d.Filter.filter(), Columns: d.board().Columns, GroupBy: d.GroupBy, DoneDays: d.DoneDays})
 			return &boardOut{Body: boardDTO(b)}, err
 		}))
 
 	huma.Register(api, op("trackerBoard", http.MethodGet, "/boards/{id}", "A board"),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			ID string `path:"id"`
 		},
 		) (*boardOut, error) {
@@ -521,7 +546,7 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, op("trackerUpdateBoard", http.MethodPut, "/boards/{id}", "Change a board (project leads)"),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			ID   string `path:"id"`
 			Body BoardDTO
 		},
@@ -536,7 +561,7 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, op("trackerDeleteBoard", http.MethodDelete, "/boards/{id}", "Delete a board (project leads)"),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			ID string `path:"id"`
 		},
 		) (*struct{}, error) {
@@ -544,7 +569,7 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, op("trackerBoardView", http.MethodGet, "/boards/{id}/view", "A board with its cards and the live sequence"),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			ID string `path:"id"`
 		},
 		) (*boardViewOut, error) {
@@ -564,13 +589,13 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, op("trackerCreateTask", http.MethodPost, "/tasks", "Create a task"),
-		handle(func(ctx context.Context, in *struct{ Body NewTaskDTO }) (*taskOut, error) {
+		handle(t, func(ctx context.Context, in *struct{ Body NewTaskDTO }) (*taskOut, error) {
 			task, err := t.CreateTask(ctx, NewTask(in.Body))
 			return &taskOut{Body: taskDTO(task)}, err
 		}))
 
 	huma.Register(api, op("trackerQueryTasks", http.MethodPost, "/tasks/query", "Tasks the caller can see that match a filter"),
-		handle(func(ctx context.Context, in *struct{ Body QueryDTO }) (*tasksOut, error) {
+		handle(t, func(ctx context.Context, in *struct{ Body QueryDTO }) (*tasksOut, error) {
 			tasks, err := t.List(ctx, ListOptions{Filter: in.Body.Filter.filter(), Archived: in.Body.Archived, Limit: in.Body.Limit, Offset: in.Body.Offset})
 			out := &tasksOut{Body: []TaskDTO{}}
 			for _, task := range tasks {
@@ -580,7 +605,7 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, op("trackerTask", http.MethodGet, "/tasks/{ref}", "A task, by id or key (current or old)"),
-		handle(func(ctx context.Context, in *refIn) (*taskOut, error) {
+		handle(t, func(ctx context.Context, in *refIn) (*taskOut, error) {
 			task, err := t.Task(ctx, in.Ref)
 			if err != nil {
 				return nil, err
@@ -591,7 +616,7 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, op("trackerUpdateTask", http.MethodPatch, "/tasks/{ref}", "Change a task"),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			Ref  string `path:"ref"`
 			Body PatchDTO
 		},
@@ -606,12 +631,12 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 
 	archiveTask := op("trackerArchiveTask", http.MethodPost, "/tasks/{ref}/archive", "Archive or restore a task and its subtree")
 	archiveTask.DefaultStatus = http.StatusNoContent
-	huma.Register(api, archiveTask, handle(func(ctx context.Context, in *archiveIn) (*struct{}, error) {
+	huma.Register(api, archiveTask, handle(t, func(ctx context.Context, in *archiveIn) (*struct{}, error) {
 		return nil, t.Archive(ctx, in.Ref, in.Body.Archived)
 	}))
 
 	huma.Register(api, op("trackerTaskHistory", http.MethodGet, "/tasks/{ref}/history", "A task's changes, oldest first"),
-		handle(func(ctx context.Context, in *refIn) (*historyOut, error) {
+		handle(t, func(ctx context.Context, in *refIn) (*historyOut, error) {
 			changes, err := t.History(ctx, in.Ref)
 			out := &historyOut{Body: []ChangeDTO{}}
 			for _, c := range changes {
@@ -621,7 +646,7 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, op("trackerMembers", http.MethodGet, "/members", "Members of the tenant (admins)"),
-		handle(func(ctx context.Context, _ *struct{}) (*membersOut, error) {
+		handle(t, func(ctx context.Context, _ *struct{}) (*membersOut, error) {
 			members, err := t.Members(ctx)
 			out := &membersOut{Body: []MemberDTO{}}
 			for _, m := range members {
@@ -631,7 +656,7 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, noContent(op("trackerAddMember", http.MethodPost, "/members", "Add a member (admins)")),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			Body struct {
 				ID string `json:"id" minLength:"1"`
 			}
@@ -641,7 +666,7 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, op("trackerRemoveMember", http.MethodDelete, "/members/{id}", "Remove a member and their roles (admins)"),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			ID string `path:"id"`
 		},
 		) (*struct{}, error) {
@@ -649,7 +674,7 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, op("trackerProjectAccess", http.MethodGet, "/projects/{ref}/access", "Roles held on a project (leads)"),
-		handle(func(ctx context.Context, in *refIn) (*accessOut, error) {
+		handle(t, func(ctx context.Context, in *refIn) (*accessOut, error) {
 			p, err := t.Project(ctx, in.Ref)
 			if err != nil {
 				return nil, err
@@ -663,7 +688,7 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, noContent(op("trackerSetProjectRole", http.MethodPut, "/projects/{ref}/access", "Give a subject a role on a project, replacing its roles there (leads)")),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			Ref  string `path:"ref"`
 			Body AccessDTO
 		},
@@ -676,7 +701,7 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 		}))
 
 	huma.Register(api, op("trackerPeople", http.MethodGet, "/people", "Find people by name, or look them up by id"),
-		handle(func(ctx context.Context, in *struct {
+		handle(t, func(ctx context.Context, in *struct {
 			Q   string   `query:"q" maxLength:"100"`
 			IDs []string `query:"ids" maxItems:"200" doc:"look these up instead of searching"`
 		},
@@ -695,7 +720,7 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 				}
 				return out, err
 			}
-			people, err := t.people.Search(ctx, in.Q, 20)
+			people, err := t.searchMembers(ctx, in.Q, 20)
 			for _, p := range people {
 				out.Body = append(out.Body, PersonDTO(p))
 			}

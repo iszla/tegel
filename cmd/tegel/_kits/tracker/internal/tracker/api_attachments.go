@@ -46,7 +46,7 @@ func (t *Tracker) registerAttachmentAPI(api *openapi.API) {
 		return
 	}
 	huma.Register(api, op("trackerAttachments", http.MethodGet, "/tasks/{ref}/attachments", "A task's files (upload with a multipart POST to the same path)"),
-		handle(func(ctx context.Context, in *refIn) (*attachmentsOut, error) {
+		handle(t, func(ctx context.Context, in *refIn) (*attachmentsOut, error) {
 			list, err := t.Attachments(ctx, in.Ref)
 			out := &attachmentsOut{Body: []AttachmentDTO{}}
 			for _, a := range list {
@@ -55,7 +55,7 @@ func (t *Tracker) registerAttachmentAPI(api *openapi.API) {
 			return out, err
 		}))
 	huma.Register(api, noContent(op("trackerDeleteAttachment", http.MethodDelete, "/attachments/{id}", "Delete your file (leads: any file)")),
-		handle(func(ctx context.Context, in *idIn) (*struct{}, error) {
+		handle(t, func(ctx context.Context, in *idIn) (*struct{}, error) {
 			return nil, t.DeleteAttachment(ctx, in.ID)
 		}))
 }
@@ -130,8 +130,18 @@ func (t *Tracker) rawSignedIn(w http.ResponseWriter, r *http.Request) bool {
 		problem.Write(w, r, problem.New(http.StatusNotFound, ""))
 		return false
 	}
-	if _, ok := auth.From(r.Context()); !ok {
+	p, ok := auth.From(r.Context())
+	if !ok {
 		problem.Write(w, r, problem.New(http.StatusUnauthorized, "sign in"))
+		return false
+	}
+	member, err := t.member(r.Context(), p)
+	if err != nil {
+		rawError(w, r, err)
+		return false
+	}
+	if !member {
+		problem.Write(w, r, problem.New(http.StatusForbidden, errNotMember))
 		return false
 	}
 	return true
