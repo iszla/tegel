@@ -11,11 +11,22 @@ import (
 )
 
 // Run runs the command named on the command line ("serve" by default) until
-// SIGINT or SIGTERM, then exits the process with status 1 on error.
+// SIGINT or SIGTERM, then exits the process with status 1 on error. A
+// second signal during the graceful shutdown ends the process at once.
 func (a *App) Run() {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	sigs := make(chan os.Signal, 1)
+	signal.Notify(sigs, os.Interrupt, syscall.SIGTERM)
+	ctx, cancel := context.WithCancel(context.Background())
+	go func() {
+		if _, ok := <-sigs; ok {
+			signal.Stop(sigs) // default handling again before shutdown starts
+			cancel()
+		}
+	}()
 	err := a.RunContext(ctx)
-	stop()
+	signal.Stop(sigs)
+	close(sigs)
+	cancel()
 	_ = a.logging.Close()
 	if err != nil {
 		fmt.Fprintln(a.opts.stderr, "error:", err)

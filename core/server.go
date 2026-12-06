@@ -223,7 +223,9 @@ func (a *App) Stopping() <-chan struct{} {
 }
 
 // Stop turns readiness off, waits the drain delay, shuts the servers down
-// gracefully and stops module hooks in reverse order. It is safe to call
+// gracefully and stops module hooks in reverse order. Servers still busy
+// after shutdown_timeout are closed, cancelling their requests' contexts;
+// the hooks then get a shutdown_timeout of their own. It is safe to call
 // more than once.
 func (a *App) Stop(ctx context.Context) error {
 	if a.running == nil {
@@ -237,18 +239,23 @@ func (a *App) Stop(ctx context.Context) error {
 		case <-ctx.Done():
 		}
 	}
-	ctx, cancel := context.WithTimeout(ctx, a.server.ShutdownTimeout)
+	drainCtx, cancel := context.WithTimeout(ctx, a.server.ShutdownTimeout)
 	defer cancel()
 
 	var errs []error
 	for _, rs := range a.running.servers {
-		if err := rs.srv.Shutdown(ctx); err != nil {
+		if err := rs.srv.Shutdown(drainCtx); err != nil {
 			errs = append(errs, fmt.Errorf("shutdown %s server: %w", rs.name, err))
+			_ = rs.srv.Close() // handlers that ignored Stopping see their context end
 		}
 		<-rs.done
 	}
 	a.running.servers = nil
-	errs = append(errs, a.stopHooks(ctx))
+	// A drain that used up its time must not leave the hooks (flushing
+	// telemetry, closing pools) an expired context.
+	hookCtx, cancelHooks := context.WithTimeout(ctx, a.server.ShutdownTimeout)
+	defer cancelHooks()
+	errs = append(errs, a.stopHooks(hookCtx))
 	a.running = nil
 	a.log.InfoContext(ctx, "stopped")
 	return errors.Join(errs...)

@@ -22,7 +22,8 @@ type ServerConfig struct {
 	ReadTimeout       time.Duration `config:"read_timeout"`
 	WriteTimeout      time.Duration `config:"write_timeout"`
 	IdleTimeout       time.Duration `config:"idle_timeout"`
-	// ShutdownTimeout bounds graceful shutdown of servers and module hooks.
+	// ShutdownTimeout bounds the graceful server drain (then servers are
+	// closed) and, separately, the module stop hooks.
 	ShutdownTimeout time.Duration `config:"shutdown_timeout"`
 	// DrainDelay keeps serving after readiness turns down at shutdown, so load
 	// balancers stop sending traffic before connections close.

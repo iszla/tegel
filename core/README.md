@@ -69,7 +69,7 @@ Unknown keys, unknown sections, `TEGEL_` env vars that no key reads (a misspelli
 | `server.read_timeout` | `30s` | |
 | `server.write_timeout` | `1m` | |
 | `server.idle_timeout` | `2m` | |
-| `server.shutdown_timeout` | `30s` | covers server drain and module stop hooks |
+| `server.shutdown_timeout` | `30s` | for the server drain; requests still open then are cut off. Module stop hooks get the same time again. A second SIGINT/SIGTERM ends the process at once |
 | `server.drain_delay` | `0s` | keep serving after readiness turns down (behind load balancers) |
 | `server.max_body_bytes` | `4194304` | `0` = unlimited; raise it per route with `middleware.MaxBody(n)`. It counts the whole body, so modules/connect lifts it for its services and limits each message instead |
 | `server.trusted_proxies` | | IPs/CIDRs of reverse proxies whose `X-Forwarded-For` sets `r.RemoteAddr` (rightmost untrusted hop) |

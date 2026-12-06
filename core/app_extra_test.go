@@ -321,6 +321,50 @@ func TestStoppingEndsLongLivedRequests(t *testing.T) {
 	}
 }
 
+// When the drain times out, the servers are closed (handlers see their
+// request context end) and the stop hooks still get time of their own.
+func TestShutdownTimeoutClosesServersAndLeavesHooksTime(t *testing.T) {
+	h := newApp(t, nil, "TEGEL_SERVER_SHUTDOWN_TIMEOUT=200ms")
+	entered, finished := make(chan struct{}), make(chan struct{})
+	h.app.Routes(func(r chi.Router) {
+		r.Get("/stuck", func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusOK)
+			_ = http.NewResponseController(w).Flush()
+			close(entered)
+			<-r.Context().Done() // ignores Stopping()
+			close(finished)
+		})
+	})
+	var hookErr error
+	h.app.Hook(core.Hook{Name: "flush", Stop: func(ctx context.Context) error {
+		hookErr = ctx.Err()
+		return nil
+	}})
+	if err := h.app.Start(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	go func() {
+		res, err := http.Get("http://" + h.app.Addr() + "/stuck") //nolint:noctx // test
+		if err == nil {
+			_, _ = io.Copy(io.Discard, res.Body)
+			_ = res.Body.Close()
+		}
+	}()
+	<-entered
+	err := h.app.Stop(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "shutdown http server") {
+		t.Fatalf("stop: %v", err)
+	}
+	select {
+	case <-finished:
+	case <-time.After(2 * time.Second):
+		t.Fatal("handler still running after Stop: servers were not closed")
+	}
+	if hookErr != nil {
+		t.Fatalf("stop hook got a done context: %v", hookErr)
+	}
+}
+
 // A certificate that can't be loaded fails Start, instead of leaving a
 // bound port that never answers while readiness says yes.
 func TestStartFailsOnBadTLSFiles(t *testing.T) {
