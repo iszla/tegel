@@ -130,6 +130,47 @@ func TestPlanAndPeriodStart(t *testing.T) {
 	}
 }
 
+func TestPeriodCreatedAfterItsStartWaitsForAnAdminsRecord(t *testing.T) {
+	w := newWorld(t)
+	now := time.Date(2026, 12, 6, 10, 0, 0, 0, time.UTC)
+	w.tr.SetClock(func() time.Time { return now })
+	q4, err := w.tr.CreatePeriod(w.as("olle"), tracker.NewPeriod{Name: "Q4", Start: "2026-10-01", End: "2026-12-31"})
+	w.must(err)
+	q1, err := w.tr.CreatePeriod(w.as("olle"), tracker.NewPeriod{Name: "Q1", Start: "2027-01-01", End: "2027-03-31"})
+	w.must(err)
+	w.create("anna", tracker.NewTask{ProjectID: w.be.ID, TypeID: "task", Title: "A", Estimate: 3, PeriodID: q4.ID})
+
+	// The job leaves a period created after it started alone: whatever
+	// targets it so soon after setup isn't its plan.
+	if n, err := w.tr.RecordPeriodStarts(w.in("acme"), now.Add(time.Hour)); err != nil || n != 0 {
+		t.Fatalf("job recorded a period created after its start: %d %v", n, err)
+	}
+	if ps, _ := w.tr.Periods(w.as("anna")); !ps[0].Started.IsZero() {
+		t.Fatalf("q4 marked started: %+v", ps[0])
+	}
+
+	if _, err := w.tr.TakePeriodStart(w.as("anna"), q4.ID); !errors.Is(err, tracker.ErrForbidden) {
+		t.Fatalf("member takes the start record: %v", err)
+	}
+	if _, err := w.tr.TakePeriodStart(w.as("olle"), q1.ID); !errors.Is(err, tracker.ErrInvalid) {
+		t.Fatalf("start record of a period not yet started: %v", err)
+	}
+	p, err := w.tr.TakePeriodStart(w.as("olle"), q4.ID)
+	w.must(err)
+	if !p.Started.Equal(now) {
+		t.Fatalf("started %v", p.Started)
+	}
+	w.create("anna", tracker.NewTask{ProjectID: w.be.ID, TypeID: "task", Title: "B", Estimate: 5, PeriodID: q4.ID})
+	// Retaking replaces the record.
+	_, err = w.tr.TakePeriodStart(w.as("olle"), q4.ID)
+	w.must(err)
+	start, err := w.tr.PeriodStart(w.as("olle"), q4.ID)
+	w.must(err)
+	if len(start) != 2 {
+		t.Fatalf("retaken record has %d tasks", len(start))
+	}
+}
+
 func TestCapacityFromThroughput(t *testing.T) {
 	w := newWorld(t)
 	q1, err := w.tr.CreatePeriod(w.as("olle"), tracker.NewPeriod{Name: "Q1", Start: "2027-01-01", End: "2027-03-31"})

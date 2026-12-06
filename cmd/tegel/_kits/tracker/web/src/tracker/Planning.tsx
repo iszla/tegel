@@ -96,10 +96,29 @@ export function Planning({ id }: { id?: string }) {
             {week >= 1 && week <= weeks && ` · week ${week} of ${weeks}`}
             {period.started
               ? ` · plan recorded at the start, ${fmt(period.started.slice(0, 10))}, for “planned vs. delivered”`
-              : period.start > today && ` · the plan is recorded when the period starts`}
+              : period.start > today
+                ? ` · the plan is recorded when the period starts`
+                : ` · no plan recorded at the start yet`}
           </p>
         </div>
-        <div className="actions">{me.admin && !next && <AddPeriod periods={periods} onAdded={loadPeriods} compact />}</div>
+        <div className="actions">
+          {me.admin && period.start <= today && (
+            <button
+              type="button"
+              className="btn"
+              title="Record which tasks target the period now, for “planned vs. delivered”"
+              onClick={() =>
+                api.takePeriodStart(period.id).then(
+                  () => void loadPeriods(),
+                  (e: Error) => setError(e.message),
+                )
+              }
+            >
+              {period.started ? "Retake start record" : "Record plan now"}
+            </button>
+          )}
+          {me.admin && !next && <AddPeriod periods={periods} onAdded={loadPeriods} compact />}
+        </div>
       </div>
       {error && (
         <p role="alert" className="form-error">

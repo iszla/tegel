@@ -161,6 +161,7 @@ export const api = {
   renamePeriod: (id: string, name: string) => unwrap(sdk.trackerRenamePeriod({ path: { id }, body: { name } })),
   deletePeriod: (id: string) => unwrap(sdk.trackerDeletePeriod({ path: { id } })),
   plan: (id: string) => unwrap(sdk.trackerPlan({ path: { id } })),
+  takePeriodStart: (id: string) => unwrap(sdk.trackerTakePeriodStart({ path: { id } })),
   setWorklogs: (ref: string, worklogs: boolean) => unwrap(sdk.trackerSetProjectWorklogs({ path: { ref }, body: { worklogs } })),
   logTime: (body: { day: string; taskId?: string; projectId?: string; minutes: number }) => unwrap(sdk.trackerLogTime({ body: body as Worklog })),
   myWorklogs: (from: string, to: string) => unwrap(sdk.trackerMyWorklogs({ query: { from, to } })).then((l) => l ?? []),

@@ -102,6 +102,11 @@ func (t *Tracker) registerPlanningAPI(api *openapi.API) {
 			}
 			return &planOut{Body: out}, nil
 		}))
+	huma.Register(api, op("trackerTakePeriodStart", http.MethodPost, "/periods/{id}/start", "Take or retake a started period's start record now (admins)"),
+		handle(func(ctx context.Context, in *idIn) (*periodOut, error) {
+			p, err := t.TakePeriodStart(ctx, in.ID)
+			return &periodOut{Body: periodDTO(p)}, err
+		}))
 	huma.Register(api, op("trackerPeriodStart", http.MethodGet, "/periods/{id}/start", "The tasks that were in a period when it started"),
 		handle(func(ctx context.Context, in *idIn) (*startOut, error) {
 			list, err := t.PeriodStart(ctx, in.ID)

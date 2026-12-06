@@ -3922,6 +3922,45 @@
         "tags": [
           "tracker"
         ]
+      },
+      "post": {
+        "operationId": "trackerTakePeriodStart",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeriodDTO"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Take or retake a started period's start record now (admins)",
+        "tags": [
+          "tracker"
+        ]
       }
     },
     "/api/tracker/prefs/{view}": {

@@ -2093,6 +2093,33 @@ export type TrackerPeriodStartResponses = {
 
 export type TrackerPeriodStartResponse = TrackerPeriodStartResponses[keyof TrackerPeriodStartResponses];
 
+export type TrackerTakePeriodStartData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/tracker/periods/{id}/start';
+};
+
+export type TrackerTakePeriodStartErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerTakePeriodStartError = TrackerTakePeriodStartErrors[keyof TrackerTakePeriodStartErrors];
+
+export type TrackerTakePeriodStartResponses = {
+  /**
+   * Created
+   */
+  201: PeriodDto;
+};
+
+export type TrackerTakePeriodStartResponse = TrackerTakePeriodStartResponses[keyof TrackerTakePeriodStartResponses];
+
 export type TrackerViewPrefsData = {
   body?: never;
   path: {

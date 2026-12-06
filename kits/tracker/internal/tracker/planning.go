@@ -74,8 +74,8 @@ func (t *Tracker) CreatePeriod(ctx context.Context, np NewPeriod) (Period, error
 			return fmt.Errorf("%w: a new period starts on %s or ends the day before %s", ErrInvalid, nextDay(last), first)
 		}
 		p.ID = newID("per_")
-		_, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_periods (tenant_id, id, name, start_date, end_date) VALUES ($1, $2, $3, $4, $5)`),
-			tenantID, p.ID, p.Name, p.Start, p.End)
+		_, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_periods (tenant_id, id, name, start_date, end_date, created_ms) VALUES ($1, $2, $3, $4, $5, $6)`),
+			tenantID, p.ID, p.Name, p.Start, p.End, t.millis())
 		return err
 	})
 	return p, err
@@ -373,22 +373,28 @@ type StartEntry struct {
 
 // RecordPeriodStarts records, once, which tasks target each period that
 // has started by now and not yet ended. It returns the rows written. The
-// hourly tracker-period-start job runs it for every tenant.
+// hourly tracker-period-start job runs it for every tenant. A period added
+// after its start date is left to an admin (TakePeriodStart): what
+// targets it so soon after it was added isn't its plan.
 func (t *Tracker) RecordPeriodStarts(ctx context.Context, now time.Time) (int, error) {
 	today := now.UTC().Format(dateLayout)
 	n := 0
 	err := t.tx(ctx, func(tx *sql.Tx, tenantID string) error {
-		rows, err := tx.QueryContext(ctx, t.q(`SELECT id FROM tracker_periods WHERE tenant_id = $1 AND started_ms = 0 AND start_date <= $2 AND end_date >= $3`),
+		rows, err := tx.QueryContext(ctx, t.q(`SELECT id, start_date, created_ms FROM tracker_periods WHERE tenant_id = $1 AND started_ms = 0 AND start_date <= $2 AND end_date >= $3`),
 			tenantID, today, today)
 		if err != nil {
 			return err
 		}
 		var ids []string
 		for rows.Next() {
-			var id string
-			if err := rows.Scan(&id); err != nil {
+			var id, start string
+			var created int64
+			if err := rows.Scan(&id, &start, &created); err != nil {
 				_ = rows.Close()
 				return err
+			}
+			if created != 0 && time.UnixMilli(created).UTC().Format(dateLayout) > start {
+				continue
 			}
 			ids = append(ids, id)
 		}
@@ -397,21 +403,60 @@ func (t *Tracker) RecordPeriodStarts(ctx context.Context, now time.Time) (int, e
 			return err
 		}
 		for _, id := range ids {
-			res, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_period_starts (tenant_id, period_id, task_id, project_id, estimate)
-SELECT tenant_id, CAST($1 AS TEXT), id, project_id, estimate FROM tracker_tasks WHERE tenant_id = $2 AND period_id = $3 AND archived_ms = 0`),
-				id, tenantID, id)
+			added, err := t.recordStart(ctx, tx, tenantID, id, now)
 			if err != nil {
 				return err
 			}
-			added, _ := res.RowsAffected()
-			n += int(added)
-			if _, err := tx.ExecContext(ctx, t.q(`UPDATE tracker_periods SET started_ms = $1 WHERE tenant_id = $2 AND id = $3`), now.UnixMilli(), tenantID, id); err != nil {
-				return err
-			}
+			n += added
 		}
 		return nil
 	})
 	return n, err
+}
+
+// TakePeriodStart takes (or retakes) a started period's start record now,
+// replacing any earlier one: for a period added after it started, or a
+// record taken too early. The caller needs PermAdmin.
+func (t *Tracker) TakePeriodStart(ctx context.Context, periodID string) (Period, error) {
+	if err := t.can(ctx, t.db, PermAdmin, authz.All); err != nil {
+		return Period{}, err
+	}
+	now := t.now()
+	var p Period
+	err := t.tx(ctx, func(tx *sql.Tx, tenantID string) error {
+		var err error
+		if p, err = t.period(ctx, tx, tenantID, periodID); err != nil {
+			return err
+		}
+		if p.Start > now.UTC().Format(dateLayout) {
+			return fmt.Errorf("%w: %s starts on %s", ErrInvalid, p.Name, p.Start)
+		}
+		if _, err := tx.ExecContext(ctx, t.q(`DELETE FROM tracker_period_starts WHERE tenant_id = $1 AND period_id = $2`), tenantID, periodID); err != nil {
+			return err
+		}
+		if _, err := t.recordStart(ctx, tx, tenantID, periodID, now); err != nil {
+			return err
+		}
+		p, err = t.period(ctx, tx, tenantID, periodID)
+		return err
+	})
+	return p, err
+}
+
+// recordStart records which tasks target a period now and marks it
+// started. It returns the rows written.
+func (t *Tracker) recordStart(ctx context.Context, tx *sql.Tx, tenantID, periodID string, now time.Time) (int, error) {
+	res, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_period_starts (tenant_id, period_id, task_id, project_id, estimate)
+SELECT tenant_id, CAST($1 AS TEXT), id, project_id, estimate FROM tracker_tasks WHERE tenant_id = $2 AND period_id = $3 AND archived_ms = 0`),
+		periodID, tenantID, periodID)
+	if err != nil {
+		return 0, err
+	}
+	added, _ := res.RowsAffected()
+	if _, err := tx.ExecContext(ctx, t.q(`UPDATE tracker_periods SET started_ms = $1 WHERE tenant_id = $2 AND id = $3`), now.UnixMilli(), tenantID, periodID); err != nil {
+		return 0, err
+	}
+	return int(added), nil
 }
 
 // PeriodStart returns the period-start record as the caller may see it.
