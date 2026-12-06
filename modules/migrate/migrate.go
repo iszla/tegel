@@ -86,7 +86,9 @@ func New(app *core.App, database *db.DB, fsys fs.FS, opts ...Option) *Migrator {
 	}
 	m.cfg = cfg
 	app.Hook(core.Hook{Name: "migrate", Start: func(ctx context.Context) error {
-		if !cfg.OnStart || app.CommandName() != "serve" {
+		// Every command that starts hooks gets the schema (module tables
+		// come from migrations), except migrate's own, which decide.
+		if !cfg.OnStart || app.CommandName() == "migrate" {
 			return nil
 		}
 		_, err := m.Migrate(ctx)

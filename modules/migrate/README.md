@@ -10,6 +10,8 @@ d := postgres.New(app)
 migrate.New(app, d, migrations)   // applied on start, before the servers accept traffic
 ```
 
+Construct it right after the database: modules that have tables (audit, auth/local, authz, …) only check their schema at start, so their migrations must be applied by then. Their SQL is in the service's `migrations/` folder, copied by `tegel migrations` (see "Module migrations").
+
 ## Files
 
 | Name | Meaning |
@@ -42,6 +44,19 @@ app migrate baseline [version] adopt an existing database: record a baseline, sk
 
 `info`, `validate` and `baseline` never apply migrations, even with `on_start: true`.
 
+## Module migrations
+
+Modules with tables ship their SQL as `migrations/V<n>__<module>_<what>.sql`, embedded as `<pkg>.Migrations`. `tegel new`, `tegel add` and `tegel migrations` copy the ones a service doesn't have yet into its `migrations/`, numbered after the service's own, so every table is in the service's history and reviewable in git. A module refuses to start when its tables or columns are missing.
+
+Tests and runnable examples can apply module migrations directly:
+
+```go
+fsys, err := migrate.Merge(local.Migrations, audit.Migrations, migrations.FS) // renumbered V1, V2, … in this order
+migrate.New(app, d, fsys)
+```
+
+Adding a source in the middle renumbers everything after it, so don't use `Merge` for a database you keep.
+
 ## Adopting an existing database
 
 For an app that created its schema without migrations (`CREATE TABLE IF NOT EXISTS` at startup, hand-written `ALTER`s):
@@ -57,7 +72,7 @@ If old installs might be at different schema versions, make `V2+` tolerant (`ADD
 
 | Key | Default | Code option |
 |---|---|---|
-| `on_start` | `true` | `WithOnStart` |
+| `on_start` | `true` | `WithOnStart`. Applies pending migrations at start, for serving and for every command that starts hooks (`users create`, …), except `migrate`'s own |
 | `table` | `schema_history` | `WithTable` |
 | `out_of_order` | `false` | |
 | `baseline_version` | | when set, the history is empty and the database already has tables, baseline first. A new, empty database gets every migration, so one config serves old and new installs |

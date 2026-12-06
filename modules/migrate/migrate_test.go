@@ -3,6 +3,7 @@ package migrate_test
 import (
 	"bytes"
 	"context"
+	"io/fs"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -42,7 +43,7 @@ func (e env) app(extra []string, opts ...tegeltest.Option) *core.App {
 }
 
 // deploy starts an app with fsys and returns the db and the start error.
-func (e env) deploy(fsys fstest.MapFS, extra ...string) (*db.DB, error) {
+func (e env) deploy(fsys fs.FS, extra ...string) (*db.DB, error) {
 	e.t.Helper()
 	app := e.app(extra)
 	d := sqlite.New(app)
@@ -54,7 +55,7 @@ func (e env) deploy(fsys fstest.MapFS, extra ...string) (*db.DB, error) {
 	return d, err
 }
 
-func (e env) mustDeploy(fsys fstest.MapFS, extra ...string) *db.DB {
+func (e env) mustDeploy(fsys fs.FS, extra ...string) *db.DB {
 	e.t.Helper()
 	d, err := e.deploy(fsys, extra...)
 	if err != nil {
@@ -334,5 +335,46 @@ func TestCodeOptions(t *testing.T) {
 	}
 	if err := d.QueryRowContext(ctx, "SELECT count(*) FROM flyway_history").Scan(&n); err != nil || n != 3 {
 		t.Fatalf("history rows %d err %v", n, err)
+	}
+}
+
+// Module tables come from migrations, so other commands that start hooks
+// (`users create` on a fresh database) find them applied.
+func TestOtherCommandsApplyOnStart(t *testing.T) {
+	e := newEnv(t)
+	app := e.app(nil, tegeltest.WithCoreOptions(core.WithArgs([]string{"hello"})))
+	d := sqlite.New(app)
+	migrate.New(app, d, base())
+	app.Command(core.Command{Name: "hello", WithHooks: true, Run: func(ctx context.Context, _ []string) error {
+		_, err := d.ExecContext(ctx, "INSERT INTO todo (title, done) VALUES ('x', 0)")
+		return err
+	}})
+	if err := app.RunContext(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestMergeRenumbersInOrder(t *testing.T) {
+	users := fstest.MapFS{
+		"V1__users_init.sql": file("CREATE TABLE users (id TEXT PRIMARY KEY);"),
+		"V2__users_name.sql": file("ALTER TABLE users ADD COLUMN name TEXT;"),
+		"embed.go":           file("package x"),
+	}
+	audit := fstest.MapFS{"V1__audit_init.sql": file("CREATE TABLE audit (id TEXT PRIMARY KEY);")}
+	merged, err := migrate.Merge(users, audit, base())
+	if err != nil {
+		t.Fatal(err)
+	}
+	names, err := fs.Glob(merged, "*.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	eq(t, names, "R__open_todos.sql", "V1__users_init.sql", "V2__users_name.sql", "V3__audit_init.sql", "V4__create_todo.sql", "V5__add_done.sql")
+	d := newEnv(t).mustDeploy(merged)
+	if len(history(t, d)) != 6 {
+		t.Fatalf("history %v", history(t, d))
+	}
+	if _, err := migrate.Merge(fstest.MapFS{"R__v.sql": file("x")}, fstest.MapFS{"R__v.sql": file("y")}); err == nil {
+		t.Fatal("two repeatables with one name must fail")
 	}
 }
