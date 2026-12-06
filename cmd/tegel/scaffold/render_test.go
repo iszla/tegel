@@ -108,7 +108,7 @@ func keys(m map[string][]byte) []string {
 func TestModuleFilesOnlyWhenSelected(t *testing.T) {
 	minimal := keys(render(t, cases()["minimal"]))
 	full := keys(render(t, cases()["sqlite-full"]))
-	for _, p := range []string{"web/package.json", "web/web.go", "web/dist/.gitkeep", "migrations/V1__init.sql", "migrations/migrations.go", "sqlc.yaml", "scripts/install-sqlc.sh", "internal/hello/hello.go"} {
+	for _, p := range []string{"web/package.json", "web/web.go", "web/dist/.gitkeep", "migrations/V1__init.sql", "migrations/migrations.go", "sqlc.yaml", "scripts/install-sqlc.sh", "internal/hello/hello.go", "internal/hello/hello_test.go"} {
 		if slices.Contains(minimal, p) {
 			t.Errorf("minimal has %s", p)
 		}
