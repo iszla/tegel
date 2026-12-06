@@ -58,7 +58,7 @@ Queue options: `Concurrency(n)` (default 4 per instance), `MaxAttempts(n)`, `Max
 - **Schedules:** `Every(d)` fires at multiples of `d` (every 15m: :00, :15, …), so all replicas agree on the slots. `Cron` takes standard 5-field expressions and descriptors such as `@daily`, in UTC unless prefixed with `CRON_TZ=Europe/Berlin`.
 - **Replicas:** with a shared store (`NewSQLStore` on SQLite or Postgres), each schedule slot runs on exactly one replica, and a job or task never runs twice at once. Runs hold a lease (`lease_ttl`) renewed while they run, so a crashed replica's lock frees itself. A run that finds its lease taken over (after a long pause) is cancelled with `ErrLeaseLost` as its context's cause. The default `MemoryStore` only guards a single instance.
 - **Overlap:** if a scheduled run is still going when its next slot comes, that slot is skipped with a warning. `Task.Start` returns `ErrRunning`.
-- **Errors and panics** are logged with job name, run ID and duration, and kept in the status. Failed scheduled runs aren't retried; the next slot is the retry.
+- **Errors and panics** are logged with job name, run ID and duration, and kept in the status. Failed scheduled runs aren't retried; the next slot is the retry. A run skipped because its lease couldn't be taken (a store error) is logged and kept in the status the same way.
 - **Shutdown:** stopping the app cancels the run contexts and waits for runs to return.
 - **Commands:** schedules only run under `serve`. `app jobs` lists jobs; `app jobs run <name>` runs a scheduled job once in the foreground (handy for cron-driven or manual runs).
 - **Management:** `GET /jobs` on the management port lists jobs with schedule, next run and last status.

@@ -309,8 +309,15 @@ func (j *Jobs) loop(base context.Context, jb *job) {
 			continue
 		}
 		ctx := context.WithValue(base, scheduledKey{}, next)
-		if err := j.execute(ctx, jb, newRunID()); errors.Is(err, ErrRunning) {
+		switch err := j.execute(ctx, jb, newRunID()); {
+		case errors.Is(err, ErrRunning):
 			j.log.WarnContext(ctx, "skipping run: previous run still going", "job", jb.status.Name)
+		case err != nil:
+			// The slot is spent: record the skipped run where Status shows it.
+			j.log.ErrorContext(ctx, "skipping run", "job", jb.status.Name, "err", err)
+			j.mu.Lock()
+			jb.status.RunID, jb.status.Started, jb.status.Finished, jb.status.Error, jb.status.Progress = "", time.Time{}, time.Now().UTC(), err.Error(), ""
+			j.mu.Unlock()
 		}
 	}
 }

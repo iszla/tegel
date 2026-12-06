@@ -335,3 +335,35 @@ func TestLostLeaseCancelsTheRun(t *testing.T) {
 	}
 	eventually(t, "cancelled", func() bool { return strings.Contains(task.Status().Error, "lease") })
 }
+
+// failingRunLeaseStore claims schedule slots but can't take run leases,
+// as during a database failover.
+type failingRunLeaseStore struct{ *jobs.MemoryStore }
+
+func (s failingRunLeaseStore) Acquire(ctx context.Context, key, holder string, now, until time.Time) (bool, error) {
+	if strings.HasPrefix(key, "run:") {
+		return false, errors.New("connection reset")
+	}
+	return s.MemoryStore.Acquire(ctx, key, holder, now, until)
+}
+
+// A scheduled run skipped because its lease couldn't be taken shows up in
+// the job's status instead of vanishing.
+func TestSkippedScheduledRunIsRecorded(t *testing.T) {
+	app := tegeltest.New(t)
+	j := jobs.New(app, jobs.WithStore(failingRunLeaseStore{jobs.NewMemoryStore()}))
+	var runs atomic.Int32
+	j.Every("tick", 20*time.Millisecond, func(context.Context) error { runs.Add(1); return nil })
+	tegeltest.Start(t, app)
+	eventually(t, "error in status", func() bool {
+		for _, s := range j.Statuses() {
+			if s.Name == "tick" && strings.Contains(s.Error, "connection reset") && !s.Finished.IsZero() {
+				return true
+			}
+		}
+		return false
+	})
+	if n := runs.Load(); n != 0 {
+		t.Fatalf("%d runs without a lease", n)
+	}
+}
