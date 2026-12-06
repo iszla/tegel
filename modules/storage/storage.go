@@ -254,7 +254,7 @@ func (d *Dir) open(key string) (*os.Root, error) {
 	}
 	r := d.root.Load()
 	if r == nil {
-		return nil, fmt.Errorf("storage: %s is not open (before start or after stop)", d.name)
+		return nil, d.notOpen()
 	}
 	return r, nil
 }
@@ -357,12 +357,23 @@ func (d *Dir) Delete(_ context.Context, key string) error {
 }
 
 // FS returns the directory as an fs.FS (for files.ServeFS), confined to it.
-// Use it after the app started.
-func (d *Dir) FS() fs.FS {
-	if r := d.root.Load(); r != nil {
-		return r.FS()
+// It may be taken while wiring: each Open uses the directory opened at
+// start, and fails while the directory is not open (before start or after
+// stop).
+func (d *Dir) FS() fs.FS { return dirFS{d} }
+
+type dirFS struct{ d *Dir }
+
+func (f dirFS) Open(name string) (fs.File, error) {
+	r := f.d.root.Load()
+	if r == nil {
+		return nil, &fs.PathError{Op: "open", Path: name, Err: f.d.notOpen()}
 	}
-	return os.DirFS(d.path)
+	return r.FS().Open(name)
+}
+
+func (d *Dir) notOpen() error {
+	return fmt.Errorf("storage: %s is not open (before start or after stop)", d.name)
 }
 
 // List returns the keys starting with prefix, sorted. Temp files of

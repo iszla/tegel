@@ -69,6 +69,24 @@ func TestWriteReadListDelete(t *testing.T) {
 	}
 }
 
+// FS is taken while wiring (before start), as handlers do, and must work
+// once the app has started.
+func TestFSTakenBeforeStartWorksAfterStart(t *testing.T) {
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_STORAGE_ROOT="+t.TempDir()))
+	d := storage.New(app).Dir("covers")
+	fsys := d.FS()
+	if _, err := fsys.Open("k"); err == nil || !strings.Contains(err.Error(), "covers is not open") {
+		t.Fatalf("before start: %v", err)
+	}
+	tegeltest.Start(t, app)
+	if err := d.WriteFile(ctx, "k", []byte("v")); err != nil {
+		t.Fatal(err)
+	}
+	if b, err := fs.ReadFile(fsys, "k"); err != nil || string(b) != "v" {
+		t.Fatalf("after start: %q %v", b, err)
+	}
+}
+
 type failingReader struct{}
 
 func (failingReader) Read(p []byte) (int, error) {

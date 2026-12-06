@@ -16,7 +16,7 @@ _ = covers.Touch("ab/123.jpg")                        // keep a popular cover fr
 
 - Directories live under `storage.root` (`./data`; generated services set `/data/files`, on their data volume), one per `Dir(name)`, and are created at start.
 - **Atomic writes:** data goes to a temp file in the same directory, is fsynced, then renamed over the key. A crash or failing reader never leaves a partial file. In-flight temp files are hidden from `List`.
-- **Confinement:** every operation goes through `os.Root`. Keys are slash-separated relative paths: `..`, absolute paths and symlinks pointing outside the directory are rejected.
+- **Confinement:** every operation goes through `os.Root`. Keys are slash-separated relative paths: `..`, absolute paths and symlinks pointing outside the directory are rejected. `FS()` can be taken while wiring; it reads through the directory opened at start, and fails before start and after stop.
 - **Expiry:** directories with a max age lose files not modified for that long. A sweep runs every `cleanup_interval` (1h); `Cleanup(ctx)` runs one now.
 - **Health:** the readiness check `storage` writes and removes a probe file in every directory, so a full or read-only volume takes the instance out of rotation.
 
