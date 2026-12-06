@@ -225,10 +225,10 @@ func (t *Target) write(k *Kit, files map[string][]byte, train string) error {
 	entry := Entry{ID: k.ID, Tegel: train, Files: map[string]string{}}
 	for _, p := range sortedKeys(files) {
 		full := filepath.Join(t.Dir, filepath.FromSlash(p))
-		if err := os.MkdirAll(filepath.Dir(full), 0o750); err != nil {
+		if err := os.MkdirAll(filepath.Dir(full), DirMode); err != nil {
 			return err
 		}
-		if err := os.WriteFile(full, files[p], 0o600); err != nil {
+		if err := os.WriteFile(full, files[p], FileMode(p)); err != nil {
 			return err
 		}
 		sum := sha256.Sum256(files[p])
@@ -243,10 +243,10 @@ func (t *Target) write(k *Kit, files map[string][]byte, train string) error {
 		return err
 	}
 	rec := filepath.Join(t.Dir, filepath.FromSlash(RecordPath))
-	if err := os.MkdirAll(filepath.Dir(rec), 0o750); err != nil {
+	if err := os.MkdirAll(filepath.Dir(rec), DirMode); err != nil {
 		return err
 	}
-	return os.WriteFile(rec, append(b, '\n'), 0o600)
+	return os.WriteFile(rec, append(b, '\n'), FileMode(RecordPath))
 }
 
 // RenderImports returns the kit's main.go imports for a service module.

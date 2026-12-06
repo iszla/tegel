@@ -19,6 +19,7 @@ import (
 	"golang.org/x/mod/module"
 
 	"github.com/iszla/tegel/cmd/tegel/catalog"
+	"github.com/iszla/tegel/cmd/tegel/kit"
 )
 
 // Options describe the service to generate.
@@ -270,10 +271,10 @@ func Write(dir string, files map[string][]byte) error {
 		}
 	}) {
 		full := filepath.Join(dir, filepath.FromSlash(p))
-		if err := os.MkdirAll(filepath.Dir(full), 0o750); err != nil {
+		if err := os.MkdirAll(filepath.Dir(full), kit.DirMode); err != nil {
 			return err
 		}
-		if err := os.WriteFile(full, files[p], 0o600); err != nil {
+		if err := os.WriteFile(full, files[p], kit.FileMode(p)); err != nil {
 			return err
 		}
 	}

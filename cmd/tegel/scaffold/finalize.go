@@ -101,7 +101,7 @@ func Finalize(ctx context.Context, dir string, c *catalog.Catalog, o Options, f 
 			if err != nil {
 				return fmt.Errorf("export openapi spec: %w", err)
 			}
-			return os.WriteFile(filepath.Join(dir, "web", "openapi.json"), spec, 0o600)
+			return os.WriteFile(filepath.Join(dir, "web", "openapi.json"), spec, kit.FileMode("openapi.json"))
 		}})
 	}
 	var npm [][]string

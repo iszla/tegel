@@ -102,10 +102,10 @@ func (t *Target) AddModuleMigrations(mods []ModuleSource) ([]string, error) {
 			if out != filepath.Base(out) {
 				return added, fmt.Errorf("%s: migration %s: a file name must not contain a path", mod.Path, m)
 			}
-			if err := os.MkdirAll(filepath.Join(t.Dir, "migrations"), 0o750); err != nil {
+			if err := os.MkdirAll(filepath.Join(t.Dir, "migrations"), DirMode); err != nil {
 				return added, err
 			}
-			if err := os.WriteFile(filepath.Join(t.Dir, "migrations", out), b, 0o600); err != nil { //nolint:gosec // out is a bare file name (checked above) in the service's migrations/
+			if err := os.WriteFile(filepath.Join(t.Dir, "migrations", out), b, FileMode(out)); err != nil { //nolint:gosec // out is a bare file name (checked above) in the service's migrations/
 				return added, err
 			}
 			t.Migrations = append(t.Migrations, out)
