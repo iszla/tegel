@@ -117,7 +117,10 @@ func (b *Blog) who(ctx context.Context, need Role) (Author, Role, error) {
 	if !ok {
 		return Author{}, NoRole, huma.Error401Unauthorized("sign in to write")
 	}
-	if role < need {
+	switch {
+	case role == NoRole:
+		return Author{}, NoRole, huma.Error403Forbidden("you need the blog-writer or blog-editor role to write here")
+	case role < need:
 		return Author{}, NoRole, huma.Error403Forbidden("only editors may do this")
 	}
 	return a, role, nil

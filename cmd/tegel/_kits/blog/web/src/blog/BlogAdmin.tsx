@@ -10,10 +10,14 @@ type View = { name: "list" } | { name: "edit"; id?: string };
 // BlogAdmin is the writers' screen: sign in, list posts, write and publish.
 export function BlogAdmin() {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
+  const [refused, setRefused] = useState("");
   const [view, setView] = useState<View>({ name: "list" });
 
+  // Only 401 means signed out; a 403 (signed in, but no blog role here)
+  // shows why, or signing in would just bring the same form back.
   const loadMe = useCallback(async () => {
-    const { data } = await api.me();
+    const { data, error, response } = await api.me();
+    setRefused(response?.status === 403 ? error?.detail || "You may not write here." : "");
     setMe(data ?? null);
   }, []);
   useEffect(() => {
@@ -21,6 +25,7 @@ export function BlogAdmin() {
   }, [loadMe]);
 
   if (me === undefined) return <p className="blog-admin">Loading…</p>;
+  if (refused) return <p className="blog-admin" role="alert">{refused}</p>;
   if (me === null) return <SignIn onSignedIn={loadMe} />;
   return (
     <div className="blog-admin">

@@ -47,7 +47,7 @@ func (headerAuthors) Current(ctx context.Context) (blog.Author, blog.Role, bool)
 	case role == "writer":
 		return blog.Author{ID: id, Name: "Wri " + id}, blog.Writer, true
 	}
-	return blog.Author{}, blog.NoRole, false
+	return blog.Author{ID: id}, blog.NoRole, true // signed in, no blog role
 }
 
 func (headerAuthors) Get(_ context.Context, ids []string) (map[string]blog.Author, error) {
@@ -191,6 +191,16 @@ func TestWriteReviewPublishRead(t *testing.T) {
 	c.srv.Client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	if r := c.srv.Do(req); r.Status != http.StatusMovedPermanently || r.Header.Get("Location") != "/blog/hello-again" {
 		t.Fatalf("old slug: %d %s", r.Status, r.Header.Get("Location"))
+	}
+}
+
+// Signed in without a blog role is 403 with what's missing, not 401: the
+// editor would show the sign-in form again with no word of why.
+func TestSignedInWithoutRoleIsForbidden(t *testing.T) {
+	c := start(t)
+	r := c.do(http.MethodGet, "/api/blog/me", "usr_n:none", nil)
+	if r.Status != http.StatusForbidden || !strings.Contains(r.Body, "blog-writer") {
+		t.Fatalf("no role: %d %s", r.Status, r.Body)
 	}
 }
 

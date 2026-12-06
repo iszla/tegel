@@ -24,7 +24,7 @@ A blog: posts written in a rich text editor, image uploads, preview links, perma
 
 `blog.LocalAuthors(users, tenants, az)` maps tegel's local users: role `admin` or `blog-editor` is an editor, `blog-writer` a writer. Create one with `app users create anna --role blog-editor`. For another user system, implement `blog.Authors` (two methods) and pass it in `main.go`.
 
-Those roles are global, but tenants are not: with more than one tenant (`tenant.mode` `host` or `path`), a role counts only in the tenants where the user is an `authz` member (ADR-0014). Add members with `az.AddMember(tenant.With(ctx, "acme"), userID)`, or make someone owner, and so member, with `app authz grant-owner acme <user-id>`. A user who isn't a member gets `401` there. In `single` mode (the default) membership isn't needed.
+Those roles are global, but tenants are not: with more than one tenant (`tenant.mode` `host` or `path`), a role counts only in the tenants where the user is an `authz` member (ADR-0014). Add members with `az.AddMember(tenant.With(ctx, "acme"), userID)`, or make someone owner, and so member, with `app authz grant-owner acme <user-id>`. A signed-in user without a blog role there (not a member, or no role at all) gets `403`, and the editor says which roles are needed. In `single` mode (the default) membership isn't needed.
 
 ## Configuration (`blog` section)
 

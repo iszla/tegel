@@ -28,7 +28,9 @@ const (
 // Authors connects the blog to the service's users. The blog owns no
 // users: author IDs are stored as the service's IDs.
 type Authors interface {
-	// Current is the signed-in user of ctx, and their role.
+	// Current is the signed-in user of ctx and their role; false when
+	// nobody is signed in. A user without a blog role is signed in with
+	// NoRole, so the API answers 403, not 401.
 	Current(ctx context.Context) (Author, Role, bool)
 	// Get returns the authors with ids; unknown ids are left out.
 	Get(ctx context.Context, ids []string) (map[string]Author, error)
@@ -80,7 +82,7 @@ func (a localAuthors) Current(ctx context.Context) (Author, Role, bool) {
 	if role != NoRole && !a.belongs(ctx, p.Subject) {
 		role = NoRole
 	}
-	return Author{ID: p.Subject, Name: p.Name}, role, role != NoRole
+	return Author{ID: p.Subject, Name: p.Name}, role, true
 }
 
 // belongs reports whether user may use their role in the tenant of ctx:

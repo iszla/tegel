@@ -72,3 +72,27 @@ func TestRolesNeedNoMembershipWithOneTenant(t *testing.T) {
 		t.Fatalf("single tenant: got %v want Writer", got)
 	}
 }
+
+// A signed-in user without a blog role is still signed in: the API answers
+// 403, not 401, which the editor would take for "sign in again".
+func TestSignedInWithoutRoleIsSignedIn(t *testing.T) {
+	viewer := &auth.Principal{Subject: "usr_v", Roles: []string{"viewer"}}
+	anna := &auth.Principal{Subject: "usr_anna", Roles: []string{"blog-editor"}}
+	two := localAuthors{tenants: tenantList{"acme", "beta"}, members: members{"acme": {"usr_anna"}}}
+	for name, c := range map[string]struct {
+		a localAuthors
+		p *auth.Principal
+		t string
+	}{
+		"no role":    {localAuthors{tenants: tenantList{"default"}}, viewer, "default"},
+		"not member": {two, anna, "beta"},
+	} {
+		got, role, ok := c.a.Current(tenant.With(auth.WithPrincipal(context.Background(), c.p), c.t))
+		if !ok || role != NoRole || got.ID != c.p.Subject {
+			t.Errorf("%s: got %+v %v ok=%v, want signed in with NoRole", name, got, role, ok)
+		}
+	}
+	if _, _, ok := two.Current(tenant.With(context.Background(), "acme")); ok {
+		t.Error("anonymous is signed in")
+	}
+}
