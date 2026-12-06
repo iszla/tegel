@@ -659,7 +659,7 @@ type Checker struct {
 	roles   []string // for bootstrap; only from a request's principal
 
 	once  sync.Once
-	perms map[string]map[string]bool // scope -> perm -> true; perm "*" is every permission
+	perms map[string]map[string]bool // scope -> perm -> true; perm everyPerm is every permission
 	err   error
 }
 
@@ -850,7 +850,7 @@ func (c *Checker) Can(ctx context.Context, perm, scope string) (bool, error) {
 		return false, err
 	}
 	for _, s := range []string{scope, All} {
-		if p := c.perms[s]; p[perm] || p["*"] {
+		if p := c.perms[s]; p[perm] || p[everyPerm] {
 			return true, nil
 		}
 	}
@@ -864,7 +864,7 @@ func (c *Checker) Scopes(ctx context.Context, perm string) (scopes []string, all
 		return nil, false, err
 	}
 	for s, p := range c.perms {
-		if p[perm] || p["*"] {
+		if p[perm] || p[everyPerm] {
 			if s == All {
 				return nil, true, nil
 			}
@@ -885,6 +885,10 @@ func (c *Checker) load(ctx context.Context) error {
 	})
 	return c.err
 }
+
+// everyPerm marks an owner grant in a Checker's permissions. It contains a
+// space, so no stored permission can equal it (PutRole rejects whitespace).
+const everyPerm = " owner"
 
 func (a *Authz) load(ctx context.Context, q Querier, t, subject string, roles []string) (map[string]map[string]bool, error) {
 	perms := map[string]map[string]bool{}
@@ -911,7 +915,7 @@ func (a *Authz) load(ctx context.Context, q Querier, t, subject string, roles []
 	default:
 		return nil, fmt.Errorf("%w: subject %q", ErrInvalid, subject)
 	}
-	rows, err := q.QueryContext(ctx, a.q(`SELECT g.scope, CASE WHEN g.role_id = 'owner' THEN '*' ELSE COALESCE(p.perm, '') END
+	rows, err := q.QueryContext(ctx, a.q(`SELECT g.scope, CASE WHEN g.role_id = 'owner' THEN '`+everyPerm+`' ELSE COALESCE(p.perm, '') END
 FROM tegel_authz_grants g
 LEFT JOIN tegel_authz_role_perms p ON p.tenant_id = g.tenant_id AND p.role_id = g.role_id
 WHERE g.tenant_id = $1 AND (`+query+`)`), args...)

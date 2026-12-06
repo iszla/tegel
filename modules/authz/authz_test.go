@@ -208,6 +208,24 @@ func TestWholeTenantGrantAndOwner(t *testing.T) {
 	}
 }
 
+// authz never interprets permission strings: a role's "*" is a permission
+// named "*", not every permission as for the owner.
+func TestStarPermissionIsJustAName(t *testing.T) {
+	e := setup(t)
+	must(t, e.az.AddMember(acme, "anna"))
+	must(t, e.az.PutRole(acme, authz.Role{ID: "star", Name: "Star", Permissions: []string{"*"}}))
+	must(t, e.az.Grant(acme, "user:anna", "star", "project:x"))
+	if got := e.can(t, "acme", "anna", "tenant.delete", "project:x"); got != "no" {
+		t.Fatalf("role with permission \"*\" grants tenant.delete: %q", got)
+	}
+	if scopes, all, err := e.az.For("acme", "user:anna").Scopes(context.Background(), "tenant.delete"); err != nil || all || len(scopes) != 0 {
+		t.Fatalf("scopes %v all=%v err=%v", scopes, all, err)
+	}
+	if got := e.can(t, "acme", "anna", "*", "project:x"); got != "yes" {
+		t.Fatalf("permission \"*\" itself: %q", got)
+	}
+}
+
 func TestMembershipIsRequired(t *testing.T) {
 	e := setup(t)
 	must(t, e.az.PutRole(acme, viewer))
