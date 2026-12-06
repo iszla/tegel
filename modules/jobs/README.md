@@ -42,7 +42,7 @@ err := database.Tx(ctx, func(tx *sql.Tx) error {
 ```
 
 - **Transactional:** `Enqueue` writes the item inside the caller's transaction (`tx`; `nil` writes at once), so a rolled-back change enqueues nothing.
-- **Storage:** table `tegel_job_items` on the `*db.DB` you pass (SQLite or Postgres), created at start. A queue always needs a database: there is no in-memory queue, because one that loses items on restart breaks the promise.
+- **Storage:** table `tegel_job_items` on the `*db.DB` you pass (SQLite or Postgres), from `jobs.Migrations` (`migrations/V1__jobs_init.sql`, which also holds `tegel_job_leases` for `NewSQLStore`). `tegel` copies it into the service's `migrations/`; queues and the SQL store check their table at start. A queue always needs a database: there is no in-memory queue, because one that loses items on restart breaks the promise.
 - **Replicas:** workers claim due items by setting a lock (`locked_until`, `locked_by`): `FOR UPDATE SKIP LOCKED` on Postgres, a single claim statement on SQLite. An item whose worker crashed is claimed again once its lock expires (the attempt timeout plus up to a minute).
 - **Retries:** exponential backoff with jitter (`Backoff`, default 10s doubling to 1h) until `MaxAttempts` (default 10) or `MaxAge` (default none), then the item is **dead**. A panic is a failed attempt. On shutdown, running items are cancelled and given back without counting the attempt.
 - **Dedup:** `jobs.Key(k)` returns the waiting item with the same key in the same queue and tenant instead of adding one. A running item doesn't count, so a change made during a run gets its own run; if the running item then fails, the waiting one supersedes it.

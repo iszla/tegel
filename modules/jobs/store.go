@@ -2,9 +2,8 @@ package jobs
 
 import (
 	"context"
-	"fmt"
+	"embed"
 	"regexp"
-	"strings"
 	"sync"
 	"time"
 
@@ -72,34 +71,28 @@ func (s *MemoryStore) DeleteExpired(_ context.Context, now time.Time) error {
 	return nil
 }
 
-// SQLStore keeps leases in a table of a tegel database (SQLite or
-// Postgres), shared by all replicas. The table is created at start.
+// Migrations are the module's SQL (tables tegel_job_leases and
+// tegel_job_items). The service applies them through its migrations/
+// folder; see modules/migrate.
+//
+//go:embed migrations/*.sql
+var Migrations embed.FS
+
+// SQLStore keeps leases in table tegel_job_leases of a tegel database
+// (SQLite or Postgres), shared by all replicas. The table comes from
+// Migrations and is checked at start.
 type SQLStore struct {
-	db    *db.DB
-	table string
-	err   error
+	db *db.DB
 }
 
-var (
-	identifier  = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
-	placeholder = regexp.MustCompile(`\$\d+`)
-)
+var placeholder = regexp.MustCompile(`\$\d+`)
 
-// NewSQLStore returns a store on database, in table tegel_job_leases
-// unless table is given.
-func NewSQLStore(database *db.DB, table ...string) *SQLStore {
-	s := &SQLStore{db: database, table: "tegel_job_leases"}
-	if len(table) > 0 {
-		s.table = table[0]
-	}
-	if !identifier.MatchString(s.table) {
-		s.err = fmt.Errorf("jobs: lease table %q is not a valid identifier", s.table)
-	}
-	return s
+// NewSQLStore returns a store on database.
+func NewSQLStore(database *db.DB) *SQLStore {
+	return &SQLStore{db: database}
 }
 
 func (s *SQLStore) q(query string) string {
-	query = strings.ReplaceAll(query, "{table}", s.table)
 	if s.db.Dialect() == db.Postgres {
 		return query
 	}
@@ -107,22 +100,16 @@ func (s *SQLStore) q(query string) string {
 }
 
 func (s *SQLStore) init(ctx context.Context) error {
-	if s.err != nil {
-		return s.err
-	}
-	_, err := s.db.ExecContext(ctx, s.q(`CREATE TABLE IF NOT EXISTS {table} (
-	key       TEXT PRIMARY KEY,
-	holder    TEXT NOT NULL,
-	until_ms  BIGINT NOT NULL
-)`))
-	return err
+	return s.db.CheckTables(ctx, "jobs", map[string][]string{
+		"tegel_job_leases": {"key", "holder", "until_ms"},
+	})
 }
 
 // Acquire implements Store.
 func (s *SQLStore) Acquire(ctx context.Context, key, holder string, now, until time.Time) (bool, error) {
-	res, err := s.db.ExecContext(ctx, s.q(`INSERT INTO {table} (key, holder, until_ms) VALUES ($1, $2, $3)
+	res, err := s.db.ExecContext(ctx, s.q(`INSERT INTO tegel_job_leases (key, holder, until_ms) VALUES ($1, $2, $3)
 ON CONFLICT (key) DO UPDATE SET holder = excluded.holder, until_ms = excluded.until_ms
-WHERE {table}.until_ms <= $4 OR {table}.holder = excluded.holder`), key, holder, until.UnixMilli(), now.UnixMilli())
+WHERE tegel_job_leases.until_ms <= $4 OR tegel_job_leases.holder = excluded.holder`), key, holder, until.UnixMilli(), now.UnixMilli())
 	if err != nil {
 		return false, err
 	}
@@ -132,12 +119,12 @@ WHERE {table}.until_ms <= $4 OR {table}.holder = excluded.holder`), key, holder,
 
 // Release implements Store.
 func (s *SQLStore) Release(ctx context.Context, key, holder string) error {
-	_, err := s.db.ExecContext(ctx, s.q(`DELETE FROM {table} WHERE key = $1 AND holder = $2`), key, holder)
+	_, err := s.db.ExecContext(ctx, s.q(`DELETE FROM tegel_job_leases WHERE key = $1 AND holder = $2`), key, holder)
 	return err
 }
 
 // DeleteExpired implements Store.
 func (s *SQLStore) DeleteExpired(ctx context.Context, now time.Time) error {
-	_, err := s.db.ExecContext(ctx, s.q(`DELETE FROM {table} WHERE until_ms <= $1`), now.UnixMilli())
+	_, err := s.db.ExecContext(ctx, s.q(`DELETE FROM tegel_job_leases WHERE until_ms <= $1`), now.UnixMilli())
 	return err
 }

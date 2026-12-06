@@ -13,6 +13,7 @@ import (
 	"github.com/iszla/tegel/core"
 	"github.com/iszla/tegel/modules/db/sqlite"
 	"github.com/iszla/tegel/modules/jobs"
+	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/tegeltest"
 )
 
@@ -75,7 +76,9 @@ func TestReplicasRunEachSlotOnce(t *testing.T) {
 	counter := &slotCounter{slots: map[int64]int{}}
 	for range 3 {
 		app := tegeltest.New(t)
-		j := jobs.New(app, jobs.WithStore(jobs.NewSQLStore(sqlite.New(app, sqlite.WithPath(path)))))
+		d := sqlite.New(app, sqlite.WithPath(path))
+		migrate.New(app, d, migrate.MustMerge(jobs.Migrations))
+		j := jobs.New(app, jobs.WithStore(jobs.NewSQLStore(d)))
 		j.Every("sync", 30*time.Millisecond, counter.record)
 		tegeltest.Start(t, app)
 	}
@@ -179,7 +182,9 @@ func TestTaskOverlapAcrossReplicas(t *testing.T) {
 	var tasks []*jobs.Task[struct{}]
 	for range 2 {
 		app := tegeltest.New(t)
-		j := jobs.New(app, jobs.WithStore(jobs.NewSQLStore(sqlite.New(app, sqlite.WithPath(path)))))
+		d := sqlite.New(app, sqlite.WithPath(path))
+		migrate.New(app, d, migrate.MustMerge(jobs.Migrations))
+		j := jobs.New(app, jobs.WithStore(jobs.NewSQLStore(d)))
 		tasks = append(tasks, jobs.NewTask(j, "rebuild", func(ctx context.Context, _ *jobs.Run, _ struct{}) error { <-ctx.Done(); return nil }))
 		tegeltest.Start(t, app)
 	}

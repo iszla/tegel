@@ -15,6 +15,7 @@ import (
 	"github.com/iszla/tegel/modules/db"
 	"github.com/iszla/tegel/modules/db/sqlite"
 	"github.com/iszla/tegel/modules/jobs"
+	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/tegeltest"
 )
 
@@ -47,6 +48,7 @@ func newQueueEnv(t *testing.T, path string) *queueEnv {
 	t.Helper()
 	app := tegeltest.New(t)
 	d := sqlite.New(app, sqlite.WithPath(path))
+	migrate.New(app, d, migrate.MustMerge(jobs.Migrations))
 	return &queueEnv{t: t, app: app, db: d, jobs: jobs.New(app, jobs.WithTenant(lookupTenant, withTenant))}
 }
 
@@ -371,6 +373,7 @@ func TestStopReleasesRunningItems(t *testing.T) {
 func TestQueueSetupErrors(t *testing.T) {
 	app := tegeltest.New(t)
 	d := sqlite.New(app, sqlite.WithPath(dbPath(t)))
+	migrate.New(app, d, migrate.MustMerge(jobs.Migrations))
 	j := jobs.New(app)
 	h := func(context.Context, jobs.Item[mail]) error { return nil }
 	jobs.NewQueue(j, d, "twice", h)
@@ -415,7 +418,9 @@ func TestRetryCommand(t *testing.T) {
 	var out strings.Builder
 	cmd := tegeltest.New(t, tegeltest.WithCoreOptions(core.WithArgs([]string{"jobs", "retry", "cmd"}), core.WithStdout(&out)))
 	cj := jobs.New(cmd)
-	jobs.NewQueue(cj, sqlite.New(cmd, sqlite.WithPath(path)), "cmd", func(context.Context, jobs.Item[mail]) error { return nil })
+	cd := sqlite.New(cmd, sqlite.WithPath(path))
+	migrate.New(cmd, cd, migrate.MustMerge(jobs.Migrations))
+	jobs.NewQueue(cj, cd, "cmd", func(context.Context, jobs.Item[mail]) error { return nil })
 	if err := cmd.RunContext(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -433,6 +438,7 @@ func TestRetryCommand(t *testing.T) {
 func TestWorkersOffStillEnqueues(t *testing.T) {
 	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_JOBS_WORKERS=false"))
 	d := sqlite.New(app, sqlite.WithPath(dbPath(t)))
+	migrate.New(app, d, migrate.MustMerge(jobs.Migrations))
 	var runs atomic.Int32
 	q := jobs.NewQueue(jobs.New(app), d, "off", func(context.Context, jobs.Item[mail]) error { runs.Add(1); return nil }, fastQueue...)
 	tegeltest.Start(t, app)

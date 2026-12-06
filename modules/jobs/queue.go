@@ -163,25 +163,9 @@ type queue struct {
 	running bool
 }
 
-const itemsTable = `CREATE TABLE IF NOT EXISTS tegel_job_items (
-	id              TEXT PRIMARY KEY,
-	queue           TEXT NOT NULL,
-	tenant_id       TEXT NOT NULL,
-	dedup_key       TEXT NOT NULL,
-	args            TEXT NOT NULL,
-	state           TEXT NOT NULL,
-	attempts        INTEGER NOT NULL,
-	run_at_ms       BIGINT NOT NULL,
-	created_ms      BIGINT NOT NULL,
-	updated_ms      BIGINT NOT NULL,
-	locked_until_ms BIGINT NOT NULL,
-	locked_by       TEXT NOT NULL,
-	last_error      TEXT NOT NULL
-)`
-
 // NewQueue registers a queue on database, whose items handler processes.
-// Workers run under serve; the table (tegel_job_items) is created at start.
-// Construct it after database.
+// Workers run under serve. Items live in table tegel_job_items, from
+// Migrations, checked at start.
 func NewQueue[T any](j *Jobs, database *db.DB, name string, handler Handler[T], opts ...QueueOption) *Queue[T] {
 	cfg := queueConfig{
 		concurrency: 4, maxAttempts: 10, backoffMin: 10 * time.Second, backoffMax: time.Hour,
@@ -239,18 +223,10 @@ func (q *queue) sql(query string) string {
 }
 
 func (q *queue) start(ctx context.Context) error {
-	for _, stmt := range []string{
-		itemsTable,
-		`CREATE INDEX IF NOT EXISTS tegel_job_items_due ON tegel_job_items (queue, state, run_at_ms)`,
-		`CREATE INDEX IF NOT EXISTS tegel_job_items_finished ON tegel_job_items (queue, state, updated_ms)`,
-		// Keys dedup against waiting items only: a running one (locked_by
-		// set) has already read its inputs.
-		`DROP INDEX IF EXISTS tegel_job_items_key`,
-		`CREATE UNIQUE INDEX IF NOT EXISTS tegel_job_items_waiting_key ON tegel_job_items (queue, tenant_id, dedup_key) WHERE state = 'pending' AND dedup_key <> '' AND locked_by = ''`,
-	} {
-		if _, err := q.db.ExecContext(ctx, stmt); err != nil {
-			return fmt.Errorf("jobs: queue %s: %w", q.name, err)
-		}
+	if err := q.db.CheckTables(ctx, "jobs", map[string][]string{
+		"tegel_job_items": {"id", "queue", "tenant_id", "dedup_key", "args", "state", "attempts", "run_at_ms", "created_ms", "updated_ms", "locked_until_ms", "locked_by", "last_error"},
+	}); err != nil {
+		return err
 	}
 	if !q.j.cfg.Workers || q.j.app.CommandName() != "serve" {
 		return nil

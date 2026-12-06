@@ -11,6 +11,7 @@ import (
 
 	"github.com/iszla/tegel/modules/db/postgres"
 	"github.com/iszla/tegel/modules/jobs"
+	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/tegeltest"
 	"github.com/iszla/tegel/tegeltest/containers"
 )
@@ -20,7 +21,9 @@ func TestPostgresLeases(t *testing.T) {
 	var stores []*jobs.SQLStore
 	for range 2 {
 		app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_URL="+dsn))
-		s := jobs.NewSQLStore(postgres.New(app))
+		d := postgres.New(app)
+		migrate.New(app, d, migrate.MustMerge(jobs.Migrations))
+		s := jobs.NewSQLStore(d)
 		jobs.New(app, jobs.WithStore(s))
 		tegeltest.Start(t, app)
 		stores = append(stores, s)
@@ -55,6 +58,7 @@ func TestPostgresQueue(t *testing.T) {
 	for range 2 {
 		app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_URL="+dsn))
 		e := &queueEnv{t: t, app: app, db: postgres.New(app)}
+		migrate.New(app, e.db, migrate.MustMerge(jobs.Migrations))
 		e.jobs = jobs.New(app, jobs.WithTenant(lookupTenant, withTenant))
 		queues = append(queues, jobs.NewQueue(e.jobs, e.db, "send", func(_ context.Context, it jobs.Item[mail]) error {
 			mu.Lock()
