@@ -23,6 +23,28 @@ func serve(h http.Handler, r *http.Request) *httptest.ResponseRecorder {
 	return w
 }
 
+func TestFromTrustedProxyReportsClientIPDecision(t *testing.T) {
+	clientIP, err := middleware.ClientIP([]string{"10.0.0.0/8"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var trusted bool
+	h := clientIP(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		trusted = middleware.FromTrustedProxy(r.Context())
+	}))
+	for peer, want := range map[string]bool{"10.0.0.5:4000": true, "203.0.113.9:4000": false} {
+		r := httptest.NewRequest(http.MethodGet, "/", nil)
+		r.RemoteAddr = peer
+		serve(h, r)
+		if trusted != want {
+			t.Errorf("%s: trusted = %v, want %v", peer, trusted, want)
+		}
+	}
+	if middleware.FromTrustedProxy(t.Context()) {
+		t.Error("trusted without ClientIP")
+	}
+}
+
 func jsonLogger(buf *bytes.Buffer) *slog.Logger {
 	return slog.New(slog.NewJSONHandler(buf, &slog.HandlerOptions{Level: slog.LevelDebug}))
 }

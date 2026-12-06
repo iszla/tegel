@@ -33,7 +33,7 @@ const maxRequestIDLen = 128
 func RequestID(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id := r.Header.Get(requestid.Header)
-		if trusted, _ := r.Context().Value(trustedPeerKey{}).(bool); !trusted || !safeID(id) {
+		if !FromTrustedProxy(r.Context()) || !safeID(id) {
 			id = requestid.New()
 		}
 		w.Header().Set(requestid.Header, id)
@@ -259,6 +259,15 @@ func MaxBody(limit int64) Middleware {
 
 // trustedPeerKey marks a request whose direct peer is a trusted proxy.
 type trustedPeerKey struct{}
+
+// FromTrustedProxy reports whether ClientIP found that the request's direct
+// peer is one of server.trusted_proxies. Middleware that honours
+// client-supplied headers (request IDs, trace context) uses it to decide
+// whether to trust them.
+func FromTrustedProxy(ctx context.Context) bool {
+	trusted, _ := ctx.Value(trustedPeerKey{}).(bool)
+	return trusted
+}
 
 // SetMaxBody is MaxBody inside a handler: it replaces the body limit of r.
 // The new limit counts the whole body, including bytes a middleware has
