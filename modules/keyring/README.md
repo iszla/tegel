@@ -5,7 +5,7 @@ Encrypts small secrets at rest under master keys from config: TOTP secrets, sign
 ```go
 keys := keyring.New(app)
 
-sealed, err := keys.Seal(secret, []byte("totp:"+userID)) // "k20261203.<base64url>"
+sealed, err := keys.Seal(secret, []byte("totp:"+userID)) // "k20261203-x7qk2m.<base64url>"
 secret, err := keys.Open(sealed, []byte("totp:"+userID))
 ```
 
@@ -21,10 +21,12 @@ The second argument is associated data. It binds the value to its context (row, 
 There is no zero-config default on purpose: a key generated and stored next to the database would protect nothing. Create one with:
 
 ```sh
-myapp keyring generate        # prints k20261203=<key>
+myapp keyring generate        # prints k20261203-x7qk2m=<key>
 ```
 
 In production, put that line in a secret file and set `TEGEL_KEYRING_KEYS_FILE=/run/secrets/keyring`. **Back the key up separately from the database.** Without the key, sealed values can't be recovered; the protection only works if the key and the database are stored apart.
+
+The ID is the date plus a random suffix, so keys generated on the same day don't collide. Key IDs must be unique: in the env form a repeated ID keeps only the last key.
 
 A missing key fails `serve` at start, but `keyring generate` still runs, so you can create the first key.
 

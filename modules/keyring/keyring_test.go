@@ -154,6 +154,24 @@ func TestGenerateCommandWorksWithoutKeys(t *testing.T) {
 	}
 }
 
+func TestGenerateCommandIDsDifferOnTheSameDay(t *testing.T) {
+	generate := func() string {
+		var out bytes.Buffer
+		app := tegeltest.New(t, tegeltest.WithCoreOptions(core.WithArgs([]string{"keyring", "generate"}), core.WithStdout(&out)))
+		keyring.New(app)
+		if err := app.RunContext(ctx); err != nil {
+			t.Fatal(err)
+		}
+		id, _, _ := strings.Cut(strings.TrimSpace(out.String()), "=")
+		return id
+	}
+	// A same-day rotation appends a second generated key next to the first;
+	// a shared ID would let the later pair silently replace the earlier.
+	if a, b := generate(), generate(); a == b {
+		t.Fatalf("two generated keys share the ID %q", a)
+	}
+}
+
 func TestConfigPrintHidesKeys(t *testing.T) {
 	key := newKey(t)
 	var out bytes.Buffer

@@ -75,7 +75,7 @@ func New(app *core.App) *Keyring {
 			if err != nil {
 				return err
 			}
-			_, err = fmt.Fprintf(app.Stdout(), "k%s=%s\n", time.Now().UTC().Format("20060102"), key)
+			_, err = fmt.Fprintf(app.Stdout(), "%s=%s\n", generateID(), key)
 			return err
 		},
 	})
@@ -137,6 +137,12 @@ func decodeKey(s string) ([]byte, error) {
 		return nil, fmt.Errorf("want %d bytes, got %d", KeySize, len(key))
 	}
 	return key, nil
+}
+
+// generateID names a generated key after the day plus a random suffix, so
+// two keys made on one day (a same-day rotation) still get distinct IDs.
+func generateID() string {
+	return "k" + time.Now().UTC().Format("20060102") + "-" + strings.ToLower(rand.Text()[:6])
 }
 
 // GenerateKey returns a new random key, base64url encoded.
