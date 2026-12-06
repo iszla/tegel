@@ -161,6 +161,8 @@ type queue struct {
 	cancel  context.CancelFunc
 	wg      sync.WaitGroup
 	running bool
+
+	afterKeyConflict func() // test seam: runs before the twin lookup
 }
 
 // NewQueue registers a queue on database, whose items handler processes.
@@ -285,22 +287,36 @@ func (qu *Queue[T]) Enqueue(ctx context.Context, tx *sql.Tx, args T, opts ...Enq
 		runAt = o.at.UnixMilli()
 	}
 	id := "job_" + newRunID()
-	res, err := ex.ExecContext(ctx, q.sql(`INSERT INTO tegel_job_items
+	// A worker can claim the waiting twin between the INSERT and the
+	// lookup. It is running then, so the key needs a new item: insert again.
+	for attempt := 1; ; attempt++ {
+		res, err := ex.ExecContext(ctx, q.sql(`INSERT INTO tegel_job_items
 	(id, queue, tenant_id, dedup_key, args, state, attempts, run_at_ms, created_ms, updated_ms, locked_until_ms, locked_by, last_error)
 VALUES ($1, $2, $3, $4, $5, 'pending', 0, $6, $7, $7, 0, '', '')
 ON CONFLICT (queue, tenant_id, dedup_key) WHERE state = 'pending' AND dedup_key <> '' AND locked_by = '' DO NOTHING`),
-		id, q.name, tenantID, o.key, string(body), runAt, now)
-	if err != nil {
-		return "", fmt.Errorf("jobs: queue %s: %w", q.name, err)
-	}
-	if n, err := res.RowsAffected(); err != nil {
-		return "", fmt.Errorf("jobs: queue %s: %w", q.name, err)
-	} else if n == 0 {
-		if err := ex.QueryRowContext(ctx, q.sql(`SELECT id FROM tegel_job_items
-WHERE queue = $1 AND tenant_id = $2 AND dedup_key = $3 AND state = 'pending' AND locked_by = ''`), q.name, tenantID, o.key).Scan(&id); err != nil {
+			id, q.name, tenantID, o.key, string(body), runAt, now)
+		if err != nil {
 			return "", fmt.Errorf("jobs: queue %s: %w", q.name, err)
 		}
-		return id, nil
+		n, err := res.RowsAffected()
+		if err != nil {
+			return "", fmt.Errorf("jobs: queue %s: %w", q.name, err)
+		}
+		if n > 0 {
+			break
+		}
+		if q.afterKeyConflict != nil {
+			q.afterKeyConflict()
+		}
+		var twin string
+		err = ex.QueryRowContext(ctx, q.sql(`SELECT id FROM tegel_job_items
+WHERE queue = $1 AND tenant_id = $2 AND dedup_key = $3 AND state = 'pending' AND locked_by = ''`), q.name, tenantID, o.key).Scan(&twin)
+		if err == nil {
+			return twin, nil
+		}
+		if !errors.Is(err, sql.ErrNoRows) || attempt == maxEnqueueAttempts {
+			return "", fmt.Errorf("jobs: queue %s: %w", q.name, err)
+		}
 	}
 	select {
 	case q.wake <- struct{}{}:
@@ -308,6 +324,10 @@ WHERE queue = $1 AND tenant_id = $2 AND dedup_key = $3 AND state = 'pending' AND
 	}
 	return id, nil
 }
+
+// maxEnqueueAttempts bounds Enqueue's retries when claims keep taking the
+// waiting twin between its INSERT and its lookup.
+const maxEnqueueAttempts = 5
 
 // RetryDead makes dead items pending again with fresh attempts: the given
 // ones, or all of the queue's. It returns how many.

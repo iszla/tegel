@@ -482,3 +482,28 @@ func TestKeyDoesNotDedupAgainstARunningItem(t *testing.T) {
 	release <- nil
 	eventually(t, "settled", func() bool { s, _ := q.Stats(ctx); return s.Pending == 0 && s.Done == 2 })
 }
+
+// A worker can claim the waiting twin between Enqueue's INSERT and its
+// lookup. The claimed item is running, so the key gets a new waiting item.
+func TestKeyEnqueueAfterTheTwinIsClaimedAddsANewItem(t *testing.T) {
+	e := newQueueEnv(t, dbPath(t))
+	q := jobs.NewQueue(e.jobs, e.db, "reindex", func(context.Context, jobs.Item[mail]) error { return nil }, fastQueue...)
+	tegeltest.Start(t, e.app)
+	ctx := context.Background()
+	first, err := q.Enqueue(ctx, nil, mail{To: "a"}, jobs.Key("idx"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	jobs.SetAfterKeyConflict(q, func() {
+		if _, err := e.db.ExecContext(ctx, `UPDATE tegel_job_items SET locked_by = 'another-worker' WHERE id = ?`, first); err != nil {
+			t.Error(err)
+		}
+	})
+	second, err := q.Enqueue(ctx, nil, mail{To: "b"}, jobs.Key("idx"))
+	if err != nil {
+		t.Fatalf("enqueue racing a claim: %v", err)
+	}
+	if second == first {
+		t.Fatal("deduplicated against the claimed item")
+	}
+}
