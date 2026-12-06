@@ -528,9 +528,6 @@ func (u *Users) Verify(ctx context.Context, username, password string) (*auth.Pr
 		u.log.WarnContext(ctx, "login throttled for all clients", "username", username)
 		return nil, auth.ErrInvalidCredentials
 	}
-	if found && user.Disabled {
-		return nil, auth.ErrInvalidCredentials
-	}
 	release, err := u.hashSlot(ctx)
 	if err != nil {
 		return nil, err
@@ -540,12 +537,13 @@ func (u *Users) Verify(ctx context.Context, username, password string) (*auth.Pr
 		_, _, _ = u.checkPassword(u.dummy(), password)
 		return nil, auth.ErrInvalidCredentials
 	}
+	// Disabled users pay for the check too, so timing doesn't reveal them.
 	ok, rehash, err := u.checkPassword(hash, password)
 	if err != nil {
 		u.log.ErrorContext(ctx, "checking password", "user", user.ID, "err", err)
 		return nil, auth.ErrInvalidCredentials
 	}
-	if !ok {
+	if !ok || user.Disabled {
 		return nil, auth.ErrInvalidCredentials
 	}
 	u.limiter.Reset(ctx, key)

@@ -61,3 +61,35 @@ func TestPasswordChecksAreBounded(t *testing.T) {
 		t.Errorf("peak concurrent checks %d, want 2", p)
 	}
 }
+
+// A disabled user exists, so answering without a password check would let
+// response times tell disabled accounts apart from unknown names.
+func TestDisabledUsersCostAPasswordCheck(t *testing.T) {
+	app := tegeltest.New(t)
+	database := sqlite.New(app, sqlite.WithPath(t.TempDir()+"/app.db"))
+	migrate.New(app, database, migrate.MustMerge(Migrations))
+	u := New(app, database)
+	tegeltest.Start(t, app)
+	ctx := context.Background()
+	user, err := u.Create(ctx, NewUser{Username: "former", Password: "long enough pw"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := u.SetDisabled(ctx, user.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	var checks atomic.Int32
+	u.checkPassword = func(hash, password string) (bool, bool, error) {
+		checks.Add(1)
+		return CheckPassword(hash, password)
+	}
+	for _, name := range []string{"former", "nobody"} {
+		checks.Store(0)
+		if _, err := u.Verify(ctx, name, "long enough pw"); !errors.Is(err, auth.ErrInvalidCredentials) {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if n := checks.Load(); n != 1 {
+			t.Errorf("%s: %d password checks, want 1", name, n)
+		}
+	}
+}
