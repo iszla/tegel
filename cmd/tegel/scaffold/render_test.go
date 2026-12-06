@@ -2,6 +2,7 @@ package scaffold_test
 
 import (
 	"bytes"
+	"encoding/json"
 	"flag"
 	"go/format"
 	"io/fs"
@@ -322,5 +323,19 @@ func TestDockerignoreKeepsSecretsOutOfTheBuild(t *testing.T) {
 		if !slices.Contains(ignored, want) {
 			t.Errorf(".dockerignore lacks %s:\n%s", want, files[".dockerignore"])
 		}
+	}
+}
+
+// Image tags move; Renovate pins the generated Dockerfile's and compose
+// files' images to digests, so a new image arrives as a reviewed PR.
+func TestRenovatePinsImageDigests(t *testing.T) {
+	var cfg struct {
+		Extends []string `json:"extends"`
+	}
+	if err := json.Unmarshal(render(t, scaffold.Options{Name: "r", Module: "example.com/r"})["renovate.json"], &cfg); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(cfg.Extends, "docker:pinDigests") {
+		t.Fatalf("renovate.json extends %v", cfg.Extends)
 	}
 }
