@@ -16,6 +16,7 @@ import (
 	"log/slog"
 	"net/http"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -56,6 +57,10 @@ type Config struct {
 	// CacheTTL keeps successful password checks in memory, so HTTP Basic
 	// clients don't pay for argon2 on every request.
 	CacheTTL time.Duration `config:"cache_ttl"`
+	// HashConcurrency bounds the password hashes (19 MiB each) running at
+	// once; 0 means GOMAXPROCS. Requests wait for a slot until their
+	// context ends.
+	HashConcurrency int `config:"hash_concurrency"`
 }
 
 // DefaultConfig returns the defaults.
@@ -76,6 +81,9 @@ func (c Config) Validate() error {
 	}
 	if c.CacheTTL < 0 {
 		errs = append(errs, errors.New("cache_ttl must not be negative"))
+	}
+	if c.HashConcurrency < 0 {
+		errs = append(errs, errors.New("hash_concurrency must not be negative"))
 	}
 	return errors.Join(errs...)
 }
@@ -131,6 +139,10 @@ type Users struct {
 	now      func() time.Time
 	limiter  *ratelimit.Limiter
 	dummy    func() string
+	// checkPassword is CheckPassword; tests replace it.
+	checkPassword func(hash, password string) (ok, rehash bool, err error)
+	// hashing holds a slot per password hash in progress.
+	hashing chan struct{}
 
 	mu    sync.Mutex
 	cache map[[32]byte]cached
@@ -157,14 +169,20 @@ var Migrations embed.FS
 func New(app *core.App, database *db.DB, opts ...Option) *Users {
 	u := &Users{
 		app: app, db: database, cfg: DefaultConfig(), log: app.Logger("auth.local"), now: time.Now,
-		cache: map[[32]byte]cached{},
+		cache: map[[32]byte]cached{}, checkPassword: CheckPassword,
 		dummy: sync.OnceValue(func() string { h, _ := HashPassword("tegel dummy password"); return h }),
 	}
 	for _, o := range opts {
 		o(u)
 	}
 	u.limiter = ratelimit.New(app, "login", ratelimit.Rate{Limit: 10, Period: time.Minute}, ratelimit.WithClock(u.now))
-	if err := app.Bind("auth_local", &u.cfg); err != nil {
+	err := app.Bind("auth_local", &u.cfg)
+	slots := u.cfg.HashConcurrency
+	if slots <= 0 {
+		slots = runtime.GOMAXPROCS(0)
+	}
+	u.hashing = make(chan struct{}, slots)
+	if err != nil {
 		return u
 	}
 	app.Hook(core.Hook{Name: "auth.local", Start: u.start})
@@ -458,9 +476,23 @@ func principal(user User) *auth.Principal {
 	return &auth.Principal{Subject: user.ID, Name: user.Username, Roles: user.Roles}
 }
 
+// hashSlot waits for one of the hash_concurrency slots, so a flood of
+// logins can't run thousands of 19 MiB hashes at once. A request whose
+// context ends first is unavailable (503).
+func (u *Users) hashSlot(ctx context.Context) (release func(), err error) {
+	select {
+	case u.hashing <- struct{}{}:
+		return func() { <-u.hashing }, nil
+	case <-ctx.Done():
+		return nil, fmt.Errorf("%w: waiting to check a password: %w", auth.ErrUnavailable, ctx.Err())
+	}
+}
+
 // Verify checks a username and password. Wrong credentials, unknown or
 // disabled users and throttled usernames all return
-// auth.ErrInvalidCredentials.
+// auth.ErrInvalidCredentials. Password checks run at most hash_concurrency
+// at a time; one that can't start before ctx ends returns
+// auth.ErrUnavailable.
 func (u *Users) Verify(ctx context.Context, username, password string) (*auth.Principal, error) {
 	username = normalize(username)
 	key := "user:" + username
@@ -485,14 +517,19 @@ func (u *Users) Verify(ctx context.Context, username, password string) (*auth.Pr
 		u.log.WarnContext(ctx, "login throttled", "username", username)
 		return nil, auth.ErrInvalidCredentials
 	}
+	if found && user.Disabled {
+		return nil, auth.ErrInvalidCredentials
+	}
+	release, err := u.hashSlot(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
 	if !found {
-		_, _, _ = CheckPassword(u.dummy(), password)
+		_, _, _ = u.checkPassword(u.dummy(), password)
 		return nil, auth.ErrInvalidCredentials
 	}
-	if user.Disabled {
-		return nil, auth.ErrInvalidCredentials
-	}
-	ok, rehash, err := CheckPassword(hash, password)
+	ok, rehash, err := u.checkPassword(hash, password)
 	if err != nil {
 		u.log.ErrorContext(ctx, "checking password", "user", user.ID, "err", err)
 		return nil, auth.ErrInvalidCredentials

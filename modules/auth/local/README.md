@@ -23,6 +23,7 @@ if errors.Is(err, local.ErrSetupDone) { /* 409 */ }
 - **Disabling and deleting:** `Verify` refuses a disabled user at once. Sessions and API tokens issued earlier stop working only through `users.Active`, wired with `a.CheckSubjects(users.Active)`: it refuses `usr_…` subjects that are disabled or gone and lets every other subject through (OIDC, service tokens). It also drops roles the user has lost since the session or token was issued, so `SetRoles` demotions take effect on the next request; added roles need a new login or token.
 - **Password changes** don't end sessions or revoke tokens by themselves: after `SetPassword`, call `sm.DestroyOwner(ctx, user.ID, current)` and `tokens.RevokeAll(ctx, user.ID)`. With `WithSessions(sm)`, `app users passwd` ends the user's sessions; it runs in its own process, so that needs a shared store such as `session.NewSQLStore`.
 - **Brute force:** failed logins are limited per username via `ratelimit_login` (10 per minute, refilled evenly). A successful login resets the counter. Add `ratelimit` middleware `ByIP` on the login route to also limit per client.
+- **Hashing is bounded:** at most `hash_concurrency` password checks run at once (GOMAXPROCS by default), so a flood of logins or Basic headers with random usernames can't allocate 19 MiB per request. The rest wait for a slot; one whose request context ends first gets 503.
 - **Basic auth cost:** successful checks are cached in memory for `cache_ttl` (5 min), keyed by a hash of username and password. Changing the password, roles or disabled flag drops the cache entry. WebDAV clients and scripts that send Basic on every request don't pay argon2 each time.
 - **Setup:** `Setup` creates the first user with `setup_roles` (`admin`) and fails with `ErrSetupDone` once any user exists, even under concurrent calls. `bootstrap.username` and `bootstrap.password` do the same at start, for unattended deploys.
 - **Login routes** (`WithSessionRoutes`): `POST login_path` accepts JSON or a form with `username` and `password`. It answers `Me` JSON and sets the session cookie, or a 401 problem. `POST logout_path` answers 204.
@@ -38,6 +39,7 @@ if errors.Is(err, local.ErrSetupDone) { /* 409 */ }
 | `setup_roles` | `[admin]` |
 | `login_path` / `logout_path` | `/auth/login` / `/auth/logout` |
 | `cache_ttl` | `5m` (`0` disables) |
+| `hash_concurrency` | `0` (GOMAXPROCS): password checks running at once; others wait until their request ends, then get 503 |
 
 Use `TEGEL_AUTH_LOCAL_BOOTSTRAP_PASSWORD_FILE` for the bootstrap password in production.
 
