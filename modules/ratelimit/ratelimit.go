@@ -4,6 +4,8 @@ package ratelimit
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -86,6 +88,18 @@ type Limiter struct {
 	swept    time.Time // when a full table last forgot idle keys
 }
 
+// maxKeyLen bounds the keys a limiter keeps: longer ones are replaced by
+// their SHA-256.
+const maxKeyLen = 128
+
+func boundKey(key string) string {
+	if len(key) <= maxKeyLen {
+		return key
+	}
+	sum := sha256.Sum256([]byte(key))
+	return "sha256:" + hex.EncodeToString(sum[:])
+}
+
 var validName = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 
 // New creates a limiter whose settings live in section ratelimit_<name>,
@@ -140,6 +154,7 @@ func (l *Limiter) Allow(ctx context.Context, key string) (bool, time.Duration) {
 	if !l.cfg.Enabled {
 		return true, 0
 	}
+	key = boundKey(key)
 	now := l.now()
 	if l.store != nil {
 		ok, retry, err := l.store.Take(ctx, "ratelimit:"+l.name+":"+key, l.cfg.Rate, now)
@@ -182,6 +197,7 @@ func (l *Limiter) Allow(ctx context.Context, key string) (bool, time.Duration) {
 
 // Reset forgets key, e.g. after a successful login.
 func (l *Limiter) Reset(ctx context.Context, key string) {
+	key = boundKey(key)
 	if l.store != nil {
 		if err := l.store.Reset(ctx, "ratelimit:"+l.name+":"+key); err != nil {
 			l.log.WarnContext(ctx, "rate limit store reset", "err", err)
