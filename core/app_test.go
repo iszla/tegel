@@ -485,6 +485,17 @@ func TestUnknownCommandListsCommands(t *testing.T) {
 	}
 }
 
+// A module whose config fails doesn't register its command; the config
+// error must still be shown, not only "unknown command".
+func TestUnknownCommandShowsConfigErrors(t *testing.T) {
+	h := newApp(t, []string{"migrate"})
+	h.app.AddError(errors.New(`config section "migrate": bad table`))
+	err := h.app.RunContext(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "bad table") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
 func TestDefaultConfigFileInWorkDirIsLoaded(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "config.yaml"), []byte("app:\n  name: from-file\n"), 0o600); err != nil {

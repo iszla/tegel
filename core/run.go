@@ -57,7 +57,9 @@ func (a *App) RunContext(ctx context.Context) error {
 	a.mu.Unlock()
 	if cmd == nil {
 		a.usage()
-		return fmt.Errorf("unknown command %q", name)
+		// A module whose config failed may not have registered its
+		// command: show why, not only that the command is missing.
+		return errors.Join(a.Err(), fmt.Errorf("unknown command %q", name))
 	}
 	return a.runCommand(ctx, *cmd, args)
 }
