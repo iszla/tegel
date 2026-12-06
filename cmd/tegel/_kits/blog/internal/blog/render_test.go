@@ -80,6 +80,36 @@ func TestRenderDropsWhatItDoesNotTrust(t *testing.T) {
 	}
 }
 
+// Browsers resolve %2e%2e as "..", so an image src must be exactly one of
+// the blog's image URLs, not merely start with the prefix.
+func TestRenderKeepsOnlyExactImageURLs(t *testing.T) {
+	for _, src := range []string{
+		"/blog/images/%2e%2e/%2e%2e/api/blog/me",
+		"/blog/images/.%2e/api",
+		"/blog/images/%2E./api",
+		"/blog/images/img_1/1280/../../../api",
+		"/blog/images/img_1/1280?x=1",
+		"/blog/images/img_1/1280#x",
+		"/blog/images/img_1",
+		"/blog/images/img_1/big",
+		"/blog/images/IMG_1/orig",
+	} {
+		r, err := render([]byte(`{"type":"doc","content":[{"type":"image","attrs":{"src":"`+src+`"}}]}`), "/blog/images/")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(r.HTML, "<img") {
+			t.Errorf("%s kept: %s", src, r.HTML)
+		}
+	}
+	for _, src := range []string{"/blog/images/img_srnon4kr3xx6ozx6/orig", "/blog/images/img_srnon4kr3xx6ozx6/640"} {
+		r, _ := render([]byte(`{"type":"doc","content":[{"type":"image","attrs":{"src":"`+src+`"}}]}`), "/blog/images/")
+		if !strings.Contains(r.HTML, `src="`+src+`"`) {
+			t.Errorf("%s dropped: %s", src, r.HTML)
+		}
+	}
+}
+
 func TestRenderRejectsNonDocuments(t *testing.T) {
 	for _, in := range []string{``, `[]`, `{"type":"paragraph"}`, `{"type":"doc","content":` + strings.Repeat(`[{"type":"blockquote","content":`, 200) + `[]` + strings.Repeat(`}]`, 200) + `}`} {
 		if _, err := render([]byte(in), "/blog/images/"); err == nil {

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"html"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 )
@@ -35,6 +36,10 @@ type rendered struct {
 }
 
 const maxDepth = 64
+
+// imagePathRE is what may follow the image prefix in an image src: an
+// image ID and a size, nothing a browser would resolve elsewhere.
+var imagePathRE = regexp.MustCompile(`^img_[a-z0-9]+/(orig|[0-9]+)$`)
 
 // render turns a TipTap document into HTML from a known set of nodes and
 // marks. Everything else is dropped, so no HTML from the browser is ever
@@ -136,7 +141,7 @@ func (r *renderer) node(n node, depth int) error {
 		r.html.WriteString("<hr>")
 	case "image":
 		src, _ := n.Attrs["src"].(string)
-		if !strings.HasPrefix(src, r.imagePrefix) || strings.Contains(src, "..") {
+		if rest, ok := strings.CutPrefix(src, r.imagePrefix); !ok || !imagePathRE.MatchString(rest) {
 			r.dropped = append(r.dropped, "image")
 			return nil
 		}
