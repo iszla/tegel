@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"sync"
 
@@ -113,6 +114,7 @@ func New(app *core.App, opts ...Option) *API {
 	hc.DocsRenderer = cfg.DocsRenderer
 	hc.SchemasPath = cfg.SchemasPath
 	hc.CreateHooks = nil // no "$schema" fields or Link headers in responses: DTOs stay exactly as declared
+	hc.Transformers = append(hc.Transformers, hideServerErrors(app.Logger("openapi")))
 
 	adapter := &deferredAdapter{}
 	app.Routes(adapter.attach)
@@ -125,6 +127,27 @@ func New(app *core.App, opts ...Option) *API {
 		},
 	})
 	return api
+}
+
+// hideServerErrors logs the causes of 5xx errors and drops them from the
+// response: they carry driver messages, hosts and other internals. A
+// handler returning a plain error gets "unexpected error occurred".
+func hideServerErrors(log *slog.Logger) huma.Transformer {
+	return func(ctx huma.Context, _ string, v any) (any, error) {
+		em, ok := v.(*huma.ErrorModel)
+		if !ok || em.Status < http.StatusInternalServerError || len(em.Errors) == 0 {
+			return v, nil
+		}
+		causes := make([]string, len(em.Errors))
+		for i, e := range em.Errors {
+			causes[i] = e.Message
+		}
+		op := ctx.Operation()
+		log.ErrorContext(ctx.Context(), "handler error", "method", op.Method, "path", ctx.URL().Path, "status", em.Status, "detail", em.Detail, "errors", causes)
+		hidden := *em
+		hidden.Errors = nil
+		return &hidden, nil
+	}
 }
 
 func (a *API) write(w io.Writer, args []string) error {

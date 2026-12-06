@@ -18,6 +18,7 @@ Requests and responses use DTOs with explicit `json` tags, never domain or datab
 - Docs UI ([Scalar](https://scalar.com)) at `/docs`.
 - Schemas at `/schemas/{name}`.
 - Validation errors are `422 application/problem+json`, the same format as tegel's other errors (RFC 9457).
+- 5xx responses never carry the error text. A handler that returns a plain error gets `500` with detail `unexpected error occurred`; the error itself, and the `errs` of an explicit `huma.Error5xx…`, are logged by the `openapi` logger. 4xx errors keep their `errors[]` details.
 - Responses contain exactly the DTO: Huma's `$schema` fields and `Link` headers are turned off.
 - Operations go through all of core's middleware (request ID, access log, security headers, CORS, body limit).
 - Register operations before the app starts. Registering after start panics, because the router is already serving.

@@ -3,10 +3,12 @@ package openapi_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -195,5 +197,56 @@ func TestOpenAPICommandPrintsSpec(t *testing.T) {
 	openapi.New(app)
 	if err := app.RunContext(context.Background()); err == nil {
 		t.Fatal("expected usage error")
+	}
+}
+
+type syncBuffer struct {
+	mu sync.Mutex
+	b  strings.Builder
+}
+
+func (s *syncBuffer) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.Write(p)
+}
+
+func (s *syncBuffer) String() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.String()
+}
+
+// A 5xx error's cause goes to the log, not to the client; 4xx details stay.
+func TestServerErrorCausesAreLoggedNotReturned(t *testing.T) {
+	var logs syncBuffer
+	app := tegeltest.New(t, tegeltest.WithCoreOptions(core.WithStdout(&logs), core.WithStderr(&logs)))
+	api := openapi.New(app)
+	const cause = `create user: ERROR: duplicate key value violates unique constraint "users_email_key" (SQLSTATE 23505)`
+	huma.Get(api, "/api/plain", func(_ context.Context, _ *struct{}) (*struct{}, error) {
+		return nil, errors.New(cause)
+	})
+	huma.Get(api, "/api/explicit", func(_ context.Context, _ *struct{}) (*struct{}, error) {
+		return nil, huma.Error503ServiceUnavailable("try again later", errors.New("dial tcp db-internal:5432"))
+	})
+	huma.Get(api, "/api/bad", func(_ context.Context, _ *struct{}) (*struct{}, error) {
+		return nil, huma.Error400BadRequest("bad input", errors.New("name is required"))
+	})
+	srv := tegeltest.Start(t, app)
+
+	res := srv.Get("/api/plain")
+	if res.Status != http.StatusInternalServerError || strings.Contains(res.Body, "SQLSTATE") || !strings.Contains(res.Body, "unexpected error occurred") {
+		t.Fatalf("plain: %d %s", res.Status, res.Body)
+	}
+	res = srv.Get("/api/explicit")
+	if res.Status != http.StatusServiceUnavailable || strings.Contains(res.Body, "db-internal") || !strings.Contains(res.Body, "try again later") {
+		t.Fatalf("explicit: %d %s", res.Status, res.Body)
+	}
+	res = srv.Get("/api/bad")
+	if res.Status != http.StatusBadRequest || !strings.Contains(res.Body, "name is required") {
+		t.Fatalf("bad: %d %s", res.Status, res.Body)
+	}
+	if l := logs.String(); !strings.Contains(l, "SQLSTATE 23505") || !strings.Contains(l, "db-internal:5432") || !strings.Contains(l, "/api/plain") {
+		t.Fatalf("logs:\n%s", l)
 	}
 }
