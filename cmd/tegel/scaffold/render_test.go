@@ -257,3 +257,34 @@ func TestDataVolumeIsWritableAndHoldsAllData(t *testing.T) {
 		t.Errorf("production compose falls back to a default database password:\n%s", c)
 	}
 }
+
+// Docker-published ports skip host firewalls, and the dev database,
+// management port and Grafana have well-known or no credentials.
+func TestComposeDevPortsBindLoopback(t *testing.T) {
+	files := render(t, scaffold.Options{Name: "dev", Module: "example.com/dev", Modules: []string{"postgres", "telemetry"}})
+	var ports int
+	for _, name := range []string{"compose.dev.yaml", "compose.observability.yaml"} {
+		f, ok := files[name]
+		if !ok {
+			t.Fatalf("no %s", name)
+		}
+		inPorts := false
+		for line := range strings.Lines(string(f)) {
+			trimmed := strings.TrimSpace(line)
+			switch {
+			case trimmed == "ports:":
+				inPorts = true
+			case inPorts && strings.HasPrefix(trimmed, "- "):
+				ports++
+				if !strings.HasPrefix(trimmed, `- "127.0.0.1:`) {
+					t.Errorf("%s publishes %s on every interface", name, trimmed)
+				}
+			default:
+				inPorts = false
+			}
+		}
+	}
+	if ports != 6 {
+		t.Fatalf("found %d published ports, want 6", ports)
+	}
+}

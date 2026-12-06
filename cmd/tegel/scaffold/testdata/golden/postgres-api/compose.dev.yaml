@@ -6,11 +6,11 @@ services:
     command: go run github.com/air-verse/air@v1.67.4
     environment:
       TEGEL_LOG_FORMAT: pretty
-      TEGEL_MANAGEMENT_ADDR: ":9090" # published below for local use
+      TEGEL_MANAGEMENT_ADDR: ":9090" # published below, on loopback only
       TEGEL_DB_URL: postgres://app:app@db:5432/app?sslmode=disable
     ports:
-      - "8080:8080"
-      - "9090:9090"
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:9090:9090"
     volumes:
       - .:/src
       - gomod:/go/pkg/mod
@@ -26,7 +26,7 @@ services:
       POSTGRES_PASSWORD: app
       POSTGRES_DB: app
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql
     healthcheck:

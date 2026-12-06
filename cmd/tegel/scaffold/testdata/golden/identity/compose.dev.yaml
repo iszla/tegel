@@ -6,12 +6,12 @@ services:
     command: go run github.com/air-verse/air@v1.67.4
     environment:
       TEGEL_LOG_FORMAT: pretty
-      TEGEL_MANAGEMENT_ADDR: ":9090" # published below for local use
+      TEGEL_MANAGEMENT_ADDR: ":9090" # published below, on loopback only
       TEGEL_KEYRING_KEYS_FILE: keyring.key # `task keys` creates it
       TEGEL_SSR_DEV_DIR: views
     ports:
-      - "8080:8080"
-      - "9090:9090"
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:9090:9090"
     volumes:
       - .:/src
       - gomod:/go/pkg/mod
