@@ -409,8 +409,8 @@ func (t *TOTP) Disable(ctx context.Context, userID string) error {
 func (t *TOTP) newRecoveryCodes() []string {
 	codes := make([]string, t.cfg.RecoveryCodes)
 	for i := range codes {
-		s := strings.ToLower(rand.Text()[:10])
-		codes[i] = s[:5] + "-" + s[5:]
+		s := strings.ToLower(rand.Text()[:16])
+		codes[i] = s[:4] + "-" + s[4:8] + "-" + s[8:12] + "-" + s[12:]
 	}
 	return codes
 }
@@ -427,8 +427,10 @@ func (t *TOTP) storeRecovery(ctx context.Context, tx *sql.Tx, userID string, cod
 	return nil
 }
 
-// Recovery codes have 50 bits of entropy and are throttled, so a plain
-// salted hash is enough.
+// Recovery codes have 80 bits of entropy, so a plain salted hash is enough:
+// throttling covers online guessing, and even with the table leaked, a
+// search through 2^80 codes is out of reach. (Codes from before had 50
+// bits; they keep working until regenerated.)
 func recoveryHash(userID, code string) string {
 	sum := sha256.Sum256([]byte(userID + "\x00" + code))
 	return hex.EncodeToString(sum[:])

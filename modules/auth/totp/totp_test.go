@@ -158,6 +158,18 @@ func TestRecoveryCodes(t *testing.T) {
 	}
 }
 
+// Recovery codes are stored as a fast hash, so they need enough entropy
+// (80 bits: 16 base32 characters) that a leaked table can't be searched.
+func TestRecoveryCodesHave80Bits(t *testing.T) {
+	tp, _, c := setup(t)
+	_, codes := enroll(t, tp, c)
+	for _, code := range codes {
+		if n := len(strings.ReplaceAll(code, "-", "")); n < 16 {
+			t.Fatalf("recovery code %q has %d characters (%d bits)", code, n, n*5)
+		}
+	}
+}
+
 func TestThrottle(t *testing.T) {
 	tp, _, c := setup(t)
 	secret, _ := enroll(t, tp, c)
