@@ -224,18 +224,21 @@ func (c *Config) Unused() []string {
 }
 
 // Explain lists every bound value, its effective value and its source,
-// sorted by key. Values of secret-looking keys are redacted.
+// sorted by key. Values of secret-looking keys, of fields tagged
+// `secret:"true"` (map keys stay visible) and URL passwords are redacted.
 func (c *Config) Explain() []Entry {
 	var out []Entry
 	for section, bs := range c.bound {
-		cur := map[string]reflect.Value{}
+		cur := map[string]field{}
 		for _, f := range walk(reflect.ValueOf(bs.target).Elem(), nil) {
-			cur[strings.Join(f.path, ".")] = f.value
+			cur[strings.Join(f.path, ".")] = f
 		}
 		for _, l := range bs.leaves {
 			key := strings.Join(l.path, ".")
-			value := format(cur[key])
-			if isSecret(l.path[len(l.path)-1]) && value != "" {
+			f := cur[key]
+			secret := f.secret || isSecret(l.path[len(l.path)-1])
+			value := format(f.value, secret)
+			if secret && value != "" && f.kind != reflect.Map {
 				value = "******"
 			}
 			value = redactURLPassword(value)
@@ -247,19 +250,36 @@ func (c *Config) Explain() []Entry {
 }
 
 // redactURLPassword hides the password in values like
-// postgres://user:pass@host/db.
+// postgres://user:pass@host/db, and secret-looking query parameters such as
+// postgres://host/db?password=pass.
 func redactURLPassword(v string) string {
 	if !strings.Contains(v, "://") {
 		return v
 	}
 	u, err := url.Parse(v)
-	if err != nil || u.User == nil {
+	if err != nil {
 		return v
 	}
-	if _, ok := u.User.Password(); !ok {
+	changed := false
+	if u.RawQuery != "" {
+		params := strings.Split(u.RawQuery, "&")
+		for i, p := range params {
+			if k, _, ok := strings.Cut(p, "="); ok && isSecret(k) {
+				params[i] = k + "=******"
+				changed = true
+			}
+		}
+		u.RawQuery = strings.Join(params, "&")
+	}
+	if u.User != nil {
+		if _, ok := u.User.Password(); ok {
+			u.User = url.UserPassword(u.User.Username(), "xxxxx")
+			changed = true
+		}
+	}
+	if !changed {
 		return v
 	}
-	u.User = url.UserPassword(u.User.Username(), "xxxxx")
 	return strings.Replace(u.String(), "xxxxx", "******", 1)
 }
 
@@ -283,9 +303,10 @@ func tagName(sf reflect.StructField) string {
 }
 
 type field struct {
-	path  []string
-	kind  reflect.Kind
-	value reflect.Value
+	path   []string
+	kind   reflect.Kind
+	value  reflect.Value
+	secret bool // tagged secret:"true": redacted in Explain whatever its name
 }
 
 // walk lists the leaf fields of a struct value. Nested structs recurse,
@@ -316,7 +337,7 @@ func walk(v reflect.Value, prefix []string) []field {
 			out = append(out, walk(fv, path)...)
 			continue
 		}
-		out = append(out, field{path: path, kind: sf.Type.Kind(), value: fv})
+		out = append(out, field{path: path, kind: sf.Type.Kind(), value: fv, secret: sf.Tag.Get("secret") == "true"})
 	}
 	return out
 }
@@ -402,7 +423,9 @@ func decode(input map[string]any, target any) error {
 	return d.Decode(input)
 }
 
-func format(v reflect.Value) string {
+// format renders a value for Explain. Map values are redacted when secret
+// is set or their key looks secret.
+func format(v reflect.Value, secret bool) string {
 	if !v.IsValid() {
 		return ""
 	}
@@ -421,7 +444,7 @@ func format(v reflect.Value) string {
 		iter := v.MapRange()
 		for iter.Next() {
 			k, val := fmt.Sprint(iter.Key().Interface()), fmt.Sprint(iter.Value().Interface())
-			if isSecret(k) && val != "" {
+			if (secret || isSecret(k)) && val != "" {
 				val = "******"
 			}
 			parts = append(parts, k+"="+redactURLPassword(val))

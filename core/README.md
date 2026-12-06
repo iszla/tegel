@@ -54,7 +54,7 @@ Precedence, lowest to highest:
 
 `_FILE` env vars read their value from a file (Docker secrets), e.g. `TEGEL_DB_PASSWORD_FILE=/run/secrets/db`. Slices take `a,b` and maps take `k=v,k2=v2`.
 
-Unknown keys, unknown sections and invalid values all fail startup, and every error is reported at once. Run `<binary> config print` to see each effective value and where it came from (secret-looking keys are redacted).
+Unknown keys, unknown sections and invalid values all fail startup, and every error is reported at once. Run `<binary> config print` to see each effective value and where it came from. It redacts values whose key looks secret (`password`, `secret`, `token`, `api_key`, …), passwords in URLs (`user:pass@` and `?password=`), and fields a module tags `secret:"true"` (for a map, the keys stay visible and the values are redacted).
 
 | Key | Default | |
 |---|---|---|

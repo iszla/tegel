@@ -359,3 +359,50 @@ func TestLegacyKoanfTagsStillBind(t *testing.T) {
 		t.Fatalf("got %+v", s)
 	}
 }
+
+type keyringConfig struct {
+	Keys    map[string]string `config:"keys" secret:"true"`
+	Primary string            `config:"primary"`
+	Seed    string            `config:"seed" secret:"true"`
+}
+
+// Fields tagged secret:"true" are redacted whatever their name: a map
+// shows its keys but not its values.
+func TestExplainRedactsFieldsTaggedSecret(t *testing.T) {
+	c := load(t, config.Options{EnvPrefix: "TEGEL", Environ: []string{
+		"TEGEL_X_KEYS=k1=c2VjcmV0bWFzdGVya2V5,k2=b3RoZXJrZXk",
+		"TEGEL_X_PRIMARY=k1",
+		"TEGEL_X_SEED=s33d",
+	}})
+	var k keyringConfig
+	if err := c.Bind("x", &k); err != nil {
+		t.Fatal(err)
+	}
+	if k.Keys["k1"] != "c2VjcmV0bWFzdGVya2V5" || k.Seed != "s33d" {
+		t.Fatalf("values themselves must be intact: %+v", k)
+	}
+	if e := entry(t, c, "x.keys"); e.Value != "k1=******,k2=******" {
+		t.Fatalf("keys: %q", e.Value)
+	}
+	if e := entry(t, c, "x.seed"); e.Value != "******" {
+		t.Fatalf("seed: %q", e.Value)
+	}
+	if e := entry(t, c, "x.primary"); e.Value != "k1" {
+		t.Fatalf("primary: %q", e.Value)
+	}
+}
+
+// pgx and lib/pq also take the password as a query parameter.
+func TestExplainRedactsPasswordsInURLQueries(t *testing.T) {
+	c := load(t, config.Options{EnvPrefix: "TEGEL", Environ: []string{
+		"TEGEL_X_URL=postgres://db/app?sslmode=disable&password=hunter2&sslpassword=c3rtpass",
+	}})
+	var d dsnConfig
+	if err := c.Bind("x", &d); err != nil {
+		t.Fatal(err)
+	}
+	e := entry(t, c, "x.url")
+	if strings.Contains(e.Value, "hunter2") || strings.Contains(e.Value, "c3rtpass") || !strings.Contains(e.Value, "sslmode=disable") || !strings.Contains(e.Value, "postgres://db/app") {
+		t.Fatalf("got %q", e.Value)
+	}
+}
