@@ -146,12 +146,12 @@
         "operationId": "list-todos",
         "parameters": [
           {
-            "description": "Case-insensitive search in titles",
+            "description": "Search in titles; case-insensitive for ASCII letters",
             "explode": false,
             "in": "query",
             "name": "q",
             "schema": {
-              "description": "Case-insensitive search in titles",
+              "description": "Search in titles; case-insensitive for ASCII letters",
               "maxLength": 100,
               "type": "string"
             }

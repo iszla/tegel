@@ -67,7 +67,7 @@ export type ListTodosData = {
   path?: never;
   query?: {
     /**
-     * Case-insensitive search in titles
+     * Search in titles; case-insensitive for ASCII letters
      */
     q?: string;
     /**

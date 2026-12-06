@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -28,7 +29,7 @@ func toDTO(t store.Todo) TodoDTO {
 }
 
 type listInput struct {
-	Q    string `query:"q" maxLength:"100" doc:"Case-insensitive search in titles"`
+	Q    string `query:"q" maxLength:"100" doc:"Search in titles; case-insensitive for ASCII letters"`
 	Done string `query:"done" enum:"true,false" doc:"Only done or only open todos"`
 }
 
@@ -92,6 +93,12 @@ func Register(api huma.API, q store.Querier) {
 	}, h.delete)
 }
 
+// containing is a LIKE ... ESCAPE '\' pattern for text containing s
+// literally: its \, % and _ are escaped, so they are not wildcards.
+func containing(s string) string {
+	return "%" + strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s) + "%"
+}
+
 var errNotFound = huma.Error404NotFound("todo not found")
 
 func notFound(err error) error {
@@ -104,7 +111,7 @@ func notFound(err error) error {
 func (h handlers) list(ctx context.Context, in *listInput) (*listOutput, error) {
 	params := store.ListTodosParams{}
 	if in.Q != "" {
-		params.Q = sql.NullString{String: in.Q, Valid: true}
+		params.Q = sql.NullString{String: containing(in.Q), Valid: true}
 	}
 	if in.Done != "" {
 		params.Done = sql.NullBool{Bool: in.Done == "true", Valid: true}

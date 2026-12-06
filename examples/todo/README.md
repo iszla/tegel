@@ -5,7 +5,7 @@ A complete tegel service and the repo's end-to-end test. It combines:
 - `db/sqlite`
 - `migrate`
 - `openapi`: Huma operations with DTOs only
-- sqlc queries, with search done through `LIKE`
+- sqlc queries, with search done through `LIKE` (the text is escaped, so `%` and `_` match literally)
 - `spa`: a React + Vite frontend embedded in the binary
 
 ```

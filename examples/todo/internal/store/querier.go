@@ -12,6 +12,7 @@ type Querier interface {
 	CreateTodo(ctx context.Context, title string) (Todo, error)
 	DeleteTodo(ctx context.Context, id int64) (int64, error)
 	GetTodo(ctx context.Context, id int64) (Todo, error)
+	// q is a LIKE pattern: escape \, % and _ in the user's text with \.
 	ListTodos(ctx context.Context, arg ListTodosParams) ([]Todo, error)
 	UpdateTodo(ctx context.Context, arg UpdateTodoParams) (Todo, error)
 }

@@ -1,6 +1,7 @@
 -- name: ListTodos :many
 SELECT * FROM todo
-WHERE (CAST(sqlc.narg('q') AS TEXT) IS NULL OR title LIKE '%' || CAST(sqlc.narg('q') AS TEXT) || '%')
+-- q is a LIKE pattern: escape \, % and _ in the user's text with \.
+WHERE (CAST(sqlc.narg('q') AS TEXT) IS NULL OR (title LIKE CAST(sqlc.narg('q') AS TEXT) ESCAPE '\'))
   AND (CAST(sqlc.narg('done') AS BOOLEAN) IS NULL OR done = CAST(sqlc.narg('done') AS BOOLEAN))
 ORDER BY id;
 

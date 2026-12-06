@@ -96,6 +96,19 @@ func TestTodoLifecycle(t *testing.T) {
 	}
 }
 
+// The search text is matched literally: % and _ are not wildcards.
+func TestSearchMatchesWildcardsLiterally(t *testing.T) {
+	srv := start(t)
+	for _, title := range []string{"buy milk", "100% done", "snake_case"} {
+		send(t, srv, http.MethodPost, "/api/todos", `{"title":"`+title+`"}`)
+	}
+	for q, want := range map[string]string{"%25": "100% done", "_": "snake_case", "100%25": "100% done"} {
+		if got := decode[[]todoDTO](t, srv.Get("/api/todos?q="+q)); len(got) != 1 || got[0].Title != want {
+			t.Fatalf("q=%s: %+v", q, got)
+		}
+	}
+}
+
 func TestValidation(t *testing.T) {
 	srv := start(t)
 	for _, body := range []string{`{"title":""}`, `{"title":"` + strings.Repeat("x", 201) + `"}`, `{}`, `{"title":"ok","extra":1}`} {

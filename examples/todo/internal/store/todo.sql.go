@@ -56,7 +56,7 @@ func (q *Queries) GetTodo(ctx context.Context, id int64) (Todo, error) {
 
 const listTodos = `-- name: ListTodos :many
 SELECT id, title, done, created_at FROM todo
-WHERE (CAST(?1 AS TEXT) IS NULL OR title LIKE '%' || CAST(?1 AS TEXT) || '%')
+WHERE (CAST(?1 AS TEXT) IS NULL OR (title LIKE CAST(?1 AS TEXT) ESCAPE '\'))
   AND (CAST(?2 AS BOOLEAN) IS NULL OR done = CAST(?2 AS BOOLEAN))
 ORDER BY id
 `
@@ -66,6 +66,7 @@ type ListTodosParams struct {
 	Done sql.NullBool
 }
 
+// q is a LIKE pattern: escape \, % and _ in the user's text with \.
 func (q *Queries) ListTodos(ctx context.Context, arg ListTodosParams) ([]Todo, error) {
 	rows, err := q.db.QueryContext(ctx, listTodos, arg.Q, arg.Done)
 	if err != nil {
