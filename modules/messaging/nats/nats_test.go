@@ -16,6 +16,8 @@ func TestInvalidConfig(t *testing.T) {
 		"TEGEL_NATS_ACK_WAIT=0s":       "ack_wait",
 		"TEGEL_NATS_SUBSCRIBERS=0":     "subscribers",
 		"TEGEL_NATS_STREAM_PREFIX=a.b": "stream_prefix",
+		"TEGEL_NATS_NAK_DELAY=0s":      "nak_delay",
+		"TEGEL_NATS_NAK_MAX_DELAY=1ms": "nak_max_delay",
 	} {
 		app := tegeltest.New(t, tegeltest.WithEnv(env))
 		nats.New(app)

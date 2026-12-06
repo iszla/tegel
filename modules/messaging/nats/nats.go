@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/iszla/tegel/core"
 	"github.com/iszla/tegel/core/health"
+	"github.com/iszla/tegel/modules/messaging"
 )
 
 // Config is the nats config section.
@@ -28,7 +30,12 @@ type Config struct {
 	AckWait      time.Duration `config:"ack_wait"`
 	// MaxAge is how long a stream keeps messages, acked or not. Zero keeps
 	// them forever. Applied to existing streams too.
-	MaxAge       time.Duration `config:"max_age"`
+	MaxAge time.Duration `config:"max_age"`
+	// NakDelay is how long the server waits before redelivering a nacked
+	// message the first time; it doubles with each delivery, up to
+	// NakMaxDelay.
+	NakDelay     time.Duration `config:"nak_delay"`
+	NakMaxDelay  time.Duration `config:"nak_max_delay"`
 	Subscribers  int           `config:"subscribers"`
 	CloseTimeout time.Duration `config:"close_timeout"`
 }
@@ -37,7 +44,8 @@ type Config struct {
 func DefaultConfig() Config {
 	return Config{
 		URL: natsgo.DefaultURL, ConnectTimeout: 5 * time.Second,
-		AckWait: 3 * time.Minute, MaxAge: 7 * 24 * time.Hour, Subscribers: 1, CloseTimeout: 30 * time.Second,
+		AckWait: 3 * time.Minute, MaxAge: 7 * 24 * time.Hour, NakDelay: time.Second, NakMaxDelay: time.Minute,
+		Subscribers: 1, CloseTimeout: 30 * time.Second,
 	}
 }
 
@@ -52,6 +60,9 @@ func (c Config) Validate() error {
 	}
 	if c.MaxAge < 0 {
 		errs = append(errs, errors.New("max_age must not be negative"))
+	}
+	if c.NakDelay <= 0 || c.NakMaxDelay < c.NakDelay {
+		errs = append(errs, errors.New("nak delays must satisfy 0 < nak_delay <= nak_max_delay"))
 	}
 	if c.Subscribers < 1 {
 		errs = append(errs, errors.New("subscribers must be at least 1"))
@@ -288,7 +299,8 @@ func (s *subscriber) Subscribe(ctx context.Context, topic string) (<-chan *messa
 		return nil, err
 	}
 	sub, err := wmnats.NewSubscriberWithNatsConn(b.conn, wmnats.SubscriberSubscriptionConfig{
-		Unmarshaler:      &wmnats.NATSMarshaler{},
+		Unmarshaler:      countingUnmarshaler{},
+		NakDelay:         backoff{initial: b.cfg.NakDelay, max: b.cfg.NakMaxDelay},
 		SubscribersCount: b.cfg.Subscribers,
 		AckWaitTimeout:   b.cfg.AckWait,
 		CloseTimeout:     b.cfg.CloseTimeout,
@@ -321,6 +333,34 @@ func (s *subscriber) Close() error {
 	}
 	s.subs = nil
 	return errors.Join(errs...)
+}
+
+// countingUnmarshaler passes the server's delivery count on to the bus
+// (messaging.DeliveriesKey), so max_deliveries holds across replicas and
+// restarts.
+type countingUnmarshaler struct{ wmnats.NATSMarshaler }
+
+func (u countingUnmarshaler) Unmarshal(m *natsgo.Msg) (*message.Message, error) {
+	msg, err := u.NATSMarshaler.Unmarshal(m)
+	if err != nil {
+		return nil, err
+	}
+	if meta, err := m.Metadata(); err == nil {
+		msg.Metadata.Set(messaging.DeliveriesKey, strconv.FormatUint(meta.NumDelivered, 10))
+	}
+	return msg, nil
+}
+
+// backoff delays the redelivery of a nacked message: initial after the
+// first delivery, doubling up to max.
+type backoff struct{ initial, max time.Duration }
+
+func (d backoff) WaitTime(delivered uint64) time.Duration {
+	wait := d.initial
+	for i := uint64(1); i < delivered && wait < d.max; i++ {
+		wait *= 2
+	}
+	return min(wait, d.max)
 }
 
 // RedeliverAfter implements messaging.Redeliverer: an unacknowledged

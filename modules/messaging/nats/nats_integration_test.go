@@ -5,7 +5,9 @@ package nats_test
 import (
 	"context"
 	"crypto/rand"
+	"errors"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -184,6 +186,78 @@ func TestConsumersUseTheConfiguredAckWait(t *testing.T) {
 	}
 	if s := next(t, fresh); s != "e" {
 		t.Fatalf("fresh got %q", s)
+	}
+}
+
+// failing starts an app whose handler on tp always fails, once per
+// delivery, and reports each delivery's time on deliveries.
+func failing(t *testing.T, url, tp string, env ...string) (*core.App, chan time.Time) {
+	t.Helper()
+	app := tegeltest.New(t, tegeltest.WithEnv(append(env, "TEGEL_NATS_URL="+url, "TEGEL_MESSAGING_RETRY_MAX_RETRIES=0",
+		"TEGEL_MESSAGING_POISON_TOPIC="+tp+"_poison")...))
+	bus := messaging.New(app, nats.New(app))
+	deliveries := make(chan time.Time, 10)
+	bus.Handle("broken", tp, func(*message.Message) error {
+		deliveries <- time.Now()
+		return errors.New("always fails")
+	})
+	tegeltest.Start(t, app)
+	publish(t, bus, tp, "f")
+	return app, deliveries
+}
+
+func nextTime(t *testing.T, ch chan time.Time) time.Time {
+	t.Helper()
+	select {
+	case v := <-ch:
+		return v
+	case <-time.After(30 * time.Second):
+		t.Fatal("timed out")
+	}
+	return time.Time{}
+}
+
+// A nacked message comes back after nak_delay, not at once: otherwise a
+// message that keeps failing spins in a tight loop.
+func TestNackedMessagesComeBackAfterADelay(t *testing.T) {
+	url := containers.NATS(t)
+	_, deliveries := failing(t, url, natsTopic("nakdelay"), "TEGEL_NATS_NAK_DELAY=500ms")
+	first := nextTime(t, deliveries)
+	if gap := nextTime(t, deliveries).Sub(first); gap < 450*time.Millisecond {
+		t.Fatalf("redelivered after %v, want at least nak_delay", gap)
+	}
+}
+
+// The server counts deliveries, so the poison decision survives a restart
+// (and replicas sharing the work), where an in-process count starts over.
+func TestDeliveryCountSurvivesARestart(t *testing.T) {
+	url := containers.NATS(t)
+	tp := natsTopic("restart")
+	env := []string{"TEGEL_MESSAGING_MAX_DELIVERIES=2", "TEGEL_NATS_NAK_DELAY=100ms"}
+	app, deliveries := failing(t, url, tp, env...)
+	nextTime(t, deliveries)
+	time.Sleep(50 * time.Millisecond) // let the nak reach the server
+	_ = app.Stop(context.Background())
+
+	app = tegeltest.New(t, tegeltest.WithEnv(append(env, "TEGEL_NATS_URL="+url, "TEGEL_MESSAGING_RETRY_MAX_RETRIES=0",
+		"TEGEL_MESSAGING_POISON_TOPIC="+tp+"_poison")...))
+	bus := messaging.New(app, nats.New(app))
+	var attempts atomic.Int32
+	bus.Handle("broken", tp, func(*message.Message) error {
+		attempts.Add(1)
+		return errors.New("always fails")
+	})
+	poisoned := make(chan string, 1)
+	bus.Handle("poison-watcher", tp+"_poison", func(m *message.Message) error {
+		poisoned <- string(m.Payload)
+		return nil
+	})
+	tegeltest.Start(t, app)
+	if got := next(t, poisoned); got != "f" {
+		t.Fatalf("poisoned %q", got)
+	}
+	if n := attempts.Load(); n != 1 {
+		t.Fatalf("%d deliveries after the restart, want 1 (the second of 2)", n)
 	}
 }
 
