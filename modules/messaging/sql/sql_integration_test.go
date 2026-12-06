@@ -20,15 +20,20 @@ import (
 	"github.com/iszla/tegel/tegeltest/containers"
 )
 
-func fast(env ...string) []string {
-	return append(env, "TEGEL_MESSAGING_SQL_POLL_INTERVAL=50ms", "TEGEL_MESSAGING_SQL_RETRY_INTERVAL=50ms",
-		"TEGEL_MESSAGING_OUTBOX_POLL_INTERVAL=50ms", "TEGEL_MESSAGING_OUTBOX_RETRY_INTERVAL=50ms")
+// fastBroker and fastOutbox shorten polling. Each sets only its own
+// section: the app rejects env vars for a section nothing binds.
+func fastBroker(env ...string) []string {
+	return append(env, "TEGEL_MESSAGING_SQL_POLL_INTERVAL=50ms", "TEGEL_MESSAGING_SQL_RETRY_INTERVAL=50ms")
+}
+
+func fastOutbox(env ...string) []string {
+	return append(env, "TEGEL_MESSAGING_OUTBOX_POLL_INTERVAL=50ms", "TEGEL_MESSAGING_OUTBOX_RETRY_INTERVAL=50ms")
 }
 
 func TestConformance(t *testing.T) {
 	dsn := containers.Postgres(t)
 	messagingtest.Run(t, func(t *testing.T, env ...string) (*core.App, *messaging.Bus) {
-		app := tegeltest.New(t, tegeltest.WithEnv(fast(append(env, "TEGEL_DB_URL="+dsn)...)...))
+		app := tegeltest.New(t, tegeltest.WithEnv(fastBroker(append(env, "TEGEL_DB_URL="+dsn)...)...))
 		return app, messaging.New(app, msgsql.New(app, postgres.New(app)))
 	})
 }
@@ -38,7 +43,7 @@ type event struct {
 }
 
 func TestOutboxPublishesOnlyCommittedMessages(t *testing.T) {
-	app := tegeltest.New(t, tegeltest.WithEnv(fast("TEGEL_DB_URL="+containers.Postgres(t))...))
+	app := tegeltest.New(t, tegeltest.WithEnv(fastOutbox("TEGEL_DB_URL="+containers.Postgres(t))...))
 	db := postgres.New(app)
 	bus := messaging.New(app, messaging.NewInMemory()) // the real broker could be NATS, Pub/Sub, …
 	outbox := msgsql.NewOutbox(app, db, bus)
@@ -94,7 +99,7 @@ func TestOutboxForwardsOnlyWhenServing(t *testing.T) {
 	dsn := containers.Postgres(t)
 	ctx := context.Background()
 
-	cli := tegeltest.New(t, tegeltest.WithEnv(fast("TEGEL_DB_URL="+dsn)...), tegeltest.WithCoreOptions(core.WithArgs([]string{"oneoff"})))
+	cli := tegeltest.New(t, tegeltest.WithEnv(fastOutbox("TEGEL_DB_URL="+dsn)...), tegeltest.WithCoreOptions(core.WithArgs([]string{"oneoff"})))
 	cliDB := postgres.New(cli)
 	cliBus := messaging.New(cli, messaging.NewInMemory())
 	cliOutbox := msgsql.NewOutbox(cli, cliDB, cliBus)
@@ -123,7 +128,7 @@ func TestOutboxForwardsOnlyWhenServing(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	app := tegeltest.New(t, tegeltest.WithEnv(fast("TEGEL_DB_URL="+dsn)...))
+	app := tegeltest.New(t, tegeltest.WithEnv(fastOutbox("TEGEL_DB_URL="+dsn)...))
 	db := postgres.New(app)
 	bus := messaging.New(app, messaging.NewInMemory())
 	msgsql.NewOutbox(app, db, bus)
@@ -170,7 +175,7 @@ func (p rejectingPublisher) Publish(topic string, msgs ...*message.Message) erro
 // A message the broker keeps rejecting goes to the outbox's poison topic
 // after a few retries, so the messages behind it still get through.
 func TestOutboxMessageTheBrokerRejectsDoesNotBlockTheOthers(t *testing.T) {
-	app := tegeltest.New(t, tegeltest.WithEnv(fast("TEGEL_DB_URL="+containers.Postgres(t))...))
+	app := tegeltest.New(t, tegeltest.WithEnv(fastOutbox("TEGEL_DB_URL="+containers.Postgres(t))...))
 	db := postgres.New(app)
 	bus := messaging.New(app, rejectingBroker{InMemory: messaging.NewInMemory(), topic: "orders created"})
 	outbox := msgsql.NewOutbox(app, db, bus)
