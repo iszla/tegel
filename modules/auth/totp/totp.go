@@ -48,11 +48,11 @@ var (
 // Config is the auth_totp config section.
 type Config struct {
 	// Issuer is shown in authenticator apps. Default: the app name.
-	Issuer string `koanf:"issuer"`
+	Issuer string `config:"issuer"`
 	// Skew is how many 30-second steps before and after now are accepted.
-	Skew int `koanf:"skew"`
+	Skew int `config:"skew"`
 	// RecoveryCodes is how many one-time recovery codes Confirm creates.
-	RecoveryCodes int `koanf:"recovery_codes"`
+	RecoveryCodes int `config:"recovery_codes"`
 }
 
 // Validate checks the config.

@@ -41,19 +41,19 @@ type Broker interface {
 
 // Config is the messaging config section.
 type Config struct {
-	Retry          RetryConfig   `koanf:"retry"`
-	PoisonTopic    string        `koanf:"poison_topic"`
-	HandlerTimeout time.Duration `koanf:"handler_timeout"`
-	CloseTimeout   time.Duration `koanf:"close_timeout"`
+	Retry          RetryConfig   `config:"retry"`
+	PoisonTopic    string        `config:"poison_topic"`
+	HandlerTimeout time.Duration `config:"handler_timeout"`
+	CloseTimeout   time.Duration `config:"close_timeout"`
 }
 
 // RetryConfig controls in-process retries before a message is nacked or
 // sent to the poison topic.
 type RetryConfig struct {
-	MaxRetries      int           `koanf:"max_retries"`
-	InitialInterval time.Duration `koanf:"initial_interval"`
-	MaxInterval     time.Duration `koanf:"max_interval"`
-	Multiplier      float64       `koanf:"multiplier"`
+	MaxRetries      int           `config:"max_retries"`
+	InitialInterval time.Duration `config:"initial_interval"`
+	MaxInterval     time.Duration `config:"max_interval"`
+	Multiplier      float64       `config:"multiplier"`
 }
 
 // DefaultConfig returns the defaults.

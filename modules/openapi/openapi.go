@@ -24,17 +24,17 @@ import (
 
 // Config is the "openapi" config section.
 type Config struct {
-	Title       string `koanf:"title"`
-	Version     string `koanf:"version"`
-	Description string `koanf:"description"`
+	Title       string `config:"title"`
+	Version     string `config:"version"`
+	Description string `config:"description"`
 	// SpecPath serves the spec at SpecPath.json and SpecPath.yaml.
-	SpecPath string `koanf:"spec_path"`
+	SpecPath string `config:"spec_path"`
 	// DocsPath serves the docs UI; empty disables it.
-	DocsPath string `koanf:"docs_path"`
+	DocsPath string `config:"docs_path"`
 	// DocsRenderer is scalar, stoplight or swagger-ui.
-	DocsRenderer string `koanf:"docs_renderer"`
+	DocsRenderer string `config:"docs_renderer"`
 	// SchemasPath serves JSON schemas at SchemasPath/{name}; empty disables it.
-	SchemasPath string `koanf:"schemas_path"`
+	SchemasPath string `config:"schemas_path"`
 }
 
 // Validate checks the docs renderer and the paths.

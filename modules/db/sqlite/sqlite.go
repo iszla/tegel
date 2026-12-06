@@ -31,18 +31,18 @@ const Memory = ":memory:"
 type Config struct {
 	// Path is the database file; parent directories are created. ":memory:"
 	// gives an in-memory database on a single connection.
-	Path string `koanf:"path"`
+	Path string `config:"path"`
 	// JournalMode is WAL (recommended), DELETE, TRUNCATE, PERSIST, MEMORY or OFF.
-	JournalMode string `koanf:"journal_mode"`
+	JournalMode string `config:"journal_mode"`
 	// Synchronous is OFF, NORMAL (recommended with WAL), FULL or EXTRA.
-	Synchronous string        `koanf:"synchronous"`
-	BusyTimeout time.Duration `koanf:"busy_timeout"`
-	ForeignKeys bool          `koanf:"foreign_keys"`
+	Synchronous string        `config:"synchronous"`
+	BusyTimeout time.Duration `config:"busy_timeout"`
+	ForeignKeys bool          `config:"foreign_keys"`
 	// TimeFormat is how time.Time parameters are stored as text: "" (the
 	// driver's default, time.Time.String), "sqlite" (2006-01-02
 	// 15:04:05.999999999-07:00), "datetime" (2006-01-02 15:04:05) or
 	// "rfc3339" (time.RFC3339Nano, as the ncruces driver writes it).
-	TimeFormat string `koanf:"time_format"`
+	TimeFormat string `config:"time_format"`
 	db.Config
 }
 

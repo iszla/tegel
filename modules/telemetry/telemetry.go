@@ -47,32 +47,32 @@ const scope = "github.com/iszla/tegel/modules/telemetry"
 
 // Config is the telemetry config section.
 type Config struct {
-	Enabled        bool              `koanf:"enabled"`
-	ServiceName    string            `koanf:"service_name"`
-	ServiceVersion string            `koanf:"service_version"`
-	Attributes     map[string]string `koanf:"attributes"`
-	SampleRatio    float64           `koanf:"sample_ratio"`
-	RuntimeMetrics bool              `koanf:"runtime_metrics"`
-	Global         bool              `koanf:"global"`
-	Prometheus     PrometheusConfig  `koanf:"prometheus"`
-	OTLP           OTLPConfig        `koanf:"otlp"`
+	Enabled        bool              `config:"enabled"`
+	ServiceName    string            `config:"service_name"`
+	ServiceVersion string            `config:"service_version"`
+	Attributes     map[string]string `config:"attributes"`
+	SampleRatio    float64           `config:"sample_ratio"`
+	RuntimeMetrics bool              `config:"runtime_metrics"`
+	Global         bool              `config:"global"`
+	Prometheus     PrometheusConfig  `config:"prometheus"`
+	OTLP           OTLPConfig        `config:"otlp"`
 }
 
 // PrometheusConfig controls the scrape endpoint on the management port.
 type PrometheusConfig struct {
-	Enabled bool   `koanf:"enabled"`
-	Path    string `koanf:"path"`
+	Enabled bool   `config:"enabled"`
+	Path    string `config:"path"`
 }
 
 // OTLPConfig controls export to an OpenTelemetry collector. Export is off
 // while Endpoint is empty.
 type OTLPConfig struct {
-	Endpoint       string            `koanf:"endpoint"`
-	Protocol       string            `koanf:"protocol"`
-	Headers        map[string]string `koanf:"headers"`
-	Traces         bool              `koanf:"traces"`
-	Metrics        bool              `koanf:"metrics"`
-	MetricInterval time.Duration     `koanf:"metric_interval"`
+	Endpoint       string            `config:"endpoint"`
+	Protocol       string            `config:"protocol"`
+	Headers        map[string]string `config:"headers"`
+	Traces         bool              `config:"traces"`
+	Metrics        bool              `config:"metrics"`
+	MetricInterval time.Duration     `config:"metric_interval"`
 }
 
 // Validate checks the config.

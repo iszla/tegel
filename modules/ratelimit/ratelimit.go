@@ -25,16 +25,16 @@ import (
 // Rate allows Limit events per Period, refilled evenly, with bursts of up
 // to Limit.
 type Rate struct {
-	Limit  int           `koanf:"limit"`
-	Period time.Duration `koanf:"period"`
+	Limit  int           `config:"limit"`
+	Period time.Duration `config:"period"`
 }
 
 // Config is the ratelimit_<name> config section.
 type Config struct {
 	Rate
-	Enabled bool `koanf:"enabled"`
+	Enabled bool `config:"enabled"`
 	// MaxKeys bounds memory: beyond it, new keys share one bucket.
-	MaxKeys int `koanf:"max_keys"`
+	MaxKeys int `config:"max_keys"`
 }
 
 // Validate checks the config.

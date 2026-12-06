@@ -91,7 +91,7 @@ Constructors take `app` plus typed dependencies and never do I/O. Hooks run in c
 
 ```go
 type Config struct {
-    URL string `koanf:"url"`
+    URL string `config:"url"`
 }
 
 func (c Config) Validate() error { /* reported with all other errors */ }

@@ -23,29 +23,29 @@ import (
 
 // Config is the session config section.
 type Config struct {
-	Cookie          CookieConfig  `koanf:"cookie"`
-	IdleTimeout     time.Duration `koanf:"idle_timeout"`
-	MaxLifetime     time.Duration `koanf:"max_lifetime"`
-	CleanupInterval time.Duration `koanf:"cleanup_interval"`
-	CSRF            CSRFConfig    `koanf:"csrf"`
+	Cookie          CookieConfig  `config:"cookie"`
+	IdleTimeout     time.Duration `config:"idle_timeout"`
+	MaxLifetime     time.Duration `config:"max_lifetime"`
+	CleanupInterval time.Duration `config:"cleanup_interval"`
+	CSRF            CSRFConfig    `config:"csrf"`
 }
 
 // CookieConfig controls the session cookie.
 type CookieConfig struct {
-	Name       string `koanf:"name"`
-	Secure     bool   `koanf:"secure"`
-	SameSite   string `koanf:"same_site"`
-	Persistent bool   `koanf:"persistent"`
+	Name       string `config:"name"`
+	Secure     bool   `config:"secure"`
+	SameSite   string `config:"same_site"`
+	Persistent bool   `config:"persistent"`
 }
 
 // CSRFConfig controls cross-origin request protection.
 type CSRFConfig struct {
-	Enabled        bool     `koanf:"enabled"`
-	TrustedOrigins []string `koanf:"trusted_origins"`
+	Enabled        bool     `config:"enabled"`
+	TrustedOrigins []string `config:"trusted_origins"`
 	// Bypass lists ServeMux patterns (e.g. "POST /oauth/token") that skip
 	// the check: endpoints called cross-origin by design that don't rely
 	// on the session cookie.
-	Bypass []string `koanf:"bypass"`
+	Bypass []string `config:"bypass"`
 }
 
 // DefaultConfig is the zero-config setup.

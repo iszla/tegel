@@ -21,14 +21,14 @@ import (
 
 // Config is the gcp_pubsub config section.
 type Config struct {
-	ProjectID string `koanf:"project_id"`
+	ProjectID string `config:"project_id"`
 	// EmulatorHost (host:port) talks to the Pub/Sub emulator without
 	// credentials. PUBSUB_EMULATOR_HOST works too.
-	EmulatorHost string `koanf:"emulator_host"`
+	EmulatorHost string `config:"emulator_host"`
 	// CreateResources creates missing topics and subscriptions.
-	CreateResources bool          `koanf:"create_resources"`
-	ConnectTimeout  time.Duration `koanf:"connect_timeout"`
-	PublishTimeout  time.Duration `koanf:"publish_timeout"`
+	CreateResources bool          `config:"create_resources"`
+	ConnectTimeout  time.Duration `config:"connect_timeout"`
+	PublishTimeout  time.Duration `config:"publish_timeout"`
 }
 
 // DefaultConfig returns the defaults.

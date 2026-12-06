@@ -22,26 +22,26 @@ import (
 
 // RateConfig allows Limit requests per Period to each host (0: no limit).
 type RateConfig struct {
-	Limit  int           `koanf:"limit"`
-	Period time.Duration `koanf:"period"`
+	Limit  int           `config:"limit"`
+	Period time.Duration `config:"period"`
 }
 
 // Config is the httpclient_<name> config section.
 type Config struct {
 	// Timeout bounds a whole call, retries and rate-limit waits included.
-	Timeout      time.Duration     `koanf:"timeout"`
-	UserAgent    string            `koanf:"user_agent"`
-	Headers      map[string]string `koanf:"headers"`
-	Retries      int               `koanf:"retries"`
-	RetryWaitMin time.Duration     `koanf:"retry_wait_min"`
-	RetryWaitMax time.Duration     `koanf:"retry_wait_max"`
-	Rate         RateConfig        `koanf:"rate"`
+	Timeout      time.Duration     `config:"timeout"`
+	UserAgent    string            `config:"user_agent"`
+	Headers      map[string]string `config:"headers"`
+	Retries      int               `config:"retries"`
+	RetryWaitMin time.Duration     `config:"retry_wait_min"`
+	RetryWaitMax time.Duration     `config:"retry_wait_max"`
+	Rate         RateConfig        `config:"rate"`
 	// BlockPrivate refuses to connect to addresses that aren't public
 	// (loopback, private, link-local, ...), checked on every dial: after
 	// DNS resolution and on every redirect.
-	BlockPrivate bool `koanf:"block_private"`
+	BlockPrivate bool `config:"block_private"`
 	// AllowPrivate lists addresses or CIDRs BlockPrivate lets through.
-	AllowPrivate []string `koanf:"allow_private"`
+	AllowPrivate []string `config:"allow_private"`
 }
 
 // Validate checks the config.

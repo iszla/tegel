@@ -29,14 +29,14 @@ import (
 
 // Config is the aws_messaging config section.
 type Config struct {
-	Region    string `koanf:"region"`
-	AccountID string `koanf:"account_id"`
+	Region    string `config:"region"`
+	AccountID string `config:"account_id"`
 	// Endpoint overrides the AWS endpoints, e.g. LocalStack's
 	// http://localhost:4566. Static test credentials are used with it.
-	Endpoint          string        `koanf:"endpoint"`
-	CreateResources   bool          `koanf:"create_resources"`
-	VisibilityTimeout time.Duration `koanf:"visibility_timeout"`
-	Workers           int           `koanf:"workers"`
+	Endpoint          string        `config:"endpoint"`
+	CreateResources   bool          `config:"create_resources"`
+	VisibilityTimeout time.Duration `config:"visibility_timeout"`
+	Workers           int           `config:"workers"`
 }
 
 // DefaultConfig returns the defaults.

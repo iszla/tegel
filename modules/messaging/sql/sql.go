@@ -23,9 +23,9 @@ import (
 
 // Config is the messaging_sql config section, for the broker.
 type Config struct {
-	PollInterval  time.Duration `koanf:"poll_interval"`
-	RetryInterval time.Duration `koanf:"retry_interval"`
-	AckDeadline   time.Duration `koanf:"ack_deadline"`
+	PollInterval  time.Duration `config:"poll_interval"`
+	RetryInterval time.Duration `config:"retry_interval"`
+	AckDeadline   time.Duration `config:"ack_deadline"`
 }
 
 // DefaultConfig returns the defaults.
@@ -44,7 +44,7 @@ func (c Config) Validate() error {
 // OutboxConfig is the messaging_outbox config section.
 type OutboxConfig struct {
 	Config
-	Topic string `koanf:"topic"`
+	Topic string `config:"topic"`
 }
 
 // Validate checks the config.

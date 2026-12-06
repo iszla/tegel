@@ -126,11 +126,11 @@ func SecurityHeaders(hstsMaxAge time.Duration) Middleware {
 // CORSConfig is the "server.cors" config section. CORS is off while
 // AllowedOrigins is empty.
 type CORSConfig struct {
-	AllowedOrigins   []string      `koanf:"allowed_origins"`
-	AllowedMethods   []string      `koanf:"allowed_methods"`
-	AllowedHeaders   []string      `koanf:"allowed_headers"`
-	AllowCredentials bool          `koanf:"allow_credentials"`
-	MaxAge           time.Duration `koanf:"max_age"`
+	AllowedOrigins   []string      `config:"allowed_origins"`
+	AllowedMethods   []string      `config:"allowed_methods"`
+	AllowedHeaders   []string      `config:"allowed_headers"`
+	AllowCredentials bool          `config:"allow_credentials"`
+	MaxAge           time.Duration `config:"max_age"`
 }
 
 // DefaultCORSConfig has CORS disabled but sensible methods and headers.

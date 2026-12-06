@@ -28,13 +28,13 @@ const (
 // Config is the tenant section.
 type Config struct {
 	// Mode is single (every request is Default), host or path.
-	Mode string `koanf:"mode"`
+	Mode string `config:"mode"`
 	// Default is the tenant in single mode.
-	Default string `koanf:"default"`
+	Default string `config:"default"`
 	// Hosts maps a host name to a tenant (host mode).
-	Hosts map[string]string `koanf:"hosts"`
+	Hosts map[string]string `config:"hosts"`
 	// Tenants are the tenants of path mode, the first path segment.
-	Tenants []string `koanf:"tenants"`
+	Tenants []string `config:"tenants"`
 }
 
 var validID = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)

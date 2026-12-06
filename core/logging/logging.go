@@ -23,15 +23,15 @@ import (
 // Config is the "log" config section.
 type Config struct {
 	// Level is the root level: debug, info, warn or error.
-	Level string `koanf:"level"`
+	Level string `config:"level"`
 	// Format is json, text or pretty (colored, for development).
-	Format string `koanf:"format"`
+	Format string `config:"format"`
 	// Output is stdout, stderr or a file path (appended to).
-	Output string `koanf:"output"`
+	Output string `config:"output"`
 	// AddSource adds the source file and line to every record.
-	AddSource bool `koanf:"add_source"`
+	AddSource bool `config:"add_source"`
 	// Levels overrides the level per logger name, e.g. {"db": "debug"}.
-	Levels map[string]string `koanf:"levels"`
+	Levels map[string]string `config:"levels"`
 }
 
 // DefaultConfig is JSON at info level on stdout.

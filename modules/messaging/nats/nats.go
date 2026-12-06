@@ -20,17 +20,17 @@ import (
 
 // Config is the nats config section.
 type Config struct {
-	URL            string        `koanf:"url"`
-	ConnectTimeout time.Duration `koanf:"connect_timeout"`
+	URL            string        `config:"url"`
+	ConnectTimeout time.Duration `config:"connect_timeout"`
 	// StreamPrefix is prepended to every stream name, to share a server
 	// between services.
-	StreamPrefix string        `koanf:"stream_prefix"`
-	AckWait      time.Duration `koanf:"ack_wait"`
+	StreamPrefix string        `config:"stream_prefix"`
+	AckWait      time.Duration `config:"ack_wait"`
 	// MaxAge is how long a stream keeps messages, acked or not. Zero keeps
 	// them forever. Applied to existing streams too.
-	MaxAge       time.Duration `koanf:"max_age"`
-	Subscribers  int           `koanf:"subscribers"`
-	CloseTimeout time.Duration `koanf:"close_timeout"`
+	MaxAge       time.Duration `config:"max_age"`
+	Subscribers  int           `config:"subscribers"`
+	CloseTimeout time.Duration `config:"close_timeout"`
 }
 
 // DefaultConfig returns the defaults.

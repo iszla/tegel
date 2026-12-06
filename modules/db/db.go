@@ -41,16 +41,16 @@ func (d Dialect) Placeholder(n int) string {
 type Config struct {
 	// ConnectTimeout bounds connecting at startup, retrying while the
 	// database comes up (e.g. a compose service starting in parallel).
-	ConnectTimeout time.Duration `koanf:"connect_timeout"`
-	Pool           PoolConfig    `koanf:"pool"`
+	ConnectTimeout time.Duration `config:"connect_timeout"`
+	Pool           PoolConfig    `config:"pool"`
 }
 
 // PoolConfig tunes database/sql's connection pool.
 type PoolConfig struct {
-	MaxOpenConns    int           `koanf:"max_open_conns"`
-	MaxIdleConns    int           `koanf:"max_idle_conns"`
-	ConnMaxLifetime time.Duration `koanf:"conn_max_lifetime"`
-	ConnMaxIdleTime time.Duration `koanf:"conn_max_idle_time"`
+	MaxOpenConns    int           `config:"max_open_conns"`
+	MaxIdleConns    int           `config:"max_idle_conns"`
+	ConnMaxLifetime time.Duration `config:"conn_max_lifetime"`
+	ConnMaxIdleTime time.Duration `config:"conn_max_idle_time"`
 }
 
 // DefaultConfig: 30s connect timeout, 10 open / 5 idle connections.

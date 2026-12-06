@@ -50,9 +50,9 @@ type Event struct {
 // Config is the audit config section.
 type Config struct {
 	// Retention deletes events older than this (0 keeps them forever).
-	Retention time.Duration `koanf:"retention"`
+	Retention time.Duration `config:"retention"`
 	// PruneInterval is how often old events are deleted.
-	PruneInterval time.Duration `koanf:"prune_interval"`
+	PruneInterval time.Duration `config:"prune_interval"`
 }
 
 // Validate checks the config.

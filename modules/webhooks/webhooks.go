@@ -47,15 +47,15 @@ const (
 type Config struct {
 	// DisableAfter disables a subscription that has failed for this long
 	// without a single success.
-	DisableAfter time.Duration `koanf:"disable_after"`
+	DisableAfter time.Duration `config:"disable_after"`
 	// RetryFor is how long a delivery is retried before it is given up.
-	RetryFor time.Duration `koanf:"retry_for"`
+	RetryFor time.Duration `config:"retry_for"`
 	// Retention is how long deliveries and attempts are kept.
-	Retention time.Duration `koanf:"retention"`
+	Retention time.Duration `config:"retention"`
 	// AllowHTTP accepts http:// URLs; otherwise they must be https.
-	AllowHTTP bool `koanf:"allow_http"`
+	AllowHTTP bool `config:"allow_http"`
 	// Concurrency is how many deliveries run at once on each instance.
-	Concurrency int `koanf:"concurrency"`
+	Concurrency int `config:"concurrency"`
 }
 
 // Validate checks the configuration.

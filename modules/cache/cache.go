@@ -18,9 +18,9 @@ import (
 
 // Config is the cache_<name> config section.
 type Config struct {
-	Enabled    bool          `koanf:"enabled"`
-	TTL        time.Duration `koanf:"ttl"`
-	MaxEntries int           `koanf:"max_entries"`
+	Enabled    bool          `config:"enabled"`
+	TTL        time.Duration `config:"ttl"`
+	MaxEntries int           `config:"max_entries"`
 }
 
 // Validate checks the config.

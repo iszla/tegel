@@ -60,7 +60,7 @@ Go version: track the latest Go release only (currently 1.27).
 
 ## Stack
 
-chi + Huma v2 (OpenAPI 3.1) · koanf · slog · pgx / modernc sqlite · sqlc · Watermill · ConnectRPC · OTel · charmbracelet/huh (CLI) · testcontainers-go
+chi + Huma v2 (OpenAPI 3.1) · yaml + mapstructure (`config:"…"` tags) · slog · pgx / modernc sqlite · sqlc · Watermill · ConnectRPC · OTel · charmbracelet/huh (CLI) · testcontainers-go
 
 ## Deploy target
 

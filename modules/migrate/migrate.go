@@ -29,15 +29,15 @@ import (
 // Config is the "migrate" config section.
 type Config struct {
 	// OnStart applies pending migrations when the app starts serving.
-	OnStart bool `koanf:"on_start"`
+	OnStart bool `config:"on_start"`
 	// Table is the history table.
-	Table string `koanf:"table"`
+	Table string `config:"table"`
 	// OutOfOrder allows applying versions older than the latest applied one.
-	OutOfOrder bool `koanf:"out_of_order"`
+	OutOfOrder bool `config:"out_of_order"`
 	// BaselineVersion, when set and the history is empty, records a baseline
 	// at this version first: older migrations are skipped (for adopting an
 	// existing database).
-	BaselineVersion string `koanf:"baseline_version"`
+	BaselineVersion string `config:"baseline_version"`
 }
 
 var identRE = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)

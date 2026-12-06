@@ -27,8 +27,8 @@ import (
 // Config is the storage config section.
 type Config struct {
 	// Root holds every directory without its own path.
-	Root            string        `koanf:"root"`
-	CleanupInterval time.Duration `koanf:"cleanup_interval"`
+	Root            string        `config:"root"`
+	CleanupInterval time.Duration `config:"cleanup_interval"`
 }
 
 // Validate checks the config.
@@ -46,9 +46,9 @@ func (c Config) Validate() error {
 type DirConfig struct {
 	// Path places the directory outside the root (absolute, or relative to
 	// the working directory).
-	Path string `koanf:"path"`
+	Path string `config:"path"`
 	// MaxAge removes files not modified for this long (0: keep forever).
-	MaxAge time.Duration `koanf:"max_age"`
+	MaxAge time.Duration `config:"max_age"`
 }
 
 // Validate checks the config.

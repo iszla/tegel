@@ -32,21 +32,21 @@ import (
 // Config is the "live" section.
 type Config struct {
 	// Path serves the streams.
-	Path string `koanf:"path"`
+	Path string `config:"path"`
 	// Poll is how often each instance reads new events.
-	Poll time.Duration `koanf:"poll"`
+	Poll time.Duration `config:"poll"`
 	// Window is how long events stay for replay.
-	Window time.Duration `koanf:"window"`
+	Window time.Duration `config:"window"`
 	// MaxStream is a stream's lifetime; the client then reconnects and is
 	// authenticated again.
-	MaxStream time.Duration `koanf:"max_stream"`
+	MaxStream time.Duration `config:"max_stream"`
 	// Heartbeat is the interval of keep-alive comments.
-	Heartbeat time.Duration `koanf:"heartbeat"`
+	Heartbeat time.Duration `config:"heartbeat"`
 	// ScopeTTL is how long a stream trusts its user's scopes without an
 	// Invalidate.
-	ScopeTTL time.Duration `koanf:"scope_ttl"`
+	ScopeTTL time.Duration `config:"scope_ttl"`
 	// MaxStreamsPerUser limits open streams per user and instance.
-	MaxStreamsPerUser int `koanf:"max_streams_per_user"`
+	MaxStreamsPerUser int `config:"max_streams_per_user"`
 }
 
 // Validate checks the configuration.

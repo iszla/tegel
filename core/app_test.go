@@ -141,7 +141,7 @@ func TestFailingStartHookStopsStartedHooks(t *testing.T) {
 }
 
 type dbConfig struct {
-	URL string `koanf:"url"`
+	URL string `config:"url"`
 }
 
 func (c dbConfig) Validate() error {

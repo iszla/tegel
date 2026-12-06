@@ -45,13 +45,13 @@ const DefaultCSP = "default-src 'none'; script-src 'nonce-{nonce}' 'strict-dynam
 type Config struct {
 	// DevDir reads templates/ and static/ from this directory on every
 	// request instead of the embedded files, so edits show without a rebuild.
-	DevDir string `koanf:"dev_dir"`
+	DevDir string `config:"dev_dir"`
 	// StaticPath is where static/ is served.
-	StaticPath string `koanf:"static_path"`
+	StaticPath string `config:"static_path"`
 	// CookieSecure marks cookies Secure and gives them the __Host- prefix.
 	// Turn it off only for plain-HTTP development.
-	CookieSecure bool   `koanf:"cookie_secure"`
-	CSP          string `koanf:"csp"`
+	CookieSecure bool   `config:"cookie_secure"`
+	CSP          string `config:"csp"`
 }
 
 // Validate checks the config.

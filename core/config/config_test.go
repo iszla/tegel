@@ -14,19 +14,19 @@ import (
 )
 
 type TLS struct {
-	Cert string `koanf:"cert"`
-	Key  string `koanf:"key"`
+	Cert string `config:"cert"`
+	Key  string `config:"key"`
 }
 
 type Server struct {
-	Addr           string            `koanf:"addr"`
-	ReadTimeout    time.Duration     `koanf:"read_timeout"`
-	MaxBodyBytes   int64             `koanf:"max_body_bytes"`
-	Debug          bool              `koanf:"debug"`
-	AllowedOrigins []string          `koanf:"allowed_origins"`
-	Levels         map[string]string `koanf:"levels"`
-	TLS            TLS               `koanf:"tls"`
-	Password       string            `koanf:"password"`
+	Addr           string            `config:"addr"`
+	ReadTimeout    time.Duration     `config:"read_timeout"`
+	MaxBodyBytes   int64             `config:"max_body_bytes"`
+	Debug          bool              `config:"debug"`
+	AllowedOrigins []string          `config:"allowed_origins"`
+	Levels         map[string]string `config:"levels"`
+	TLS            TLS               `config:"tls"`
+	Password       string            `config:"password"`
 }
 
 func defaults() Server {
@@ -174,7 +174,7 @@ func TestInvalidValueIsAnError(t *testing.T) {
 }
 
 type validated struct {
-	Port int `koanf:"port"`
+	Port int `config:"port"`
 }
 
 func (v validated) Validate() error {
@@ -243,16 +243,16 @@ func TestExplainIsSortedAcrossSections(t *testing.T) {
 }
 
 type Pool struct {
-	MaxConns int `koanf:"max_conns"`
+	MaxConns int `config:"max_conns"`
 }
 
 type Common struct {
-	Timeout time.Duration `koanf:"timeout"`
-	Pool    Pool          `koanf:"pool"`
+	Timeout time.Duration `config:"timeout"`
+	Pool    Pool          `config:"pool"`
 }
 
 type Driver struct {
-	URL string `koanf:"url"`
+	URL string `config:"url"`
 	Common
 }
 
@@ -272,8 +272,8 @@ func TestEmbeddedStructsAreFlattened(t *testing.T) {
 }
 
 type dsnConfig struct {
-	URL    string `koanf:"url"`
-	Public string `koanf:"public"`
+	URL    string `config:"url"`
+	Public string `config:"public"`
 }
 
 func TestExplainRedactsPasswordsInURLs(t *testing.T) {
@@ -297,7 +297,7 @@ func TestExplainRedactsPasswordsInURLs(t *testing.T) {
 }
 
 type headersConfig struct {
-	Headers map[string]string `koanf:"headers"`
+	Headers map[string]string `config:"headers"`
 }
 
 // Map values (OTLP headers and the like) carry secrets under their keys.
@@ -339,5 +339,23 @@ func TestCheckPath(t *testing.T) {
 		if err := config.CheckPath("x.path", bad); err == nil || !strings.Contains(err.Error(), "x.path") {
 			t.Errorf("%q: %v", bad, err)
 		}
+	}
+}
+
+// Structs written before the rename still bind, for one train.
+func TestLegacyKoanfTagsStillBind(t *testing.T) {
+	type legacy struct {
+		ReadTimeout time.Duration `koanf:"read_timeout"`
+		TLS         struct {
+			Cert string `koanf:"cert"`
+		} `koanf:"tls"`
+	}
+	c := load(t, config.Options{EnvPrefix: "TEGEL", Environ: []string{"TEGEL_SERVER_READ_TIMEOUT=3s", "TEGEL_SERVER_TLS_CERT=/c.pem"}})
+	var s legacy
+	if err := c.Bind("server", &s); err != nil {
+		t.Fatal(err)
+	}
+	if s.ReadTimeout != 3*time.Second || s.TLS.Cert != "/c.pem" {
+		t.Fatalf("got %+v", s)
 	}
 }

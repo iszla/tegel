@@ -12,38 +12,38 @@ import (
 // AppConfig is the "app" config section.
 type AppConfig struct {
 	// Name identifies the service in logs and /info. Defaults to the binary name.
-	Name string `koanf:"name"`
+	Name string `config:"name"`
 }
 
 // ServerConfig is the "server" config section for the main HTTP server.
 type ServerConfig struct {
-	Addr              string        `koanf:"addr"`
-	ReadHeaderTimeout time.Duration `koanf:"read_header_timeout"`
-	ReadTimeout       time.Duration `koanf:"read_timeout"`
-	WriteTimeout      time.Duration `koanf:"write_timeout"`
-	IdleTimeout       time.Duration `koanf:"idle_timeout"`
+	Addr              string        `config:"addr"`
+	ReadHeaderTimeout time.Duration `config:"read_header_timeout"`
+	ReadTimeout       time.Duration `config:"read_timeout"`
+	WriteTimeout      time.Duration `config:"write_timeout"`
+	IdleTimeout       time.Duration `config:"idle_timeout"`
 	// ShutdownTimeout bounds graceful shutdown of servers and module hooks.
-	ShutdownTimeout time.Duration `koanf:"shutdown_timeout"`
+	ShutdownTimeout time.Duration `config:"shutdown_timeout"`
 	// DrainDelay keeps serving after readiness turns down at shutdown, so load
 	// balancers stop sending traffic before connections close.
-	DrainDelay time.Duration `koanf:"drain_delay"`
+	DrainDelay time.Duration `config:"drain_delay"`
 	// MaxBodyBytes limits request bodies; 0 disables the limit.
-	MaxBodyBytes int64 `koanf:"max_body_bytes"`
+	MaxBodyBytes int64 `config:"max_body_bytes"`
 	// HSTSMaxAge enables Strict-Transport-Security when > 0.
-	HSTSMaxAge time.Duration `koanf:"hsts_max_age"`
+	HSTSMaxAge time.Duration `config:"hsts_max_age"`
 	// TrustedProxies (IPs or CIDRs, e.g. the Caddy container's network)
 	// may set X-Forwarded-For; requests from them get the client's address
 	// as RemoteAddr.
-	TrustedProxies []string              `koanf:"trusted_proxies"`
-	CORS           middleware.CORSConfig `koanf:"cors"`
-	TLS            TLSConfig             `koanf:"tls"`
+	TrustedProxies []string              `config:"trusted_proxies"`
+	CORS           middleware.CORSConfig `config:"cors"`
+	TLS            TLSConfig             `config:"tls"`
 }
 
 // TLSConfig enables TLS on the main server when both files are set. Usually a
 // reverse proxy (Caddy) terminates TLS instead.
 type TLSConfig struct {
-	CertFile string `koanf:"cert_file"`
-	KeyFile  string `koanf:"key_file"`
+	CertFile string `config:"cert_file"`
+	KeyFile  string `config:"key_file"`
 }
 
 // Validate requires both TLS files or neither.
@@ -74,15 +74,15 @@ func defaultServerConfig() ServerConfig {
 // ManagementConfig is the "management" config section: health, info,
 // loggers, pprof and module endpoints such as metrics.
 type ManagementConfig struct {
-	Enabled bool `koanf:"enabled"`
+	Enabled bool `config:"enabled"`
 	// Addr is the internal management listener, loopback by default: it
 	// can change log levels. In a container, set it to ":9090" so probes
 	// and scrapers on the container network reach it, and don't publish it.
 	// Empty serves management endpoints on the main server under BasePath.
-	Addr     string `koanf:"addr"`
-	BasePath string `koanf:"base_path"`
+	Addr     string `config:"addr"`
+	BasePath string `config:"base_path"`
 	// Pprof serves /debug/pprof/ (off by default).
-	Pprof bool `koanf:"pprof"`
+	Pprof bool `config:"pprof"`
 }
 
 // Validate checks the base path, which is routed on the main server.

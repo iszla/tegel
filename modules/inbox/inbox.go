@@ -39,7 +39,7 @@ var (
 // Config is the "inbox" section.
 type Config struct {
 	// Retention is how long notifications are kept after their last update.
-	Retention time.Duration `koanf:"retention"`
+	Retention time.Duration `config:"retention"`
 }
 
 // Validate checks the configuration.

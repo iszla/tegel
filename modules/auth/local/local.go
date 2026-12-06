@@ -41,20 +41,20 @@ var (
 
 // Config is the auth_local config section.
 type Config struct {
-	MinPasswordLength int `koanf:"min_password_length"`
+	MinPasswordLength int `config:"min_password_length"`
 	// Bootstrap creates an admin at start when there are no users yet.
 	Bootstrap struct {
-		Username string   `koanf:"username"`
-		Password string   `koanf:"password"`
-		Roles    []string `koanf:"roles"`
-	} `koanf:"bootstrap"`
+		Username string   `config:"username"`
+		Password string   `config:"password"`
+		Roles    []string `config:"roles"`
+	} `config:"bootstrap"`
 	// SetupRoles are given to the user created by Setup.
-	SetupRoles []string `koanf:"setup_roles"`
-	LoginPath  string   `koanf:"login_path"`
-	LogoutPath string   `koanf:"logout_path"`
+	SetupRoles []string `config:"setup_roles"`
+	LoginPath  string   `config:"login_path"`
+	LogoutPath string   `config:"logout_path"`
 	// CacheTTL keeps successful password checks in memory, so HTTP Basic
 	// clients don't pay for argon2 on every request.
-	CacheTTL time.Duration `koanf:"cache_ttl"`
+	CacheTTL time.Duration `config:"cache_ttl"`
 }
 
 // DefaultConfig returns the defaults.

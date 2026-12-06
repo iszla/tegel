@@ -21,7 +21,7 @@ import (
 type Config struct {
 	// URL is a postgres:// connection URL. Its password is redacted in
 	// `config print`; prefer TEGEL_DB_URL_FILE for secrets.
-	URL string `koanf:"url"`
+	URL string `config:"url"`
 	db.Config
 }
 

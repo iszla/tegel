@@ -28,14 +28,14 @@ import (
 // Config is the blog config section.
 type Config struct {
 	// Prefix is where the blog lives.
-	Prefix      string `koanf:"prefix"`
-	Title       string `koanf:"title"`
-	Description string `koanf:"description"`
+	Prefix      string `config:"prefix"`
+	Title       string `config:"title"`
+	Description string `config:"description"`
 	// BaseURL makes absolute links in RSS (https://example.com); empty
 	// uses the request's host.
-	BaseURL    string `koanf:"base_url"`
-	PageSize   int    `koanf:"page_size"`
-	DateFormat string `koanf:"date_format"`
+	BaseURL    string `config:"base_url"`
+	PageSize   int    `config:"page_size"`
+	DateFormat string `config:"date_format"`
 }
 
 // Validate checks the config.

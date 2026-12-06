@@ -38,9 +38,9 @@ var (
 type Config struct {
 	// Keys maps key IDs to base64 (URL-safe or standard) 32-byte keys.
 	// In env: TEGEL_KEYRING_KEYS=k1=<key>,k2=<key>, or TEGEL_KEYRING_KEYS_FILE.
-	Keys map[string]string `koanf:"keys"`
+	Keys map[string]string `config:"keys"`
 	// Primary is the key that seals new values. Optional with one key.
-	Primary string `koanf:"primary"`
+	Primary string `config:"primary"`
 }
 
 var idPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,32}$`)

@@ -35,18 +35,18 @@ import (
 // Config is the "spa" config section.
 type Config struct {
 	// Path is where the app is served, e.g. "/" or "/app".
-	Path string `koanf:"path"`
+	Path string `config:"path"`
 	// Index is the fallback document for client-side routes.
-	Index string `koanf:"index"`
+	Index string `config:"index"`
 	// Exclude lists path prefixes (e.g. "/api") that never fall back to the
 	// index, so unknown API routes return 404 problems and not HTML.
-	Exclude []string `koanf:"exclude"`
+	Exclude []string `config:"exclude"`
 	// ImmutablePrefixes are served with a one-year immutable cache because
 	// their file names contain content hashes (Vite's "assets/").
-	ImmutablePrefixes []string `koanf:"immutable_prefixes"`
+	ImmutablePrefixes []string `config:"immutable_prefixes"`
 	// DevProxy proxies all SPA requests to a frontend dev server, e.g.
 	// http://localhost:5173, for hot reload during development.
-	DevProxy string `koanf:"dev_proxy"`
+	DevProxy string `config:"dev_proxy"`
 }
 
 // Validate checks paths and the proxy URL.

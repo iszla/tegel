@@ -30,14 +30,14 @@ var ErrRunning = errors.New("jobs: already running")
 // Config is the jobs config section.
 type Config struct {
 	// Scheduler runs schedules on this instance. Tasks run either way.
-	Scheduler bool `koanf:"scheduler"`
+	Scheduler bool `config:"scheduler"`
 	// Schedules overrides schedules by job name: "off", "@every 5m", or a
 	// cron expression.
-	Schedules map[string]string `koanf:"schedules"`
+	Schedules map[string]string `config:"schedules"`
 	// LeaseTTL is how long a run holds its lock without renewal.
-	LeaseTTL time.Duration `koanf:"lease_ttl"`
+	LeaseTTL time.Duration `config:"lease_ttl"`
 	// Workers processes queue items on this instance (under serve).
-	Workers bool `koanf:"workers"`
+	Workers bool `config:"workers"`
 }
 
 // DefaultConfig returns the defaults.

@@ -24,14 +24,14 @@ import (
 // Config is the connect config section.
 type Config struct {
 	// Reflection serves gRPC server reflection (for grpcurl, Postman…).
-	Reflection bool `koanf:"reflection"`
+	Reflection bool `config:"reflection"`
 	// Health serves grpc.health.v1.Health, backed by the app's readiness.
-	Health bool `koanf:"health"`
+	Health bool `config:"health"`
 	// Telemetry adds OpenTelemetry RPC spans and metrics, using the global
 	// providers that modules/telemetry installs.
-	Telemetry bool `koanf:"telemetry"`
+	Telemetry bool `config:"telemetry"`
 	// ReadMaxBytes limits request message size (0: no limit).
-	ReadMaxBytes int `koanf:"read_max_bytes"`
+	ReadMaxBytes int `config:"read_max_bytes"`
 }
 
 // DefaultConfig returns the defaults.

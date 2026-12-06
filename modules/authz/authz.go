@@ -62,11 +62,11 @@ var (
 type Config struct {
 	// BootstrapRole is an auth role. The first user with it in a tenant
 	// that has no owner becomes a member and owner of that tenant.
-	BootstrapRole string `koanf:"bootstrap_role"`
+	BootstrapRole string `config:"bootstrap_role"`
 	// BootstrapTenants are the tenants where the bootstrap may happen
 	// (default: the single-mode tenant "default"). Other tenants get their
 	// first owner explicitly: Grant, or the `authz grant-owner` command.
-	BootstrapTenants []string `koanf:"bootstrap_tenants"`
+	BootstrapTenants []string `config:"bootstrap_tenants"`
 }
 
 // Role is a named set of permissions.

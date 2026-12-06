@@ -38,13 +38,13 @@ var (
 
 // Config is the images section.
 type Config struct {
-	MaxBytes    int64 `koanf:"max_bytes"`
-	MaxPixels   int   `koanf:"max_pixels"`
-	Widths      []int `koanf:"widths"`
-	JPEGQuality int   `koanf:"jpeg_quality"`
+	MaxBytes    int64 `config:"max_bytes"`
+	MaxPixels   int   `config:"max_pixels"`
+	Widths      []int `config:"widths"`
+	JPEGQuality int   `config:"jpeg_quality"`
 	// MaxConcurrent caps images decoded at once: one can take a few
 	// hundred MB at the default max_pixels. Others wait their turn.
-	MaxConcurrent int `koanf:"max_concurrent"`
+	MaxConcurrent int `config:"max_concurrent"`
 }
 
 // Validate checks the config.

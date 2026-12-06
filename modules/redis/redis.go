@@ -18,14 +18,14 @@ import (
 // Config is the redis config section.
 type Config struct {
 	// URL is redis://[user:pass@]host:port/db or rediss:// for TLS.
-	URL string `koanf:"url"`
+	URL string `config:"url"`
 	// Prefix is put in front of every key tegel modules write, so several
 	// apps can share one server.
-	Prefix       string        `koanf:"prefix"`
-	DialTimeout  time.Duration `koanf:"dial_timeout"`
-	ReadTimeout  time.Duration `koanf:"read_timeout"`
-	WriteTimeout time.Duration `koanf:"write_timeout"`
-	PoolSize     int           `koanf:"pool_size"`
+	Prefix       string        `config:"prefix"`
+	DialTimeout  time.Duration `config:"dial_timeout"`
+	ReadTimeout  time.Duration `config:"read_timeout"`
+	WriteTimeout time.Duration `config:"write_timeout"`
+	PoolSize     int           `config:"pool_size"`
 }
 
 // Validate checks the config.

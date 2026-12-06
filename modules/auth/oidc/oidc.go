@@ -32,25 +32,25 @@ import (
 
 // Config is the oidc config section.
 type Config struct {
-	Issuer       string   `koanf:"issuer"`
-	ClientID     string   `koanf:"client_id"`
-	ClientSecret string   `koanf:"client_secret"`
-	Scopes       []string `koanf:"scopes"`
+	Issuer       string   `config:"issuer"`
+	ClientID     string   `config:"client_id"`
+	ClientSecret string   `config:"client_secret"`
+	Scopes       []string `config:"scopes"`
 	// RedirectURL is the callback URL registered at the provider. Empty
 	// derives it from the request (scheme, host, CallbackPath).
-	RedirectURL string `koanf:"redirect_url"`
+	RedirectURL string `config:"redirect_url"`
 	// Audience is the aud bearer tokens must carry (default: ClientID).
-	Audience string `koanf:"audience"`
+	Audience string `config:"audience"`
 	// RolesClaim is a dot path to the roles array, e.g. realm_access.roles.
-	RolesClaim            string `koanf:"roles_claim"`
-	LoginPath             string `koanf:"login_path"`
-	CallbackPath          string `koanf:"callback_path"`
-	LogoutPath            string `koanf:"logout_path"`
-	PostLogoutRedirectURL string `koanf:"post_logout_redirect_url"`
+	RolesClaim            string `config:"roles_claim"`
+	LoginPath             string `config:"login_path"`
+	CallbackPath          string `config:"callback_path"`
+	LogoutPath            string `config:"logout_path"`
+	PostLogoutRedirectURL string `config:"post_logout_redirect_url"`
 	// SigningAlgs are the token signature algorithms to accept. Empty uses
 	// the provider's discovery list, minus the algorithms go-oidc doesn't
 	// know, such as ML-DSA-65: list those here to accept them.
-	SigningAlgs []string `koanf:"signing_algs"`
+	SigningAlgs []string `config:"signing_algs"`
 }
 
 // DefaultConfig returns the defaults.
