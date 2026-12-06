@@ -54,7 +54,9 @@ type FinalizeOptions struct {
 }
 
 // Finalize runs in a freshly written service: go mod tidy (resolving tegel
-// modules), the OpenAPI export for the frontend, and the npm build.
+// modules), the module migrations, the OpenAPI export for the frontend,
+// and the npm build. When a step fails, the error lists the steps left to
+// run by hand. Without NPM it prints the npm steps instead of running them.
 func Finalize(ctx context.Context, dir string, c *catalog.Catalog, o Options, f FinalizeOptions) error {
 	mods, err := c.Resolve(o.Modules)
 	if err != nil {
@@ -66,41 +68,78 @@ func Finalize(ctx context.Context, dir string, c *catalog.Catalog, o Options, f 
 	}
 	sh := shell{ctx: ctx, dir: dir, stdout: f.Stdout, stderr: f.Stderr}
 
+	// manual is how the developer runs a step by hand, in the service.
+	type step struct {
+		manual string
+		run    func() error
+	}
+	var steps []step
 	if len(f.GoGet) > 0 {
-		if err := sh.run("", "go", append([]string{"get"}, f.GoGet...)...); err != nil {
-			return fmt.Errorf("go get: %w", err)
-		}
-	}
-	if err := sh.run("", "go", "mod", "tidy"); err != nil {
-		hint := ""
-		if o.Local == "" {
-			hint = " (is tegel released? use --local <tegel checkout> to build against a local copy)"
-		}
-		return fmt.Errorf("go mod tidy: %w%s", err, hint)
-	}
-	if err := CopyModuleMigrations(ctx, dir, f.Stdout); err != nil {
-		return err
-	}
-	if has["spa"] && has["openapi"] {
-		spec, err := sh.output("go", "run", ".", "openapi")
-		if err != nil {
-			return fmt.Errorf("export openapi spec: %w", err)
-		}
-		if err := os.WriteFile(filepath.Join(dir, "web", "openapi.json"), spec, 0o600); err != nil {
-			return err
-		}
-	}
-	if has["spa"] && f.NPM {
-		steps := [][]string{append([]string{"npm", "install"}, f.NPMPackages...)}
-		if has["openapi"] {
-			steps = append(steps, []string{"npm", "run", "api"})
-		}
-		steps = append(steps, []string{"npm", "run", "build"})
-		for _, s := range steps {
-			if err := sh.run("web", s[0], s[1:]...); err != nil {
-				return fmt.Errorf("%s: %w", strings.Join(s, " "), err)
+		args := append([]string{"get"}, f.GoGet...)
+		steps = append(steps, step{"go " + strings.Join(args, " "), func() error {
+			if err := sh.run("", "go", args...); err != nil {
+				return fmt.Errorf("go get: %w", err)
 			}
+			return nil
+		}})
+	}
+	steps = append(steps, step{"go mod tidy", func() error {
+		if err := sh.run("", "go", "mod", "tidy"); err != nil {
+			hint := ""
+			if o.Local == "" {
+				hint = " (is tegel released? use --local <tegel checkout> to build against a local copy)"
+			}
+			return fmt.Errorf("go mod tidy: %w%s", err, hint)
 		}
+		return nil
+	}}, step{"tegel migrations", func() error {
+		return CopyModuleMigrations(ctx, dir, f.Stdout)
+	}})
+	if has["spa"] && has["openapi"] {
+		steps = append(steps, step{"go run . openapi > web/openapi.json", func() error {
+			spec, err := sh.output("go", "run", ".", "openapi")
+			if err != nil {
+				return fmt.Errorf("export openapi spec: %w", err)
+			}
+			return os.WriteFile(filepath.Join(dir, "web", "openapi.json"), spec, 0o600)
+		}})
+	}
+	var npm [][]string
+	if has["spa"] {
+		npm = append(npm, append([]string{"npm", "install"}, f.NPMPackages...))
+		if has["openapi"] {
+			npm = append(npm, []string{"npm", "run", "api"})
+		}
+		npm = append(npm, []string{"npm", "run", "build"})
+	}
+	npmManual := make([]string, len(npm))
+	for i, s := range npm {
+		npmManual[i] = strings.Join(s, " ")
+	}
+	if len(npm) > 0 && f.NPM {
+		steps = append(steps, step{"cd web && " + strings.Join(npmManual, " && "), func() error {
+			for _, s := range npm {
+				if err := sh.run("web", s[0], s[1:]...); err != nil {
+					return fmt.Errorf("%s: %w", strings.Join(s, " "), err)
+				}
+			}
+			return nil
+		}})
+	}
+
+	for i, s := range steps {
+		if err := s.run(); err != nil {
+			var left []string
+			for _, s := range steps[i:] {
+				left = append(left, "  "+s.manual)
+			}
+			return fmt.Errorf("%w\n\nFix that, then finish in %s:\n%s", err, dir, strings.Join(left, "\n"))
+		}
+	}
+	if len(npm) > 0 && !f.NPM {
+		// Without package-lock.json the Dockerfile's build fails too.
+		_, err := fmt.Fprintf(f.Stdout, "\nnpm not found: web/ is not built. Install Node.js, then run:\n  cd web && %s\n", strings.Join(npmManual, " && "))
+		return err
 	}
 	return nil
 }
