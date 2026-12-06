@@ -107,6 +107,11 @@ func (l *Live) serve(w http.ResponseWriter, r *http.Request) {
 	h.Set("X-Accel-Buffering", "no")
 	w.WriteHeader(http.StatusOK)
 	send := func(format string, args ...any) bool {
+		// A client that stops reading would block the write, and with it
+		// the checks of the stream's lifetime and of shutdown.
+		if rc.SetWriteDeadline(time.Now().Add(l.cfg.WriteTimeout)) != nil {
+			return false
+		}
 		if _, err := fmt.Fprintf(w, format, args...); err != nil {
 			return false
 		}

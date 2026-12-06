@@ -29,7 +29,7 @@ The browser opens one stream per tab: `new EventSource("/live?topics=board:1,use
 - **Two checks.** At connect, each topic goes through its family's `Check` (nil: any signed-in user); topics that fail are dropped, and a stream with none left is refused (403). Per event, the scope decides: `""` reaches every subscriber, `user:<id>` only that user, anything else users with the family's `ViewPermission` on it (`authz.Scopes`; no permission: never). Scopes are cached per stream until `Invalidate` or `scope_ttl`.
 - **Tenants:** a stream only ever sees its tenant's events.
 - **Resume:** the first message (`event: ready`) carries the current sequence as its id. A reconnect with `Last-Event-ID` (or `?since=`) replays what it missed; if any of it was pruned (older than `window`), or the id is ahead, it gets `event: resync` and should reload its data.
-- **Long-lived requests:** the stream clears the server's write timeout (every response-writer wrapper must have `Unwrap`; core's access log and telemetry do), sends heartbeat comments, ends after `max_stream` (the client reconnects and is authenticated again) and at shutdown (`app.Stopping()`).
+- **Long-lived requests:** the stream replaces the server's write timeout with its own per write, `write_timeout`, so a client that stops reading is cut off instead of pinning the stream (every response-writer wrapper must have `Unwrap`; core's access log and telemetry do), sends heartbeat comments, ends after `max_stream` (the client reconnects and is authenticated again) and at shutdown (`app.Stopping()`).
 - Messages: `id: <seq>` and `data: {"topic", "type", "id", "version"}`.
 
 ## Configuration (`live` section)
@@ -41,6 +41,7 @@ The browser opens one stream per tab: `new EventSource("/live?topics=board:1,use
 | `window` | `5m` | how long events stay for replay; pruned each minute |
 | `max_stream` | `15m` | a stream's lifetime |
 | `heartbeat` | `25s` | keep-alive comment interval |
+| `write_timeout` | `10s` | longest a single write may block; a stalled client's stream ends |
 | `scope_ttl` | `60s` | how long scopes are trusted without `Invalidate` |
 | `max_streams_per_user` | `10` | per user and instance (429 beyond) |
 

@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"net"
 	"net/http"
 	"strings"
 	"testing"
@@ -432,6 +433,27 @@ func TestStreamsEndAfterTheirLifetime(t *testing.T) {
 	case <-s.done:
 	case <-time.After(2 * time.Second):
 		t.Fatal("stream still open")
+	}
+}
+
+// A client that stops reading can't pin its stream: once the socket's
+// buffers are full a write times out and the stream ends, freeing the
+// user's slot.
+func TestStalledClientDoesNotPinTheStream(t *testing.T) {
+	e := setup(t, "TEGEL_LIVE_MAX_STREAMS_PER_USER=1", "TEGEL_LIVE_MAX_STREAM=300ms", "TEGEL_LIVE_WRITE_TIMEOUT=200ms")
+	conn, err := net.Dial("tcp", strings.TrimPrefix(e.srv.URL, "http://"))
+	e.must(err)
+	t.Cleanup(func() { _ = conn.Close() })
+	_, err = conn.Write([]byte("GET /live?topics=user:anna HTTP/1.1\r\nHost: test\r\nAuthorization: Bearer anna\r\nX-Tenant: acme\r\n\r\n"))
+	e.must(err)
+	time.Sleep(50 * time.Millisecond) // attached
+	big := strings.Repeat("x", 64<<10)
+	for range 300 { // ~20 MB, far more than the socket buffers hold
+		e.publish("acme", "user:anna", "", "x", big)
+	}
+	time.Sleep(time.Second)
+	if s := e.open("acme", "anna", "topics=board:1"); s.status != http.StatusOK {
+		t.Fatalf("the stalled stream still holds the user's slot: %d", s.status)
 	}
 }
 
