@@ -18,6 +18,7 @@ Generate code with `buf generate` (`protoc-gen-go` + `protoc-gen-connect-go`).
   - error logging for server-side codes (`Internal`, `Unknown`, `DataLoss`)
   - panic recovery to `Internal`
   - a 4 MiB request message limit
+- **Body limit:** services mounted with `c.Handle` are exempt from `server.max_body_bytes`, which would count a whole stream. `read_max_bytes` limits each message instead, so client streams can be longer than 4 MiB and messages can be larger when you raise it.
 - **Health:** `grpc.health.v1.Health` answers from the app's readiness checks, for the empty service name and every registered service. Unknown services get `NotFound`.
 - **Reflection:** gRPC server reflection (v1 and v1alpha) lists the registered services, so `grpcurl` and Postman work without proto files.
 - `connect.Peer(ctx)` gives the caller's address inside handlers.
@@ -36,4 +37,4 @@ Long-lived streams are cut off by the server's `server.write_timeout` (60s). Rai
 ## Escape hatches
 
 - `c.Options(extra...)` appends your own interceptors or options.
-- Mount handlers yourself with `app.Mount(path, handler)` to skip health/reflection registration for them.
+- Mount handlers yourself with `app.Mount(path, handler)` to skip health/reflection registration for them. They stay under `server.max_body_bytes`; wrap them in `middleware.MaxBody(0)` to lift it.

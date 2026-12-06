@@ -71,7 +71,7 @@ Unknown keys, unknown sections and invalid values all fail startup, and every er
 | `server.idle_timeout` | `2m` | |
 | `server.shutdown_timeout` | `30s` | covers server drain and module stop hooks |
 | `server.drain_delay` | `0s` | keep serving after readiness turns down (behind load balancers) |
-| `server.max_body_bytes` | `4194304` | `0` = unlimited; raise it per route with `middleware.MaxBody(n)` |
+| `server.max_body_bytes` | `4194304` | `0` = unlimited; raise it per route with `middleware.MaxBody(n)`. It counts the whole body, so modules/connect lifts it for its services and limits each message instead |
 | `server.trusted_proxies` | | IPs/CIDRs of reverse proxies whose `X-Forwarded-For` sets `r.RemoteAddr` (rightmost untrusted hop) |
 | `server.hsts_max_age` | `0s` | > 0 sends `Strict-Transport-Security` |
 | `server.cors.allowed_origins` | | empty = CORS off |

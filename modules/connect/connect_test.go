@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strings"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -145,5 +146,62 @@ func TestDuplicateServiceIsAnError(t *testing.T) {
 	c.Handle(echoService())
 	if err := app.Start(context.Background()); err == nil {
 		t.Fatal("expected error")
+	}
+}
+
+const uploadPath = "/tegel.test.v1.UploadService/Upload"
+
+// uploadService counts the bytes of a client stream.
+func uploadService(opts ...connect.HandlerOption) (string, http.Handler) {
+	mux := http.NewServeMux()
+	mux.Handle(uploadPath, connect.NewClientStreamHandler(uploadPath, func(_ context.Context, s *connect.ClientStream[wrapperspb.StringValue]) (*connect.Response[wrapperspb.Int64Value], error) {
+		var n int64
+		for s.Receive() {
+			n += int64(len(s.Msg().GetValue()))
+		}
+		if err := s.Err(); err != nil {
+			return nil, err
+		}
+		return connect.NewResponse(wrapperspb.Int64(n)), nil
+	}, opts...))
+	return "/tegel.test.v1.UploadService/", mux
+}
+
+// The server-wide body limit counts a whole stream; connect limits each
+// message instead, so a stream of small messages may exceed it.
+func TestStreamsAreNotCappedByTheServerBodyLimit(t *testing.T) {
+	app := tegeltest.New(t)
+	c := tconnect.New(app)
+	c.Handle(uploadService(c.Options()...))
+	srv := tegeltest.Start(t, app)
+	var protocols http.Protocols
+	protocols.SetUnencryptedHTTP2(true)
+	h2c := &http.Client{Transport: &http.Transport{Protocols: &protocols}}
+	stream := connect.NewClient[wrapperspb.StringValue, wrapperspb.Int64Value](h2c, srv.URL+uploadPath, connect.WithGRPC()).CallClientStream(context.Background())
+	chunk := strings.Repeat("x", 1<<20)
+	for i := range 8 {
+		if err := stream.Send(wrapperspb.String(chunk)); err != nil {
+			t.Fatalf("send %d: %v", i, err)
+		}
+	}
+	res, err := stream.CloseAndReceive()
+	if err != nil || res.Msg.GetValue() != 8<<20 {
+		t.Fatalf("stream: %v %v", res, err)
+	}
+}
+
+// read_max_bytes, not the server-wide body limit, decides the largest message.
+func TestReadMaxBytesCanExceedTheServerBodyLimit(t *testing.T) {
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_CONNECT_READ_MAX_BYTES=16777216"))
+	c := tconnect.New(app)
+	c.Handle(echoService(c.Options()...))
+	srv := tegeltest.Start(t, app)
+	big := strings.Repeat("x", 5<<20)
+	if _, err := echoClient(srv).CallUnary(context.Background(), connect.NewRequest(wrapperspb.String(big))); err != nil {
+		t.Fatalf("5 MiB message: %v", err)
+	}
+	_, err := echoClient(srv).CallUnary(context.Background(), connect.NewRequest(wrapperspb.String(strings.Repeat("x", 17<<20))))
+	if connect.CodeOf(err) != connect.CodeResourceExhausted {
+		t.Fatalf("over read_max_bytes: %v", err)
 	}
 }

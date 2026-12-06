@@ -19,6 +19,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/iszla/tegel/core"
+	"github.com/iszla/tegel/core/middleware"
 )
 
 // Config is the connect config section.
@@ -104,7 +105,9 @@ func (c *Connect) Handle(path string, h http.Handler) {
 		return
 	}
 	c.services = append(c.services, name)
-	c.app.Mount(path, h)
+	// connect limits each message (read_max_bytes); the server-wide body
+	// limit would count a whole stream and cap messages below that.
+	c.app.Mount(path, middleware.MaxBody(0)(h))
 }
 
 // Services lists the registered service names.
