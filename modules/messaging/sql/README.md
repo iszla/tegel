@@ -32,11 +32,12 @@ err := pg.Tx(ctx, func(tx *sql.Tx) error {
 - Messages reach the broker **only if the transaction commits**, at least once. Consumers should be idempotent: the message UUID is stable across redeliveries.
 - Trace context and correlation ID are captured when `Publish` is called, so the consumer's span links to the request that wrote the data.
 - The forwarder runs on every serving replica as one consumer group, so each message is forwarded once. CLI commands that start hooks (`migrate`, `users`, …) can write to the outbox but don't forward; a serving instance does.
+- All outbox messages share one ordered queue. A message the broker keeps rejecting (an unknown NATS stream, a missing SQS queue) is retried `max_retries` times, starting at `retry_interval` and doubling, then moved to `poison_topic` (table `watermill_<poison_topic>` in the same database) and logged as an error, so the messages behind it still get through. Fix the cause, then republish it from there.
 - Construct the outbox after the bus, so on shutdown the forwarder stops before the broker.
 
 ## Configuration
 
-`messaging_sql` (broker) and `messaging_outbox` (forwarder) accept the same keys. The outbox also has `topic`.
+`messaging_sql` (broker) and `messaging_outbox` (forwarder) accept the same keys. The outbox also has `topic`, `max_retries` and `poison_topic`.
 
 | Key | Default |
 |---|---|
@@ -44,3 +45,5 @@ err := pg.Tx(ctx, func(tx *sql.Tx) error {
 | `retry_interval` | `1s` |
 | `ack_deadline` | `3m` |
 | `topic` (outbox only) | `tegel_outbox` |
+| `max_retries` (outbox only) | `3` (retries before a message goes to `poison_topic`) |
+| `poison_topic` (outbox only) | `tegel_outbox_poison` |

@@ -30,3 +30,13 @@ func TestInvalidConfig(t *testing.T) {
 		t.Fatalf("err %v", err)
 	}
 }
+
+func TestInvalidOutboxConfig(t *testing.T) {
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_MESSAGING_OUTBOX_MAX_RETRIES=-1", "TEGEL_MESSAGING_OUTBOX_POISON_TOPIC="))
+	db := sqlite.New(app, sqlite.WithPath(sqlite.Memory))
+	msgsql.NewOutbox(app, db, messaging.New(app, messaging.NewInMemory()))
+	err := app.Start(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "max_retries") || !strings.Contains(err.Error(), "poison_topic") {
+		t.Fatalf("err %v", err)
+	}
+}

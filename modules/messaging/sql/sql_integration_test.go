@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ThreeDotsLabs/watermill/message"
+
 	"github.com/iszla/tegel/core"
 	"github.com/iszla/tegel/modules/db/postgres"
 	"github.com/iszla/tegel/modules/messaging"
@@ -138,5 +140,63 @@ func TestOutboxForwardsOnlyWhenServing(t *testing.T) {
 		}
 	case <-time.After(15 * time.Second):
 		t.Fatal("message from the CLI not forwarded by the serving instance")
+	}
+}
+
+// rejectingBroker is an in-memory broker that refuses to publish to one
+// topic, like a NATS subject without a stream.
+type rejectingBroker struct {
+	*messaging.InMemory
+	topic string
+}
+
+func (b rejectingBroker) Publisher() (message.Publisher, error) {
+	pub, err := b.InMemory.Publisher()
+	return rejectingPublisher{Publisher: pub, topic: b.topic}, err
+}
+
+type rejectingPublisher struct {
+	message.Publisher
+	topic string
+}
+
+func (p rejectingPublisher) Publish(topic string, msgs ...*message.Message) error {
+	if topic == p.topic {
+		return errors.New("no stream for " + topic)
+	}
+	return p.Publisher.Publish(topic, msgs...)
+}
+
+// A message the broker keeps rejecting goes to the outbox's poison topic
+// after a few retries, so the messages behind it still get through.
+func TestOutboxMessageTheBrokerRejectsDoesNotBlockTheOthers(t *testing.T) {
+	app := tegeltest.New(t, tegeltest.WithEnv(fast("TEGEL_DB_URL="+containers.Postgres(t))...))
+	db := postgres.New(app)
+	bus := messaging.New(app, rejectingBroker{InMemory: messaging.NewInMemory(), topic: "orders created"})
+	outbox := msgsql.NewOutbox(app, db, bus)
+	got := make(chan string, 4)
+	messaging.HandleJSON(bus, "receiver", "orders.created", func(_ context.Context, e event) error {
+		got <- e.ID
+		return nil
+	})
+	tegeltest.Start(t, app)
+
+	ctx := context.Background()
+	for _, topic := range []string{"orders created", "orders.created"} {
+		if err := db.Tx(ctx, func(tx *sql.Tx) error { return outbox.PublishJSON(ctx, tx, topic, event{ID: topic}) }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	select {
+	case id := <-got:
+		if id != "orders.created" {
+			t.Fatalf("got %s", id)
+		}
+	case <-time.After(15 * time.Second):
+		t.Fatal("a rejected message blocks the outbox")
+	}
+	var poisoned int
+	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM watermill_tegel_outbox_poison`).Scan(&poisoned); err != nil || poisoned != 1 {
+		t.Fatalf("%d poisoned messages, %v", poisoned, err)
 	}
 }

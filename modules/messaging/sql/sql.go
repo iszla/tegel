@@ -15,6 +15,7 @@ import (
 	wmsql "github.com/ThreeDotsLabs/watermill-sql/v4/pkg/sql"
 	"github.com/ThreeDotsLabs/watermill/components/forwarder"
 	"github.com/ThreeDotsLabs/watermill/message"
+	"github.com/ThreeDotsLabs/watermill/message/router/middleware"
 
 	"github.com/iszla/tegel/core"
 	"github.com/iszla/tegel/modules/db"
@@ -45,14 +46,22 @@ func (c Config) Validate() error {
 type OutboxConfig struct {
 	Config
 	Topic string `config:"topic"`
+	// MaxRetries is how often the forwarder retries a message the broker
+	// rejects before moving it to PoisonTopic, so it can't stall the rest.
+	MaxRetries  int    `config:"max_retries"`
+	PoisonTopic string `config:"poison_topic"`
 }
 
 // Validate checks the config.
 func (c OutboxConfig) Validate() error {
-	if c.Topic == "" {
-		return errors.Join(c.Config.Validate(), errors.New("topic must not be empty"))
+	errs := []error{c.Config.Validate()}
+	if c.Topic == "" || c.PoisonTopic == "" {
+		errs = append(errs, errors.New("topic and poison_topic must not be empty"))
 	}
-	return c.Config.Validate()
+	if c.MaxRetries < 0 {
+		errs = append(errs, errors.New("max_retries must not be negative"))
+	}
+	return errors.Join(errs...)
 }
 
 func requirePostgres(app *core.App, database *db.DB, what string) bool {
@@ -126,7 +135,8 @@ type Outbox struct {
 // NewOutbox creates the outbox on database (Postgres) for bus. Construct it
 // after bus so the forwarder stops before the broker.
 func NewOutbox(app *core.App, database *db.DB, bus *messaging.Bus) *Outbox {
-	o := &Outbox{app: app, cfg: OutboxConfig{Config: DefaultConfig(), Topic: "tegel_outbox"}, db: database, bus: bus, wlog: watermill.NewSlogLogger(app.Logger("messaging.outbox"))}
+	cfg := OutboxConfig{Config: DefaultConfig(), Topic: "tegel_outbox", MaxRetries: 3, PoisonTopic: "tegel_outbox_poison"}
+	o := &Outbox{app: app, cfg: cfg, db: database, bus: bus, wlog: watermill.NewSlogLogger(app.Logger("messaging.outbox"))}
 	if app.Bind("messaging_outbox", &o.cfg) != nil || !requirePostgres(app, database, "outbox") {
 		return o
 	}
@@ -150,7 +160,19 @@ func (o *Outbox) start(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	fwd, err := forwarder.NewForwarder(sub, out, o.wlog, forwarder.Config{ForwarderTopic: o.cfg.Topic})
+	poison, err := o.poisonMiddleware()
+	if err != nil {
+		return err
+	}
+	fwd, err := forwarder.NewForwarder(sub, out, o.wlog, forwarder.Config{
+		ForwarderTopic: o.cfg.Topic,
+		Middlewares: []message.HandlerMiddleware{poison, middleware.Retry{
+			MaxRetries:      o.cfg.MaxRetries,
+			InitialInterval: o.cfg.RetryInterval,
+			Multiplier:      2,
+			Logger:          o.wlog,
+		}.Middleware},
+	})
 	if err != nil {
 		return err
 	}
@@ -169,6 +191,35 @@ func (o *Outbox) start(ctx context.Context) error {
 	case <-ctx.Done():
 		return ctx.Err()
 	}
+}
+
+// poisonMiddleware moves a message the forwarder still can't publish after
+// its retries to the poison topic, a table in the same database, and acks
+// it: all outbox messages share one ordered topic, so one the broker
+// always rejects would otherwise stall every message behind it.
+func (o *Outbox) poisonMiddleware() (message.HandlerMiddleware, error) {
+	pub, err := wmsql.NewPublisher(wmsql.BeginnerFromStdSQL(o.db.SQL()), wmsql.PublisherConfig{
+		SchemaAdapter: wmsql.DefaultPostgreSQLSchema{}, AutoInitializeSchema: true,
+	}, o.wlog)
+	if err != nil {
+		return nil, err
+	}
+	poison, err := middleware.PoisonQueue(pub, o.cfg.PoisonTopic)
+	if err != nil {
+		return nil, err
+	}
+	return func(h message.HandlerFunc) message.HandlerFunc {
+		logged := func(msg *message.Message) ([]*message.Message, error) {
+			msgs, err := h(msg)
+			if err != nil {
+				o.wlog.Error("outbox message not forwarded, moved to the poison topic", err, watermill.LogFields{
+					"uuid": msg.UUID, "poison_topic": o.cfg.PoisonTopic,
+				})
+			}
+			return msgs, err
+		}
+		return poison(logged)
+	}, nil
 }
 
 func (o *Outbox) stop(context.Context) error {
