@@ -22,9 +22,16 @@ go install github.com/iszla/tegel/cmd/tegel@latest
 tegel new shop --module github.com/acme/shop --with openapi,sqlite,migrate,spa
 ```
 
-See [cmd/tegel](cmd/tegel/README.md). Until the first release, add `--local /path/to/tegel` to build against a checkout.
+Or build the CLI from a checkout (`cmd/tegel` is its own module, so build it from its directory), and add `--local` to build the service against that checkout's unreleased modules:
 
-> **Status:** early development. Nothing has been released yet. See [STATUS.md](STATUS.md) and the [milestone 1 plan](_planning/plans/2026-12-02-tegel-milestone-1.md).
+```sh
+cd cmd/tegel && go build -o ~/go/bin/tegel . && cd -
+tegel new shop --module github.com/acme/shop --kit tracker --local "$PWD"
+```
+
+See [cmd/tegel](cmd/tegel/README.md) for every command and flag, and for what `--local` means for `task verify`.
+
+> **Status:** early development; releases are trains of module versions (see `release/trains/` and Releasing below), and APIs still change between trains. See [STATUS.md](STATUS.md).
 
 The design and the reasons behind it are in [docs/adr/](docs/adr/). The conventions for working in this repo are in [CLAUDE.md](CLAUDE.md).
 
@@ -83,7 +90,9 @@ scripts/ci.sh origin/main            # CI for just the affected modules
 core/            foundation: config, logging, lifecycle, HTTP server, health
 modules/<name>/  optional modules, one go.mod each (nested allowed: modules/db/postgres)
 tegeltest/       test harness for tegel apps (+ tegeltest/containers: Postgres, NATS)
-cmd/tegel/       CLI: `tegel new` scaffolds a service
+cmd/tegel/       CLI: `tegel new` scaffolds a service, `tegel add kit` adds a kit
+cmd/tegel/catalog/   per-module templates: imports, wiring, config, files
+kits/<id>/       kits: feature areas (blog, tracker) copied into services as source; `task kits:sync` after changing one
 examples/        runnable example apps (also e2e tests)
 tools/repo/      monorepo tooling: module discovery, affected modules, releases
 tools/task/, tools/lint/   pinned tool versions (outside go.work)
