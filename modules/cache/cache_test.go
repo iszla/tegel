@@ -271,3 +271,39 @@ func TestDeleteDuringLoadWins(t *testing.T) {
 		}
 	}
 }
+
+// A load keeps the first caller's deadline, so a loader that waits on ctx
+// ends and the key loads afresh instead of staying stuck behind it.
+func TestGetOrLoadKeepsTheCallersDeadline(t *testing.T) {
+	app := tegeltest.New(t)
+	c := cache.New[string, int](app, "hung")
+	tegeltest.Start(t, app)
+
+	release := make(chan struct{})
+	defer close(release)
+	first, cancel := context.WithTimeout(ctx, 20*time.Millisecond)
+	defer cancel()
+	_, err := c.GetOrLoad(first, "k", func(ctx context.Context) (int, error) {
+		select {
+		case <-ctx.Done():
+			return 0, ctx.Err()
+		case <-release:
+			return 0, nil
+		}
+	})
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("first call: %v", err)
+	}
+	deadline := time.Now().Add(time.Second)
+	for {
+		short, cancel := context.WithTimeout(ctx, 50*time.Millisecond)
+		v, err := c.GetOrLoad(short, "k", func(context.Context) (int, error) { return 7, nil })
+		cancel()
+		if err == nil && v == 7 {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("key still stuck behind the hung load: %v (v=%d)", err, v)
+		}
+	}
+}

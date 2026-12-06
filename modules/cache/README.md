@@ -15,7 +15,7 @@ products.Delete(id) // after an update
 
 - **Expiry:** entries live for `ttl` (5 min) and are swept in the background. A full cache evicts the least recently used entry (`max_entries`, 10 000).
 - **Single flight:** concurrent `GetOrLoad` misses for one key run one load and share its result, so a cold cache doesn't stampede a slow API.
-  - The load runs on a context the first caller's cancellation doesn't stop. Every caller still stops waiting when its own context ends.
+  - The load runs on a context the first caller's cancellation doesn't stop, but it keeps that caller's deadline, so a loader that waits on its context can't block the key forever. Every caller still stops waiting when its own context ends.
   - Errors and panics are returned to all waiters and aren't cached.
 - **Per replica:** each instance has its own cache. Use it for data that may be slightly stale; invalidate locally with `Delete`/`Clear`.
 - `Stats()` reports hits, misses, evictions, loads and entries.

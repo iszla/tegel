@@ -317,8 +317,9 @@ func (c *Cache[K, V]) Stats() Stats {
 
 // GetOrLoad returns the cached value or loads it. Concurrent callers for
 // the same key wait for one load. The load runs on a context that isn't
-// cancelled when the first caller gives up; each caller stops waiting when
-// its own ctx ends. Errors are returned, not cached.
+// cancelled when the first caller gives up but keeps its deadline, so a
+// loader that waits on ctx can't hang the key forever; each caller stops
+// waiting when its own ctx ends. Errors are returned, not cached.
 func (c *Cache[K, V]) GetOrLoad(ctx context.Context, key K, load func(ctx context.Context) (V, error)) (V, error) {
 	if c.store != nil {
 		if v, ok := c.getStore(ctx, key); ok {
@@ -337,7 +338,14 @@ func (c *Cache[K, V]) GetOrLoad(ctx context.Context, key K, load func(ctx contex
 		cl = &call[V]{done: make(chan struct{})}
 		c.inflight[key] = cl
 		c.stats.Loads++
-		go c.load(context.WithoutCancel(ctx), key, cl, load)
+		lctx, cancel := context.WithoutCancel(ctx), func() {}
+		if d, ok := ctx.Deadline(); ok {
+			lctx, cancel = context.WithDeadline(lctx, d)
+		}
+		go func() {
+			defer cancel()
+			c.load(lctx, key, cl, load)
+		}()
 	}
 	c.mu.Unlock()
 	select {
