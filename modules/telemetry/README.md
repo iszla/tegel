@@ -13,7 +13,7 @@ client := &http.Client{Transport: tel.Transport(nil)} // outgoing calls join the
 ## Zero-config defaults
 
 - Every HTTP request gets a server span named after its route (`GET /items/{id}`, never the raw path). An incoming W3C `traceparent` header continues the caller's trace. Responses with status 5xx, including recovered panics, mark the span as an error.
-- Request metrics follow the OTel HTTP semantic conventions: `http.server.request.duration` and `http.server.active_requests`, labelled with method, route, scheme and status code. Requests that match no route get no `http.route` label, so random paths can't explode cardinality.
+- Request metrics follow the OTel HTTP semantic conventions: `http.server.request.duration` and `http.server.active_requests`, labelled with method, route, scheme and status code. Requests that match no route get no `http.route` label, so random paths can't explode cardinality. Methods outside the standard set (GET, POST, …, QUERY) are recorded as `_OTHER` for the same reason; the span keeps the original in `http.request.method_original`.
 - Every log record written with a request context carries `trace_id` and `span_id`, including the access log.
 - Go runtime metrics (`go.memory.used`, `go.goroutine.count`, …).
 - Prometheus scrape endpoint at `/metrics` on the **management** port (`:9090/metrics`). It is never exposed on the public port.

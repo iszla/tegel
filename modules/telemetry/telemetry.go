@@ -340,6 +340,16 @@ func (t *Telemetry) Transport(base http.RoundTripper) http.RoundTripper {
 		otelhttp.WithPropagators(t.propagator))
 }
 
+// knownMethod reports whether method is recorded as is; others are _OTHER.
+func knownMethod(method string) bool {
+	switch method {
+	case http.MethodGet, http.MethodHead, http.MethodPost, http.MethodPut, http.MethodPatch,
+		http.MethodDelete, http.MethodOptions, http.MethodConnect, http.MethodTrace, "QUERY":
+		return true
+	}
+	return false
+}
+
 // Middleware records a server span and request metrics. New installs it
 // outside tegel's default middleware; use it directly only for handlers
 // served outside the app.
@@ -352,11 +362,19 @@ func (t *Telemetry) Middleware(next http.Handler) http.Handler {
 		if r.TLS != nil {
 			scheme = "https"
 		}
-		base := []attribute.KeyValue{semconv.HTTPRequestMethodKey.String(r.Method), semconv.URLScheme(scheme)}
-		ctx, span := tracer.Start(ctx, r.Method,
+		method, spanName := r.Method, r.Method
+		spanAttrs := []attribute.KeyValue{semconv.URLPath(r.URL.Path), semconv.UserAgentOriginal(r.UserAgent()), semconv.ServerAddress(r.Host)}
+		if !knownMethod(method) {
+			// Clients pick the method; raw values would make one metric
+			// series each until restart.
+			method, spanName = "_OTHER", "HTTP"
+			spanAttrs = append(spanAttrs, semconv.HTTPRequestMethodOriginal(r.Method))
+		}
+		base := []attribute.KeyValue{semconv.HTTPRequestMethodKey.String(method), semconv.URLScheme(scheme)}
+		ctx, span := tracer.Start(ctx, spanName,
 			trace.WithSpanKind(trace.SpanKindServer),
 			trace.WithAttributes(base...),
-			trace.WithAttributes(semconv.URLPath(r.URL.Path), semconv.UserAgentOriginal(r.UserAgent()), semconv.ServerAddress(r.Host)))
+			trace.WithAttributes(spanAttrs...))
 		defer span.End()
 
 		// Pre-create chi's route context so the pattern is readable here once
@@ -375,7 +393,7 @@ func (t *Telemetry) Middleware(next http.Handler) http.Handler {
 		attrs := slices.Concat(base, []attribute.KeyValue{semconv.HTTPResponseStatusCode(status)})
 		if route := rctx.RoutePattern(); route != "" {
 			attrs = append(attrs, semconv.HTTPRoute(route))
-			span.SetName(r.Method + " " + route)
+			span.SetName(spanName + " " + route)
 		}
 		span.SetAttributes(attrs...)
 		if status >= http.StatusInternalServerError {

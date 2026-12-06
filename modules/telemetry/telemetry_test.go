@@ -107,6 +107,23 @@ func TestUnmatchedRouteHasNoRouteAttribute(t *testing.T) {
 	}
 }
 
+// Unknown methods become _OTHER, so junk methods can't fill the metric
+// cardinality limit; the span keeps the original.
+func TestUnknownMethodIsRecordedAsOther(t *testing.T) {
+	srv, exp, _ := newTraced(t)
+	for _, m := range []string{"FOO0", "FOO1", "FOO2"} {
+		srv.Do(srv.NewRequest(m, "/items/1", nil))
+	}
+	s := serverSpan(t, exp)
+	if s.Name != "HTTP" || attr(s, "http.request.method").AsString() != "_OTHER" || attr(s, "http.request.method_original").AsString() != "FOO0" {
+		t.Fatalf("span %q %v", s.Name, s.Attributes)
+	}
+	res := srv.GetManagement("/metrics")
+	if strings.Contains(res.Body, "FOO") || !strings.Contains(res.Body, `http_request_method="_OTHER"`) {
+		t.Fatalf("metrics:\n%s", res.Body)
+	}
+}
+
 type syncBuffer struct {
 	mu sync.Mutex
 	b  strings.Builder
