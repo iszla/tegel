@@ -500,6 +500,12 @@ func (q *queue) process(base context.Context, token string, it rawItem) {
 		q.settle(finish, log, token, it, permanent{errors.New("no attempts left")})
 		return
 	}
+	if q.cfg.maxAge > 0 && it.attempts > 1 && q.now().Sub(time.UnixMilli(it.created)) > q.cfg.maxAge {
+		// A retry past its max age: its worker died, so settle never
+		// checked the age, or the queue fell behind.
+		q.settle(finish, log, token, it, permanent{errors.New("older than max age")})
+		return
+	}
 	ctx := base
 	if it.tenant != "" && q.j.withTenant != nil {
 		ctx = q.j.withTenant(ctx, it.tenant)

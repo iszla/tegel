@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -326,6 +327,38 @@ func TestExpiredLockIsClaimedAgain(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("expired lock never reclaimed")
+	}
+}
+
+// An item whose worker crashed is reclaimed; past its MaxAge it is dead
+// instead of run again, even with no attempt limit.
+func TestReclaimedItemPastMaxAgeIsDead(t *testing.T) {
+	path := dbPath(t)
+	opts := append(slices.Clone(fastQueue), jobs.MaxAttempts(0), jobs.MaxAge(15*time.Millisecond), jobs.Timeout(10*time.Millisecond), jobs.Concurrency(1))
+	stuck := newQueueEnv(t, path)
+	hold := make(chan struct{})
+	taken := make(chan struct{}, 1)
+	q1 := jobs.NewQueue(stuck.jobs, stuck.db, "work", func(context.Context, jobs.Item[mail]) error {
+		taken <- struct{}{}
+		<-hold
+		return nil
+	}, opts...)
+	tegeltest.Start(t, stuck.app)
+	t.Cleanup(func() { close(hold) }) // runs before the app's stop
+	stuck.enqueue(context.Background(), q1, mail{})
+	<-taken
+
+	other := newQueueEnv(t, path)
+	var runs atomic.Int32
+	q2 := jobs.NewQueue(other.jobs, other.db, "work", func(context.Context, jobs.Item[mail]) error {
+		runs.Add(1)
+		return nil
+	}, opts...)
+	tegeltest.Start(t, other.app)
+	ctx := context.Background()
+	eventually(t, "dead", func() bool { s, _ := q2.Stats(ctx); return s.Dead == 1 })
+	if n := runs.Load(); n != 0 {
+		t.Fatalf("ran %d times past its max age", n)
 	}
 }
 
