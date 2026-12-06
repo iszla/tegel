@@ -3,6 +3,7 @@
 package tracker_test
 
 import (
+	"errors"
 	"slices"
 	"testing"
 
@@ -98,5 +99,27 @@ func TestPostgres(t *testing.T) {
 	}
 	if fixed, err := w.tr.Reconcile(w.in("acme")); err != nil || fixed != 0 {
 		t.Fatalf("second reconcile %d %v", fixed, err)
+	}
+}
+
+// A key whose number doesn't fit a BIGINT is a task that doesn't exist,
+// not a query error that breaks every page rendering it.
+func TestPostgresKeysBeyondInt64AreNotFound(t *testing.T) {
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_URL="+containers.Postgres(t), "TEGEL_STORAGE_ROOT="+t.TempDir()))
+	w := newWorldOn(t, startWith(t, app, postgres.New(app)))
+	const huge = "BE-99999999999999999999"
+	task := w.create("olle", tracker.NewTask{ProjectID: w.be.ID, TypeID: "task", Title: "Login", Description: "order " + huge})
+
+	if _, err := w.tr.AddComment(w.as("anna"), task.Key, tracker.NewComment{Body: "see ZZ-99999999999999999999 and " + huge}); err != nil {
+		t.Fatalf("comment: %v", err)
+	}
+	if list, err := w.tr.Comments(w.as("bert"), task.Key); err != nil || len(list) != 1 || list[0].HTML == "" {
+		t.Fatalf("comments %+v %v", list, err)
+	}
+	if _, err := w.tr.Task(w.as("bert"), huge); !errors.Is(err, tracker.ErrNotFound) {
+		t.Fatalf("lookup: %v", err)
+	}
+	if got, err := w.tr.List(w.as("bert"), tracker.ListOptions{Filter: leaf(tracker.FieldParent, huge)}); err != nil || len(got) != 0 {
+		t.Fatalf("filter %+v %v", got, err)
 	}
 }

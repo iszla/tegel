@@ -161,6 +161,9 @@ var keySyntax = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9]{1,9})-([1-9][0-9]*)$`)
 func (t *Tracker) load(ctx context.Context, q querier, tenantID, idOrKey string) (row, error) {
 	id := idOrKey
 	if m := keySyntax.FindStringSubmatch(idOrKey); m != nil {
+		if _, err := strconv.ParseInt(m[2], 10, 64); err != nil {
+			return row{}, ErrNotFound // no task number is that large; Postgres would refuse it
+		}
 		err := q.QueryRowContext(ctx, t.q(`SELECT COALESCE(
 	(SELECT t.id FROM tracker_tasks t WHERE t.tenant_id = $1 AND t.number = $2
 		AND t.project_id = (SELECT project_id FROM tracker_project_keys WHERE tenant_id = $3 AND key = $4)),
