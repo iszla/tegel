@@ -41,6 +41,7 @@ import (
 
 	"github.com/iszla/tegel/core"
 	"github.com/iszla/tegel/core/config"
+	"github.com/iszla/tegel/core/middleware"
 )
 
 const scope = "github.com/iszla/tegel/modules/telemetry"
@@ -52,6 +53,7 @@ type Config struct {
 	ServiceVersion string            `config:"service_version"`
 	Attributes     map[string]string `config:"attributes"`
 	SampleRatio    float64           `config:"sample_ratio"`
+	TrustIncoming  string            `config:"trust_incoming"`
 	RuntimeMetrics bool              `config:"runtime_metrics"`
 	Global         bool              `config:"global"`
 	Prometheus     PrometheusConfig  `config:"prometheus"`
@@ -81,6 +83,11 @@ func (c Config) Validate() error {
 	if c.SampleRatio < 0 || c.SampleRatio > 1 {
 		errs = append(errs, fmt.Errorf("sample_ratio %v must be between 0 and 1", c.SampleRatio))
 	}
+	switch c.TrustIncoming {
+	case TrustAll, TrustProxies, TrustNone:
+	default:
+		errs = append(errs, fmt.Errorf("trust_incoming %q must be %s, %s or %s", c.TrustIncoming, TrustAll, TrustProxies, TrustNone))
+	}
 	switch c.OTLP.Protocol {
 	case "http/protobuf", "grpc":
 	default:
@@ -109,12 +116,26 @@ func DefaultConfig() Config {
 	return Config{
 		Enabled:        true,
 		SampleRatio:    1,
+		TrustIncoming:  TrustAll,
 		RuntimeMetrics: true,
 		Global:         true,
 		Prometheus:     PrometheusConfig{Enabled: true, Path: "/metrics"},
 		OTLP:           OTLPConfig{Protocol: "http/protobuf", Traces: true, Metrics: true, MetricInterval: 30 * time.Second},
 	}
 }
+
+// Values for Config.TrustIncoming: whose incoming trace context (the
+// traceparent sampled flag and baggage) the server middleware honours.
+const (
+	// TrustAll honours every client's trace context.
+	TrustAll = "all"
+	// TrustProxies honours it only when the direct peer is one of
+	// server.trusted_proxies.
+	TrustProxies = "trusted_proxies"
+	// TrustNone never honours it: every request starts a new trace, linked
+	// to the caller's span.
+	TrustNone = "none"
+)
 
 // Option changes the defaults in code; config still overrides them.
 type Option func(*settings)
@@ -350,6 +371,17 @@ func knownMethod(method string) bool {
 	return false
 }
 
+// trusts reports whether r's trace context and baggage are honoured.
+func (t *Telemetry) trusts(r *http.Request) bool {
+	switch t.cfg.TrustIncoming {
+	case TrustNone:
+		return false
+	case TrustProxies:
+		return middleware.FromTrustedProxy(r.Context())
+	}
+	return true
+}
+
 // Middleware records a server span and request metrics. New installs it
 // outside tegel's default middleware; use it directly only for handlers
 // served outside the app.
@@ -357,7 +389,15 @@ func (t *Telemetry) Middleware(next http.Handler) http.Handler {
 	tracer := t.tp.Tracer(scope)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
-		ctx := t.propagator.Extract(r.Context(), propagation.HeaderCarrier(r.Header))
+		ctx := r.Context()
+		var startOpts []trace.SpanStartOption
+		if t.trusts(r) {
+			ctx = t.propagator.Extract(ctx, propagation.HeaderCarrier(r.Header))
+		} else if remote := trace.SpanContextFromContext(propagation.TraceContext{}.Extract(ctx, propagation.HeaderCarrier(r.Header))); remote.IsValid() {
+			// A new root keeps sample_ratio in charge; the link still lets
+			// a trace backend connect the two.
+			startOpts = append(startOpts, trace.WithNewRoot(), trace.WithLinks(trace.Link{SpanContext: remote}))
+		}
 		scheme := "http"
 		if r.TLS != nil {
 			scheme = "https"
@@ -371,10 +411,10 @@ func (t *Telemetry) Middleware(next http.Handler) http.Handler {
 			spanAttrs = append(spanAttrs, semconv.HTTPRequestMethodOriginal(r.Method))
 		}
 		base := []attribute.KeyValue{semconv.HTTPRequestMethodKey.String(method), semconv.URLScheme(scheme)}
-		ctx, span := tracer.Start(ctx, spanName,
+		ctx, span := tracer.Start(ctx, spanName, append(startOpts,
 			trace.WithSpanKind(trace.SpanKindServer),
 			trace.WithAttributes(base...),
-			trace.WithAttributes(spanAttrs...))
+			trace.WithAttributes(spanAttrs...))...)
 		defer span.End()
 
 		// Pre-create chi's route context so the pattern is readable here once

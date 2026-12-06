@@ -12,7 +12,7 @@ client := &http.Client{Transport: tel.Transport(nil)} // outgoing calls join the
 
 ## Zero-config defaults
 
-- Every HTTP request gets a server span named after its route (`GET /items/{id}`, never the raw path). An incoming W3C `traceparent` header continues the caller's trace, and its sampled flag decides whether the request is recorded, whatever `sample_ratio` says. Incoming W3C `baggage` is put in the request context, and `tel.Transport` sends it on to every outgoing call made with that context. Both come from any client on the public port, so don't trust baggage values for decisions, and expect clients to be able to force sampling. Responses with status 5xx, including recovered panics, mark the span as an error.
+- Every HTTP request gets a server span named after its route (`GET /items/{id}`, never the raw path). An incoming W3C `traceparent` header continues the caller's trace, and its sampled flag decides whether the request is recorded, whatever `sample_ratio` says. Incoming W3C `baggage` is put in the request context, and `tel.Transport` sends it on to every outgoing call made with that context. By default (`trust_incoming: all`) both are honoured from any client on the public port, so clients can force sampling and choose baggage that reaches downstream services. Set `trust_incoming: trusted_proxies` to honour them only when the direct peer is one of `server.trusted_proxies` (e.g. Caddy forwarding an internal caller's trace), or `none` to ignore them. An ignored request starts a new trace sampled by `sample_ratio`, with no baggage, and its server span links to the caller's span so a trace backend can still connect the two. Used outside the app, `tel.Middleware` sees no trusted proxy, so `trusted_proxies` acts like `none` there. Responses with status 5xx, including recovered panics, mark the span as an error.
 - Request metrics follow the OTel HTTP semantic conventions: `http.server.request.duration` and `http.server.active_requests`, labelled with method, route, scheme and status code. Requests that match no route get no `http.route` label, so random paths can't explode cardinality. Methods outside the standard set (GET, POST, …, QUERY) are recorded as `_OTHER` for the same reason; the span keeps the original in `http.request.method_original`.
 - Every log record written with a request context carries `trace_id` and `span_id`, including the access log.
 - Go runtime metrics (`go.memory.used`, `go.goroutine.count`, …).
@@ -32,6 +32,7 @@ Nothing is sent over the network until the first export. On shutdown, pending sp
 | `service_version` | | `WithServiceVersion` |
 | `attributes` | | extra resource attributes, e.g. `deployment.environment.name: prod` |
 | `sample_ratio` | `1` | `WithSampleRatio` (0–1, for new traces) |
+| `trust_incoming` | `all` | `trusted_proxies` or `none`: whose `traceparent` sampled flag and `baggage` are honoured |
 | `runtime_metrics` | `true` | |
 | `global` | `true` | |
 | `prometheus.enabled` | `true` | |

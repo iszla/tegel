@@ -13,6 +13,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/baggage"
 	"go.opentelemetry.io/otel/codes"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
@@ -331,6 +332,7 @@ func TestInvalidConfigIsReported(t *testing.T) {
 		"TEGEL_TELEMETRY_SAMPLE_RATIO=1.5":             "sample_ratio",
 		"TEGEL_TELEMETRY_OTLP_ENDPOINT=localhost:4318": "endpoint",
 		"TEGEL_TELEMETRY_PROMETHEUS_PATH=metrics":      "prometheus.path",
+		"TEGEL_TELEMETRY_TRUST_INCOMING=some":          "trust_incoming",
 	} {
 		app := tegeltest.New(t, tegeltest.WithEnv(env))
 		telemetry.New(app)
@@ -345,5 +347,75 @@ func TestSampleRatioZeroDropsRootSpans(t *testing.T) {
 	srv.Get("/items/1")
 	if n := len(exp.GetSpans()); n != 0 {
 		t.Fatalf("%d spans recorded", n)
+	}
+}
+
+// newBaggageEcho starts a traced app whose /bag route echoes the tenant_id
+// baggage member it sees in the request context.
+func newBaggageEcho(t *testing.T, env ...string) (*tegeltest.Server, *tracetest.InMemoryExporter) {
+	t.Helper()
+	exp := tracetest.NewInMemoryExporter()
+	app := tegeltest.New(t, tegeltest.WithEnv(env...))
+	telemetry.New(app, telemetry.WithSpanProcessor(sdktrace.NewSimpleSpanProcessor(exp)))
+	app.Routes(func(r chi.Router) {
+		r.Get("/bag", func(w http.ResponseWriter, r *http.Request) {
+			_, _ = w.Write([]byte(baggage.FromContext(r.Context()).Member("tenant_id").Value()))
+		})
+	})
+	return tegeltest.Start(t, app), exp
+}
+
+// sendIncoming sends a sampled traceparent and tenant_id baggage, and
+// returns the baggage the handler saw.
+func sendIncoming(srv *tegeltest.Server) string {
+	req := srv.NewRequest(http.MethodGet, "/bag", nil)
+	req.Header.Set("traceparent", "00-"+parentTrace+"-00f067aa0ba902b7-01")
+	req.Header.Set("baggage", "tenant_id=other")
+	return srv.Do(req).Body
+}
+
+func TestTrustIncomingAllHonoursSampledFlagAndBaggage(t *testing.T) {
+	srv, exp := newBaggageEcho(t, "TEGEL_TELEMETRY_SAMPLE_RATIO=0")
+	if got := sendIncoming(srv); got != "other" {
+		t.Fatalf("baggage %q", got)
+	}
+	if s := serverSpan(t, exp); s.SpanContext.TraceID().String() != parentTrace {
+		t.Fatalf("trace %s", s.SpanContext.TraceID())
+	}
+}
+
+func TestTrustIncomingNoneStartsNewRootWithoutBaggage(t *testing.T) {
+	srv, exp := newBaggageEcho(t, "TEGEL_TELEMETRY_SAMPLE_RATIO=0", "TEGEL_TELEMETRY_TRUST_INCOMING=none")
+	if got := sendIncoming(srv); got != "" {
+		t.Fatalf("baggage %q accepted", got)
+	}
+	if n := len(exp.GetSpans()); n != 0 {
+		t.Fatalf("client's sampled flag overrode sample_ratio=0: %d spans", n)
+	}
+
+	srv, exp = newBaggageEcho(t, "TEGEL_TELEMETRY_TRUST_INCOMING=none")
+	sendIncoming(srv)
+	s := serverSpan(t, exp)
+	if s.SpanContext.TraceID().String() == parentTrace || s.Parent.IsValid() {
+		t.Fatalf("continued the caller's trace: %s parent %v", s.SpanContext.TraceID(), s.Parent)
+	}
+	if len(s.Links) != 1 || s.Links[0].SpanContext.TraceID().String() != parentTrace {
+		t.Fatalf("links %+v, want one to the caller's span", s.Links)
+	}
+}
+
+func TestTrustIncomingTrustedProxiesHonoursOnlyProxies(t *testing.T) {
+	srv, exp := newBaggageEcho(t, "TEGEL_TELEMETRY_SAMPLE_RATIO=0", "TEGEL_TELEMETRY_TRUST_INCOMING=trusted_proxies")
+	if got := sendIncoming(srv); got != "" || len(exp.GetSpans()) != 0 {
+		t.Fatalf("untrusted peer: baggage %q, %d spans", got, len(exp.GetSpans()))
+	}
+
+	srv, exp = newBaggageEcho(t, "TEGEL_TELEMETRY_SAMPLE_RATIO=0", "TEGEL_TELEMETRY_TRUST_INCOMING=trusted_proxies",
+		"TEGEL_SERVER_TRUSTED_PROXIES=127.0.0.1,::1")
+	if got := sendIncoming(srv); got != "other" {
+		t.Fatalf("trusted proxy: baggage %q", got)
+	}
+	if s := serverSpan(t, exp); s.SpanContext.TraceID().String() != parentTrace {
+		t.Fatalf("trusted proxy: trace %s", s.SpanContext.TraceID())
 	}
 }
