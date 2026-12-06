@@ -2,9 +2,11 @@ package tracker_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/iszla/tegel/kits/tracker/internal/tracker"
+	"github.com/iszla/tegel/modules/markdown"
 )
 
 // world: olle owns acme; projects BE and FE (public) and SEC (private).
@@ -67,6 +69,20 @@ func TestCreateTasksWithKeys(t *testing.T) {
 	}
 	if _, err := w.tr.CreateTask(w.as("anna"), tracker.NewTask{ProjectID: w.sec.ID, TypeID: "task", Title: "x"}); !errors.Is(err, tracker.ErrNotFound) {
 		t.Fatalf("hidden project: %v", err)
+	}
+}
+
+// The API caps descriptions in characters, markdown renders up to a byte
+// limit: a description that couldn't be rendered is refused on write.
+func TestDescriptionsMustBeRenderable(t *testing.T) {
+	w := newWorld(t)
+	long := strings.Repeat("€", markdown.DefaultMaxLength/3+1) // under 100,000 characters
+	if _, err := w.tr.CreateTask(w.as("anna"), tracker.NewTask{ProjectID: w.be.ID, TypeID: "task", Title: "x", Description: long}); !errors.Is(err, tracker.ErrInvalid) {
+		t.Fatalf("create: %v", err)
+	}
+	task := w.create("anna", tracker.NewTask{ProjectID: w.be.ID, TypeID: "task", Title: "x"})
+	if _, err := w.tr.Update(w.as("anna"), task.Key, tracker.Patch{Description: &long}); !errors.Is(err, tracker.ErrInvalid) {
+		t.Fatalf("update: %v", err)
 	}
 }
 

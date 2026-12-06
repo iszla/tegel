@@ -278,6 +278,9 @@ func (t *Tracker) CreateTask(ctx context.Context, nt NewTask) (Task, error) {
 	if nt.Title == "" {
 		return Task{}, fmt.Errorf("%w: empty title", ErrInvalid)
 	}
+	if err := t.checkDescription(nt.Description); err != nil {
+		return Task{}, err
+	}
 	var created row
 	err := t.tx(ctx, func(tx *sql.Tx, tenantID string) error {
 		var parent row
@@ -811,6 +814,9 @@ func (u *update) text(ctx context.Context, p Patch) error {
 	}
 	if p.Description != nil {
 		desc = *p.Description
+		if err := u.t.checkDescription(desc); err != nil {
+			return err
+		}
 	}
 	if title == u.cur.Title && desc == u.cur.Description {
 		return nil
@@ -930,4 +936,13 @@ WHERE tenant_id = $1 AND task_id = $2 ORDER BY from_seq`), tenantID, r.ID)
 		out = append(out, iv)
 	}
 	return out, rows.Err()
+}
+
+// checkDescription refuses a description markdown wouldn't render: the API
+// caps it in characters, markdown in bytes.
+func (t *Tracker) checkDescription(desc string) error {
+	if err := t.md.Check(desc); err != nil {
+		return fmt.Errorf("%w: %w", ErrInvalid, err)
+	}
+	return nil
 }
