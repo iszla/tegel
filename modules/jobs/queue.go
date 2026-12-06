@@ -330,7 +330,9 @@ WHERE queue = $1 AND tenant_id = $2 AND dedup_key = $3 AND state = 'pending' AND
 const maxEnqueueAttempts = 5
 
 // RetryDead makes dead items pending again with fresh attempts: the given
-// ones, or all of the queue's. It returns how many.
+// ones, or all of the queue's. An item whose key already waits is skipped,
+// and of dead items sharing a key, retrying all retries only the newest. It
+// returns how many.
 func (qu *Queue[T]) RetryDead(ctx context.Context, ids ...string) (int64, error) {
 	return qu.q.retryDead(ctx, ids...)
 }
@@ -340,7 +342,7 @@ func (q *queue) retryDead(ctx context.Context, ids ...string) (int64, error) {
 	query := `UPDATE tegel_job_items SET state = 'pending', attempts = 0, run_at_ms = $1, updated_ms = $1, last_error = ''
 WHERE queue = $2 AND state = 'dead'` + noWaitingTwin
 	if len(ids) == 0 {
-		res, err := q.db.ExecContext(ctx, q.sql(query), now, q.name)
+		res, err := q.db.ExecContext(ctx, q.sql(query+noNewerDeadTwin), now, q.name)
 		if err != nil {
 			return 0, fmt.Errorf("jobs: queue %s: %w", q.name, err)
 		}
@@ -579,6 +581,12 @@ WHERE id = $4 AND locked_by = $5`+noWaitingTwin), next.UnixMilli(), now.UnixMill
 const noWaitingTwin = ` AND (dedup_key = '' OR NOT EXISTS (SELECT 1 FROM tegel_job_items w
 WHERE w.queue = tegel_job_items.queue AND w.tenant_id = tegel_job_items.tenant_id AND w.dedup_key = tegel_job_items.dedup_key
 AND w.state = 'pending' AND w.locked_by = '' AND w.id <> tegel_job_items.id))`
+
+// noNewerDeadTwin keeps a bulk retry to the newest dead item per key: the
+// key's unique index allows only one of them to wait again.
+const noNewerDeadTwin = ` AND (dedup_key = '' OR NOT EXISTS (SELECT 1 FROM tegel_job_items d
+WHERE d.queue = tegel_job_items.queue AND d.tenant_id = tegel_job_items.tenant_id AND d.dedup_key = tegel_job_items.dedup_key
+AND d.state = 'dead' AND (d.created_ms > tegel_job_items.created_ms OR (d.created_ms = tegel_job_items.created_ms AND d.id > tegel_job_items.id))))`
 
 // supersede settles an item that a newer waiting item with its key covers.
 func (q *queue) supersede(ctx context.Context, id, token string) (sql.Result, error) {

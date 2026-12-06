@@ -49,7 +49,7 @@ err := database.Tx(ctx, func(tx *sql.Tx) error {
 - **Tenants:** with `WithTenant`, an item stores the tenant of the enqueuing ctx (`Item.Tenant`) and its handler runs with that tenant in ctx. jobs doesn't import the tenant module, so services without tenants are unaffected.
 - **Retention:** done and dead items are deleted after `Retention` (default 7 days), checked every 10 minutes.
 - **Workers** run only under `serve`, one dispatcher per queue polling every `PollInterval` (default 1s; an `Enqueue` on the same instance wakes it).
-- **Dead items:** `q.RetryDead(ctx, ids...)` (no ids: all), or `app jobs retry <queue> [id...]`. `q.Stats(ctx)` and `app jobs` show pending, done and dead counts.
+- **Dead items:** `q.RetryDead(ctx, ids...)` (no ids: all; of dead items sharing a key only the newest, and none whose key already has a waiting item), or `app jobs retry <queue> [id...]`. `q.Stats(ctx)` and `app jobs` show pending, done and dead counts.
 
 Queue options: `Concurrency(n)` (default 4 per instance), `MaxAttempts(n)`, `MaxAge(d)`, `Backoff(min, max)`, `Timeout(d)` (per attempt, default 5m), `Retention(d)`, `PollInterval(d)`.
 

@@ -179,6 +179,41 @@ func TestRetryDeadItems(t *testing.T) {
 	}
 }
 
+// Two dead items with one key can't both wait again: retrying all of them
+// retries the newest and leaves the older one dead instead of failing.
+func TestRetryAllDeadRetriesTheNewestPerKey(t *testing.T) {
+	e := newQueueEnv(t, dbPath(t))
+	var fail atomic.Bool
+	fail.Store(true)
+	var mu sync.Mutex
+	var ran []string
+	q := jobs.NewQueue(e.jobs, e.db, "twins", func(_ context.Context, it jobs.Item[mail]) error {
+		if fail.Load() {
+			return jobs.Permanent(errors.New("down"))
+		}
+		mu.Lock()
+		ran = append(ran, it.Args.To)
+		mu.Unlock()
+		return nil
+	}, fastQueue...)
+	tegeltest.Start(t, e.app)
+	ctx := context.Background()
+	e.enqueue(ctx, q, mail{To: "old"}, jobs.Key("sync:42"))
+	eventually(t, "first dead", func() bool { s, _ := q.Stats(ctx); return s.Dead == 1 })
+	e.enqueue(ctx, q, mail{To: "new"}, jobs.Key("sync:42"))
+	eventually(t, "both dead", func() bool { s, _ := q.Stats(ctx); return s.Dead == 2 })
+	fail.Store(false)
+	if n, err := q.RetryDead(ctx); err != nil || n != 1 {
+		t.Fatalf("retry all: %d %v", n, err)
+	}
+	eventually(t, "newest done", func() bool { s, _ := q.Stats(ctx); return s.Done == 1 && s.Dead == 1 })
+	mu.Lock()
+	defer mu.Unlock()
+	if len(ran) != 1 || ran[0] != "new" {
+		t.Fatalf("ran %v", ran)
+	}
+}
+
 func TestKeyDeduplicatesPendingItemsPerTenant(t *testing.T) {
 	e := newQueueEnv(t, dbPath(t))
 	release := make(chan struct{})
