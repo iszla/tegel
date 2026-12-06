@@ -20,7 +20,12 @@ func TestConformance(t *testing.T) {
 			"TEGEL_AWS_MESSAGING_REGION=eu-north-1",
 			"TEGEL_AWS_MESSAGING_ACCOUNT_ID=000000000000",
 			"TEGEL_AWS_MESSAGING_ENDPOINT="+endpoint,
-			"TEGEL_AWS_MESSAGING_VISIBILITY_TIMEOUT=1s",
+			// SQS redelivers a nacked message only after its visibility
+			// timeout, so keep it short. It must still outlast the handler
+			// budget (4 × 500ms + 0.7s of backoff with the default
+			// retries), or the bus refuses to start.
+			"TEGEL_AWS_MESSAGING_VISIBILITY_TIMEOUT=3s",
+			"TEGEL_MESSAGING_HANDLER_TIMEOUT=500ms",
 		)...))
 		return app, messaging.New(app, aws.New(app))
 	})
