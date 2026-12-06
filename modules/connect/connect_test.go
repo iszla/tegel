@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -74,7 +75,7 @@ func TestPanicsBecomeInternalErrors(t *testing.T) {
 }
 
 func TestHealthFollowsAppReadiness(t *testing.T) {
-	app := tegeltest.New(t)
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_CONNECT_HEALTH_CACHE=0"))
 	c := tconnect.New(app)
 	c.Handle(echoService(c.Options()...))
 	var down bool
@@ -104,6 +105,30 @@ func TestHealthFollowsAppReadiness(t *testing.T) {
 	}
 	if _, err := check("other.Service"); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("unknown service: %v", err)
+	}
+}
+
+// Anonymous callers on the public port must not be able to run the
+// readiness checks (database pings) once per call.
+func TestHealthChecksAreCachedBriefly(t *testing.T) {
+	app := tegeltest.New(t)
+	c := tconnect.New(app)
+	c.Handle(echoService(c.Options()...))
+	var runs atomic.Int32
+	app.Health().Add(health.Check{Name: "dep", Func: func(context.Context) error {
+		runs.Add(1)
+		return nil
+	}})
+	srv := tegeltest.Start(t, app)
+	client := grpchealth.NewClient(http.DefaultClient, srv.URL)
+	for range 20 {
+		res, err := client.Check(context.Background(), &grpchealth.CheckRequest{})
+		if err != nil || res.Status != grpchealth.StatusServing {
+			t.Fatalf("check: %v %v", res, err)
+		}
+	}
+	if n := runs.Load(); n != 1 {
+		t.Fatalf("readiness checks ran %d times for 20 health calls", n)
 	}
 }
 

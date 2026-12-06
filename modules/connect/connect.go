@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"connectrpc.com/connect"
 	"connectrpc.com/grpchealth"
@@ -28,6 +29,9 @@ type Config struct {
 	Reflection bool `config:"reflection"`
 	// Health serves grpc.health.v1.Health, backed by the app's readiness.
 	Health bool `config:"health"`
+	// HealthCache is how long a health answer is reused, so callers can't
+	// run the readiness checks once per call (0: run them every call).
+	HealthCache time.Duration `config:"health_cache"`
 	// Telemetry adds OpenTelemetry RPC spans and metrics, using the global
 	// providers that modules/telemetry installs.
 	Telemetry bool `config:"telemetry"`
@@ -37,15 +41,19 @@ type Config struct {
 
 // DefaultConfig returns the defaults.
 func DefaultConfig() Config {
-	return Config{Reflection: true, Health: true, Telemetry: true, ReadMaxBytes: 4 << 20}
+	return Config{Reflection: true, Health: true, HealthCache: time.Second, Telemetry: true, ReadMaxBytes: 4 << 20}
 }
 
 // Validate checks the config.
 func (c Config) Validate() error {
+	var errs []error
 	if c.ReadMaxBytes < 0 {
-		return errors.New("read_max_bytes must not be negative")
+		errs = append(errs, errors.New("read_max_bytes must not be negative"))
 	}
-	return nil
+	if c.HealthCache < 0 {
+		errs = append(errs, errors.New("health_cache must not be negative"))
+	}
+	return errors.Join(errs...)
 }
 
 // Connect mounts ConnectRPC handlers on the app's main server.
@@ -120,7 +128,7 @@ func (c *Connect) Services() []string {
 func (c *Connect) routes(r chi.Router) {
 	names := c.Services()
 	if c.cfg.Health {
-		path, h := grpchealth.NewHandler(checker{c: c, services: names}, c.opts...)
+		path, h := grpchealth.NewHandler(&checker{c: c, services: names}, c.opts...)
 		r.Mount(path, h)
 		names = append(names, grpchealth.HealthV1ServiceName)
 	}
@@ -137,20 +145,38 @@ func (c *Connect) recover(ctx context.Context, spec connect.Spec, _ http.Header,
 }
 
 // checker answers gRPC health checks from the app's readiness: all
-// services are as healthy as the app.
+// services are as healthy as the app. Health is served on the public port,
+// so the answer is reused for health_cache, and one caller at a time runs
+// the checks.
 type checker struct {
 	c        *Connect
 	services []string
+
+	mu      sync.Mutex
+	at      time.Time
+	serving bool
 }
 
-func (h checker) Check(ctx context.Context, req *grpchealth.CheckRequest) (*grpchealth.CheckResponse, error) {
+func (h *checker) Check(ctx context.Context, req *grpchealth.CheckRequest) (*grpchealth.CheckResponse, error) {
 	if req.Service != "" && req.Service != grpchealth.HealthV1ServiceName && !slices.Contains(h.services, req.Service) {
 		return nil, connect.NewError(connect.CodeNotFound, fmt.Errorf("unknown service %s", req.Service))
 	}
-	if h.c.app.Health().Ready(ctx).Status != "up" {
+	if !h.ready(ctx) {
 		return &grpchealth.CheckResponse{Status: grpchealth.StatusNotServing}, nil
 	}
 	return &grpchealth.CheckResponse{Status: grpchealth.StatusServing}, nil
+}
+
+func (h *checker) ready(ctx context.Context) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.at.IsZero() || time.Since(h.at) >= h.c.cfg.HealthCache {
+		// Without the caller's cancellation: a caller that gives up must not
+		// leave a cached "not serving" for everyone. Checks have timeouts.
+		h.serving = h.c.app.Health().Ready(context.WithoutCancel(ctx)).Status == "up"
+		h.at = time.Now()
+	}
+	return h.serving
 }
 
 // errorLogger logs server-side failures (internal, unknown, data loss);

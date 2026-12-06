@@ -19,8 +19,8 @@ Generate code with `buf generate` (`protoc-gen-go` + `protoc-gen-connect-go`).
   - panic recovery to `Internal`
   - a 4 MiB request message limit
 - **Body limit:** services mounted with `c.Handle` are exempt from `server.max_body_bytes`, which would count a whole stream. `read_max_bytes` limits each message instead, so client streams can be longer than 4 MiB and messages can be larger when you raise it.
-- **Health:** `grpc.health.v1.Health` answers from the app's readiness checks, for the empty service name and every registered service. Unknown services get `NotFound`.
-- **Reflection:** gRPC server reflection (v1 and v1alpha) lists the registered services, so `grpcurl` and Postman work without proto files.
+- **Health:** `grpc.health.v1.Health` answers from the app's readiness checks, for the empty service name and every registered service. Unknown services get `NotFound`. It is on the public port, so an answer is reused for `health_cache` (1s) and the checks never run more than once at a time, however often anonymous callers ask.
+- **Reflection:** gRPC server reflection (v1 and v1alpha) lists the registered services, so `grpcurl` and Postman work without proto files. It is on the public port and needs no credentials, so anyone can list every service and message, admin RPCs included: set `reflection: false` where that matters.
 - `connect.Peer(ctx)` gives the caller's address inside handlers.
 
 ## Configuration (`connect` section)
@@ -29,6 +29,7 @@ Generate code with `buf generate` (`protoc-gen-go` + `protoc-gen-connect-go`).
 |---|---|
 | `reflection` | `true` |
 | `health` | `true` |
+| `health_cache` | `1s` (`0`: run the readiness checks on every call) |
 | `telemetry` | `true` |
 | `read_max_bytes` | `4194304` (`0`: unlimited) |
 
