@@ -28,17 +28,20 @@ type ModuleSource struct {
 }
 
 // BuiltModules lists the tegel modules whose packages the service in dir
-// compiles (not their test dependencies), dependencies first. The modules
-// must be downloaded: run it after go mod tidy.
+// compiles (not their test dependencies), dependencies first, at the
+// versions in its go.mod, which it never changes. The modules must be
+// downloaded: run it after go mod tidy.
 func BuiltModules(ctx context.Context, dir string) ([]ModuleSource, error) {
 	cmd := exec.CommandContext(ctx, "go", "list", "-deps", "-f", "{{with .Module}}{{.Path}}\t{{.Dir}}{{end}}", "./...")
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=-mod=mod")
+	// Keep the developer's GOFLAGS (build tags); the last -mod wins.
+	goflags := strings.TrimSpace(os.Getenv("GOFLAGS") + " -mod=readonly")
+	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS="+goflags)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
 	if err != nil {
-		return nil, fmt.Errorf("go list in %s: %w: %s", dir, err, strings.TrimSpace(stderr.String()))
+		return nil, fmt.Errorf("go list in %s (run go mod tidy first): %w: %s", dir, err, strings.TrimSpace(stderr.String()))
 	}
 	var mods []ModuleSource
 	seen := map[string]bool{}

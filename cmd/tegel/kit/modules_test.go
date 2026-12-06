@@ -72,6 +72,38 @@ func TestAddModuleMigrations(t *testing.T) {
 	}
 }
 
+// Listing modules only reads the service: a missing requirement is an
+// error pointing at go mod tidy, not a go.mod edit at a version go picks.
+// The developer's own GOFLAGS still apply.
+func TestBuiltModulesLeavesGoModAndGOFLAGSAlone(t *testing.T) {
+	audit, markdown := t.TempDir(), t.TempDir()
+	write(t, audit, "go.mod", "module github.com/iszla/tegel/modules/audit\n\ngo 1.27\n")
+	write(t, audit, "audit.go", "package audit\n\nconst X = 1\n")
+	write(t, markdown, "go.mod", "module github.com/iszla/tegel/modules/markdown\n\ngo 1.27\n")
+	write(t, markdown, "markdown.go", "package markdown\n\nconst X = 1\n")
+	dir := t.TempDir()
+	gomod := "module github.com/acme/shop\n\ngo 1.27\n\nrequire github.com/iszla/tegel/modules/audit v0.0.0\n\n" +
+		"replace github.com/iszla/tegel/modules/audit => " + audit + "\n\n" +
+		"replace github.com/iszla/tegel/modules/markdown => " + markdown + "\n"
+	write(t, dir, "go.mod", gomod)
+	write(t, dir, "main.go", "package main\n\nfunc main() {}\n")
+	write(t, dir, "extra.go", "//go:build extra\n\npackage main\n\nimport _ \"github.com/iszla/tegel/modules/audit\"\n")
+
+	t.Setenv("GOFLAGS", "-tags=extra")
+	mods, err := kit.BuiltModules(context.Background(), dir)
+	if err != nil || len(mods) != 1 || mods[0].Path != "github.com/iszla/tegel/modules/audit" {
+		t.Fatalf("GOFLAGS -tags must apply: %+v %v", mods, err)
+	}
+
+	write(t, dir, "md.go", "package main\n\nimport _ \"github.com/iszla/tegel/modules/markdown\"\n")
+	if _, err := kit.BuiltModules(context.Background(), dir); err == nil || !strings.Contains(err.Error(), "go mod tidy") {
+		t.Fatalf("want a go mod tidy hint, got %v", err)
+	}
+	if b, _ := os.ReadFile(filepath.Join(dir, "go.mod")); string(b) != gomod {
+		t.Fatalf("go.mod changed:\n%s", b)
+	}
+}
+
 // The modules come from the packages the service builds, through `go
 // list`, so a module's own test dependencies don't count.
 func TestBuiltModules(t *testing.T) {
