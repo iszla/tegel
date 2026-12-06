@@ -49,7 +49,7 @@ Tokens never reach the browser; it only holds the HttpOnly session cookie. This 
 
 ## Provider availability
 
-Discovery runs at start. If the provider is unreachable, the app still starts with a warning and discovery is retried on first use. Until then, logins and bearer checks answer `503`.
+Discovery runs at start. If the provider is unreachable, the app still starts with a warning and discovery is retried on first use. Until then, logins and bearer checks answer `503`. A failed attempt is remembered for 5 seconds, during which requests answer `503` at once; after that, one request retries (10 s client timeout) and requests arriving meanwhile wait for its result, or for their own context to end.
 
 ## Configuration (`oidc` section)
 

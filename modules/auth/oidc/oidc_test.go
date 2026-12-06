@@ -307,6 +307,72 @@ func TestSigningAlgs(t *testing.T) {
 	}
 }
 
+// While the provider hangs, requests answer 503 at once instead of each
+// queueing for its own discovery attempt; discovery is retried later.
+func TestHangingProviderAnswersUnavailableAtOnce(t *testing.T) {
+	p := newIDP(t)
+	var discoveries atomic.Int32
+	var down atomic.Bool
+	down.Store(true)
+	h := p.Config.Handler
+	p.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/.well-known/openid-configuration" {
+			discoveries.Add(1)
+			if down.Load() {
+				<-r.Context().Done()
+				return
+			}
+		}
+		h.ServeHTTP(w, r)
+	})
+	var skew atomic.Int64
+	clock := func() time.Time { return time.Now().Add(time.Duration(skew.Load())) }
+	a := tegeltest.New(t, tegeltest.WithEnv("TEGEL_OIDC_ISSUER="+p.URL, "TEGEL_OIDC_AUDIENCE=shop-api"))
+	o := oidc.New(a, oidc.WithHTTPClient(&http.Client{Timeout: 200 * time.Millisecond}), oidc.WithClock(clock))
+	au := auth.New(a, o.Bearer())
+	a.Routes(func(r chi.Router) { r.With(au.Require()).Get("/me", whoami) })
+	srv := tegeltest.Start(t, a)
+	me := func() int {
+		req := srv.NewRequest(http.MethodGet, "/me", nil)
+		req.Header.Set("Authorization", "Bearer "+p.sign(map[string]any{"aud": "shop-api", "sub": "svc-1"}))
+		return srv.Do(req).Status
+	}
+
+	burst := func() time.Duration {
+		began := time.Now()
+		var wg sync.WaitGroup
+		for range 5 {
+			wg.Go(func() {
+				if s := me(); s != http.StatusServiceUnavailable {
+					t.Errorf("provider down: %d", s)
+				}
+			})
+		}
+		wg.Wait()
+		return time.Since(began)
+	}
+	if took := burst(); took > 500*time.Millisecond {
+		t.Errorf("5 requests after a failed discovery took %v", took)
+	}
+	if n := discoveries.Load(); n != 1 {
+		t.Errorf("%d discovery attempts, want only the one at start", n)
+	}
+	// Once the failure is old, one request retries and the rest share it.
+	skew.Store(int64(time.Minute))
+	if took := burst(); took > 800*time.Millisecond {
+		t.Errorf("5 requests sharing one discovery attempt took %v", took)
+	}
+	if n := discoveries.Load(); n != 2 {
+		t.Errorf("%d discovery attempts, want 2", n)
+	}
+
+	down.Store(false)
+	skew.Store(int64(2 * time.Minute))
+	if s := me(); s != http.StatusOK {
+		t.Fatalf("provider back: %d", s)
+	}
+}
+
 func TestUnreachableIssuerDoesNotBlockStartup(t *testing.T) {
 	a := tegeltest.New(t, tegeltest.WithEnv("TEGEL_OIDC_ISSUER=http://127.0.0.1:1", "TEGEL_OIDC_AUDIENCE=api"))
 	o := oidc.New(a)

@@ -78,12 +78,16 @@ func WithHTTPClient(c *http.Client) Option { return func(o *OIDC) { o.client = c
 // WithRolesClaim sets the dot path of the roles claim.
 func WithRolesClaim(path string) Option { return func(o *OIDC) { o.cfg.RolesClaim = path } }
 
+// WithClock replaces time.Now (tests).
+func WithClock(now func() time.Time) Option { return func(o *OIDC) { o.now = now } }
+
 // OIDC talks to one OpenID provider.
 type OIDC struct {
 	cfg      Config
 	sessions *session.Manager
 	client   *http.Client
 	log      *slog.Logger
+	now      func() time.Time
 
 	mu       sync.Mutex
 	provider *gooidc.Provider
@@ -91,6 +95,9 @@ type OIDC struct {
 	keys     *keySet
 	algs     []string // signing algorithms tokens may use
 	endSess  string
+	attempt  chan struct{} // closed when the discovery in progress ends
+	failed   error         // the last discovery error, until retryAt
+	retryAt  time.Time
 }
 
 const (
@@ -102,7 +109,7 @@ const (
 // attempted at start), so an unreachable provider doesn't stop the app from
 // starting; requests needing it get 503 until it is back.
 func New(app *core.App, opts ...Option) *OIDC {
-	o := &OIDC{cfg: DefaultConfig(), client: &http.Client{Timeout: 10 * time.Second}, log: app.Logger("auth.oidc")}
+	o := &OIDC{cfg: DefaultConfig(), client: &http.Client{Timeout: 10 * time.Second}, log: app.Logger("auth.oidc"), now: time.Now}
 	for _, opt := range opts {
 		opt(o)
 	}
@@ -156,13 +163,55 @@ func (o *OIDC) validate() error {
 	return errors.Join(errs...)
 }
 
-// discover fetches the provider metadata once it succeeds.
+// retryDiscoveryAfter is how long a failed discovery is remembered: until
+// then, requests answer 503 at once instead of each trying again.
+const retryDiscoveryAfter = 5 * time.Second
+
+// discover fetches the provider metadata once it succeeds. One attempt runs
+// at a time, outside the lock; callers arriving meanwhile wait for it (or
+// their context) and share its result.
 func (o *OIDC) discover(ctx context.Context) (*gooidc.Provider, error) {
-	o.mu.Lock()
-	defer o.mu.Unlock()
-	if o.provider != nil {
-		return o.provider, nil
+	for {
+		o.mu.Lock()
+		switch {
+		case o.provider != nil:
+			p := o.provider
+			o.mu.Unlock()
+			return p, nil
+		case o.failed != nil && o.now().Before(o.retryAt):
+			err := o.failed
+			o.mu.Unlock()
+			return nil, err
+		case o.attempt != nil:
+			done := o.attempt
+			o.mu.Unlock()
+			select {
+			case <-done:
+				continue
+			case <-ctx.Done():
+				return nil, fmt.Errorf("%w: %w", auth.ErrUnavailable, ctx.Err())
+			}
+		}
+		done := make(chan struct{})
+		o.attempt = done
+		o.mu.Unlock()
+
+		p, err := o.fetchProvider(ctx)
+
+		o.mu.Lock()
+		o.attempt = nil
+		o.failed = err
+		if err != nil {
+			o.retryAt = o.now().Add(retryDiscoveryAfter)
+		}
+		o.mu.Unlock()
+		close(done)
+		return p, err
 	}
+}
+
+// fetchProvider runs discovery and, on success, stores the provider.
+func (o *OIDC) fetchProvider(ctx context.Context) (*gooidc.Provider, error) {
 	// The provider keeps this context (and its client) for later calls,
 	// so it must outlive the request.
 	pctx := gooidc.ClientContext(context.WithoutCancel(ctx), o.client)
@@ -170,6 +219,8 @@ func (o *OIDC) discover(ctx context.Context) (*gooidc.Provider, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", auth.ErrUnavailable, err)
 	}
+	o.mu.Lock()
+	defer o.mu.Unlock()
 	var meta struct {
 		Issuer     string   `json:"issuer"`
 		JWKS       string   `json:"jwks_uri"`
