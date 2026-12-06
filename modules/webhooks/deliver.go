@@ -14,9 +14,14 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/iszla/tegel/modules/httpclient"
 	"github.com/iszla/tegel/modules/jobs"
 	"github.com/iszla/tegel/modules/tenant"
 )
+
+// errBlocked is what the attempt log says about a destination the client
+// refuses to dial (a private or loopback address).
+var errBlocked = errors.New("destination address not allowed")
 
 // Outcomes of an attempt.
 const (
@@ -313,6 +318,13 @@ func (w *Webhooks) send(ctx context.Context, rec *attemptRow, url, id, secret st
 	start := time.Now()
 	res, err := w.client.Do(req)
 	rec.latency = time.Since(start)
+	if errors.Is(err, httpclient.ErrBlocked) {
+		// The error names the address the host resolved to: subscription
+		// owners read the log, so keep the network's layout out of it. The
+		// destination won't become public by retrying.
+		rec.status, rec.err = Failed, errBlocked.Error()
+		return jobs.Permanent(errBlocked)
+	}
 	if err != nil {
 		rec.status, rec.err = Failed, err.Error()
 		return err

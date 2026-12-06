@@ -560,6 +560,19 @@ func TestPrivateAddressesAreBlocked(t *testing.T) {
 	if len(recv.requests()) != 0 {
 		t.Fatal("reached a private address")
 	}
+	// The log doesn't reveal what the host resolved to, and a destination
+	// that can never be reached isn't retried.
+	time.Sleep(50 * time.Millisecond)
+	a, err := hooks.Attempts(ctx, webhooks.AttemptFilter{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(a) != 1 {
+		t.Fatalf("%d attempts at a blocked address", len(a))
+	}
+	if a[0].Error != "destination address not allowed" {
+		t.Fatalf("attempt error %q", a[0].Error)
+	}
 }
 
 func TestVerify(t *testing.T) {
