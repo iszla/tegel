@@ -82,7 +82,7 @@ func TestAddWritesFilesAndRecord(t *testing.T) {
 	k, _ := load(t).Get("greet")
 	dir := service(t, "v0.3.0", greetModules, "V1__init.sql")
 	tg, _ := kit.Open(dir)
-	if err := tg.Add(k, "v0.9.0"); err != nil {
+	if err := tg.Add("v0.9.0", k); err != nil {
 		t.Fatal(err)
 	}
 	for _, p := range []string{"internal/greet/greet.go", "views/templates/greet/hi.html", "migrations/V2__greet_init.sql", "migrations/V3__greet_more.sql"} {
@@ -116,7 +116,7 @@ func TestAddNeverOverwrites(t *testing.T) {
 	dir := service(t, "v0.3.0", greetModules)
 	write(t, dir, "internal/greet/greet.go", "package greet // mine\n")
 	tg, _ := kit.Open(dir)
-	if err := tg.Add(k, "v0.9.0"); err == nil || !strings.Contains(err.Error(), "internal/greet/greet.go") {
+	if err := tg.Add("v0.9.0", k); err == nil || !strings.Contains(err.Error(), "internal/greet/greet.go") {
 		t.Fatalf("want a conflict, got %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "views/templates/greet/hi.html")); err == nil {

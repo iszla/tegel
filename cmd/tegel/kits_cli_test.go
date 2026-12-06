@@ -100,6 +100,25 @@ func TestUnknownKit(t *testing.T) {
 	}
 }
 
+func TestAddKitsCopyNothingWhenAnyWouldOverwrite(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "svc")
+	with := "migrate,ssr,spa,openapi,images,storage,jobs,keyring,tenant,auth-local,auth-tokens,audit,authz,live,inbox,markdown,webhooks"
+	if out, err := runCLI(t, "new", dir, "--module", "example.com/svc", "--with", with, "--skip-install"); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	writeFile(t, dir, "internal/tracker/api_apps.go", "package tracker // mine\n")
+	out, err := runCLI(t, "add", "kit", "blog,tracker", "--dir", dir, "--skip-install")
+	if err == nil || !strings.Contains(err.Error(), "internal/tracker/api_apps.go") {
+		t.Fatalf("want the conflict named, got %v\n%s", err, out)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "internal", "blog")); err == nil {
+		t.Error("blog was copied although tracker conflicts")
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".tegel", "kits.json")); err == nil {
+		t.Error("a kit was recorded although tracker conflicts")
+	}
+}
+
 func TestEmbeddedBlogKitRenders(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "news")
 	out, err := runCLI(t, "new", dir, "--module", "github.com/acme/news", "--kit", "blog", "--skip-install")

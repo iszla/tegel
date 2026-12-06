@@ -154,31 +154,60 @@ func (t *Target) satisfies(req string, c *catalog.Catalog) bool {
 	return ok && has(m)
 }
 
-// Add copies k into the service and records it. Nothing is written when
-// any of its files exists already.
-func (t *Target) Add(k *Kit, train string) error {
-	files, err := k.Plan(Service{Module: t.Module, Migrations: t.Migrations})
-	if err != nil {
+// Add copies the kits into the service, in order, and records them.
+// Nothing is written when any of their files exists already, or when two
+// of them would write the same file.
+func (t *Target) Add(train string, ks ...*Kit) error {
+	plans := make([]map[string][]byte, len(ks))
+	migrations := slices.Clone(t.Migrations)
+	planned := map[string]string{} // path to the kit that writes it
+	var errs []error
+	for i, k := range ks {
+		files, err := k.Plan(Service{Module: t.Module, Migrations: migrations})
+		if err != nil {
+			return err
+		}
+		plans[i] = files
+		var exist []string
+		for _, p := range sortedKeys(files) {
+			if other, ok := planned[p]; ok {
+				errs = append(errs, fmt.Errorf("kits %s and %s both write %s", other, k.ID, p))
+			} else if _, err := os.Stat(filepath.Join(t.Dir, filepath.FromSlash(p))); err == nil {
+				exist = append(exist, p)
+			}
+			planned[p] = k.ID
+			if name, ok := strings.CutPrefix(p, "migrations/"); ok {
+				migrations = append(migrations, name)
+			}
+		}
+		if len(exist) > 0 {
+			errs = append(errs, fmt.Errorf("kit %s would overwrite: %s", k.ID, strings.Join(exist, ", ")))
+		}
+	}
+	if err := errors.Join(errs...); err != nil {
 		return err
 	}
-	paths := slices.Sorted(func(yield func(string) bool) {
+	for i, k := range ks {
+		if err := t.write(k, plans[i], train); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func sortedKeys(files map[string][]byte) []string {
+	return slices.Sorted(func(yield func(string) bool) {
 		for p := range files {
 			if !yield(p) {
 				return
 			}
 		}
 	})
-	var exist []string
-	for _, p := range paths {
-		if _, err := os.Stat(filepath.Join(t.Dir, filepath.FromSlash(p))); err == nil {
-			exist = append(exist, p)
-		}
-	}
-	if len(exist) > 0 {
-		return fmt.Errorf("kit %s would overwrite: %s", k.ID, strings.Join(exist, ", "))
-	}
+}
+
+func (t *Target) write(k *Kit, files map[string][]byte, train string) error {
 	entry := Entry{ID: k.ID, Tegel: train, Files: map[string]string{}}
-	for _, p := range paths {
+	for _, p := range sortedKeys(files) {
 		full := filepath.Join(t.Dir, filepath.FromSlash(p))
 		if err := os.MkdirAll(filepath.Dir(full), 0o750); err != nil {
 			return err

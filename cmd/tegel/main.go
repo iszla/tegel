@@ -212,10 +212,10 @@ func runNew(c *catalog.Catalog, args []string, stdin io.Reader, stdout, stderr i
 		if err != nil {
 			return err
 		}
+		if err := tg.Add(trainName(c), kits...); err != nil {
+			return err
+		}
 		for _, k := range kits {
-			if err := tg.Add(k, trainName(c)); err != nil {
-				return err
-			}
 			goGet, npmPkgs = append(goGet, tg.GoGet(k)...), append(npmPkgs, k.NPM...)
 		}
 	}
@@ -311,11 +311,11 @@ func runAddKit(c *catalog.Catalog, args []string, stdout, stderr io.Writer, tty 
 	if err := errors.Join(errs...); err != nil {
 		return err
 	}
+	if err := tg.Add(trainName(c), todo...); err != nil {
+		return err
+	}
 	var goGet, npmPkgs []string
 	for _, k := range todo {
-		if err := tg.Add(k, trainName(c)); err != nil {
-			return err
-		}
 		goGet, npmPkgs = append(goGet, tg.GoGet(k)...), append(npmPkgs, k.NPM...)
 		fmt.Fprintf(stdout, "Copied kit %s into %s (recorded in %s).\n", k.ID, *dir, kit.RecordPath)
 	}
