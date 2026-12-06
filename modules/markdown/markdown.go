@@ -69,9 +69,22 @@ type Option func(*Markdown)
 
 // WithImageOrigins allows images whose URL starts with one of prefixes
 // (such as "/files/" or "https://cdn.example/"). Other images show their
-// alt text. By default no images are shown.
+// alt text. By default no images are shown. A prefix always ends at a
+// path boundary: "/files" is read as "/files/", so it allows neither
+// "/files-private/" nor, for "https://cdn.example", another host such as
+// "https://cdn.example.evil/". Empty prefixes are ignored.
 func WithImageOrigins(prefixes ...string) Option {
-	return func(m *Markdown) { m.imageOrigins = append(m.imageOrigins, prefixes...) }
+	return func(m *Markdown) {
+		for _, p := range prefixes {
+			if p == "" {
+				continue
+			}
+			if !strings.HasSuffix(p, "/") {
+				p += "/"
+			}
+			m.imageOrigins = append(m.imageOrigins, p)
+		}
+	}
 }
 
 // DefaultMaxLength is the longest text, in bytes, accepted by default.

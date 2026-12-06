@@ -94,6 +94,15 @@ func TestImagesOnlyFromAllowedOrigins(t *testing.T) {
 	lacks(t, html, "evil.example", "/files/../admin")
 }
 
+// An origin given without a trailing slash still ends at a path boundary:
+// it must not match another host or a sibling directory.
+func TestImageOriginsEndAtPathBoundary(t *testing.T) {
+	md := markdown.New(markdown.WithImageOrigins("https://cdn.example.com", "/files"))
+	html := render(t, md, "![a](https://cdn.example.com.evil.net/t.png) ![b](https://cdn.example.com@evil.net/t.png) ![c](/files-private/x.png) ![ok](https://cdn.example.com/i.png) ![ok2](/files/y.png)", markdown.Resolvers{})
+	lacks(t, html, "evil.net", "/files-private")
+	contains(t, html, `src="https://cdn.example.com/i.png"`, `src="/files/y.png"`)
+}
+
 // A link's text can hold an image (a badge); it is checked like any other.
 func TestImagesInsideLinksAreChecked(t *testing.T) {
 	md := markdown.New(markdown.WithImageOrigins("/files/"), markdown.WithReferences(keys))
