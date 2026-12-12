@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Security: `golang.org/x/net` v0.64.0 in `modules/telemetry`, `modules/messaging/gcp` and `modules/live`. Build services with Go 1.27.5 or later, which fixes vulnerabilities in `net/http`, `encoding/json` and `mime/multipart`.
 - Code review round 2 (2026-12-06): low findings, dogfood issues and four decisions, fixed test-first.
 - **upgrade** `modules/auth/totp`: migration `V3` (`pending_ms`); blog kit: migration `V2` (`search_text`); tracker kit: migration `V12` (`tracker_periods.created_ms`). Run `tegel migrations` before upgrading.
 - **breaking** core: unknown `TEGEL_*` env vars fail startup (misspelled keys or sections); setting `NAME` and `NAME_FILE` is an error; a map key given twice in an env value is an error.
