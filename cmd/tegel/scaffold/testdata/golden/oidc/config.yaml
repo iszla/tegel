@@ -19,8 +19,9 @@ app:
 #   mode: single           # or host (hosts: {blog.acme.com: acme}) or path (tenants: [acme])
 
 session:
-  max_lifetime: 24h   # then the provider is asked again, usually without the user noticing
-#   idle_timeout: 168h
+  # After this the provider is asked again, usually without the user noticing.
+  idle_timeout: 24h
+  max_lifetime: 24h
 #   csrf:
 #     trusted_origins: [https://admin.example.com]
 

@@ -32,7 +32,7 @@ Tokens never reach the browser; it only holds the HttpOnly session cookie. This 
 - Provider errors (`?error=access_denied`) and forged or expired `state` give a problem response and never sign anyone in.
 - Keep `session.cookie.same_site` at `lax`. The callback is a redirect from the provider, and browsers leave `strict` cookies off it when the provider is on another site, so every login would fail with "invalid or expired login attempt". The module logs a warning at start when the session cookie is `strict`.
 - Logout is a `POST`, so it is protected by session's CSRF check. A link on another site can't log users out.
-- The session keeps the principal from the login, roles included, and the module doesn't ask the provider again. Register the back-channel logout URI (below) so changes there take effect at once. Without it, they wait until the session ends (`session.max_lifetime`, 30 days by default; services made with `tegel new` set 24 hours). You can also end sessions yourself with `sm.DestroyOwner(ctx, sub, nil)`.
+- The session keeps the principal from the login, roles included, and the module doesn't ask the provider again. Register the back-channel logout URI (below) so changes there take effect at once. Without it, they wait until the session ends (`session.max_lifetime`, 30 days by default; services made with `tegel new` set 24 hours; lower `idle_timeout` with it, which may not be longer). You can also end sessions yourself with `sm.DestroyOwner(ctx, sub, nil)`.
 
 ## Back-channel logout
 
@@ -40,7 +40,7 @@ Tokens never reach the browser; it only holds the HttpOnly session cookie. This 
 
 Every valid logout token ends all of the user's sessions, on all devices. Tokens must have `sub`; one with only `sid` is refused. API tokens aren't sessions, so a plain logout leaves them alone.
 
-A provider can say why, with more members in the token's `events`. They are named after OpenID's RISC and CAEP events, and grind sends them. This needs `WithUserStore` and `a.CheckSubjects(users.Active)`:
+A provider can say why, with more members in the token's `events`. They are named after OpenID's RISC and CAEP events. This needs `WithUserStore` and `a.CheckSubjects(users.Active)`:
 
 | Event (`https://schemas.openid.net/secevent/…`) | Effect |
 |---|---|

@@ -14,8 +14,9 @@ wire: |
 config: |
   {{if .Has "auth-oidc" -}}
   session:
-    max_lifetime: 24h   # then the provider is asked again, usually without the user noticing
-  #   idle_timeout: 168h
+    # After this the provider is asked again, usually without the user noticing.
+    idle_timeout: 24h
+    max_lifetime: 24h
   {{- else -}}
   # session:
   #   idle_timeout: 168h

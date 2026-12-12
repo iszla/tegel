@@ -472,15 +472,16 @@ func TestTaskfileLetsTestcontainersRunOnSELinux(t *testing.T) {
 }
 
 // Someone removed at the OpenID provider must not stay signed in for long,
-// nor keep API tokens.
+// nor keep API tokens. session refuses an idle timeout above the lifetime.
 func TestOpenIDServicesLetGoOfRemovedUsers(t *testing.T) {
 	files := render(t, scaffold.Options{Name: "svc", Module: "example.com/svc", Modules: []string{"sqlite", "auth-oidc", "auth-tokens"}})
 	var cfg struct {
 		Session struct {
+			IdleTimeout string `yaml:"idle_timeout"`
 			MaxLifetime string `yaml:"max_lifetime"`
 		}
 	}
-	if err := yaml.Unmarshal(files["config.yaml"], &cfg); err != nil || cfg.Session.MaxLifetime != "24h" {
+	if err := yaml.Unmarshal(files["config.yaml"], &cfg); err != nil || cfg.Session.MaxLifetime != "24h" || cfg.Session.IdleTimeout != "24h" {
 		t.Errorf("session %+v, %v", cfg.Session, err)
 	}
 	if !bytes.Contains(files["main.go"], []byte("users.OnDelete(tokens.RevokeSubject)")) {
