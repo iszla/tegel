@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.6.0 — 2026-12-12
 
 - **OpenID Connect for both kits.** `tegel new --with auth-oidc --kit blog,tracker`: people sign in at your provider instead of with a username and password here, and both web UIs send them there and back. Roles come from the provider's claim (`oidc.roles_claim`).
 - `modules/auth`: `Directory` (look up and search the service's users), implemented by `auth/local` and `auth/oidc`. Subject checks see the principal's `Scheme`.
