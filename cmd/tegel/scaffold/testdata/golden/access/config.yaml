@@ -66,3 +66,7 @@ mail:
 #     tls: starttls            # or tls (port 465)
 #   retry_for: 24h
 #   retention: 2160h
+
+# automations:
+#   max_per_hour: 500   # a rule that runs more often is paused
+#   retention: 2160h    # how long the run log is kept

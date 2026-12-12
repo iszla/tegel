@@ -1,0 +1,15 @@
+id: automations
+title: Automations
+description: Rules people make in a form, "when this happens, if that, then do this", run from the jobs queue and logged.
+path: modules/automations
+requires: ["group:database", "authz", "jobs"]
+order: 38
+imports:
+  - github.com/iszla/tegel/modules/automations
+wire: |
+  rules := automations.New(app, db, j, az)
+  _ = rules // rules.Register(automations.Kit{...}); in a write: rules.Raise(ctx, tx, automations.Event{...})
+config: |
+  # automations:
+  #   max_per_hour: 500   # a rule that runs more often is paused
+  #   retention: 2160h    # how long the run log is kept

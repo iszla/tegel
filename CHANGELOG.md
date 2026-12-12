@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **`modules/automations`** (new): rules people make in a form: when something happens, if conditions match, after a wait, do things. Run from the jobs queue with the rights of whoever made them, with a log, a guard against loops and a limit per hour (ADR-0025).
+
 ## v0.8.0 — 2026-12-12
 
 - **`modules/mail`** (new): email over SMTP, queued in the caller's transaction, retried, and logged per tenant. `tegel new --with mail` adds Mailpit to the development setup.

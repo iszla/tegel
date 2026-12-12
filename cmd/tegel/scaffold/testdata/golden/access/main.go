@@ -7,6 +7,7 @@ import (
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/auth/local"
 	"github.com/iszla/tegel/modules/authz"
+	"github.com/iszla/tegel/modules/automations"
 	"github.com/iszla/tegel/modules/db/sqlite"
 	"github.com/iszla/tegel/modules/inbox"
 	"github.com/iszla/tegel/modules/jobs"
@@ -61,4 +62,6 @@ func wire(app *core.App) {
 	_ = hooks // hooks.Subscribe(ctx, webhooks.NewSubscription{...}); in a write: hooks.Emit(ctx, tx, webhooks.Event{...}, build)
 	mailer := mail.New(app, db, j)
 	_ = mailer // in a write: mailer.Send(ctx, tx, mail.Message{To: ..., Subject: ..., Text: ...})
+	rules := automations.New(app, db, j, az)
+	_ = rules // rules.Register(automations.Kit{...}); in a write: rules.Raise(ctx, tx, automations.Event{...})
 }

@@ -18,6 +18,7 @@ use (
 	./modules/auth/oidc
 	./modules/auth/totp
 	./modules/authz
+	./modules/automations
 	./modules/cache
 	./modules/connect
 	./modules/db
