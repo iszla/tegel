@@ -6,9 +6,9 @@ require (
 	github.com/danielgtaylor/huma/v2 v2.41.0
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/iszla/tegel/core v0.4.0
-	github.com/iszla/tegel/modules/auth v0.5.0
-	github.com/iszla/tegel/modules/auth/local v0.5.0
-	github.com/iszla/tegel/modules/authz v0.3.0
+	github.com/iszla/tegel/modules/auth v0.6.0
+	github.com/iszla/tegel/modules/auth/local v0.5.1
+	github.com/iszla/tegel/modules/authz v0.3.1
 	github.com/iszla/tegel/modules/db v0.3.1
 	github.com/iszla/tegel/modules/db/sqlite v0.4.1
 	github.com/iszla/tegel/modules/files v0.2.3
