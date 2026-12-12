@@ -1,0 +1,19 @@
+id: mail
+title: Mail
+description: Email over SMTP, queued in transactions, retried and logged; Mailpit catches it in development.
+path: modules/mail
+requires: ["group:database", "jobs"]
+order: 37
+imports:
+  - github.com/iszla/tegel/modules/mail
+wire: |
+  mailer := mail.New(app, db, j{{if .Has "storage"}}, mail.WithAttachments(store.Dir("mail").FS()){{end}})
+  _ = mailer // in a write: mailer.Send(ctx, tx, mail.Message{To: ..., Subject: ..., Text: ...})
+config: |
+  mail:
+    from: "{{.Name}} <hello@example.com>"   # your server must be allowed to send for this domain
+  #   smtp:
+  #     host: smtp.example.com   # TEGEL_MAIL_SMTP_HOST, _USERNAME and _PASSWORD
+  #     tls: starttls            # or tls (port 465)
+  #   retry_for: 24h
+  #   retention: 2160h

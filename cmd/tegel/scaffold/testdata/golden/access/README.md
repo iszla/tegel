@@ -1,6 +1,6 @@
 # desk
 
-Built with [tegel](https://github.com/iszla/tegel): Markdown, SQLite, Migrations, Keyring, Audit log, Tenants, Sessions, Local users, Authentication, Authorization, OpenAPI (Huma), Live updates, Inbox, Jobs, Webhooks.
+Built with [tegel](https://github.com/iszla/tegel): Markdown, SQLite, Migrations, Keyring, Audit log, Tenants, Sessions, Local users, Authentication, Authorization, OpenAPI (Huma), Live updates, Inbox, Jobs, Webhooks, Mail.
 
 ## Develop
 

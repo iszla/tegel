@@ -21,6 +21,12 @@ services:
       # The password goes into the URL unescaped: use hex (openssl rand -hex 32).
       TEGEL_DB_URL: postgres://app:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/app?sslmode=disable
 {{- end}}
+{{- if .Has "mail"}}
+      # Without SMTP_HOST the service runs, and its mail is logged as failed.
+      TEGEL_MAIL_SMTP_HOST: ${SMTP_HOST:-}
+      TEGEL_MAIL_SMTP_USERNAME: ${SMTP_USERNAME:-}
+      TEGEL_MAIL_SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+{{- end}}
 {{- if .Has "keyring"}}
     secrets: [keyring]
 {{- end}}

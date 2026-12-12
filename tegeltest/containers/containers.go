@@ -29,7 +29,7 @@ const (
 	NATSImage     = "nats:2-alpine"
 	PubSubImage   = "gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators"
 	RedisImage    = "redis:8-alpine"
-	MailpitImage  = "axllent/mailpit:latest"
+	MailpitImage  = "axllent/mailpit:v1.35.0"
 	KafkaImage    = "apache/kafka:4.1.0"
 	RabbitMQImage = "rabbitmq:4-alpine"
 	// LocalStackImage emulates AWS services (SNS and SQS here).

@@ -12,6 +12,7 @@ import (
 	"github.com/iszla/tegel/modules/jobs"
 	"github.com/iszla/tegel/modules/keyring"
 	"github.com/iszla/tegel/modules/live"
+	"github.com/iszla/tegel/modules/mail"
 	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/openapi"
 	"github.com/iszla/tegel/modules/session"
@@ -58,4 +59,6 @@ func wire(app *core.App) {
 	_ = j // j.Every("cleanup", time.Hour, fn), j.Cron("report", "0 3 * * *", fn)
 	hooks := webhooks.New(app, db, j, keys, webhooks.AuthzAccess(az, "webhooks.receive"))
 	_ = hooks // hooks.Subscribe(ctx, webhooks.NewSubscription{...}); in a write: hooks.Emit(ctx, tx, webhooks.Event{...}, build)
+	mailer := mail.New(app, db, j)
+	_ = mailer // in a write: mailer.Send(ctx, tx, mail.Message{To: ..., Subject: ..., Text: ...})
 }

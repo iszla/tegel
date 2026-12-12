@@ -14,7 +14,7 @@ tasks:
 
   run:
     desc: Run the service (http://localhost:8080, management on :9090)
-    env: { TEGEL_LOG_FORMAT: pretty{{if .Has "keyring"}}, TEGEL_KEYRING_KEYS_FILE: keyring.key{{end}} }
+    env: { TEGEL_LOG_FORMAT: pretty{{if .Has "keyring"}}, TEGEL_KEYRING_KEYS_FILE: keyring.key{{end}}{{if .Has "mail"}}, TEGEL_MAIL_SMTP_HOST: localhost, TEGEL_MAIL_SMTP_PORT: 1025, TEGEL_MAIL_SMTP_TLS: none{{end}} }
 {{- if .Has "keyring"}}
     deps: [keys]
 {{- end}}
@@ -22,7 +22,7 @@ tasks:
 
   dev:
     desc: Run with live reload (air){{if .Has "spa"}}; run `task web:dev` alongside for the frontend{{end}}
-    env: { TEGEL_LOG_FORMAT: pretty{{if .Has "spa"}}, TEGEL_SPA_DEV_PROXY: "http://localhost:5173"{{end}}{{if .Has "keyring"}}, TEGEL_KEYRING_KEYS_FILE: keyring.key{{end}}{{if .Has "ssr"}}, TEGEL_SSR_DEV_DIR: views{{end}} }
+    env: { TEGEL_LOG_FORMAT: pretty{{if .Has "spa"}}, TEGEL_SPA_DEV_PROXY: "http://localhost:5173"{{end}}{{if .Has "keyring"}}, TEGEL_KEYRING_KEYS_FILE: keyring.key{{end}}{{if .Has "ssr"}}, TEGEL_SSR_DEV_DIR: views{{end}}{{if .Has "mail"}}, TEGEL_MAIL_SMTP_HOST: localhost, TEGEL_MAIL_SMTP_PORT: 1025, TEGEL_MAIL_SMTP_TLS: none{{end}} }
 {{- if .Has "keyring"}}
     deps: [keys]
 {{- end}}

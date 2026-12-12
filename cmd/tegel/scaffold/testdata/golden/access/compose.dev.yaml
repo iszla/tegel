@@ -8,6 +8,9 @@ services:
       TEGEL_LOG_FORMAT: pretty
       TEGEL_MANAGEMENT_ADDR: ":9090" # published below, on loopback only
       TEGEL_KEYRING_KEYS_FILE: keyring.key # `task keys` creates it
+      TEGEL_MAIL_SMTP_HOST: mailpit
+      TEGEL_MAIL_SMTP_PORT: "1025"
+      TEGEL_MAIL_SMTP_TLS: none
     ports:
       - "127.0.0.1:8080:8080"
       - "127.0.0.1:9090:9090"
@@ -15,6 +18,13 @@ services:
       - .:/src
       - gomod:/go/pkg/mod
       - gocache:/root/.cache/go-build
+
+  # Catches all mail instead of sending it: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.35.0
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 
 volumes:
   gomod:

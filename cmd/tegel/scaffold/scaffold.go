@@ -62,12 +62,12 @@ func (o Options) Validate() error {
 
 // Versions pinned into generated files.
 type Versions struct {
-	Go, Lint, Air, Task string
+	Go, Lint, Air, Task, Mailpit string
 }
 
 // DefaultVersions are the tool versions this tegel release was tested with.
 func DefaultVersions() Versions {
-	return Versions{Go: "1.27", Lint: "v2.15.0", Air: "v1.67.4", Task: "v3.49.1"}
+	return Versions{Go: "1.27", Lint: "v2.15.0", Air: "v1.67.4", Task: "v3.49.1", Mailpit: "v1.35.0"}
 }
 
 type data struct {

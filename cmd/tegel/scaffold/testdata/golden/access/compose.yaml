@@ -10,6 +10,10 @@ services:
       # Create once: mkdir -p secrets && docker compose run --rm -T app keyring generate > secrets/keyring
       # and back it up apart from the data volume.
       TEGEL_KEYRING_KEYS_FILE: /run/secrets/keyring
+      # Without SMTP_HOST the service runs, and its mail is logged as failed.
+      TEGEL_MAIL_SMTP_HOST: ${SMTP_HOST:-}
+      TEGEL_MAIL_SMTP_USERNAME: ${SMTP_USERNAME:-}
+      TEGEL_MAIL_SMTP_PASSWORD: ${SMTP_PASSWORD:-}
     secrets: [keyring]
     volumes:
       - data:/data

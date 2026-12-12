@@ -13,6 +13,11 @@ services:
 {{- if .Has "ssr"}}
       TEGEL_SSR_DEV_DIR: views
 {{- end}}
+{{- if .Has "mail"}}
+      TEGEL_MAIL_SMTP_HOST: mailpit
+      TEGEL_MAIL_SMTP_PORT: "1025"
+      TEGEL_MAIL_SMTP_TLS: none
+{{- end}}
 {{- if .Has "postgres"}}
       TEGEL_DB_URL: postgres://app:app@db:5432/app?sslmode=disable
 {{- end}}
@@ -42,6 +47,15 @@ services:
       test: ["CMD-SHELL", "pg_isready -U app -d app"]
       interval: 2s
       retries: 30
+{{- end}}
+{{- if .Has "mail"}}
+
+  # Catches all mail instead of sending it: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:{{.Versions.Mailpit}}
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 {{- end}}
 
 volumes:

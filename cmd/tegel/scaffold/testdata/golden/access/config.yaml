@@ -58,3 +58,11 @@ openapi:
 #   retention: 720h
 # httpclient_webhooks:
 #   allow_private: []     # the SSRF guard blocks private addresses
+
+mail:
+  from: "desk <hello@example.com>"   # your server must be allowed to send for this domain
+#   smtp:
+#     host: smtp.example.com   # TEGEL_MAIL_SMTP_HOST, _USERNAME and _PASSWORD
+#     tls: starttls            # or tls (port 465)
+#   retry_for: 24h
+#   retention: 2160h

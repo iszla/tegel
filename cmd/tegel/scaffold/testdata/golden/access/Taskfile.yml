@@ -8,13 +8,13 @@ tasks:
 
   run:
     desc: Run the service (http://localhost:8080, management on :9090)
-    env: { TEGEL_LOG_FORMAT: pretty, TEGEL_KEYRING_KEYS_FILE: keyring.key }
+    env: { TEGEL_LOG_FORMAT: pretty, TEGEL_KEYRING_KEYS_FILE: keyring.key, TEGEL_MAIL_SMTP_HOST: localhost, TEGEL_MAIL_SMTP_PORT: 1025, TEGEL_MAIL_SMTP_TLS: none }
     deps: [keys]
     cmds: [go run .]
 
   dev:
     desc: Run with live reload (air)
-    env: { TEGEL_LOG_FORMAT: pretty, TEGEL_KEYRING_KEYS_FILE: keyring.key }
+    env: { TEGEL_LOG_FORMAT: pretty, TEGEL_KEYRING_KEYS_FILE: keyring.key, TEGEL_MAIL_SMTP_HOST: localhost, TEGEL_MAIL_SMTP_PORT: 1025, TEGEL_MAIL_SMTP_TLS: none }
     deps: [keys]
     cmds: [go run github.com/air-verse/air@v1.67.4]
 

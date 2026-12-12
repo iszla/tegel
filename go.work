@@ -27,6 +27,7 @@ use (
 	./modules/keyring
 	./modules/inbox
 	./modules/live
+	./modules/mail
 	./modules/markdown
 	./modules/messaging
 	./modules/messaging/aws
