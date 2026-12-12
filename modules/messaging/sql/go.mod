@@ -7,11 +7,11 @@ require (
 	github.com/ThreeDotsLabs/watermill-sql/v4 v4.1.5
 	github.com/iszla/tegel/core v0.4.0
 	github.com/iszla/tegel/modules/db v0.3.1
-	github.com/iszla/tegel/modules/db/postgres v0.2.3
+	github.com/iszla/tegel/modules/db/postgres v0.2.4
 	github.com/iszla/tegel/modules/db/sqlite v0.4.1
 	github.com/iszla/tegel/modules/messaging v0.3.1
 	github.com/iszla/tegel/tegeltest v0.2.3
-	github.com/iszla/tegel/tegeltest/containers v0.2.0
+	github.com/iszla/tegel/tegeltest/containers v0.3.0
 )
 
 require (

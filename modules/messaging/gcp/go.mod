@@ -8,7 +8,7 @@ require (
 	github.com/iszla/tegel/core v0.4.0
 	github.com/iszla/tegel/modules/messaging v0.3.1
 	github.com/iszla/tegel/tegeltest v0.2.3
-	github.com/iszla/tegel/tegeltest/containers v0.2.0
+	github.com/iszla/tegel/tegeltest/containers v0.3.0
 	google.golang.org/api v0.317.0
 	google.golang.org/grpc v1.85.0
 )
