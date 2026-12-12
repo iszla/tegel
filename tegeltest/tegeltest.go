@@ -98,12 +98,16 @@ func Start(tb testing.TB, app *core.App) *Server {
 	if err := app.Start(context.Background()); err != nil {
 		tb.Fatalf("tegeltest: start: %v", err)
 	}
+	s := &Server{App: app, URL: "http://" + app.Addr(), Client: &http.Client{}, tb: tb}
 	tb.Cleanup(func() {
+		// A connection that never carried a request counts as busy to the
+		// server: left open, it holds up Stop until shutdown_timeout.
+		s.Client.CloseIdleConnections()
+		http.DefaultClient.CloseIdleConnections()
 		if err := app.Stop(context.Background()); err != nil {
 			tb.Errorf("tegeltest: stop: %v", err)
 		}
 	})
-	s := &Server{App: app, URL: "http://" + app.Addr(), Client: &http.Client{}, tb: tb}
 	if addr := app.ManagementAddr(); addr != "" {
 		s.ManagementURL = "http://" + addr
 	} else {
