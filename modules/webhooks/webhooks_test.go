@@ -372,6 +372,9 @@ func TestRedeliverSendsTheSameDeliveryAgain(t *testing.T) {
 	eventually(t, "delivered", func() bool { return len(e.recv.requests()) == 1 })
 	first := e.recv.requests()[0]
 	id := first.header.Get("Webhook-Id")
+	// The receiver sees a request before its attempt is logged, and attempts
+	// are numbered by what is logged.
+	eventually(t, "first attempt logged", func() bool { return len(e.attempts(ctx, webhooks.AttemptFilter{Delivery: id})) == 1 })
 	e.must(e.hooks.Redeliver(ctx, id))
 	eventually(t, "redelivered", func() bool { return len(e.recv.requests()) == 2 })
 	again := e.recv.requests()[1]
