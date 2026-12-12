@@ -67,6 +67,10 @@ type Config struct {
 	// (default: the single-mode tenant "default"). Other tenants get their
 	// first owner explicitly: Grant, or the `authz grant-owner` command.
 	BootstrapTenants []string `config:"bootstrap_tenants"`
+	// AutoJoinTenants are the tenants where every signed-in user becomes an
+	// ordinary member the first time they use it (default: none). A member
+	// who is removed doesn't join again.
+	AutoJoinTenants []string `config:"auto_join_tenants"`
 }
 
 // Role is a named set of permissions.
@@ -127,6 +131,7 @@ type Authz struct {
 	mu       sync.Mutex
 	onChange []ChangeFunc
 	owned    sync.Map // tenant -> true once it has an owner
+	joined   sync.Map // tenant + "\x00" + user -> true once auto-join is settled
 }
 
 var (
@@ -205,6 +210,7 @@ func (a *Authz) start(ctx context.Context) error {
 		"tegel_authz_role_perms":    {"tenant_id", "role_id", "perm"},
 		"tegel_authz_grants":        {"tenant_id", "subject", "role_id", "scope"},
 		"tegel_authz_bootstrap":     {"tenant_id", "user_id", "created_ms"},
+		"tegel_authz_joined":        {"tenant_id", "user_id", "created_ms"},
 	})
 }
 
@@ -771,8 +777,8 @@ type requestCache struct {
 }
 
 // cache keeps the request's checkers, so checks load grants once per
-// request. It also runs the owner bootstrap before the handler: the
-// bootstrap writes, and a first check inside the handler's own
+// request. It also runs the owner bootstrap and auto-join before the
+// handler: they write, and a first check inside the handler's own
 // transaction would wait for that transaction on SQLite.
 func (a *Authz) cache(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -782,6 +788,11 @@ func (a *Authz) cache(next http.Handler) http.Handler {
 				if id, user := strings.CutPrefix(SubjectOf(p), "user:"); user {
 					if err := a.bootstrap(ctx, t, id, p.Roles); err != nil {
 						a.log.ErrorContext(ctx, "bootstrapping the tenant's owner", "err", err)
+						problem.Write(w, r, problem.New(http.StatusInternalServerError, ""))
+						return
+					}
+					if err := a.autoJoin(ctx, t, id); err != nil {
+						a.log.ErrorContext(ctx, "joining the tenant", "err", err)
 						problem.Write(w, r, problem.New(http.StatusInternalServerError, ""))
 						return
 					}
@@ -998,16 +1009,64 @@ ON CONFLICT (tenant_id, subject, role_id, scope) DO NOTHING`), t, "user:"+user);
 	a.owned.Store(t, true)
 	if won {
 		a.log.InfoContext(ctx, "bootstrapped tenant owner", "tenant", t, "user", user)
-		ctx = tenant.With(ctx, t)
-		if a.audit != nil {
-			_ = a.audit.Record(ctx, audit.Event{Action: "authz.bootstrapped", Actor: actor(ctx), Target: "user:" + user})
-		}
-		a.mu.Lock()
-		hooks := slices.Clone(a.onChange)
-		a.mu.Unlock()
-		for _, h := range hooks {
-			h(ctx, t, []string{user})
-		}
+		a.announce(ctx, t, user, "authz.bootstrapped")
 	}
 	return nil
+}
+
+// autoJoin makes user a member of tenant t the first time they use it, when
+// t is listed in auto_join_tenants. The joined row outlives the membership,
+// so removing a member sticks.
+func (a *Authz) autoJoin(ctx context.Context, t, user string) error {
+	if !slices.Contains(a.cfg.AutoJoinTenants, t) {
+		return nil
+	}
+	key := t + "\x00" + user
+	if _, done := a.joined.Load(key); done {
+		return nil
+	}
+	added := false
+	err := a.db.Tx(ctx, func(tx *sql.Tx) error {
+		now := a.now().UnixMilli()
+		res, err := tx.ExecContext(ctx, a.q(`INSERT INTO tegel_authz_joined (tenant_id, user_id, created_ms) VALUES ($1, $2, $3)
+ON CONFLICT (tenant_id, user_id) DO NOTHING`), t, user, now)
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return nil
+		}
+		res, err = tx.ExecContext(ctx, a.q(`INSERT INTO tegel_authz_members (tenant_id, user_id, created_ms) VALUES ($1, $2, $3)
+ON CONFLICT (tenant_id, user_id) DO NOTHING`), t, user, now)
+		if err != nil {
+			return err
+		}
+		n, _ := res.RowsAffected()
+		added = n > 0
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("authz: auto-join: %w", err)
+	}
+	a.joined.Store(key, true)
+	if added {
+		a.log.InfoContext(ctx, "user joined the tenant", "tenant", t, "user", user)
+		a.announce(ctx, t, user, "authz.member_joined")
+	}
+	return nil
+}
+
+// announce records an action the middleware took for user and tells the
+// OnChange hooks.
+func (a *Authz) announce(ctx context.Context, t, user, action string) {
+	ctx = tenant.With(ctx, t)
+	if a.audit != nil {
+		_ = a.audit.Record(ctx, audit.Event{Action: action, Actor: actor(ctx), Target: "user:" + user})
+	}
+	a.mu.Lock()
+	hooks := slices.Clone(a.onChange)
+	a.mu.Unlock()
+	for _, h := range hooks {
+		h(ctx, t, []string{user})
+	}
 }

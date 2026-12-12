@@ -696,3 +696,62 @@ func TestAuditRecordsTheActor(t *testing.T) {
 		t.Fatalf("changes by olle: %+v", byOlle.Events)
 	}
 }
+
+// With auto_join_tenants, whoever signs in becomes an ordinary member the
+// first time they use a listed tenant.
+func TestAutoJoinOnce(t *testing.T) {
+	e := setup(t, "TEGEL_AUTHZ_AUTO_JOIN_TENANTS=acme")
+	must(t, e.az.PutRole(acme, viewer))
+	must(t, e.az.Grant(acme, authz.Everyone, "viewer", "project:public"))
+	e.changed()
+
+	if got := e.can(t, "acme", "anna", "task.view", "project:public"); got != "yes" {
+		t.Fatalf("first request: %q", got)
+	}
+	if got := e.changed(); len(got) != 1 || got[0].tenant != "acme" || !slices.Equal(got[0].users, []string{"anna"}) {
+		t.Fatalf("changes: %+v", got)
+	}
+	if got := e.can(t, "acme", "anna", "task.edit", "project:public"); got != "no" {
+		t.Fatalf("joined with more than membership: %q", got)
+	}
+	if got := e.changed(); got != nil {
+		t.Fatalf("joined twice: %+v", got)
+	}
+
+	// Removing a member sticks: only the first visit joins.
+	must(t, e.az.RemoveMember(acme, "anna"))
+	if got := e.can(t, "acme", "anna", "task.view", "project:public"); got != "no" {
+		t.Fatalf("removed member joined again: %q", got)
+	}
+
+	if got := e.can(t, "globex", "anna", "task.view", "project:public"); got != "no" {
+		t.Fatalf("a tenant not listed: %q", got)
+	}
+	if ok, _ := e.az.IsMember(globex, "anna"); ok {
+		t.Fatal("joined a tenant that isn't listed")
+	}
+	// Installed apps aren't users.
+	e.can(t, "acme", "app-ci", "task.view", "project:public")
+	if members, _ := e.az.Members(acme); len(members) != 0 {
+		t.Fatalf("members: %v", members)
+	}
+}
+
+// Checking someone's permissions must not make them a member.
+func TestAutoJoinNeedsTheUsersOwnRequest(t *testing.T) {
+	e := setup(t, "TEGEL_AUTHZ_AUTO_JOIN_TENANTS=acme")
+	if _, err := e.az.For("acme", "user:bert").Can(context.Background(), "task.view", "project:x"); err != nil {
+		t.Fatal(err)
+	}
+	if ok, _ := e.az.IsMember(acme, "bert"); ok {
+		t.Fatal("bert joined without signing in")
+	}
+}
+
+func TestNoAutoJoinByDefault(t *testing.T) {
+	e := setup(t)
+	e.can(t, "default", "anna", "task.view", "project:x")
+	if ok, _ := e.az.IsMember(tenant.With(context.Background(), "default"), "anna"); ok {
+		t.Fatal("joined without auto_join_tenants")
+	}
+}
