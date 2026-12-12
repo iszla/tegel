@@ -113,7 +113,7 @@ func (a *Automations) check(ctx context.Context, r *Rule) error {
 
 func (a *Automations) checkAction(ctx context.Context, s Subject, x *Action, where string) error {
 	t := a.action(x.Type)
-	if t == nil || (len(t.Subjects) > 0 && !slices.Contains(t.Subjects, s.ID)) {
+	if t == nil || !s.allows(*t) {
 		return &InvalidError{where, "unknown"}
 	}
 	params := map[string]string{}

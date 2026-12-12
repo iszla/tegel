@@ -1,4 +1,21 @@
+workspace.action_notify: "Notify somebody"
+workspace.automation_forbidden: "Whoever made the automation isn't allowed to do this."
+workspace.automation_gone: "It no longer exists."
+workspace.automation_limit: "Paused: it ran too many times in an hour."
+workspace.automation_nobody: "There is nobody to notify."
 workspace.email: This isn't an email address.
 workspace.last_owner: A company needs an owner.
 workspace.name_length: The name must be 1 to {{.Max}} characters.
 workspace.no_such_user: There is no such user.
+workspace.param_message: "Message"
+workspace.param_who: "Who"
+workspace.rule_action: "Choose what to do in number {{.Number}}."
+workspace.rule_actions: "Choose 1 to {{.Max}} things to do."
+workspace.rule_changed: "Somebody else changed this automation. Reload the page and try again."
+workspace.rule_condition: "Condition {{.Number}} isn't complete."
+workspace.rule_conditions: "There can be at most {{.Max}} conditions."
+workspace.rule_event: "Choose when it should run."
+workspace.rule_name: "Give the automation a name."
+workspace.rule_param: "{{.Action}}: check “{{.Field}}”."
+workspace.rule_rules: "There can be at most {{.Max}} automations."
+workspace.rule_wait: "It can wait at most {{.Max}} days."

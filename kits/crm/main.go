@@ -10,6 +10,7 @@ import (
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/auth/local"
 	"github.com/iszla/tegel/modules/authz"
+	"github.com/iszla/tegel/modules/automations"
 	"github.com/iszla/tegel/modules/db/sqlite"
 	"github.com/iszla/tegel/modules/i18n"
 	"github.com/iszla/tegel/modules/inbox"
@@ -56,12 +57,13 @@ func wire(app *core.App, frontend fs.FS) {
 	ib := inbox.New(app, db, az, inbox.WithLive(lv))
 	spa.New(app, frontend)
 	j := jobs.New(app, jobs.WithStore(jobs.NewSQLStore(db)), jobs.WithTenant(tenant.Lookup, tenant.With))
+	rules := automations.New(app, db, j, az)
 	store := storage.New(app)
 	mailer := mail.New(app, db, j, mail.WithAttachments(store.Dir("mail").FS()))
 	keys := keyring.New(app)
 	hooks := webhooks.New(app, db, j, keys, webhooks.AuthzAccess(az, "webhooks.receive"))
 	tr := i18n.New(app, locales.FS)
-	ws := workspace.New(app, workspace.Deps{DB: db, Authz: az, People: users, Tenants: tenants, Texts: tr, API: api, Inbox: ib, Live: lv, Audit: auditLog})
+	ws := workspace.New(app, workspace.Deps{DB: db, Authz: az, People: users, Tenants: tenants, Texts: tr, API: api, Inbox: ib, Live: lv, Rules: rules, Audit: auditLog})
 	cust := customers.New(app, ws)
 	crm.New(app, crm.Deps{Workspace: ws, Customers: cust, Jobs: j, Mail: mailer, Files: store.Dir("crm"), Webhooks: hooks})
 }

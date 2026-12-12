@@ -51,6 +51,10 @@ type Field struct {
 type Subject struct {
 	ID, Label string
 	Fields    []Field
+	// About are other subjects these records belong to: a deal is about a
+	// customer. Actions for those work here too, if Load gives their ids,
+	// as "customer_id".
+	About []string
 	// Load returns a record's values now, or nil when it is gone. It runs
 	// with the rights of the rule's owner.
 	Load func(ctx context.Context, id string) (Values, error)
@@ -115,10 +119,19 @@ type Call struct {
 	Perm, Scope string
 }
 
+// ID is the id of the record of a subject that the call is about: the
+// event's own, or one it belongs to (Subject.About). "" when there is none.
+func (c Call) ID(subject string) string {
+	if c.Subject == subject {
+		return c.Record
+	}
+	return strings.Join(c.Values.list(subject+"_id"), "")
+}
+
 // ActionType is something a rule can do.
 type ActionType struct {
 	ID, Label string
-	// Subjects it works on; none means any.
+	// Subjects it works on, also through About; none means any.
 	Subjects []string
 	Params   []Field
 	// Run does it, with the rights of the rule's owner in ctx. Pass ctx on
@@ -182,6 +195,11 @@ func (a *Automations) event(id string) *EventType {
 
 func (a *Automations) action(id string) *ActionType {
 	return find(a.catalog.Actions, func(x ActionType) bool { return x.ID == id })
+}
+
+// allows reports whether an action can be used for s.
+func (s Subject) allows(x ActionType) bool {
+	return len(x.Subjects) == 0 || slices.Contains(x.Subjects, s.ID) || slices.ContainsFunc(s.About, func(id string) bool { return slices.Contains(x.Subjects, id) })
 }
 
 func (s Subject) field(id string) *Field {

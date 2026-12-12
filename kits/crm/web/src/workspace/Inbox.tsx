@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Bell } from "lucide-react";
+import { Bell, Zap } from "lucide-react";
 import { api, type Notice } from "./api";
 import { useWorkspace } from "./context";
 import { useFormat } from "./format";
@@ -50,7 +51,7 @@ function Notices({ onClose, changed }: { onClose: () => void; changed: () => Pro
   const { me, areas } = useWorkspace();
   const { data, error, reload } = useLoad(api.notices);
   useLive(`user:${me.id}`, () => void reload());
-  const kinds = Object.assign({}, ...areas.map((a) => a.kinds)) as NonNullable<(typeof areas)[number]["kinds"]>;
+  const kinds = Object.assign({ "workspace.automation_problem": { label: msg`An automation doesn't work`, icon: Zap }, "workspace.automation_message": { label: msg`Automation`, icon: Zap } }, ...areas.map((a) => a.kinds)) as NonNullable<(typeof areas)[number]["kinds"]>;
   const open = async (n: Notice) => {
     onClose();
     if (n.path) go(n.path);

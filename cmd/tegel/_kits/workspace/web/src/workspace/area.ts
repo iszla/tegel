@@ -16,8 +16,11 @@ export type Area = {
   create?: { label: MessageDescriptor; icon: LucideIcon; perm?: string; Dialog: ComponentType<{ onClose: () => void }> }[];
   // home are the parts of the first page.
   home?: { place: "top" | "main" | "side"; perm?: string; Part: ComponentType }[];
-  // settings are sections of the settings page.
-  settings?: { path: string; label: MessageDescriptor; perm?: string; Section: ComponentType }[];
+  // settings are sections of the settings page. rest is what the address
+  // says after the section.
+  settings?: { path: string; label: MessageDescriptor; perm?: string; Section: ComponentType<{ rest: string }> }[];
+  // actions are the icons of what the kit's automations can do.
+  actions?: Record<string, LucideIcon>;
   // slots are parts of pages that belong to other kits, by the name the
   // page gives the place (see Slot).
   slots?: SlotPart[];

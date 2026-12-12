@@ -10,9 +10,11 @@ import (
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/auth/local"
 	"github.com/iszla/tegel/modules/authz"
+	"github.com/iszla/tegel/modules/automations"
 	"github.com/iszla/tegel/modules/db/sqlite"
 	"github.com/iszla/tegel/modules/i18n"
 	"github.com/iszla/tegel/modules/inbox"
+	"github.com/iszla/tegel/modules/jobs"
 	"github.com/iszla/tegel/modules/live"
 	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/openapi"
@@ -49,7 +51,9 @@ func wire(app *core.App, frontend fs.FS) {
 	api := openapi.New(app)
 	ib := inbox.New(app, db, az, inbox.WithLive(lv))
 	spa.New(app, frontend)
+	j := jobs.New(app, jobs.WithStore(jobs.NewSQLStore(db)), jobs.WithTenant(tenant.Lookup, tenant.With))
+	rules := automations.New(app, db, j, az)
 	tr := i18n.New(app, locales.FS)
-	ws := workspace.New(app, workspace.Deps{DB: db, Authz: az, People: users, Tenants: tenants, Texts: tr, API: api, Inbox: ib, Live: lv, Audit: auditLog})
+	ws := workspace.New(app, workspace.Deps{DB: db, Authz: az, People: users, Tenants: tenants, Texts: tr, API: api, Inbox: ib, Live: lv, Rules: rules, Audit: auditLog})
 	customers.New(app, ws)
 }

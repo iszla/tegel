@@ -10,6 +10,7 @@ require (
 	github.com/iszla/tegel/modules/auth v0.6.1
 	github.com/iszla/tegel/modules/auth/local v0.5.2
 	github.com/iszla/tegel/modules/authz v0.3.2
+	github.com/iszla/tegel/modules/automations v0.0.0
 	github.com/iszla/tegel/modules/db v0.3.1
 	github.com/iszla/tegel/modules/db/postgres v0.2.4
 	github.com/iszla/tegel/modules/db/sqlite v0.4.1
@@ -166,3 +167,5 @@ replace github.com/iszla/tegel/modules/i18n => ../../modules/i18n
 replace github.com/iszla/tegel/modules/se => ../../modules/se
 
 replace github.com/iszla/tegel/modules/mail => ../../modules/mail
+
+replace github.com/iszla/tegel/modules/automations => ../../modules/automations

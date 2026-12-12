@@ -3,7 +3,7 @@ import { useLingui, Trans } from "@lingui/react/macro";
 import { Check, ChevronDown, ChevronRight, House, LogOut, Menu as MenuIcon, Plus, Search as SearchIcon, Settings, X, type LucideIcon } from "lucide-react";
 import { api, type Company } from "./api";
 import type { MenuItem } from "./area";
-import { useWorkspace } from "./context";
+import { useWorkspace, type Crumb } from "./context";
 import { Inbox } from "./Inbox";
 import { link, usePath } from "./nav";
 import { Avatar, Menu } from "./ui";
@@ -11,7 +11,7 @@ import { Avatar, Menu } from "./ui";
 // Shell is the frame around every page: the menu to the left (a drawer on
 // phones, with the first four pages at the bottom), and the bar with
 // search and New on top.
-export function Shell({ crumb, onSearch, onCreate, children }: { crumb: string; onSearch: () => void; onCreate: (Dialog: CreateDialog) => void; children: ReactNode }) {
+export function Shell({ crumb, onSearch, onCreate, children }: { crumb: Crumb; onSearch: () => void; onCreate: (Dialog: CreateDialog) => void; children: ReactNode }) {
   const { t } = useLingui();
   const { me, areas, can } = useWorkspace();
   const path = usePath();
@@ -21,10 +21,11 @@ export function Shell({ crumb, onSearch, onCreate, children }: { crumb: string; 
   const create = areas.flatMap((a) => a.create ?? []).filter((c) => can(c.perm));
   const on = (p: string) => (p ? path === p || path.startsWith(p + "/") : path === "");
   const item = items.find((m) => on(m.path));
-  const section = item ? t(item.label) : on("settings") ? t`Settings` : path === "" ? t`Home` : "";
+  const section = crumb.under ?? (item ? t(item.label) : on("settings") ? t`Settings` : path === "" ? t`Home` : "");
+  const sectionPath = crumb.path ?? item?.path;
   useEffect(() => {
-    document.title = [crumb, section, me.company.name].filter(Boolean).join(" · ");
-  }, [crumb, section, me.company.name]);
+    document.title = [crumb.name, section, me.company.name].filter(Boolean).join(" · ");
+  }, [crumb.name, section, me.company.name]);
   return (
     <div className="shell">
       <nav className={drawer ? "side open" : "side"} aria-label={t`Menu`} onKeyDown={(e) => e.key === "Escape" && setDrawer(false)}>
@@ -60,11 +61,11 @@ export function Shell({ crumb, onSearch, onCreate, children }: { crumb: string; 
             <MenuIcon className="ic" />
           </button>
           <div className="crumbs">
-            {crumb && item ? (
+            {crumb.name && sectionPath !== undefined ? (
               <>
-                <a href={link(item.path)}>{section}</a>
+                <a href={link(sectionPath)}>{section}</a>
                 <ChevronRight className="ic" />
-                <b>{crumb}</b>
+                <b>{crumb.name}</b>
               </>
             ) : (
               <b>{section}</b>

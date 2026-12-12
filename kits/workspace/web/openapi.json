@@ -73,6 +73,73 @@
         },
         "type": "object"
       },
+      "WorkspaceActionDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "params": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceFieldDTO"
+            },
+            "type": "array"
+          },
+          "subjects": {
+            "description": "what it works on; empty: anything",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "subjects",
+          "params"
+        ],
+        "type": "object"
+      },
+      "WorkspaceAutomationFormDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceActionDTO"
+            },
+            "type": "array"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceEventDTO"
+            },
+            "type": "array"
+          },
+          "ideas": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceIdeaDTO"
+            },
+            "type": "array"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceSubjectDTO"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "subjects",
+          "events",
+          "actions",
+          "ideas"
+        ],
+        "type": "object"
+      },
       "WorkspaceChoicesDTO": {
         "additionalProperties": false,
         "properties": {
@@ -124,6 +191,112 @@
         ],
         "type": "object"
       },
+      "WorkspaceConditionDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "op": {
+            "enum": [
+              "is",
+              "is_not",
+              "over",
+              "under",
+              "contains",
+              "empty",
+              "not_empty"
+            ],
+            "type": "string"
+          },
+          "value": {
+            "maxLength": 1000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "op",
+          "value"
+        ],
+        "type": "object"
+      },
+      "WorkspaceEventDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "subject"
+        ],
+        "type": "object"
+      },
+      "WorkspaceFieldDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "text",
+              "number",
+              "money",
+              "choice",
+              "person",
+              "date"
+            ],
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "long": {
+            "type": "boolean"
+          },
+          "ops": {
+            "description": "how a condition can compare it",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceOptionDTO"
+            },
+            "type": "array"
+          },
+          "ref": {
+            "description": "what the record's value is called as a parameter",
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "ref",
+          "kind",
+          "ops",
+          "options",
+          "required",
+          "long"
+        ],
+        "type": "object"
+      },
       "WorkspaceGroupDTO": {
         "additionalProperties": false,
         "properties": {
@@ -164,6 +337,26 @@
         ],
         "type": "object"
       },
+      "WorkspaceIdeaDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "about": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rule": {
+            "$ref": "#/components/schemas/WorkspaceRuleDTO"
+          }
+        },
+        "required": [
+          "name",
+          "about",
+          "rule"
+        ],
+        "type": "object"
+      },
       "WorkspaceInboxDTO": {
         "additionalProperties": false,
         "properties": {
@@ -192,6 +385,10 @@
       "WorkspaceMeDTO": {
         "additionalProperties": false,
         "properties": {
+          "automates": {
+            "description": "whether they can make automations",
+            "type": "boolean"
+          },
           "chosenLanguage": {
             "description": "empty: the company's",
             "type": "string"
@@ -258,7 +455,8 @@
           "permissions",
           "company",
           "companyLanguage",
-          "companies"
+          "companies",
+          "automates"
         ],
         "type": "object"
       },
@@ -334,6 +532,22 @@
         ],
         "type": "object"
       },
+      "WorkspaceOptionDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
       "WorkspacePersonDTO": {
         "additionalProperties": false,
         "properties": {
@@ -364,6 +578,236 @@
         },
         "required": [
           "role"
+        ],
+        "type": "object"
+      },
+      "WorkspaceRuleActionDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "params": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "params"
+        ],
+        "type": "object"
+      },
+      "WorkspaceRuleDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceRuleActionDTO"
+            },
+            "type": "array"
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceConditionDTO"
+            },
+            "type": "array"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "event": {
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "version": {
+            "description": "as it was read; 0 for a new one",
+            "format": "int64",
+            "type": "integer"
+          },
+          "waitMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "event",
+          "conditions",
+          "waitMs",
+          "actions",
+          "enabled",
+          "version"
+        ],
+        "type": "object"
+      },
+      "WorkspaceRunDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "description": "name of the action that failed",
+            "type": "string"
+          },
+          "at": {
+            "description": "when it does its work",
+            "format": "date-time",
+            "type": "string"
+          },
+          "created": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "did": {
+            "description": "names of the actions it has done",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "finished": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "message": {
+            "description": "why an action was refused",
+            "type": "string"
+          },
+          "path": {
+            "description": "the record's page inside the workspace",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "",
+              "gone",
+              "conditions",
+              "again",
+              "refused",
+              "error",
+              "unknown",
+              "paused",
+              "deleted",
+              "changed",
+              "access",
+              "loop",
+              "limit"
+            ],
+            "type": "string"
+          },
+          "record": {
+            "description": "title of what it was about; empty when that is gone",
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "ruleName": {
+            "description": "as it was then",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "waiting",
+              "done",
+              "skipped",
+              "failed",
+              "stopped"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "rule",
+          "ruleName",
+          "record",
+          "path",
+          "status",
+          "reason",
+          "message",
+          "did",
+          "action",
+          "created",
+          "at"
+        ],
+        "type": "object"
+      },
+      "WorkspaceSavedRuleDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceRuleActionDTO"
+            },
+            "type": "array"
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceConditionDTO"
+            },
+            "type": "array"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "event": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "latest": {
+            "$ref": "#/components/schemas/WorkspaceRunDTO",
+            "description": "its latest run"
+          },
+          "name": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "owner": {
+            "description": "name of the member whose rights it has",
+            "type": "string"
+          },
+          "paused": {
+            "description": "why it is off",
+            "enum": [
+              "",
+              "manual",
+              "limit"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "description": "as it was read; 0 for a new one",
+            "format": "int64",
+            "type": "integer"
+          },
+          "waitMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "owner",
+          "paused",
+          "name",
+          "event",
+          "conditions",
+          "waitMs",
+          "actions",
+          "enabled",
+          "version"
         ],
         "type": "object"
       },
@@ -398,6 +842,49 @@
         ],
         "type": "object"
       },
+      "WorkspaceSubjectDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "about": {
+            "description": "other subjects it belongs to, whose actions work too",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceFieldDTO"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "about",
+          "fields"
+        ],
+        "type": "object"
+      },
+      "WorkspaceSwitchDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "type": "object"
+      },
       "WorkspaceUnreadDTO": {
         "additionalProperties": false,
         "properties": {
@@ -419,6 +906,352 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/workspace/automation-form": {
+      "get": {
+        "operationId": "workspaceAutomationForm",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceAutomationFormDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "What automations can be made of (admins)",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/workspace/automation-runs": {
+      "get": {
+        "operationId": "workspaceAutomationRuns",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "rule",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "",
+                "waiting",
+                "done",
+                "skipped",
+                "failed",
+                "stopped"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "id of the last run of the page before",
+            "explode": false,
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "description": "id of the last run of the page before",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorkspaceRunDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "What the automations have done, newest first, 50 at a time (admins)",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/workspace/automations": {
+      "get": {
+        "operationId": "workspaceAutomations",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorkspaceSavedRuleDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "The company's automations (admins)",
+        "tags": [
+          "workspace"
+        ]
+      },
+      "post": {
+        "operationId": "workspaceAddAutomation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceRuleDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceSavedRuleDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Add an automation (admins)",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/workspace/automations/{id}": {
+      "delete": {
+        "operationId": "workspaceDeleteAutomation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Remove an automation (admins)",
+        "tags": [
+          "workspace"
+        ]
+      },
+      "get": {
+        "operationId": "workspaceAutomation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceSavedRuleDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "One automation (admins)",
+        "tags": [
+          "workspace"
+        ]
+      },
+      "put": {
+        "operationId": "workspaceSetAutomation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceRuleDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceSavedRuleDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change an automation (admins)",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/workspace/automations/{id}/enabled": {
+      "put": {
+        "operationId": "workspaceSwitchAutomation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceSwitchDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Turn an automation on or off (admins)",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
     "/api/workspace/company": {
       "put": {
         "operationId": "workspaceSetCompany",

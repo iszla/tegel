@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CustomersAboutData, CustomersAboutErrors, CustomersAboutResponses, CustomersAddContactData, CustomersAddContactErrors, CustomersAddContactResponses, CustomersArchiveData, CustomersArchiveErrors, CustomersArchiveResponses, CustomersCreateData, CustomersCreateErrors, CustomersCreateResponses, CustomersEraseContactData, CustomersEraseContactErrors, CustomersEraseContactResponses, CustomersEraseData, CustomersEraseErrors, CustomersEraseResponses, CustomersExportData, CustomersExportErrors, CustomersExportResponses, CustomersFieldsData, CustomersFieldsErrors, CustomersFieldsResponses, CustomersGetData, CustomersGetErrors, CustomersGetResponses, CustomersImportData, CustomersImportErrors, CustomersImportResponses, CustomersLikeData, CustomersLikeErrors, CustomersLikeResponses, CustomersListData, CustomersListErrors, CustomersListResponses, CustomersReadColumnsData, CustomersReadColumnsErrors, CustomersReadColumnsResponses, CustomersSetFieldsData, CustomersSetFieldsErrors, CustomersSetFieldsResponses, CustomersTagsData, CustomersTagsErrors, CustomersTagsResponses, CustomersUpdateContactData, CustomersUpdateContactErrors, CustomersUpdateContactResponses, CustomersUpdateData, CustomersUpdateErrors, CustomersUpdateResponses, WorkspaceFindUsersData, WorkspaceFindUsersErrors, WorkspaceFindUsersResponses, WorkspaceInboxData, WorkspaceInboxErrors, WorkspaceInboxResponses, WorkspaceMeData, WorkspaceMeErrors, WorkspaceMembersData, WorkspaceMembersErrors, WorkspaceMembersResponses, WorkspaceMeResponses, WorkspaceReadAllData, WorkspaceReadAllErrors, WorkspaceReadAllResponses, WorkspaceReadData, WorkspaceReadErrors, WorkspaceReadResponses, WorkspaceRemoveMemberData, WorkspaceRemoveMemberErrors, WorkspaceRemoveMemberResponses, WorkspaceSearchData, WorkspaceSearchErrors, WorkspaceSearchResponses, WorkspaceSetChoicesData, WorkspaceSetChoicesErrors, WorkspaceSetChoicesResponses, WorkspaceSetCompanyData, WorkspaceSetCompanyErrors, WorkspaceSetCompanyResponses, WorkspaceSetMemberData, WorkspaceSetMemberErrors, WorkspaceSetMemberResponses, WorkspaceSignInData, WorkspaceSignInErrors, WorkspaceSignInResponses, WorkspaceUnreadData, WorkspaceUnreadErrors, WorkspaceUnreadResponses } from './types.gen';
+import type { CustomersAboutData, CustomersAboutErrors, CustomersAboutResponses, CustomersAddContactData, CustomersAddContactErrors, CustomersAddContactResponses, CustomersArchiveData, CustomersArchiveErrors, CustomersArchiveResponses, CustomersCreateData, CustomersCreateErrors, CustomersCreateResponses, CustomersEraseContactData, CustomersEraseContactErrors, CustomersEraseContactResponses, CustomersEraseData, CustomersEraseErrors, CustomersEraseResponses, CustomersExportData, CustomersExportErrors, CustomersExportResponses, CustomersFieldsData, CustomersFieldsErrors, CustomersFieldsResponses, CustomersGetData, CustomersGetErrors, CustomersGetResponses, CustomersImportData, CustomersImportErrors, CustomersImportResponses, CustomersLikeData, CustomersLikeErrors, CustomersLikeResponses, CustomersListData, CustomersListErrors, CustomersListResponses, CustomersReadColumnsData, CustomersReadColumnsErrors, CustomersReadColumnsResponses, CustomersSetFieldsData, CustomersSetFieldsErrors, CustomersSetFieldsResponses, CustomersTagsData, CustomersTagsErrors, CustomersTagsResponses, CustomersUpdateContactData, CustomersUpdateContactErrors, CustomersUpdateContactResponses, CustomersUpdateData, CustomersUpdateErrors, CustomersUpdateResponses, WorkspaceAddAutomationData, WorkspaceAddAutomationErrors, WorkspaceAddAutomationResponses, WorkspaceAutomationData, WorkspaceAutomationErrors, WorkspaceAutomationFormData, WorkspaceAutomationFormErrors, WorkspaceAutomationFormResponses, WorkspaceAutomationResponses, WorkspaceAutomationRunsData, WorkspaceAutomationRunsErrors, WorkspaceAutomationRunsResponses, WorkspaceAutomationsData, WorkspaceAutomationsErrors, WorkspaceAutomationsResponses, WorkspaceDeleteAutomationData, WorkspaceDeleteAutomationErrors, WorkspaceDeleteAutomationResponses, WorkspaceFindUsersData, WorkspaceFindUsersErrors, WorkspaceFindUsersResponses, WorkspaceInboxData, WorkspaceInboxErrors, WorkspaceInboxResponses, WorkspaceMeData, WorkspaceMeErrors, WorkspaceMembersData, WorkspaceMembersErrors, WorkspaceMembersResponses, WorkspaceMeResponses, WorkspaceReadAllData, WorkspaceReadAllErrors, WorkspaceReadAllResponses, WorkspaceReadData, WorkspaceReadErrors, WorkspaceReadResponses, WorkspaceRemoveMemberData, WorkspaceRemoveMemberErrors, WorkspaceRemoveMemberResponses, WorkspaceSearchData, WorkspaceSearchErrors, WorkspaceSearchResponses, WorkspaceSetAutomationData, WorkspaceSetAutomationErrors, WorkspaceSetAutomationResponses, WorkspaceSetChoicesData, WorkspaceSetChoicesErrors, WorkspaceSetChoicesResponses, WorkspaceSetCompanyData, WorkspaceSetCompanyErrors, WorkspaceSetCompanyResponses, WorkspaceSetMemberData, WorkspaceSetMemberErrors, WorkspaceSetMemberResponses, WorkspaceSignInData, WorkspaceSignInErrors, WorkspaceSignInResponses, WorkspaceSwitchAutomationData, WorkspaceSwitchAutomationErrors, WorkspaceSwitchAutomationResponses, WorkspaceUnreadData, WorkspaceUnreadErrors, WorkspaceUnreadResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
   /**
@@ -152,6 +152,67 @@ export const customersEraseContact = <ThrowOnError extends boolean = false>(opti
  */
 export const customersUpdateContact = <ThrowOnError extends boolean = false>(options: Options<CustomersUpdateContactData, ThrowOnError>): RequestResult<CustomersUpdateContactResponses, CustomersUpdateContactErrors, ThrowOnError> => (options.client ?? client).put<CustomersUpdateContactResponses, CustomersUpdateContactErrors, ThrowOnError>({
   url: '/api/customers/{id}/contacts/{contact}',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
+});
+
+/**
+ * What automations can be made of (admins)
+ */
+export const workspaceAutomationForm = <ThrowOnError extends boolean = false>(options?: Options<WorkspaceAutomationFormData, ThrowOnError>): RequestResult<WorkspaceAutomationFormResponses, WorkspaceAutomationFormErrors, ThrowOnError> => (options?.client ?? client).get<WorkspaceAutomationFormResponses, WorkspaceAutomationFormErrors, ThrowOnError>({ url: '/api/workspace/automation-form', ...options });
+
+/**
+ * What the automations have done, newest first, 50 at a time (admins)
+ */
+export const workspaceAutomationRuns = <ThrowOnError extends boolean = false>(options?: Options<WorkspaceAutomationRunsData, ThrowOnError>): RequestResult<WorkspaceAutomationRunsResponses, WorkspaceAutomationRunsErrors, ThrowOnError> => (options?.client ?? client).get<WorkspaceAutomationRunsResponses, WorkspaceAutomationRunsErrors, ThrowOnError>({ url: '/api/workspace/automation-runs', ...options });
+
+/**
+ * The company's automations (admins)
+ */
+export const workspaceAutomations = <ThrowOnError extends boolean = false>(options?: Options<WorkspaceAutomationsData, ThrowOnError>): RequestResult<WorkspaceAutomationsResponses, WorkspaceAutomationsErrors, ThrowOnError> => (options?.client ?? client).get<WorkspaceAutomationsResponses, WorkspaceAutomationsErrors, ThrowOnError>({ url: '/api/workspace/automations', ...options });
+
+/**
+ * Add an automation (admins)
+ */
+export const workspaceAddAutomation = <ThrowOnError extends boolean = false>(options: Options<WorkspaceAddAutomationData, ThrowOnError>): RequestResult<WorkspaceAddAutomationResponses, WorkspaceAddAutomationErrors, ThrowOnError> => (options.client ?? client).post<WorkspaceAddAutomationResponses, WorkspaceAddAutomationErrors, ThrowOnError>({
+  url: '/api/workspace/automations',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
+});
+
+/**
+ * Remove an automation (admins)
+ */
+export const workspaceDeleteAutomation = <ThrowOnError extends boolean = false>(options: Options<WorkspaceDeleteAutomationData, ThrowOnError>): RequestResult<WorkspaceDeleteAutomationResponses, WorkspaceDeleteAutomationErrors, ThrowOnError> => (options.client ?? client).delete<WorkspaceDeleteAutomationResponses, WorkspaceDeleteAutomationErrors, ThrowOnError>({ url: '/api/workspace/automations/{id}', ...options });
+
+/**
+ * One automation (admins)
+ */
+export const workspaceAutomation = <ThrowOnError extends boolean = false>(options: Options<WorkspaceAutomationData, ThrowOnError>): RequestResult<WorkspaceAutomationResponses, WorkspaceAutomationErrors, ThrowOnError> => (options.client ?? client).get<WorkspaceAutomationResponses, WorkspaceAutomationErrors, ThrowOnError>({ url: '/api/workspace/automations/{id}', ...options });
+
+/**
+ * Change an automation (admins)
+ */
+export const workspaceSetAutomation = <ThrowOnError extends boolean = false>(options: Options<WorkspaceSetAutomationData, ThrowOnError>): RequestResult<WorkspaceSetAutomationResponses, WorkspaceSetAutomationErrors, ThrowOnError> => (options.client ?? client).put<WorkspaceSetAutomationResponses, WorkspaceSetAutomationErrors, ThrowOnError>({
+  url: '/api/workspace/automations/{id}',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
+});
+
+/**
+ * Turn an automation on or off (admins)
+ */
+export const workspaceSwitchAutomation = <ThrowOnError extends boolean = false>(options: Options<WorkspaceSwitchAutomationData, ThrowOnError>): RequestResult<WorkspaceSwitchAutomationResponses, WorkspaceSwitchAutomationErrors, ThrowOnError> => (options.client ?? client).put<WorkspaceSwitchAutomationResponses, WorkspaceSwitchAutomationErrors, ThrowOnError>({
+  url: '/api/workspace/automations/{id}/enabled',
   ...options,
   headers: {
     'Content-Type': 'application/json',

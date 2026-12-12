@@ -29,3 +29,9 @@ func TestPostgres(t *testing.T) {
 	}
 	tenanttest.Schema(t, e.db, "workspace_companies", "workspace_people", "workspace_role_permissions")
 }
+
+// TestAutomationsOnPostgres has a transaction open while rules are found.
+func TestAutomationsOnPostgres(t *testing.T) {
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_URL="+containers.Postgres(t), "TEGEL_TENANT_MODE=path", "TEGEL_TENANT_TENANTS="+tenanttest.TenantA+","+tenanttest.TenantB))
+	openBakery(t, app, postgres.New(app)).everything()
+}

@@ -65,7 +65,7 @@ func setupWith(t testing.TB, app *core.App, d *db.DB) *env {
 	e.au = automations.New(app, d, j, e.az, automations.WithQueueOptions(jobs.PollInterval(5*time.Millisecond), jobs.Backoff(time.Millisecond, 2*time.Millisecond)))
 	automations.SetClock(e.au, e.now)
 	e.au.Register(automations.Kit{
-		Subjects: []automations.Subject{{ID: "deal", Load: e.load, Fields: []automations.Field{
+		Subjects: []automations.Subject{{ID: "deal", About: []string{"customer"}, Load: e.load, Fields: []automations.Field{
 			{ID: "name", Kind: automations.Text},
 			{ID: "value", Kind: automations.Money},
 			{ID: "closes", Kind: automations.Date},
@@ -78,6 +78,10 @@ func setupWith(t testing.TB, app *core.App, d *db.DB) *env {
 		Events: []automations.EventType{{ID: "deal.moved", Subject: "deal", Perm: "deal.view"}, {ID: "deal.won", Subject: "deal", Perm: "deal.view"}},
 		Actions: []automations.ActionType{
 			{ID: "note", Subjects: []string{"deal"}, Params: []automations.Field{{ID: "text", Kind: automations.Text, Required: true}, {ID: "to", Kind: automations.Person}}, Run: e.note},
+			{ID: "greet", Subjects: []string{"customer"}, Run: func(ctx context.Context, c automations.Call) error {
+				return e.act(ctx, "greet", c, c.ID("customer")+" of "+c.ID("deal")+c.ID("other"))
+			}},
+			{ID: "eat", Subjects: []string{"cake"}, Run: e.move},
 			{ID: "move", Params: []automations.Field{{ID: "stage", Kind: automations.Choice, Required: true}}, Run: e.move},
 		},
 	})
@@ -796,5 +800,46 @@ func TestSwitch(t *testing.T) {
 		if err := e.au.Switch(in("beta"), r.ID, on, "olle"); !errors.Is(err, automations.ErrNotFound) {
 			t.Error(err)
 		}
+	}
+}
+
+// A deal is about a customer, so what can be done to customers can be done
+// to the deal's.
+func TestActionsOnWhatARecordIsAbout(t *testing.T) {
+	e := setup(t)
+	e.save(automations.Rule{Name: "R", Enabled: true, Actions: []automations.Action{{Type: "greet"}}})
+	e.raise("acme", "d", "deal.moved", automations.Values{"customer_id": "c"})
+	e.expect("acme", "R done")
+	e.done("acme/d olle greet: c of d (R)")
+	_, err := e.au.Save(in("acme"), automations.Rule{Name: "R", Event: "deal.moved", Actions: []automations.Action{{Type: "eat"}}}, "olle")
+	if bad, ok := errors.AsType[*automations.InvalidError](err); !ok || bad.Where != "actions.0" {
+		t.Fatal(err)
+	}
+}
+
+// Values are read only for events that a rule waits for.
+func TestFill(t *testing.T) {
+	e := setup(t)
+	r := e.save(automations.Rule{Name: "R", Conditions: []automations.Condition{{Field: "name", Op: automations.Is, Value: "x"}}})
+	asked := 0
+	raise := func(fail error) error {
+		return e.db.Tx(in("acme"), func(tx *sql.Tx) error {
+			return e.au.Raise(in("acme"), tx, automations.Event{Type: "deal.moved", Record: "d", Scope: authz.All, Fill: func(context.Context) (automations.Values, error) {
+				asked++
+				return automations.Values{"name": "x"}, fail
+			}})
+		})
+	}
+	must(t, raise(nil))
+	if asked != 0 {
+		t.Fatal("asked for nothing")
+	}
+	must(t, e.au.Switch(in("acme"), r.ID, true, "olle"))
+	must(t, raise(nil))
+	if stop := errors.New("stop"); !errors.Is(raise(stop), stop) || asked != 2 {
+		t.Fatal(asked)
+	}
+	if runs := e.log("acme"); len(runs) != 1 {
+		t.Fatalf("%+v", runs)
 	}
 }

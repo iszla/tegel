@@ -1,9 +1,9 @@
 import * as sdk from "../client";
 import { client } from "../client/client.gen";
-import type { WorkspaceChoicesDto, WorkspaceMeDto, WorkspaceRoleDto, WorkspaceSettingsDto } from "../client";
+import type { WorkspaceAutomationRunsData, WorkspaceChoicesDto, WorkspaceMeDto, WorkspaceRoleDto, WorkspaceRuleDto, WorkspaceSettingsDto } from "../client";
 import { tenantPrefix } from "./nav";
 
-export type { WorkspaceCompanyDto as Company, WorkspaceGroupDto as SearchGroup, WorkspaceMemberDto as Member, WorkspaceMeDto as Me, WorkspaceNoticeDto as Notice, WorkspacePersonDto as Person } from "../client";
+export type { WorkspaceAutomationFormDto as AutomationForm, WorkspaceCompanyDto as Company, WorkspaceGroupDto as SearchGroup, WorkspaceMemberDto as Member, WorkspaceMeDto as Me, WorkspaceNoticeDto as Notice, WorkspacePersonDto as Person, WorkspaceRuleDto as AutomationRule, WorkspaceRunDto as Run, WorkspaceSavedRuleDto as SavedRule } from "../client";
 export type Role = WorkspaceRoleDto["role"];
 
 const prefix = tenantPrefix();
@@ -44,6 +44,15 @@ export const api = {
   unread: () => unwrap(sdk.workspaceUnread()),
   markRead: (id: string) => unwrap(sdk.workspaceRead({ path: { id } })),
   markAllRead: () => unwrap(sdk.workspaceReadAll()),
+
+  automationForm: () => unwrap(sdk.workspaceAutomationForm()),
+  automations: () => unwrap(sdk.workspaceAutomations()),
+  automation: (id: string) => unwrap(sdk.workspaceAutomation({ path: { id } })),
+  addAutomation: (body: WorkspaceRuleDto) => unwrap(sdk.workspaceAddAutomation({ body })),
+  setAutomation: (id: string, body: WorkspaceRuleDto) => unwrap(sdk.workspaceSetAutomation({ path: { id }, body })),
+  switchAutomation: (id: string, enabled: boolean) => unwrap(sdk.workspaceSwitchAutomation({ path: { id }, body: { enabled } })),
+  deleteAutomation: (id: string) => unwrap(sdk.workspaceDeleteAutomation({ path: { id } })),
+  automationRuns: (query: WorkspaceAutomationRunsData["query"]) => unwrap(sdk.workspaceAutomationRuns({ query })),
 
   // signInUrl is where to sign in with the OpenID provider, coming back to
   // this page; "" when the service has its own usernames and passwords.

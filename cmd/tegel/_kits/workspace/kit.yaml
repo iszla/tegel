@@ -2,7 +2,7 @@ id: workspace
 title: Workspace
 description: The frame around the business kits, with menu, search, languages, company switcher, members and settings.
 requires:
-  modules: [migrate, spa, openapi, tenant, "group:users", audit, authz, i18n, live, inbox]
+  modules: [migrate, spa, openapi, tenant, "group:users", audit, authz, i18n, live, inbox, jobs, automations]
 copy:
   - internal/workspace
   - web/src/workspace
@@ -11,7 +11,7 @@ npm:
   - "lucide-react@^1.88.0"
 imports: ["{{.Module}}/internal/workspace"]
 wire: |
-  ws := workspace.New(app, workspace.Deps{DB: db, Authz: az, People: users, Tenants: tenants, Texts: tr, API: api, Inbox: ib, Live: lv, Audit: auditLog})
+  ws := workspace.New(app, workspace.Deps{DB: db, Authz: az, People: users, Tenants: tenants, Texts: tr, API: api, Inbox: ib, Live: lv, Rules: rules, Audit: auditLog})
   _ = ws // other kits take it: ws.Allow, ws.Search, workspace.Handle
 web:
   comment: The workspace at /app (/<tenant>/app in tenant path mode), loaded only there

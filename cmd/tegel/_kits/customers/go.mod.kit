@@ -9,11 +9,13 @@ require (
 	github.com/iszla/tegel/modules/auth v0.6.1
 	github.com/iszla/tegel/modules/auth/local v0.5.2
 	github.com/iszla/tegel/modules/authz v0.3.2
+	github.com/iszla/tegel/modules/automations v0.0.0
 	github.com/iszla/tegel/modules/db v0.3.1
 	github.com/iszla/tegel/modules/db/postgres v0.2.4
 	github.com/iszla/tegel/modules/db/sqlite v0.4.1
 	github.com/iszla/tegel/modules/i18n v0.1.0
 	github.com/iszla/tegel/modules/inbox v0.2.3
+	github.com/iszla/tegel/modules/jobs v0.4.2
 	github.com/iszla/tegel/modules/live v0.2.3
 	github.com/iszla/tegel/modules/migrate v0.3.2
 	github.com/iszla/tegel/modules/openapi v0.2.3
@@ -74,6 +76,7 @@ require (
 	github.com/opencontainers/image-spec v1.1.1 // indirect
 	github.com/power-devops/perfstat v0.0.0-20240221224432-82ca36839d55 // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
+	github.com/robfig/cron/v3 v3.0.1 // indirect
 	github.com/shirou/gopsutil/v4 v4.26.6 // indirect
 	github.com/sirupsen/logrus v1.9.4 // indirect
 	github.com/stretchr/testify v1.12.1 // indirect
@@ -155,3 +158,5 @@ replace github.com/iszla/tegel/modules/httpclient => ../../modules/httpclient
 replace github.com/iszla/tegel/modules/i18n => ../../modules/i18n
 
 replace github.com/iszla/tegel/modules/se => ../../modules/se
+
+replace github.com/iszla/tegel/modules/automations => ../../modules/automations

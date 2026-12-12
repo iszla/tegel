@@ -1,4 +1,21 @@
+workspace.action_notify: "Meddela någon"
+workspace.automation_forbidden: "Den som gjorde automatiseringen får inte göra det här."
+workspace.automation_gone: "Det finns inte längre."
+workspace.automation_limit: "Pausad: den kördes för många gånger på en timme."
+workspace.automation_nobody: "Det finns ingen att meddela."
 workspace.email: Det här är ingen e-postadress.
 workspace.last_owner: Ett företag måste ha en ägare.
 workspace.name_length: Namnet ska vara 1 till {{.Max}} tecken.
 workspace.no_such_user: Användaren finns inte.
+workspace.param_message: "Meddelande"
+workspace.param_who: "Vem"
+workspace.rule_action: "Välj vad som ska göras i nummer {{.Number}}."
+workspace.rule_actions: "Välj 1 till {{.Max}} saker att göra."
+workspace.rule_changed: "Någon annan har ändrat automatiseringen. Ladda om sidan och försök igen."
+workspace.rule_condition: "Villkor {{.Number}} är inte ifyllt."
+workspace.rule_conditions: "Det kan finnas högst {{.Max}} villkor."
+workspace.rule_event: "Välj när den ska köras."
+workspace.rule_name: "Ge automatiseringen ett namn."
+workspace.rule_param: "{{.Action}}: kontrollera ”{{.Field}}”."
+workspace.rule_rules: "Det kan finnas högst {{.Max}} automatiseringar."
+workspace.rule_wait: "Den kan vänta högst {{.Max}} dagar."

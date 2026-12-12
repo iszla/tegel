@@ -24,6 +24,7 @@ import (
 	"github.com/iszla/tegel/modules/audit"
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/authz"
+	"github.com/iszla/tegel/modules/automations"
 	"github.com/iszla/tegel/modules/db"
 	"github.com/iszla/tegel/modules/i18n"
 	"github.com/iszla/tegel/modules/inbox"
@@ -88,6 +89,8 @@ type Deps struct {
 	// that follow each other's changes. Optional.
 	Inbox *inbox.Inbox
 	Live  *live.Live
+	// Rules are for automations: what the kits add with Automate. Optional.
+	Rules *automations.Automations
 	// Audit records changes to the company.
 	Audit *audit.Log
 }
@@ -99,6 +102,8 @@ type Workspace struct {
 	now     func() time.Time
 	allowed map[string][]string // role → permissions
 	sources []Source
+	records map[string]func(context.Context, []string) (map[string]Hit, error) // by subject of automations
+	ideas   []Idea
 	ready   sync.Map // tenant → true once its roles are up to date
 }
 
@@ -116,6 +121,7 @@ func New(app *core.App, d Deps) *Workspace {
 		w.AddTexts(locales)
 		d.Texts.Ask(w.userLanguage, w.companyLanguage)
 	}
+	w.wireAutomations()
 	if d.API != nil {
 		w.registerAPI(d.API)
 	}

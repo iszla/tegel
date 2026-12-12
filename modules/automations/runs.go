@@ -79,6 +79,9 @@ type Event struct {
 	Scope string
 	// Values are the record's values after the change.
 	Values Values
+	// Fill reads them instead, through the caller's transaction. It is only
+	// called when a rule is waiting for the event.
+	Fill func(ctx context.Context) (Values, error)
 }
 
 type chainKey struct{}
@@ -106,6 +109,11 @@ func (a *Automations) Raise(ctx context.Context, tx *sql.Tx, e Event) error {
 	rules, err := a.scanRules(ctx, tx, `AND event = $2 AND enabled = 1 ORDER BY created_ms, id`, e.Type)
 	if err != nil {
 		return err
+	}
+	if len(rules) > 0 && e.Fill != nil {
+		if e.Values, err = e.Fill(ctx); err != nil {
+			return err
+		}
 	}
 	w, _ := ctx.Value(chainKey{}).(working)
 	for _, r := range rules {

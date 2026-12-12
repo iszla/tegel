@@ -4,7 +4,8 @@ import { I18nProvider } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
 import { api, NotMember, type Me } from "./api";
 import type { Area } from "./area";
-import { ToastContext, WorkspaceContext, type Toast } from "./context";
+import { AutomationPage } from "./Automations";
+import { ToastContext, WorkspaceContext, type Crumb, type Toast } from "./context";
 import { Home } from "./Home";
 import { browserLanguage, showLanguage } from "./language";
 import { link, match, onLinkClick, usePath } from "./nav";
@@ -75,7 +76,7 @@ export function Workspace({ areas }: { areas: Area[] }) {
 function SignedIn({ me, areas, reload }: { me: Me; areas: Area[]; reload: () => Promise<void> }) {
   const [searching, setSearching] = useState(false);
   const [creating, setCreating] = useState<{ Dialog: CreateDialog }>();
-  const [crumb, setCrumb] = useState("");
+  const [crumb, setCrumb] = useState<Crumb>({ name: "" });
   const value = useMemo(() => ({ me, areas, reload, setCrumb, can: (perm?: string) => !perm || me.permissions.includes(perm) }), [me, areas, reload]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -102,6 +103,8 @@ function SignedIn({ me, areas, reload }: { me: Me; areas: Area[]; reload: () => 
 function CurrentPage({ areas, can }: { areas: Area[]; can: (perm?: string) => boolean }) {
   const path = usePath();
   if (path === "") return <Home />;
+  const automation = match("settings/automations/:id", path);
+  if (automation && automation.id !== "log" && can("workspace.admin")) return <AutomationPage key={path} params={automation} />;
   if (path === "settings" || path.startsWith("settings/")) return <Settings section={path.slice("settings/".length)} />;
   for (const page of areas.flatMap((a) => a.pages)) {
     const params = match(page.path, path);

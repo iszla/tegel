@@ -267,6 +267,23 @@ export type ErrorModel = {
   type?: string;
 };
 
+export type WorkspaceActionDto = {
+  id: string;
+  label: string;
+  params: Array<WorkspaceFieldDto>;
+  /**
+   * what it works on; empty: anything
+   */
+  subjects: Array<string>;
+};
+
+export type WorkspaceAutomationFormDto = {
+  actions: Array<WorkspaceActionDto>;
+  events: Array<WorkspaceEventDto>;
+  ideas: Array<WorkspaceIdeaDto>;
+  subjects: Array<WorkspaceSubjectDto>;
+};
+
 export type WorkspaceChoicesDto = {
   /**
    * where they get reminders, and answers to what they send
@@ -294,6 +311,35 @@ export type WorkspaceCompanyDto = {
   name: string;
 };
 
+export type WorkspaceConditionDto = {
+  field: string;
+  op: 'is' | 'is_not' | 'over' | 'under' | 'contains' | 'empty' | 'not_empty';
+  value: string;
+};
+
+export type WorkspaceEventDto = {
+  id: string;
+  label: string;
+  subject: string;
+};
+
+export type WorkspaceFieldDto = {
+  id: string;
+  kind: 'text' | 'number' | 'money' | 'choice' | 'person' | 'date';
+  label: string;
+  long: boolean;
+  /**
+   * how a condition can compare it
+   */
+  ops: Array<string>;
+  options: Array<WorkspaceOptionDto>;
+  /**
+   * what the record's value is called as a parameter
+   */
+  ref: string;
+  required: boolean;
+};
+
 export type WorkspaceGroupDto = {
   hits: Array<WorkspaceHitDto>;
   kind: string;
@@ -308,6 +354,12 @@ export type WorkspaceHitDto = {
   title: string;
 };
 
+export type WorkspaceIdeaDto = {
+  about: string;
+  name: string;
+  rule: WorkspaceRuleDto;
+};
+
 export type WorkspaceInboxDto = {
   /**
    * empty on the last page
@@ -318,6 +370,10 @@ export type WorkspaceInboxDto = {
 };
 
 export type WorkspaceMeDto = {
+  /**
+   * whether they can make automations
+   */
+  automates: boolean;
   /**
    * empty: the company's
    */
@@ -388,6 +444,11 @@ export type WorkspaceNoticeDto = {
   unread: boolean;
 };
 
+export type WorkspaceOptionDto = {
+  id: string;
+  name: string;
+};
+
 export type WorkspacePersonDto = {
   id: string;
   name: string;
@@ -395,6 +456,89 @@ export type WorkspacePersonDto = {
 
 export type WorkspaceRoleDto = {
   role: 'owner' | 'staff' | 'accountant';
+};
+
+export type WorkspaceRuleActionDto = {
+  params: {
+    [key: string]: string;
+  };
+  type: string;
+};
+
+export type WorkspaceRuleDto = {
+  actions: Array<WorkspaceRuleActionDto>;
+  conditions: Array<WorkspaceConditionDto>;
+  enabled: boolean;
+  event: string;
+  name: string;
+  /**
+   * as it was read; 0 for a new one
+   */
+  version: number;
+  waitMs: number;
+};
+
+export type WorkspaceRunDto = {
+  /**
+   * name of the action that failed
+   */
+  action: string;
+  /**
+   * when it does its work
+   */
+  at: string;
+  created: string;
+  /**
+   * names of the actions it has done
+   */
+  did: Array<string>;
+  finished?: string;
+  id: string;
+  /**
+   * why an action was refused
+   */
+  message: string;
+  /**
+   * the record's page inside the workspace
+   */
+  path: string;
+  reason: '' | 'gone' | 'conditions' | 'again' | 'refused' | 'error' | 'unknown' | 'paused' | 'deleted' | 'changed' | 'access' | 'loop' | 'limit';
+  /**
+   * title of what it was about; empty when that is gone
+   */
+  record: string;
+  rule: string;
+  /**
+   * as it was then
+   */
+  ruleName: string;
+  status: 'waiting' | 'done' | 'skipped' | 'failed' | 'stopped';
+};
+
+export type WorkspaceSavedRuleDto = {
+  actions: Array<WorkspaceRuleActionDto>;
+  conditions: Array<WorkspaceConditionDto>;
+  enabled: boolean;
+  event: string;
+  id: string;
+  /**
+   * its latest run
+   */
+  latest?: WorkspaceRunDto;
+  name: string;
+  /**
+   * name of the member whose rights it has
+   */
+  owner: string;
+  /**
+   * why it is off
+   */
+  paused: '' | 'manual' | 'limit';
+  /**
+   * as it was read; 0 for a new one
+   */
+  version: number;
+  waitMs: number;
 };
 
 export type WorkspaceSettingsDto = {
@@ -410,6 +554,20 @@ export type WorkspaceSignInDto = {
    * where to go to sign in, with return_to; empty: post username and password to /auth/login
    */
   url: string;
+};
+
+export type WorkspaceSubjectDto = {
+  /**
+   * other subjects it belongs to, whose actions work too
+   */
+  about: Array<string>;
+  fields: Array<WorkspaceFieldDto>;
+  id: string;
+  label: string;
+};
+
+export type WorkspaceSwitchDto = {
+  enabled: boolean;
 };
 
 export type WorkspaceUnreadDto = {
@@ -880,6 +1038,221 @@ export type CustomersUpdateContactResponses = {
 };
 
 export type CustomersUpdateContactResponse = CustomersUpdateContactResponses[keyof CustomersUpdateContactResponses];
+
+export type WorkspaceAutomationFormData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/workspace/automation-form';
+};
+
+export type WorkspaceAutomationFormErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceAutomationFormError = WorkspaceAutomationFormErrors[keyof WorkspaceAutomationFormErrors];
+
+export type WorkspaceAutomationFormResponses = {
+  /**
+   * OK
+   */
+  200: WorkspaceAutomationFormDto;
+};
+
+export type WorkspaceAutomationFormResponse = WorkspaceAutomationFormResponses[keyof WorkspaceAutomationFormResponses];
+
+export type WorkspaceAutomationRunsData = {
+  body?: never;
+  path?: never;
+  query?: {
+    rule?: string;
+    status?: '' | 'waiting' | 'done' | 'skipped' | 'failed' | 'stopped';
+    /**
+     * id of the last run of the page before
+     */
+    before?: string;
+  };
+  url: '/api/workspace/automation-runs';
+};
+
+export type WorkspaceAutomationRunsErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceAutomationRunsError = WorkspaceAutomationRunsErrors[keyof WorkspaceAutomationRunsErrors];
+
+export type WorkspaceAutomationRunsResponses = {
+  /**
+   * OK
+   */
+  200: Array<WorkspaceRunDto> | null;
+};
+
+export type WorkspaceAutomationRunsResponse = WorkspaceAutomationRunsResponses[keyof WorkspaceAutomationRunsResponses];
+
+export type WorkspaceAutomationsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/workspace/automations';
+};
+
+export type WorkspaceAutomationsErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceAutomationsError = WorkspaceAutomationsErrors[keyof WorkspaceAutomationsErrors];
+
+export type WorkspaceAutomationsResponses = {
+  /**
+   * OK
+   */
+  200: Array<WorkspaceSavedRuleDto> | null;
+};
+
+export type WorkspaceAutomationsResponse = WorkspaceAutomationsResponses[keyof WorkspaceAutomationsResponses];
+
+export type WorkspaceAddAutomationData = {
+  body: WorkspaceRuleDto;
+  path?: never;
+  query?: never;
+  url: '/api/workspace/automations';
+};
+
+export type WorkspaceAddAutomationErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceAddAutomationError = WorkspaceAddAutomationErrors[keyof WorkspaceAddAutomationErrors];
+
+export type WorkspaceAddAutomationResponses = {
+  /**
+   * OK
+   */
+  200: WorkspaceSavedRuleDto;
+};
+
+export type WorkspaceAddAutomationResponse = WorkspaceAddAutomationResponses[keyof WorkspaceAddAutomationResponses];
+
+export type WorkspaceDeleteAutomationData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/workspace/automations/{id}';
+};
+
+export type WorkspaceDeleteAutomationErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceDeleteAutomationError = WorkspaceDeleteAutomationErrors[keyof WorkspaceDeleteAutomationErrors];
+
+export type WorkspaceDeleteAutomationResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type WorkspaceDeleteAutomationResponse = WorkspaceDeleteAutomationResponses[keyof WorkspaceDeleteAutomationResponses];
+
+export type WorkspaceAutomationData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/workspace/automations/{id}';
+};
+
+export type WorkspaceAutomationErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceAutomationError = WorkspaceAutomationErrors[keyof WorkspaceAutomationErrors];
+
+export type WorkspaceAutomationResponses = {
+  /**
+   * OK
+   */
+  200: WorkspaceSavedRuleDto;
+};
+
+export type WorkspaceAutomationResponse = WorkspaceAutomationResponses[keyof WorkspaceAutomationResponses];
+
+export type WorkspaceSetAutomationData = {
+  body: WorkspaceRuleDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/workspace/automations/{id}';
+};
+
+export type WorkspaceSetAutomationErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceSetAutomationError = WorkspaceSetAutomationErrors[keyof WorkspaceSetAutomationErrors];
+
+export type WorkspaceSetAutomationResponses = {
+  /**
+   * OK
+   */
+  200: WorkspaceSavedRuleDto;
+};
+
+export type WorkspaceSetAutomationResponse = WorkspaceSetAutomationResponses[keyof WorkspaceSetAutomationResponses];
+
+export type WorkspaceSwitchAutomationData = {
+  body: WorkspaceSwitchDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/workspace/automations/{id}/enabled';
+};
+
+export type WorkspaceSwitchAutomationErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceSwitchAutomationError = WorkspaceSwitchAutomationErrors[keyof WorkspaceSwitchAutomationErrors];
+
+export type WorkspaceSwitchAutomationResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type WorkspaceSwitchAutomationResponse = WorkspaceSwitchAutomationResponses[keyof WorkspaceSwitchAutomationResponses];
 
 export type WorkspaceSetCompanyData = {
   body: WorkspaceSettingsDto;

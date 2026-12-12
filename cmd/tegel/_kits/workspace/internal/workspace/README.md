@@ -6,9 +6,9 @@ The frame around the business kits: one signed-in app at `/app` (`/<tenant>/app`
 
 | | |
 |---|---|
-| `internal/workspace/` | Go: wiring, roles and permissions (`workspace.go`), company and personal settings (`settings.go`), members (`members.go`), search (`search.go`), notifications (`inbox.go`), the API and `Handle` (`api.go`), texts (`locales/`) |
+| `internal/workspace/` | Go: wiring, roles and permissions (`workspace.go`), company and personal settings (`settings.go`), members (`members.go`), search (`search.go`), notifications (`inbox.go`), automations (`automations.go`), the API and `Handle` (`api.go`), texts (`locales/`) |
 | `migrations/V<n>__workspace_init.sql` | the tables, numbered after this service's migrations |
-| `web/src/workspace/` | the app (React): frame (`Shell.tsx`), first page (`Home.tsx`), search (`Search.tsx`), settings, shared parts (`ui.tsx`, `format.ts`), colours and fonts (`tokens.css`; rebrand here), texts (`locales/*.po`) |
+| `web/src/workspace/` | the app (React): frame (`Shell.tsx`), first page (`Home.tsx`), search (`Search.tsx`), settings, automations (`Automations.tsx`), shared parts (`ui.tsx`, `format.ts`), colours and fonts (`tokens.css`; rebrand here), texts (`locales/*.po`) |
 
 ## How it works
 
@@ -18,6 +18,7 @@ The frame around the business kits: one signed-in app at `/app` (`/<tenant>/app`
 - **Search** (Ctrl+K) asks every kit the person has permission for. One that fails is logged and left out.
 
 - **Notifications** are behind the bell: what kits put in `modules/inbox` for the person. Somebody who writes their email address under Settings can get email from the kits too.
+- **Automations** (Settings, owners only) are rules people make in a form: when something happens, if it matches, after a while, do things (`modules/automations`). Shown when a kit has registered something that can happen. A rule runs with the rights of whoever saved it last; they are told when it fails or is paused. The log shows what each run did.
 
 ## Adding a kit, or your own pages
 
@@ -31,6 +32,22 @@ ws.AddTexts(locales)                                          // an embedded loc
 huma.Register(api, op, workspace.Handle(ws, fn))              // 401, 403 and errors as answers
 return workspace.Refuse(workspace.ErrConflict, "customers.has_invoices", "Name", c.Name) // in the reader's language
 ```
+
+**Automations:** the kit says what can happen to which records, what can be done, and ideas to start from. Labels are ids of the server's texts.
+
+```go
+ws.Automate(workspace.Automation{
+	Subjects: []automations.Subject{{ID: "customer", Label: "customers.customer", Fields: fields, Load: c.values}},
+	Events:   []automations.EventType{{ID: "customer.created", Label: "customers.event_created", Subject: "customer", Perm: PermView}},
+	Actions:  []automations.ActionType{{ID: "customer.tag", Label: "customers.action_tag", Subjects: []string{"customer"}, Params: params, Run: c.autoTag}},
+	Records:  map[string]func(context.Context, []string) (map[string]workspace.Hit, error){"customer": c.hits}, // titles and links for the log
+	Ideas:    ideas,
+})
+
+return ws.Raise(ctx, tx, automations.Event{Type: "customer.created", Record: id, Scope: authz.All, Values: v}) // in the change's transaction
+```
+
+`Load` runs with the rights of the rule's owner, so check permissions in it as anywhere else. A refusal from an action ends the run with its text in the log; other errors are tried again. Both calls do nothing when `Deps.Rules` isn't set.
 
 `ws.Person(ctx, id)` gives somebody's name, email address and texts in their language, for mail and notifications.
 
@@ -50,7 +67,7 @@ export const customers: Area = {
 };
 ```
 
-An area can also add to the New button (`create`), the first page (`home`), Settings (`settings`) and the headings of search results and icons of notifications (`kinds`).
+An area can also add to the New button (`create`), the first page (`home`), Settings (`settings`) the headings of search results and icons of notifications (`kinds`), and the icons of its automations' actions (`actions`, by the action's id).
 
 **Adding to another kit's page:** the page has named places, `<Slot name="customer.main" props={{ customer }} />`, and an area fills them with `slots: [{ name: "customer.main", perm: "crm.view", Part: Timeline }]`. The page doesn't know who does.
 
