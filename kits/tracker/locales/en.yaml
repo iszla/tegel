@@ -1,0 +1,2 @@
+# Texts in English. A text missing in another language comes from here.
+hello: Hello, {{.Name}}!

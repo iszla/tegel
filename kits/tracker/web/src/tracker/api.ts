@@ -1,6 +1,8 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg, t } from "@lingui/core/macro";
 import * as sdk from "../client";
 import { client } from "../client/client.gen";
-import { tenantPrefix } from "./nav";
+import { tenantPrefix } from "../workspace";
 import type {
   AccessDto,
   BoardDto,
@@ -9,14 +11,10 @@ import type {
   AttachmentDto,
   CommentDto,
   SavedViewDto,
-  InboxEntryDto,
-  InboxPrefDto,
   FieldDto,
   LinkDto,
   FieldGroupDto,
   FilterDto,
-  MeDto,
-  MemberDto,
   NewTaskDto,
   PatchDto,
   PersonDto,
@@ -50,18 +48,14 @@ export type EstimateScheme = ProjectDto["estimates"];
 export type Status = StatusDto;
 export type TaskType = TypeDto;
 export type Person = PersonDto;
-export type Member = MemberDto;
 export type Access = AccessDto;
 export type Change = ChangeDto;
-export type Me = MeDto;
 export type Comment = CommentDto;
 export type SavedView = SavedViewDto;
 export type Period = PeriodDto;
 export type Plan = PlanDto;
 export type Worklog = WorklogDto;
 export type Attachment = AttachmentDto;
-export type InboxEntry = InboxEntryDto;
-export type InboxPref = InboxPrefDto;
 export type Filter = FilterDto;
 export type Category = Status["category"];
 export type Board = BoardDto;
@@ -82,17 +76,11 @@ client.setConfig({ baseUrl: prefix });
 // nullable (Go slices), but the handlers always send arrays.
 async function unwrap<T>(p: Promise<Result<T>>): Promise<NonNullable<T>> {
   const { data, error } = await p;
-  if (error) throw new Error(error.detail || "The server said no.");
+  if (error) throw new Error(error.detail || t`The server didn't answer`);
   return data as NonNullable<T>;
 }
 
 export const api = {
-  me: async (): Promise<Me | null> => {
-    const { data, error, response } = await sdk.trackerMe();
-    // Signed in, but not a member of this tenant: signing in again won't help.
-    if (response?.status === 403) throw new Error(error?.detail || "You aren't a member here.");
-    return data ?? null;
-  },
   types: () => unwrap(sdk.trackerTypes()),
   statuses: () => unwrap(sdk.trackerStatuses()),
   putStatus: (s: Status) => unwrap(sdk.trackerPutStatus({ path: { id: s.id }, body: { name: s.name, category: s.category } })),
@@ -181,40 +169,15 @@ export const api = {
   worklogTotal: (ref: string) => unwrap(sdk.trackerWorklogTotal({ path: { ref } })),
   saveView: (body: SavedView) => unwrap(sdk.trackerSaveView({ body })),
   deleteView: (id: string) => unwrap(sdk.trackerDeleteView({ path: { id } })),
-  inbox: (unread: boolean, after?: string) => unwrap(sdk.trackerInbox({ query: { unread, after } })),
-  unread: async () => (await unwrap(sdk.trackerInboxUnread())).unread,
-  markRead: (id: string) => unwrap(sdk.trackerInboxRead({ path: { id } })),
-  markAllRead: () => unwrap(sdk.trackerInboxReadAll()),
-  inboxPrefs: () => unwrap(sdk.trackerInboxPrefs()),
-  setInboxPref: (id: string, on: boolean) => unwrap(sdk.trackerSetInboxPref({ path: { id }, body: { on } })),
-  members: () => unwrap(sdk.trackerMembers()),
-  addMember: (id: string) => unwrap(sdk.trackerAddMember({ body: { id } })),
-  removeMember: (id: string) => unwrap(sdk.trackerRemoveMember({ path: { id } })),
-  // Where to sign in with the OpenID provider, coming back to this page;
-  // "" when the service has its own usernames and passwords.
-  signInUrl: async (): Promise<string> => {
-    const { url } = await unwrap(sdk.trackerSignIn());
-    if (!url) return "";
-    const { pathname, search } = window.location;
-    return prefix + url + "?return_to=" + encodeURIComponent(pathname + search);
-  },
-  signIn: async (username: string, password: string) => {
-    const res = await fetch(prefix + "/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
-    });
-    if (!res.ok) throw new Error("Wrong username or password.");
-  },
 };
 
 // leaf is a filter on one field.
 export const leaf = (field: string, ...values: string[]): Filter => ({ field, values });
 export const and = (...children: Filter[]): Filter => ({ op: "and", children });
 
-export const categoryLabel: Record<Category, string> = {
-  todo: "To do",
-  in_progress: "In progress",
-  blocked: "Blocked",
-  done: "Done",
+export const categoryLabel: Record<Category, MessageDescriptor> = {
+  todo: msg`To do`,
+  in_progress: msg`In progress`,
+  blocked: msg`Blocked`,
+  done: msg`Done`,
 };

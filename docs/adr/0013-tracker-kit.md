@@ -1,6 +1,6 @@
 # 0013 — tracker: a work-tracking kit with a generic task tree
 
-**Status:** accepted · 2026-12-05
+**Status:** accepted · 2026-12-05 · changed 2026-12-12: the tracker is part of the `workspace` kit (ADR-0024). Its own frame, sign-in, members, inbox, search and theme are gone, and its pages moved from `/tracker` to `/app/tracker`. The rest below stands.
 
 Teams plan in levels (initiative → epic → task → sub-task), but how deep they go differs per team. Jira gets in the way: a slow, clunky UI, a fixed hierarchy, and every field shown to everyone, including fields they have no access to. Trello is too flat. The `tracker` kit is the work tracker for that gap. It is opinionated about how product and engineering work together, and anything a client wants to change is source they own (ADR-0012).
 

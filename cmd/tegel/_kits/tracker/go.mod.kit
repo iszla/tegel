@@ -10,10 +10,12 @@ require (
 	github.com/iszla/tegel/modules/auth v0.6.1
 	github.com/iszla/tegel/modules/auth/local v0.5.2
 	github.com/iszla/tegel/modules/authz v0.3.2
+	github.com/iszla/tegel/modules/automations v0.0.0
 	github.com/iszla/tegel/modules/db v0.3.1
 	github.com/iszla/tegel/modules/db/postgres v0.2.4
 	github.com/iszla/tegel/modules/db/sqlite v0.4.1
 	github.com/iszla/tegel/modules/files v0.2.3
+	github.com/iszla/tegel/modules/i18n v0.1.0
 	github.com/iszla/tegel/modules/inbox v0.2.3
 	github.com/iszla/tegel/modules/jobs v0.4.2
 	github.com/iszla/tegel/modules/keyring v0.2.3
@@ -74,6 +76,7 @@ require (
 	github.com/moby/sys/userns v0.1.0 // indirect
 	github.com/moby/term v0.5.2 // indirect
 	github.com/ncruces/go-strftime v1.1.0 // indirect
+	github.com/nicksnyder/go-i18n/v2 v2.7.0 // indirect
 	github.com/opencontainers/go-digest v1.0.0 // indirect
 	github.com/opencontainers/image-spec v1.1.1 // indirect
 	github.com/power-devops/perfstat v0.0.0-20240221224432-82ca36839d55 // indirect
@@ -98,7 +101,7 @@ require (
 	golang.org/x/crypto v0.60.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 	modernc.org/libc v1.80.1 // indirect
 	modernc.org/mathutil v1.7.1 // indirect
@@ -157,3 +160,7 @@ replace github.com/iszla/tegel/modules/webhooks => ../../modules/webhooks
 replace github.com/iszla/tegel/modules/keyring => ../../modules/keyring
 
 replace github.com/iszla/tegel/modules/httpclient => ../../modules/httpclient
+
+replace github.com/iszla/tegel/modules/automations => ../../modules/automations
+
+replace github.com/iszla/tegel/modules/i18n => ../../modules/i18n

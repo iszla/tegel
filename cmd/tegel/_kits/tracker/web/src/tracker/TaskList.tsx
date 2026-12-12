@@ -1,28 +1,31 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { msg } from "@lingui/core/macro";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Bookmark, ChevronDown, ChevronRight, Columns3, Plus } from "lucide-react";
 import { and, api, categoryLabel, leaf, type Category, type Filter, type SavedView, type Task } from "./api";
-import { viewsChanged } from "./Shell";
+import { viewsChanged } from "./views";
 import { Avatar, NoProjects, Progress, TypeIcon } from "./bits";
 import { byId, useCatalog } from "./catalog";
 import { FieldValue } from "./FieldValue";
 import { useFields } from "./fields";
-import { useLive } from "./live";
+import { useCrumb, useEvents } from "../workspace";
 import { go, peekHref } from "./nav";
 import { useNames } from "./people";
 import { Picker, loadPeople, type Choice } from "./Picker";
 import { usePrefs } from "./prefs";
 import { StatusLabel, statusIcon } from "./Status";
+import { useWords } from "./words";
 
 // Columns a user can show, plus custom fields ("field:<id>"); the choice is
 // theirs, kept on the server with the list mode.
 const columns = {
-  status: "Status",
-  assignee: "Assignee",
-  estimate: "Estimate",
-  progress: "Progress",
-  type: "Type",
-  project: "Project",
-  updated: "Updated",
+  status: msg`Status`,
+  assignee: msg`Assignee`,
+  estimate: msg`Estimate`,
+  progress: msg`Progress`,
+  type: msg`Type`,
+  project: msg`Project`,
+  updated: msg`Updated`,
 } as const;
 type Column = keyof typeof columns;
 const defaultColumns: string[] = ["status", "assignee", "estimate", "progress"];
@@ -77,8 +80,8 @@ export type Row = { task: Task; depth: number; context: boolean; kids: number };
 export function buildRows(tasks: Task[], context: Task[], mode: Mode, collapsed: Set<string>): Row[] {
   if (mode === "flat") return tasks.map((task) => ({ task, depth: 0, context: false, kids: 0 }));
   const all = new Map<string, { task: Task; context: boolean }>();
-  for (const t of context) all.set(t.id, { task: t, context: true });
-  for (const t of tasks) all.set(t.id, { task: t, context: false });
+  for (const x of context) all.set(x.id, { task: x, context: true });
+  for (const x of tasks) all.set(x.id, { task: x, context: false });
   const children = new Map<string, Task[]>();
   const roots: Task[] = [];
   for (const { task } of all.values()) {
@@ -86,10 +89,10 @@ export function buildRows(tasks: Task[], context: Task[], mode: Mode, collapsed:
     else roots.push(task);
   }
   const rows: Row[] = [];
-  const walk = (t: Task, depth: number) => {
-    const kids = children.get(t.id) ?? [];
-    rows.push({ task: t, depth, context: all.get(t.id)!.context, kids: kids.length });
-    if (!collapsed.has(t.id)) for (const k of kids) walk(k, depth + 1);
+  const walk = (x: Task, depth: number) => {
+    const kids = children.get(x.id) ?? [];
+    rows.push({ task: x, depth, context: all.get(x.id)!.context, kids: kids.length });
+    if (!collapsed.has(x.id)) for (const k of kids) walk(k, depth + 1);
   };
   for (const r of roots) walk(r, 0);
   return rows;
@@ -99,13 +102,15 @@ type Undo = { label: string; run: () => Promise<void> };
 type Patch = Parameters<typeof api.update>[1];
 
 export function TaskList() {
+  const { t } = useLingui();
+  const words = useWords();
   const { me, types, statuses, projects } = useCatalog();
   const [chips, setChips] = useState(readChips);
   const [prefs, setPrefs] = usePrefs<{ columns: string[]; mode: Mode }>("list", { columns: defaultColumns, mode: "tree" });
   const fields = useFields(useMemo(() => projects.map((p) => p.id), [projects]));
   const projectKey = (id: string) => projects.find((p) => p.id === id)?.key ?? "";
   const label = (c: string) => {
-    if (isColumn(c)) return columns[c];
+    if (isColumn(c)) return t(columns[c]);
     const f = fields.get(c.slice(6));
     return f ? `${f.name} (${projectKey(f.projectId)})` : "";
   };
@@ -124,8 +129,9 @@ export function TaskList() {
   const typeOf = useMemo(() => byId(types), [types]);
   const statusOf = useMemo(() => byId(statuses), [statuses]);
   const projectOf = useMemo(() => byId(projects), [projects]);
-  const name = useNames(useMemo(() => [...new Set((tasks ?? []).map((t) => t.assigneeId).filter(Boolean))], [tasks]));
+  const name = useNames(useMemo(() => [...new Set((tasks ?? []).map((x) => x.assigneeId).filter(Boolean))], [tasks]));
   const project = projectOf.get(chips.project);
+  useCrumb(project?.name ?? "");
 
   useEffect(() => {
     writeChips(chips);
@@ -135,13 +141,13 @@ export function TaskList() {
         try {
           const found = await api.query({ filter: toFilter(chips, me.id), limit: 500 });
           // Tree mode also loads the ancestors of matches that didn't match.
-          const ids = new Set(found.map((t) => t.id));
-          let missing = [...new Set(found.map((t) => t.parentId).filter((p) => p && !ids.has(p)))];
+          const ids = new Set(found.map((x) => x.id));
+          let missing = [...new Set(found.map((x) => x.parentId).filter((p) => p && !ids.has(p)))];
           const ctx: Task[] = [];
           for (let depth = 0; prefs.mode === "tree" && missing.length && depth < 6; depth++) {
             const more = await api.query({ filter: leaf("id", ...missing), limit: 500 });
-            for (const t of more) (ctx.push(t), ids.add(t.id));
-            missing = [...new Set(more.map((t) => t.parentId).filter((p) => p && !ids.has(p)))];
+            for (const x of more) (ctx.push(x), ids.add(x.id));
+            missing = [...new Set(more.map((x) => x.parentId).filter((p) => p && !ids.has(p)))];
           }
           if (live) (setTasks(found), setContext(ctx), setError(""));
         } catch (e) {
@@ -162,7 +168,7 @@ export function TaskList() {
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setReload((n) => n + 1), 300);
   }, []);
-  useLive(["tasks"], later, later);
+  useEvents(["tasks"], later, later);
 
   const rows = useMemo(() => buildRows(tasks ?? [], context, prefs.mode, collapsed), [tasks, context, prefs.mode, collapsed]);
   const set = (patch: Partial<Chips>) => setChips((c) => ({ ...c, ...patch }));
@@ -180,15 +186,15 @@ export function TaskList() {
   // Edits apply to the selection, or else to the focused row, with one undo.
   const targets = () => {
     const ids = selected.size ? [...selected] : rows[focus] ? [rows[focus].task.id] : [];
-    return [...(tasks ?? []), ...context].filter((t) => ids.includes(t.id));
+    return [...(tasks ?? []), ...context].filter((x) => ids.includes(x.id));
   };
   async function apply(what: string, change: (t: Task) => Patch, revert: (t: Task) => Patch) {
     const list = targets();
     setMenu("");
     if (!list.length) return;
     try {
-      await Promise.all(list.map((t) => api.update(t.id, change(t))));
-      setUndo({ label: `${what}: ${count(list.length)}`, run: async () => void (await Promise.all(list.map((t) => api.update(t.id, revert(t))))) });
+      await Promise.all(list.map((x) => api.update(x.id, change(x))));
+      setUndo({ label: `${what}: ${words.tasks(list.length)}`, run: async () => void (await Promise.all(list.map((x) => api.update(x.id, revert(x))))) });
       setReload((n) => n + 1);
     } catch (e) {
       setError((e as Error).message);
@@ -198,8 +204,8 @@ export function TaskList() {
     const list = targets();
     if (!list.length) return;
     try {
-      await Promise.all(list.map((t) => api.archive(t.id, true)));
-      setUndo({ label: `Archived ${count(list.length)}`, run: async () => void (await Promise.all(list.map((t) => api.archive(t.id, false)))) });
+      await Promise.all(list.map((x) => api.archive(x.id, true)));
+      setUndo({ label: `${t`Archived`}: ${words.tasks(list.length)}`, run: async () => void (await Promise.all(list.map((x) => api.archive(x.id, false)))) });
       setSelected(new Set());
       setReload((n) => n + 1);
     } catch (e) {
@@ -208,8 +214,8 @@ export function TaskList() {
   }
   useEffect(() => {
     if (!undo) return;
-    const t = window.setTimeout(() => setUndo(null), 8000);
-    return () => window.clearTimeout(t);
+    const x = window.setTimeout(() => setUndo(null), 8000);
+    return () => window.clearTimeout(x);
   }, [undo]);
 
   // Keyboard: j/k move, Enter opens, x selects, s status, a assignee, Escape clears.
@@ -239,31 +245,25 @@ export function TaskList() {
     <section>
       <div className="page-head">
         <div>
-          <h1>{project ? project.name : "All tasks"}</h1>
-          <p className="sub">{tasks === null ? "Loading…" : `${count(tasks.length)}${tasks.length >= 500 ? " (the first 500)" : ""}`}</p>
+          <h1>{project ? project.name : t`Tasks`}</h1>
+          <p className="sub">{tasks === null ? t`Loading…` : tasks.length >= 500 ? t`The first 500 tasks` : words.tasks(tasks.length)}</p>
         </div>
         <div className="actions">
           <SaveView project={chips.project} />
-          <div className="seg" role="group" aria-label="List mode">
+          <div className="seg" role="group" aria-label={t`List mode`}>
             {(["tree", "flat"] as Mode[]).map((m) => (
-              <button
-                key={m}
-                type="button"
-                className={prefs.mode === m ? "on" : ""}
-                aria-pressed={prefs.mode === m}
-                onClick={() => setPrefs({ ...prefs, mode: m })}
-              >
-                {m === "tree" ? "Tree" : "Flat"}
+              <button key={m} type="button" className={prefs.mode === m ? "on" : ""} aria-pressed={prefs.mode === m} onClick={() => setPrefs({ ...prefs, mode: m })}>
+                {m === "tree" ? t`Tree` : t`Flat`}
               </button>
             ))}
           </div>
           <span className="pick">
             <button type="button" className="btn" onClick={() => setMenu(menu === "columns" ? "" : "columns")} aria-expanded={menu === "columns"}>
               <Columns3 className="ic" />
-              Columns
+              <Trans>Columns</Trans>
             </button>
             {menu === "columns" && (
-              <div className="menu" style={{ left: "auto", right: 0 }} role="dialog" aria-label="Columns">
+              <div className="menu" style={{ left: "auto", right: 0 }} role="dialog" aria-label={t`Columns`}>
                 <ul>
                   {choices.map((c) => (
                     <li key={c} onMouseDown={(e) => (e.preventDefault(), toggleColumn(c))}>
@@ -278,44 +278,43 @@ export function TaskList() {
         </div>
       </div>
       <div className="toolbar">
-        <input
-          type="search"
-          className="chip-search"
-          placeholder="Filter by text"
-          value={chips.q}
-          onChange={(e) => set({ q: e.target.value })}
-          aria-label="Text"
-        />
-        <select className="chip" value={chips.project} onChange={(e) => set({ project: e.target.value })} aria-label="Project">
-          <option value="">All projects</option>
+        <input type="search" className="chip-search" placeholder={t`Filter by text`} value={chips.q} onChange={(e) => set({ q: e.target.value })} aria-label={t`Text`} />
+        <select className="chip" value={chips.project} onChange={(e) => set({ project: e.target.value })} aria-label={t`Project`}>
+          <option value="">
+            <Trans>All projects</Trans>
+          </option>
           {projects.map((p) => (
             <option key={p.id} value={p.id}>
               {p.key} · {p.name}
             </option>
           ))}
         </select>
-        <select className="chip" value={chips.type} onChange={(e) => set({ type: e.target.value })} aria-label="Type">
-          <option value="">Any type</option>
-          {types.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
+        <select className="chip" value={chips.type} onChange={(e) => set({ type: e.target.value })} aria-label={t`Type`}>
+          <option value="">
+            <Trans>Any type</Trans>
+          </option>
+          {types.map((x) => (
+            <option key={x.id} value={x.id}>
+              {x.name}
             </option>
           ))}
         </select>
-        <select className="chip" value={chips.category} onChange={(e) => set({ category: e.target.value })} aria-label="State">
-          <option value="">Any state</option>
+        <select className="chip" value={chips.category} onChange={(e) => set({ category: e.target.value })} aria-label={t`State`}>
+          <option value="">
+            <Trans>Any state</Trans>
+          </option>
           {(Object.keys(categoryLabel) as Category[]).map((c) => (
             <option key={c} value={c}>
-              {categoryLabel[c]}
+              {t(categoryLabel[c])}
             </option>
           ))}
         </select>
         <LabelChip value={chips.label} onChange={(label) => set({ label })} />
         <button type="button" className={chips.mine ? "chip on" : "chip"} aria-pressed={chips.mine} onClick={() => set({ mine: !chips.mine })}>
-          Assigned to me
+          <Trans>Assigned to me</Trans>
         </button>
         <button type="button" className={chips.top ? "chip on" : "chip"} aria-pressed={chips.top} onClick={() => set({ top: !chips.top })}>
-          Top level only
+          <Trans>Top level only</Trans>
         </button>
       </div>
       <QuickCreate defaultProject={chips.project} onCreated={() => setReload((n) => n + 1)} />
@@ -325,33 +324,33 @@ export function TaskList() {
         </p>
       )}
       {tasks !== null && rows.length === 0 ? (
-        <div className="tbl-wrap empty">No tasks match these filters.</div>
+        <div className="tbl-wrap empty">
+          <Trans>No tasks match these filters.</Trans>
+        </div>
       ) : (
         <div className="tbl-wrap">
           <table className="tbl">
             <thead>
               <tr>
-                <th className="cbcell" aria-label="Select" />
-                <th>Task</th>
+                <th className="cbcell" aria-label={t`Select`} />
+                <th>
+                  <Trans>Task</Trans>
+                </th>
                 {shown.map((c) => (
                   <th key={c}>{label(c)}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ task: t, depth, context: ctx, kids }, i) => (
-                <tr
-                  key={t.id}
-                  className={[selected.has(t.id) ? "sel" : "", ctx ? "ctx" : "", i === focus ? "focus" : ""].join(" ")}
-                  onMouseDown={() => setFocus(i)}
-                >
+              {rows.map(({ task: x, depth, context: ctx, kids }, i) => (
+                <tr key={x.id} className={[selected.has(x.id) ? "sel" : "", ctx ? "ctx" : "", i === focus ? "focus" : ""].join(" ")} onMouseDown={() => setFocus(i)}>
                   <td className="cbcell">
                     <button
                       type="button"
-                      className={selected.has(t.id) ? "cb on" : "cb"}
-                      aria-label={`Select ${t.key}`}
-                      aria-pressed={selected.has(t.id)}
-                      onClick={() => setSelected((s) => flip(s, t.id))}
+                      className={selected.has(x.id) ? "cb on" : "cb"}
+                      aria-label={t`Select ${x.key}`}
+                      aria-pressed={selected.has(x.id)}
+                      onClick={() => setSelected((s) => flip(s, x.id))}
                     />
                   </td>
                   <td style={{ maxWidth: 560 }}>
@@ -361,39 +360,43 @@ export function TaskList() {
                           <button
                             type="button"
                             className="twist"
-                            aria-label={collapsed.has(t.id) ? "Expand" : "Collapse"}
-                            aria-expanded={!collapsed.has(t.id)}
-                            onClick={() => setCollapsed((c) => flip(c, t.id))}
+                            aria-label={collapsed.has(x.id) ? t`Expand` : t`Collapse`}
+                            aria-expanded={!collapsed.has(x.id)}
+                            onClick={() => setCollapsed((c) => flip(c, x.id))}
                           >
-                            {collapsed.has(t.id) ? <ChevronRight className="ic" /> : <ChevronDown className="ic" />}
+                            {collapsed.has(x.id) ? <ChevronRight className="ic" /> : <ChevronDown className="ic" />}
                           </button>
                         ) : (
                           <span className="twist" />
                         ))}
-                      <TypeIcon type={typeOf.get(t.typeId)} />
-                      <span className="key">{t.key}</span>
-                      <a href={peekHref(t.key)} className="title">
-                        {t.title}
+                      <TypeIcon type={typeOf.get(x.typeId)} />
+                      <span className="key">{x.key}</span>
+                      <a href={peekHref(x.key)} className="title">
+                        {x.title}
                       </a>
-                      {t.blockers > 0 && <span className="hint-blocked">blocked by {t.blockers}</span>}
-                      {collapsed.has(t.id) && kids > 0 && <span className="hidden-more">+{kids}</span>}
+                      {x.blockers > 0 && (
+                        <span className="hint-blocked">
+                          <Trans>blocked by {x.blockers}</Trans>
+                        </span>
+                      )}
+                      {collapsed.has(x.id) && kids > 0 && <span className="hidden-more">+{kids}</span>}
                     </div>
                   </td>
                   {shown.map((c) => (
                     <td key={c}>
-                      {c === "type" && (typeOf.get(t.typeId)?.name ?? t.typeId)}
-                      {c === "status" && <StatusLabel category={t.category} name={statusOf.get(t.statusId)?.name ?? t.statusId} />}
+                      {c === "type" && (typeOf.get(x.typeId)?.name ?? x.typeId)}
+                      {c === "status" && <StatusLabel category={x.category} name={statusOf.get(x.statusId)?.name ?? x.statusId} />}
                       {c === "assignee" && (
                         <span className="tcell">
-                          <Avatar id={t.assigneeId} name={name(t.assigneeId)} />
-                          {t.assigneeId && name(t.assigneeId)}
+                          <Avatar id={x.assigneeId} name={name(x.assigneeId)} />
+                          {x.assigneeId && name(x.assigneeId)}
                         </span>
                       )}
-                      {c === "estimate" && <span className="num">{t.size || t.estimate || ""}</span>}
-                      {c === "progress" && <Progress task={t} />}
-                      {c === "project" && (projectOf.get(t.projectId)?.key ?? "")}
-                      {c === "updated" && new Date(t.updated).toLocaleDateString()}
-                      {c.startsWith("field:") && fields.get(c.slice(6)) && <FieldValue field={fields.get(c.slice(6))!} values={t.fields?.[c.slice(6)]} />}
+                      {c === "estimate" && <span className="num">{x.size || (x.estimate ? words.num(x.estimate) : "")}</span>}
+                      {c === "progress" && <Progress task={x} />}
+                      {c === "project" && (projectOf.get(x.projectId)?.key ?? "")}
+                      {c === "updated" && words.day(x.updated)}
+                      {c.startsWith("field:") && fields.get(c.slice(6)) && <FieldValue field={fields.get(c.slice(6))!} values={x.fields?.[c.slice(6)]} />}
                     </td>
                   ))}
                 </tr>
@@ -403,24 +406,24 @@ export function TaskList() {
         </div>
       )}
       {editing && (
-        <div className="bulkbar fixed" role="toolbar" aria-label="Edit tasks">
-          <span className="bulk-count">{selected.size ? `${selected.size} selected` : rows[focus]?.task.key}</span>
+        <div className="bulkbar fixed" role="toolbar" aria-label={t`Edit tasks`}>
+          <span className="bulk-count">{selected.size ? <Plural value={selected.size} one="# selected" other="# selected" /> : rows[focus]?.task.key}</span>
           <span className="sep" />
           <span className="pick">
             <button type="button" className="btn" onClick={() => setMenu(menu === "status" ? "" : "status")}>
-              Status <span className="kbd">S</span>
+              <Trans>Status</Trans> <span className="kbd">S</span>
             </button>
             {menu === "status" && (
               <Picker
                 up
                 choices={statusChoices}
-                placeholder="Set status"
+                placeholder={t`Set status`}
                 onClose={() => setMenu("")}
                 onPick={(id) =>
                   void apply(
-                    `Status ${statusOf.get(id)?.name}`,
+                    statusOf.get(id)?.name ?? id,
                     () => ({ statusId: id }),
-                    (t) => ({ statusId: t.statusId }),
+                    (x) => ({ statusId: x.statusId }),
                   )
                 }
               />
@@ -428,20 +431,20 @@ export function TaskList() {
           </span>
           <span className="pick">
             <button type="button" className="btn" onClick={() => setMenu(menu === "assignee" ? "" : "assignee")}>
-              Assignee <span className="kbd">A</span>
+              <Trans>Assignee</Trans> <span className="kbd">A</span>
             </button>
             {menu === "assignee" && (
               <Picker
                 up
                 choices={[]}
                 load={loadPeople}
-                placeholder="Assign to"
+                placeholder={t`Assign to`}
                 onClose={() => setMenu("")}
                 onPick={(id) =>
                   void apply(
-                    id ? "Assigned" : "Unassigned",
+                    id ? t`Assigned` : t`Unassigned`,
                     () => ({ assigneeId: id }),
-                    (t) => ({ assigneeId: t.assigneeId }),
+                    (x) => ({ assigneeId: x.assigneeId }),
                   )
                 }
               />
@@ -450,11 +453,11 @@ export function TaskList() {
           {selected.size > 0 && (
             <>
               <button type="button" className="btn" onClick={() => void archive()}>
-                Archive
+                <Trans>Archive</Trans>
               </button>
               <span className="sep" />
               <button type="button" className="btn" onClick={() => setSelected(new Set())}>
-                Clear <span className="kbd">Esc</span>
+                <Trans>Clear</Trans> <span className="kbd">Esc</span>
               </button>
             </>
           )}
@@ -464,7 +467,7 @@ export function TaskList() {
         <div className="toast fixed" role="status">
           {undo.label}
           <button type="button" className="btn btn-ghost" onClick={() => void undo.run().then(() => (setUndo(null), setReload((n) => n + 1)))}>
-            Undo
+            <Trans>Undo</Trans>
           </button>
         </div>
       )}
@@ -472,13 +475,12 @@ export function TaskList() {
   );
 }
 
-const count = (n: number) => `${n} ${n === 1 ? "task" : "tasks"}`;
-
 // QuickCreate adds a task from one line: project, type and title.
 function QuickCreate({ defaultProject, onCreated }: { defaultProject: string; onCreated: () => void }) {
+  const { t } = useLingui();
   const { projects, types } = useCatalog();
   const [project, setProject] = useState(defaultProject || projects[0]?.id || "");
-  const [type, setType] = useState(types.find((t) => t.id === "task")?.id ?? types[0]?.id ?? "");
+  const [type, setType] = useState(types.find((x) => x.id === "task")?.id ?? types[0]?.id ?? "");
   const [error, setError] = useState("");
   useEffect(() => {
     if (defaultProject) setProject(defaultProject);
@@ -503,21 +505,21 @@ function QuickCreate({ defaultProject, onCreated }: { defaultProject: string; on
   return (
     <form className="quick" onSubmit={submit}>
       <Plus className="ic" style={{ color: "var(--icon)" }} aria-hidden="true" />
-      <select className="chip" value={project} onChange={(e) => setProject(e.target.value)} aria-label="New task's project">
+      <select className="chip" value={project} onChange={(e) => setProject(e.target.value)} aria-label={t`New task's project`}>
         {projects.map((p) => (
           <option key={p.id} value={p.id}>
             {p.key}
           </option>
         ))}
       </select>
-      <select className="chip" value={type} onChange={(e) => setType(e.target.value)} aria-label="New task's type">
-        {types.map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.name}
+      <select className="chip" value={type} onChange={(e) => setType(e.target.value)} aria-label={t`New task's type`}>
+        {types.map((x) => (
+          <option key={x.id} value={x.id}>
+            {x.name}
           </option>
         ))}
       </select>
-      <input name="title" className="input" placeholder="New task: type a title and press Enter" aria-label="New task's title" />
+      <input name="title" className="input" placeholder={t`New task: type a title and press Enter`} aria-label={t`New task's title`} />
       {error && (
         <span role="alert" className="form-error">
           {error}
@@ -529,6 +531,7 @@ function QuickCreate({ defaultProject, onCreated }: { defaultProject: string; on
 
 // LabelChip filters by one label, from those in use.
 function LabelChip({ value, onChange }: { value: string; onChange: (label: string) => void }) {
+  const { t } = useLingui();
   const [labels, setLabels] = useState<string[]>([]);
   useEffect(() => {
     api.labels().then(
@@ -538,8 +541,10 @@ function LabelChip({ value, onChange }: { value: string; onChange: (label: strin
   }, []);
   if (labels.length === 0 && !value) return null;
   return (
-    <select className={value ? "chip on" : "chip"} value={value} onChange={(e) => onChange(e.target.value)} aria-label="Label">
-      <option value="">Any label</option>
+    <select className={value ? "chip on" : "chip"} value={value} onChange={(e) => onChange(e.target.value)} aria-label={t`Label`}>
+      <option value="">
+        <Trans>Any label</Trans>
+      </option>
       {[...new Set([value, ...labels].filter(Boolean))].map((l) => (
         <option key={l} value={l}>
           {l}
@@ -552,6 +557,7 @@ function LabelChip({ value, onChange }: { value: string; onChange: (label: strin
 // SaveView saves the list's current filters under a name: for the user,
 // for the filtered project (its leads), or for everyone (admins).
 function SaveView({ project }: { project: string }) {
+  const { t } = useLingui();
   const { me, projects } = useCatalog();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -569,7 +575,7 @@ function SaveView({ project }: { project: string }) {
     <span className="pick">
       <button type="button" className="btn" onClick={() => setOpen(!open)} aria-expanded={open}>
         <Bookmark className="ic" />
-        Save view
+        <Trans>Save view</Trans>
       </button>
       {open && (
         <form
@@ -585,7 +591,7 @@ function SaveView({ project }: { project: string }) {
                 projectId: scope === "project" ? project : undefined,
                 query: window.location.search.replace(/^\?/, ""),
               } as SavedView);
-              window.dispatchEvent(new Event(viewsChanged));
+              viewsChanged();
               setOpen(false);
               setName("");
               setError("");
@@ -599,22 +605,22 @@ function SaveView({ project }: { project: string }) {
             autoFocus
             required
             maxLength={80}
-            placeholder="Name of the view"
-            aria-label="Name of the view"
+            placeholder={t`Name of the view`}
+            aria-label={t`Name of the view`}
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
           <label className="check">
-            <input type="radio" name="scope" checked={scope === "personal"} onChange={() => setScope("personal")} /> Only me
+            <input type="radio" name="scope" checked={scope === "personal"} onChange={() => setScope("personal")} /> <Trans>Only me</Trans>
           </label>
           {p && (
             <label className="check">
-              <input type="radio" name="scope" checked={scope === "project"} onChange={() => setScope("project")} /> Everyone in {p.name}
+              <input type="radio" name="scope" checked={scope === "project"} onChange={() => setScope("project")} /> <Trans>Everyone in {p.name}</Trans>
             </label>
           )}
           {me.admin && (
             <label className="check">
-              <input type="radio" name="scope" checked={scope === "tenant"} onChange={() => setScope("tenant")} /> Everyone
+              <input type="radio" name="scope" checked={scope === "tenant"} onChange={() => setScope("tenant")} /> <Trans>Everyone</Trans>
             </label>
           )}
           {error && (
@@ -623,7 +629,7 @@ function SaveView({ project }: { project: string }) {
             </p>
           )}
           <button type="submit" className="btn btn-primary">
-            Save
+            <Trans>Save</Trans>
           </button>
         </form>
       )}

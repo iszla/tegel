@@ -291,39 +291,6 @@ export type FlowDayDto = {
   };
 };
 
-export type InboxEntryDto = {
-  actor: string;
-  /**
-   * false when the reader can't see the task any more
-   */
-  available: boolean;
-  /**
-   * notifications collapsed into this entry
-   */
-  count: number;
-  id: string;
-  kind: string;
-  link: string;
-  read: boolean;
-  title: string;
-  updated: string;
-};
-
-export type InboxPageDto = {
-  entries: Array<InboxEntryDto> | null;
-  /**
-   * cursor for the next page; empty on the last
-   */
-  next: string;
-  unread: number;
-};
-
-export type InboxPrefDto = {
-  id: string;
-  name: string;
-  on: boolean;
-};
-
 export type InstalledAppDto = {
   app: AppDto;
   /**
@@ -359,24 +326,6 @@ export type LinksDto = {
    */
   hidden: number;
   links: Array<LinkDto> | null;
-};
-
-export type MeDto = {
-  /**
-   * may manage statuses and members
-   */
-  admin: boolean;
-  canCreateProjects: boolean;
-  id: string;
-  name: string;
-};
-
-export type MemberDto = {
-  id: string;
-  /**
-   * empty when the user system doesn't know them
-   */
-  name: string;
 };
 
 export type NewCommentDto = {
@@ -442,6 +391,10 @@ export type NewTaskDto = {
   statusId?: string;
   title: string;
   typeId: string;
+};
+
+export type NoticeKindInBody = {
+  on: boolean;
 };
 
 export type PatchDto = {
@@ -526,7 +479,6 @@ export type PeriodResultDto = {
 };
 
 export type PersonDto = {
-  avatarUrl?: string;
   id: string;
   name: string;
 };
@@ -660,13 +612,6 @@ export type SecretOutBody = {
   value: string;
 };
 
-export type SignInDto = {
-  /**
-   * where to go to sign in, with return_to; empty: post username and password to /auth/login
-   */
-  url: string;
-};
-
 export type SizeDto = {
   id: string;
   value: number;
@@ -749,10 +694,6 @@ export type TotalOutBody = {
   minutes: number;
 };
 
-export type TrackerAddMemberRequest = {
-  id: string;
-};
-
 export type TrackerEditCommentRequest = {
   body: string;
 };
@@ -774,10 +715,6 @@ export type TrackerRenameProjectKeyRequest = {
   key: string;
 };
 
-export type TrackerSetInboxPrefRequest = {
-  on: boolean;
-};
-
 export type TrackerSetProjectWorklogsRequest = {
   worklogs: boolean;
 };
@@ -792,10 +729,6 @@ export type TypeDto = {
   level: number;
   name: string;
   planning: boolean;
-};
-
-export type UnreadDto = {
-  unread: number;
 };
 
 export type ViewColumnDto = {
@@ -834,6 +767,322 @@ export type WorklogDto = {
    */
   taskId?: string;
   readonly userId: string;
+};
+
+export type WorkspaceActionDto = {
+  id: string;
+  label: string;
+  params: Array<WorkspaceFieldDto>;
+  /**
+   * what it works on; empty: anything
+   */
+  subjects: Array<string>;
+};
+
+export type WorkspaceAutomationFormDto = {
+  actions: Array<WorkspaceActionDto>;
+  events: Array<WorkspaceEventDto>;
+  ideas: Array<WorkspaceIdeaDto>;
+  subjects: Array<WorkspaceSubjectDto>;
+};
+
+export type WorkspaceChoicesDto = {
+  /**
+   * where they get reminders, and answers to what they send
+   */
+  email: string;
+  /**
+   * empty: the company's
+   */
+  language: string;
+  /**
+   * empty: the system's
+   */
+  theme: '' | 'light' | 'dark';
+};
+
+export type WorkspaceCompanyDto = {
+  /**
+   * where its pages start: empty, /acme or //acme.example
+   */
+  base: string;
+  id: string;
+  /**
+   * empty until an owner has written one
+   */
+  name: string;
+};
+
+export type WorkspaceConditionDto = {
+  field: string;
+  op: 'is' | 'is_not' | 'over' | 'under' | 'contains' | 'empty' | 'not_empty';
+  value: string;
+};
+
+export type WorkspaceEventDto = {
+  id: string;
+  label: string;
+  subject: string;
+};
+
+export type WorkspaceFieldDto = {
+  id: string;
+  kind: 'text' | 'number' | 'money' | 'choice' | 'person' | 'date';
+  label: string;
+  long: boolean;
+  /**
+   * how a condition can compare it
+   */
+  ops: Array<string>;
+  options: Array<WorkspaceOptionDto>;
+  /**
+   * what the record's value is called as a parameter
+   */
+  ref: string;
+  required: boolean;
+};
+
+export type WorkspaceGroupDto = {
+  hits: Array<WorkspaceHitDto>;
+  kind: string;
+};
+
+export type WorkspaceHitDto = {
+  detail: string;
+  /**
+   * its page inside the workspace
+   */
+  path: string;
+  title: string;
+};
+
+export type WorkspaceIdeaDto = {
+  about: string;
+  name: string;
+  rule: WorkspaceRuleDto;
+};
+
+export type WorkspaceInboxDto = {
+  /**
+   * empty on the last page
+   */
+  next: string;
+  notices: Array<WorkspaceNoticeDto>;
+  unread: number;
+};
+
+export type WorkspaceMeDto = {
+  /**
+   * whether they can make automations
+   */
+  automates: boolean;
+  /**
+   * empty: the company's
+   */
+  chosenLanguage: string;
+  /**
+   * the companies they are a member of
+   */
+  companies: Array<WorkspaceCompanyDto>;
+  company: WorkspaceCompanyDto;
+  /**
+   * empty: the service's default
+   */
+  companyLanguage: string;
+  /**
+   * where they get reminders
+   */
+  email: string;
+  id: string;
+  /**
+   * what to show: their choice, the company's, or the browser's
+   */
+  language: string;
+  /**
+   * languages to choose from
+   */
+  languages: Array<string>;
+  name: string;
+  permissions: Array<string>;
+  /**
+   * empty: the system's
+   */
+  theme: '' | 'light' | 'dark';
+};
+
+export type WorkspaceMemberDto = {
+  id: string;
+  /**
+   * empty when they are no longer a user
+   */
+  name: string;
+  /**
+   * owner, staff, accountant, or empty
+   */
+  role: string;
+};
+
+export type WorkspaceNoticeDto = {
+  /**
+   * name of who caused it
+   */
+  actor: string;
+  at: string;
+  /**
+   * how many it stands for
+   */
+  count: number;
+  id: string;
+  kind: string;
+  /**
+   * its page inside the workspace
+   */
+  path: string;
+  text: string;
+  /**
+   * empty when what it is about is gone
+   */
+  title: string;
+  unread: boolean;
+};
+
+export type WorkspaceNoticeKindDto = {
+  id: string;
+  /**
+   * in English; the screens have their own
+   */
+  name: string;
+  on: boolean;
+};
+
+export type WorkspaceOptionDto = {
+  id: string;
+  name: string;
+};
+
+export type WorkspacePersonDto = {
+  id: string;
+  name: string;
+};
+
+export type WorkspaceRoleDto = {
+  role: 'owner' | 'staff' | 'accountant';
+};
+
+export type WorkspaceRuleActionDto = {
+  params: {
+    [key: string]: string;
+  };
+  type: string;
+};
+
+export type WorkspaceRuleDto = {
+  actions: Array<WorkspaceRuleActionDto>;
+  conditions: Array<WorkspaceConditionDto>;
+  enabled: boolean;
+  event: string;
+  name: string;
+  /**
+   * as it was read; 0 for a new one
+   */
+  version: number;
+  waitMs: number;
+};
+
+export type WorkspaceRunDto = {
+  /**
+   * name of the action that failed
+   */
+  action: string;
+  /**
+   * when it does its work
+   */
+  at: string;
+  created: string;
+  /**
+   * names of the actions it has done
+   */
+  did: Array<string>;
+  finished?: string;
+  id: string;
+  /**
+   * why an action was refused
+   */
+  message: string;
+  /**
+   * the record's page inside the workspace
+   */
+  path: string;
+  reason: '' | 'gone' | 'conditions' | 'again' | 'refused' | 'error' | 'unknown' | 'paused' | 'deleted' | 'changed' | 'access' | 'loop' | 'limit';
+  /**
+   * title of what it was about; empty when that is gone
+   */
+  record: string;
+  rule: string;
+  /**
+   * as it was then
+   */
+  ruleName: string;
+  status: 'waiting' | 'done' | 'skipped' | 'failed' | 'stopped';
+};
+
+export type WorkspaceSavedRuleDto = {
+  actions: Array<WorkspaceRuleActionDto>;
+  conditions: Array<WorkspaceConditionDto>;
+  enabled: boolean;
+  event: string;
+  id: string;
+  /**
+   * its latest run
+   */
+  latest?: WorkspaceRunDto;
+  name: string;
+  /**
+   * name of the member whose rights it has
+   */
+  owner: string;
+  /**
+   * why it is off
+   */
+  paused: '' | 'manual' | 'limit';
+  /**
+   * as it was read; 0 for a new one
+   */
+  version: number;
+  waitMs: number;
+};
+
+export type WorkspaceSettingsDto = {
+  /**
+   * empty: the service's default
+   */
+  language: string;
+  name: string;
+};
+
+export type WorkspaceSignInDto = {
+  /**
+   * where to go to sign in, with return_to; empty: post username and password to /auth/login
+   */
+  url: string;
+};
+
+export type WorkspaceSubjectDto = {
+  /**
+   * other subjects it belongs to, whose actions work too
+   */
+  about: Array<string>;
+  fields: Array<WorkspaceFieldDto>;
+  id: string;
+  label: string;
+};
+
+export type WorkspaceSwitchDto = {
+  enabled: boolean;
+};
+
+export type WorkspaceUnreadDto = {
+  unread: number;
 };
 
 export type BoardDtoWritable = {
@@ -1633,164 +1882,6 @@ export type TrackerArchiveFieldResponses = {
 
 export type TrackerArchiveFieldResponse = TrackerArchiveFieldResponses[keyof TrackerArchiveFieldResponses];
 
-export type TrackerInboxData = {
-  body?: never;
-  path?: never;
-  query?: {
-    unread?: boolean;
-    after?: string;
-    limit?: number;
-  };
-  url: '/api/tracker/inbox';
-};
-
-export type TrackerInboxErrors = {
-  /**
-   * Error
-   */
-  default: ErrorModel;
-};
-
-export type TrackerInboxError = TrackerInboxErrors[keyof TrackerInboxErrors];
-
-export type TrackerInboxResponses = {
-  /**
-   * OK
-   */
-  200: InboxPageDto;
-};
-
-export type TrackerInboxResponse = TrackerInboxResponses[keyof TrackerInboxResponses];
-
-export type TrackerInboxPrefsData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/api/tracker/inbox/prefs';
-};
-
-export type TrackerInboxPrefsErrors = {
-  /**
-   * Error
-   */
-  default: ErrorModel;
-};
-
-export type TrackerInboxPrefsError = TrackerInboxPrefsErrors[keyof TrackerInboxPrefsErrors];
-
-export type TrackerInboxPrefsResponses = {
-  /**
-   * OK
-   */
-  200: Array<InboxPrefDto> | null;
-};
-
-export type TrackerInboxPrefsResponse = TrackerInboxPrefsResponses[keyof TrackerInboxPrefsResponses];
-
-export type TrackerSetInboxPrefData = {
-  body: TrackerSetInboxPrefRequest;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/api/tracker/inbox/prefs/{id}';
-};
-
-export type TrackerSetInboxPrefErrors = {
-  /**
-   * Error
-   */
-  default: ErrorModel;
-};
-
-export type TrackerSetInboxPrefError = TrackerSetInboxPrefErrors[keyof TrackerSetInboxPrefErrors];
-
-export type TrackerSetInboxPrefResponses = {
-  /**
-   * No Content
-   */
-  204: void;
-};
-
-export type TrackerSetInboxPrefResponse = TrackerSetInboxPrefResponses[keyof TrackerSetInboxPrefResponses];
-
-export type TrackerInboxReadAllData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/api/tracker/inbox/read';
-};
-
-export type TrackerInboxReadAllErrors = {
-  /**
-   * Error
-   */
-  default: ErrorModel;
-};
-
-export type TrackerInboxReadAllError = TrackerInboxReadAllErrors[keyof TrackerInboxReadAllErrors];
-
-export type TrackerInboxReadAllResponses = {
-  /**
-   * No Content
-   */
-  204: void;
-};
-
-export type TrackerInboxReadAllResponse = TrackerInboxReadAllResponses[keyof TrackerInboxReadAllResponses];
-
-export type TrackerInboxUnreadData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/api/tracker/inbox/unread';
-};
-
-export type TrackerInboxUnreadErrors = {
-  /**
-   * Error
-   */
-  default: ErrorModel;
-};
-
-export type TrackerInboxUnreadError = TrackerInboxUnreadErrors[keyof TrackerInboxUnreadErrors];
-
-export type TrackerInboxUnreadResponses = {
-  /**
-   * OK
-   */
-  200: UnreadDto;
-};
-
-export type TrackerInboxUnreadResponse = TrackerInboxUnreadResponses[keyof TrackerInboxUnreadResponses];
-
-export type TrackerInboxReadData = {
-  body?: never;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/api/tracker/inbox/{id}/read';
-};
-
-export type TrackerInboxReadErrors = {
-  /**
-   * Error
-   */
-  default: ErrorModel;
-};
-
-export type TrackerInboxReadError = TrackerInboxReadErrors[keyof TrackerInboxReadErrors];
-
-export type TrackerInboxReadResponses = {
-  /**
-   * No Content
-   */
-  204: void;
-};
-
-export type TrackerInboxReadResponse = TrackerInboxReadResponses[keyof TrackerInboxReadResponses];
-
 export type TrackerLabelsData = {
   body?: never;
   path?: never;
@@ -1815,108 +1906,6 @@ export type TrackerLabelsResponses = {
 };
 
 export type TrackerLabelsResponse = TrackerLabelsResponses[keyof TrackerLabelsResponses];
-
-export type TrackerMeData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/api/tracker/me';
-};
-
-export type TrackerMeErrors = {
-  /**
-   * Error
-   */
-  default: ErrorModel;
-};
-
-export type TrackerMeError = TrackerMeErrors[keyof TrackerMeErrors];
-
-export type TrackerMeResponses = {
-  /**
-   * OK
-   */
-  200: MeDto;
-};
-
-export type TrackerMeResponse = TrackerMeResponses[keyof TrackerMeResponses];
-
-export type TrackerMembersData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/api/tracker/members';
-};
-
-export type TrackerMembersErrors = {
-  /**
-   * Error
-   */
-  default: ErrorModel;
-};
-
-export type TrackerMembersError = TrackerMembersErrors[keyof TrackerMembersErrors];
-
-export type TrackerMembersResponses = {
-  /**
-   * OK
-   */
-  200: Array<MemberDto> | null;
-};
-
-export type TrackerMembersResponse = TrackerMembersResponses[keyof TrackerMembersResponses];
-
-export type TrackerAddMemberData = {
-  body: TrackerAddMemberRequest;
-  path?: never;
-  query?: never;
-  url: '/api/tracker/members';
-};
-
-export type TrackerAddMemberErrors = {
-  /**
-   * Error
-   */
-  default: ErrorModel;
-};
-
-export type TrackerAddMemberError = TrackerAddMemberErrors[keyof TrackerAddMemberErrors];
-
-export type TrackerAddMemberResponses = {
-  /**
-   * No Content
-   */
-  204: void;
-};
-
-export type TrackerAddMemberResponse = TrackerAddMemberResponses[keyof TrackerAddMemberResponses];
-
-export type TrackerRemoveMemberData = {
-  body?: never;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/api/tracker/members/{id}';
-};
-
-export type TrackerRemoveMemberErrors = {
-  /**
-   * Error
-   */
-  default: ErrorModel;
-};
-
-export type TrackerRemoveMemberError = TrackerRemoveMemberErrors[keyof TrackerRemoveMemberErrors];
-
-export type TrackerRemoveMemberResponses = {
-  /**
-   * No Content
-   */
-  204: void;
-};
-
-export type TrackerRemoveMemberResponse = TrackerRemoveMemberResponses[keyof TrackerRemoveMemberResponses];
 
 export type TrackerPeopleData = {
   body?: never;
@@ -2660,31 +2649,6 @@ export type TrackerReportPlannedResponses = {
 };
 
 export type TrackerReportPlannedResponse = TrackerReportPlannedResponses[keyof TrackerReportPlannedResponses];
-
-export type TrackerSignInData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/api/tracker/signin';
-};
-
-export type TrackerSignInErrors = {
-  /**
-   * Error
-   */
-  default: ErrorModel;
-};
-
-export type TrackerSignInError = TrackerSignInErrors[keyof TrackerSignInErrors];
-
-export type TrackerSignInResponses = {
-  /**
-   * OK
-   */
-  200: SignInDto;
-};
-
-export type TrackerSignInResponse = TrackerSignInResponses[keyof TrackerSignInResponses];
 
 export type TrackerSizesData = {
   body?: never;
@@ -3542,3 +3506,607 @@ export type TrackerMyWorklogsResponses = {
 };
 
 export type TrackerMyWorklogsResponse = TrackerMyWorklogsResponses[keyof TrackerMyWorklogsResponses];
+
+export type WorkspaceAutomationFormData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/workspace/automation-form';
+};
+
+export type WorkspaceAutomationFormErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceAutomationFormError = WorkspaceAutomationFormErrors[keyof WorkspaceAutomationFormErrors];
+
+export type WorkspaceAutomationFormResponses = {
+  /**
+   * OK
+   */
+  200: WorkspaceAutomationFormDto;
+};
+
+export type WorkspaceAutomationFormResponse = WorkspaceAutomationFormResponses[keyof WorkspaceAutomationFormResponses];
+
+export type WorkspaceAutomationRunsData = {
+  body?: never;
+  path?: never;
+  query?: {
+    rule?: string;
+    status?: '' | 'waiting' | 'done' | 'skipped' | 'failed' | 'stopped';
+    /**
+     * id of the last run of the page before
+     */
+    before?: string;
+  };
+  url: '/api/workspace/automation-runs';
+};
+
+export type WorkspaceAutomationRunsErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceAutomationRunsError = WorkspaceAutomationRunsErrors[keyof WorkspaceAutomationRunsErrors];
+
+export type WorkspaceAutomationRunsResponses = {
+  /**
+   * OK
+   */
+  200: Array<WorkspaceRunDto> | null;
+};
+
+export type WorkspaceAutomationRunsResponse = WorkspaceAutomationRunsResponses[keyof WorkspaceAutomationRunsResponses];
+
+export type WorkspaceAutomationsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/workspace/automations';
+};
+
+export type WorkspaceAutomationsErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceAutomationsError = WorkspaceAutomationsErrors[keyof WorkspaceAutomationsErrors];
+
+export type WorkspaceAutomationsResponses = {
+  /**
+   * OK
+   */
+  200: Array<WorkspaceSavedRuleDto> | null;
+};
+
+export type WorkspaceAutomationsResponse = WorkspaceAutomationsResponses[keyof WorkspaceAutomationsResponses];
+
+export type WorkspaceAddAutomationData = {
+  body: WorkspaceRuleDto;
+  path?: never;
+  query?: never;
+  url: '/api/workspace/automations';
+};
+
+export type WorkspaceAddAutomationErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceAddAutomationError = WorkspaceAddAutomationErrors[keyof WorkspaceAddAutomationErrors];
+
+export type WorkspaceAddAutomationResponses = {
+  /**
+   * OK
+   */
+  200: WorkspaceSavedRuleDto;
+};
+
+export type WorkspaceAddAutomationResponse = WorkspaceAddAutomationResponses[keyof WorkspaceAddAutomationResponses];
+
+export type WorkspaceDeleteAutomationData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/workspace/automations/{id}';
+};
+
+export type WorkspaceDeleteAutomationErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceDeleteAutomationError = WorkspaceDeleteAutomationErrors[keyof WorkspaceDeleteAutomationErrors];
+
+export type WorkspaceDeleteAutomationResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type WorkspaceDeleteAutomationResponse = WorkspaceDeleteAutomationResponses[keyof WorkspaceDeleteAutomationResponses];
+
+export type WorkspaceAutomationData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/workspace/automations/{id}';
+};
+
+export type WorkspaceAutomationErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceAutomationError = WorkspaceAutomationErrors[keyof WorkspaceAutomationErrors];
+
+export type WorkspaceAutomationResponses = {
+  /**
+   * OK
+   */
+  200: WorkspaceSavedRuleDto;
+};
+
+export type WorkspaceAutomationResponse = WorkspaceAutomationResponses[keyof WorkspaceAutomationResponses];
+
+export type WorkspaceSetAutomationData = {
+  body: WorkspaceRuleDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/workspace/automations/{id}';
+};
+
+export type WorkspaceSetAutomationErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceSetAutomationError = WorkspaceSetAutomationErrors[keyof WorkspaceSetAutomationErrors];
+
+export type WorkspaceSetAutomationResponses = {
+  /**
+   * OK
+   */
+  200: WorkspaceSavedRuleDto;
+};
+
+export type WorkspaceSetAutomationResponse = WorkspaceSetAutomationResponses[keyof WorkspaceSetAutomationResponses];
+
+export type WorkspaceSwitchAutomationData = {
+  body: WorkspaceSwitchDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/workspace/automations/{id}/enabled';
+};
+
+export type WorkspaceSwitchAutomationErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceSwitchAutomationError = WorkspaceSwitchAutomationErrors[keyof WorkspaceSwitchAutomationErrors];
+
+export type WorkspaceSwitchAutomationResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type WorkspaceSwitchAutomationResponse = WorkspaceSwitchAutomationResponses[keyof WorkspaceSwitchAutomationResponses];
+
+export type WorkspaceSetCompanyData = {
+  body: WorkspaceSettingsDto;
+  path?: never;
+  query?: never;
+  url: '/api/workspace/company';
+};
+
+export type WorkspaceSetCompanyErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceSetCompanyError = WorkspaceSetCompanyErrors[keyof WorkspaceSetCompanyErrors];
+
+export type WorkspaceSetCompanyResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type WorkspaceSetCompanyResponse = WorkspaceSetCompanyResponses[keyof WorkspaceSetCompanyResponses];
+
+export type WorkspaceInboxData = {
+  body?: never;
+  path?: never;
+  query?: {
+    after?: string;
+  };
+  url: '/api/workspace/inbox';
+};
+
+export type WorkspaceInboxErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceInboxError = WorkspaceInboxErrors[keyof WorkspaceInboxErrors];
+
+export type WorkspaceInboxResponses = {
+  /**
+   * OK
+   */
+  200: WorkspaceInboxDto;
+};
+
+export type WorkspaceInboxResponse = WorkspaceInboxResponses[keyof WorkspaceInboxResponses];
+
+export type WorkspaceNoticeKindsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/workspace/inbox/kinds';
+};
+
+export type WorkspaceNoticeKindsErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceNoticeKindsError = WorkspaceNoticeKindsErrors[keyof WorkspaceNoticeKindsErrors];
+
+export type WorkspaceNoticeKindsResponses = {
+  /**
+   * OK
+   */
+  200: Array<WorkspaceNoticeKindDto> | null;
+};
+
+export type WorkspaceNoticeKindsResponse = WorkspaceNoticeKindsResponses[keyof WorkspaceNoticeKindsResponses];
+
+export type WorkspaceSetNoticeKindData = {
+  body: NoticeKindInBody;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/workspace/inbox/kinds/{id}';
+};
+
+export type WorkspaceSetNoticeKindErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceSetNoticeKindError = WorkspaceSetNoticeKindErrors[keyof WorkspaceSetNoticeKindErrors];
+
+export type WorkspaceSetNoticeKindResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type WorkspaceSetNoticeKindResponse = WorkspaceSetNoticeKindResponses[keyof WorkspaceSetNoticeKindResponses];
+
+export type WorkspaceReadAllData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/workspace/inbox/read';
+};
+
+export type WorkspaceReadAllErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceReadAllError = WorkspaceReadAllErrors[keyof WorkspaceReadAllErrors];
+
+export type WorkspaceReadAllResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type WorkspaceReadAllResponse = WorkspaceReadAllResponses[keyof WorkspaceReadAllResponses];
+
+export type WorkspaceUnreadData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/workspace/inbox/unread';
+};
+
+export type WorkspaceUnreadErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceUnreadError = WorkspaceUnreadErrors[keyof WorkspaceUnreadErrors];
+
+export type WorkspaceUnreadResponses = {
+  /**
+   * OK
+   */
+  200: WorkspaceUnreadDto;
+};
+
+export type WorkspaceUnreadResponse = WorkspaceUnreadResponses[keyof WorkspaceUnreadResponses];
+
+export type WorkspaceReadData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/workspace/inbox/{id}/read';
+};
+
+export type WorkspaceReadErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceReadError = WorkspaceReadErrors[keyof WorkspaceReadErrors];
+
+export type WorkspaceReadResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type WorkspaceReadResponse = WorkspaceReadResponses[keyof WorkspaceReadResponses];
+
+export type WorkspaceMeData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/workspace/me';
+};
+
+export type WorkspaceMeErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceMeError = WorkspaceMeErrors[keyof WorkspaceMeErrors];
+
+export type WorkspaceMeResponses = {
+  /**
+   * OK
+   */
+  200: WorkspaceMeDto;
+};
+
+export type WorkspaceMeResponse = WorkspaceMeResponses[keyof WorkspaceMeResponses];
+
+export type WorkspaceSetChoicesData = {
+  body: WorkspaceChoicesDto;
+  path?: never;
+  query?: never;
+  url: '/api/workspace/me';
+};
+
+export type WorkspaceSetChoicesErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceSetChoicesError = WorkspaceSetChoicesErrors[keyof WorkspaceSetChoicesErrors];
+
+export type WorkspaceSetChoicesResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type WorkspaceSetChoicesResponse = WorkspaceSetChoicesResponses[keyof WorkspaceSetChoicesResponses];
+
+export type WorkspaceMembersData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/workspace/members';
+};
+
+export type WorkspaceMembersErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceMembersError = WorkspaceMembersErrors[keyof WorkspaceMembersErrors];
+
+export type WorkspaceMembersResponses = {
+  /**
+   * OK
+   */
+  200: Array<WorkspaceMemberDto> | null;
+};
+
+export type WorkspaceMembersResponse = WorkspaceMembersResponses[keyof WorkspaceMembersResponses];
+
+export type WorkspaceRemoveMemberData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/workspace/members/{id}';
+};
+
+export type WorkspaceRemoveMemberErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceRemoveMemberError = WorkspaceRemoveMemberErrors[keyof WorkspaceRemoveMemberErrors];
+
+export type WorkspaceRemoveMemberResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type WorkspaceRemoveMemberResponse = WorkspaceRemoveMemberResponses[keyof WorkspaceRemoveMemberResponses];
+
+export type WorkspaceSetMemberData = {
+  body: WorkspaceRoleDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/workspace/members/{id}';
+};
+
+export type WorkspaceSetMemberErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceSetMemberError = WorkspaceSetMemberErrors[keyof WorkspaceSetMemberErrors];
+
+export type WorkspaceSetMemberResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type WorkspaceSetMemberResponse = WorkspaceSetMemberResponses[keyof WorkspaceSetMemberResponses];
+
+export type WorkspaceSearchData = {
+  body?: never;
+  path?: never;
+  query?: {
+    q?: string;
+  };
+  url: '/api/workspace/search';
+};
+
+export type WorkspaceSearchErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceSearchError = WorkspaceSearchErrors[keyof WorkspaceSearchErrors];
+
+export type WorkspaceSearchResponses = {
+  /**
+   * OK
+   */
+  200: Array<WorkspaceGroupDto> | null;
+};
+
+export type WorkspaceSearchResponse = WorkspaceSearchResponses[keyof WorkspaceSearchResponses];
+
+export type WorkspaceSignInData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/workspace/signin';
+};
+
+export type WorkspaceSignInErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceSignInError = WorkspaceSignInErrors[keyof WorkspaceSignInErrors];
+
+export type WorkspaceSignInResponses = {
+  /**
+   * OK
+   */
+  200: WorkspaceSignInDto;
+};
+
+export type WorkspaceSignInResponse = WorkspaceSignInResponses[keyof WorkspaceSignInResponses];
+
+export type WorkspaceFindUsersData = {
+  body?: never;
+  path?: never;
+  query?: {
+    q?: string;
+  };
+  url: '/api/workspace/users';
+};
+
+export type WorkspaceFindUsersErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceFindUsersError = WorkspaceFindUsersErrors[keyof WorkspaceFindUsersErrors];
+
+export type WorkspaceFindUsersResponses = {
+  /**
+   * OK
+   */
+  200: Array<WorkspacePersonDto> | null;
+};
+
+export type WorkspaceFindUsersResponse = WorkspaceFindUsersResponses[keyof WorkspaceFindUsersResponses];

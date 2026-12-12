@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { msg, t as now } from "@lingui/core/macro";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { and, api, leaf, type Period, type Task } from "./api";
 import { Avatar, TypeIcon } from "./bits";
 import { byId, useCatalog } from "./catalog";
-import { useLive } from "./live";
+import { useEvents, useFormat } from "../workspace";
 import { peekHref } from "./nav";
 import { useNames } from "./people";
 import { usePeriods } from "./Planning";
+import { useWords } from "./words";
 
 const day = 86_400_000;
 const utc = (d: string) => Date.parse(`${d}T00:00:00Z`);
@@ -21,6 +24,7 @@ const addMonths = (ms: number, n: number) => {
 };
 const zooms = { month: 2, quarter: 6, year: 12 } as const;
 type Zoom = keyof typeof zooms;
+const zoomNames = { month: msg`Month`, quarter: msg`Quarter`, year: msg`Year` };
 const ROW = 40;
 const HEAD = 56;
 
@@ -29,25 +33,27 @@ type Span = { from: number; to: number; faint: boolean; label?: string };
 
 // span is where a task's bar goes: start to due, filled in from its
 // period when one end is missing; only a period gives a faint bar.
-function span(t: Task, periods: Period[]): Span | null {
-  const p = periods.find((x) => x.id === t.periodId);
-  const from = t.start ? utc(t.start) : p ? utc(p.start) : t.due ? utc(t.due) - 14 * day : null;
-  const to = t.due ? utc(t.due) + day : p ? utc(p.end) + day : t.start ? utc(t.start) + 14 * day : null;
+function span(it: Task, periods: Period[]): Span | null {
+  const p = periods.find((x) => x.id === it.periodId);
+  const from = it.start ? utc(it.start) : p ? utc(p.start) : it.due ? utc(it.due) - 14 * day : null;
+  const to = it.due ? utc(it.due) + day : p ? utc(p.end) + day : it.start ? utc(it.start) + 14 * day : null;
   if (from === null || to === null) return null;
-  return { from, to: Math.max(to, from + day), faint: !t.start && !t.due, label: !t.start && !t.due && p ? `Target: ${p.name}` : undefined };
+  return { from, to: Math.max(to, from + day), faint: !it.start && !it.due, label: !it.start && !it.due && p ? now`Target: ${p.name}` : undefined };
 }
 
-function progress(t: Task): number {
-  const p = t.progress;
+function progress(x: Task): number {
+  const p = x.progress;
   if (p.points > 0) return p.donePoints / p.points;
   if (p.total > 0) return p.done / p.total;
-  return t.category === "done" ? 1 : 0;
+  return x.category === "done" ? 1 : 0;
 }
 
 // Roadmap is a timeline of the top-most tasks of planning types, with
 // their planning-type children. Bars run from start to due; drag a bar or
 // its ends to move the dates.
 export function Roadmap() {
+  const { t } = useLingui();
+  const f = useFormat();
   const { types, projects } = useCatalog();
   const typeOf = useMemo(() => byId(types), [types]);
   const periods = usePeriods();
@@ -63,11 +69,11 @@ export function Roadmap() {
   const start = from ?? monthStart(current ? utc(current.start) : today);
   const end = addMonths(start, zooms[zoom]);
 
-  const planning = useMemo(() => types.filter((t) => t.planning).map((t) => t.id), [types]);
+  const planningIds = useMemo(() => types.filter((x) => x.planning).map((x) => x.id), [types]);
   const load = useCallback(async () => {
-    if (planning.length === 0) return setTasks([]);
+    if (planningIds.length === 0) return setTasks([]);
     try {
-      const parts = [leaf("type", ...planning)];
+      const parts = [leaf("type", ...planningIds)];
       if (project) parts.push(leaf("project", project));
       const found = await api.query({ filter: and(...parts), limit: 2000 });
       found.sort((a, b) => (a.start || a.due || "9").localeCompare(b.start || b.due || "9") || a.key.localeCompare(b.key, undefined, { numeric: true }));
@@ -76,9 +82,9 @@ export function Roadmap() {
     } catch (e) {
       setError((e as Error).message);
     }
-  }, [planning, project]);
+  }, [planningIds, project]);
   useEffect(() => void load(), [load]);
-  useLive(
+  useEvents(
     ["tasks"],
     () => void load(),
     () => void load(),
@@ -87,16 +93,16 @@ export function Roadmap() {
   // Rows: roots are tasks whose parent isn't on the roadmap.
   const rows = useMemo(() => {
     const list = tasks ?? [];
-    const ids = new Set(list.map((t) => t.id));
+    const ids = new Set(list.map((x) => x.id));
     const kids = new Map<string, Task[]>();
-    for (const t of list) if (ids.has(t.parentId)) kids.set(t.parentId, [...(kids.get(t.parentId) ?? []), t]);
+    for (const x of list) if (ids.has(x.parentId)) kids.set(x.parentId, [...(kids.get(x.parentId) ?? []), x]);
     const out: Row[] = [];
-    const walk = (t: Task, depth: number) => {
-      const c = kids.get(t.id) ?? [];
-      out.push({ task: t, depth, children: c.length });
-      if (!closed.has(t.id)) for (const k of c) walk(k, depth + 1);
+    const walk = (x: Task, depth: number) => {
+      const c = kids.get(x.id) ?? [];
+      out.push({ task: x, depth, children: c.length });
+      if (!closed.has(x.id)) for (const k of c) walk(k, depth + 1);
     };
-    for (const t of list) if (!ids.has(t.parentId)) walk(t, 0);
+    for (const x of list) if (!ids.has(x.parentId)) walk(x, 0);
     return out;
   }, [tasks, closed]);
 
@@ -119,7 +125,7 @@ export function Roadmap() {
     };
   }, [rowKey]);
 
-  const names = useNames((tasks ?? []).map((t) => t.assigneeId).filter(Boolean));
+  const names = useNames((tasks ?? []).map((x) => x.assigneeId).filter(Boolean));
   const pct = (ms: number) => ((ms - start) / (end - start)) * 100;
   const months: number[] = [];
   for (let m = start; m < end; m = addMonths(m, 1)) months.push(m);
@@ -127,40 +133,42 @@ export function Roadmap() {
   const spans = new Map(rows.map((r) => [r.task.id, span(r.task, periods)]));
   const rowOf = new Map(rows.map((r, i) => [r.task.id, i]));
   const shift = (n: number) => setFrom(addMonths(start, n));
-  const range = `${new Date(start).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" })} to ${new Date(end - day).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" })}`;
+  const range = `${f.month(iso(start))} – ${f.month(iso(end - day))}`;
+  const planning = types
+    .filter((x) => x.planning)
+    .map((x) => x.name)
+    .join(", ");
 
   return (
     <>
       <div className="page-head">
         <div>
-          <h1>Roadmap</h1>
-          <p className="sub">
-            {types
-              .filter((t) => t.planning)
-              .map((t) => t.name)
-              .join(" and ") || "Planning types"}
-            , {range}
-          </p>
+          <h1>
+            <Trans>Roadmap</Trans>
+          </h1>
+          <p className="sub">{[planning, range].filter(Boolean).join(" · ")}</p>
         </div>
         <div className="actions">
-          <button type="button" className="btn btn-icon" aria-label="Earlier" onClick={() => shift(-Math.max(1, zooms[zoom] / 2))}>
+          <button type="button" className="btn btn-icon" aria-label={t`Earlier`} onClick={() => shift(-Math.max(1, zooms[zoom] / 2))}>
             <ChevronLeft className="ic" />
           </button>
           <button type="button" className="btn" onClick={() => setFrom(null)}>
-            Today
+            <Trans>Today</Trans>
           </button>
-          <button type="button" className="btn btn-icon" aria-label="Later" onClick={() => shift(Math.max(1, zooms[zoom] / 2))}>
+          <button type="button" className="btn btn-icon" aria-label={t`Later`} onClick={() => shift(Math.max(1, zooms[zoom] / 2))}>
             <ChevronRight className="ic" />
           </button>
-          <div className="seg" role="group" aria-label="Zoom">
+          <div className="seg" role="group" aria-label={t`Zoom`}>
             {(Object.keys(zooms) as Zoom[]).map((z) => (
               <button key={z} type="button" className={zoom === z ? "on" : ""} aria-pressed={zoom === z} onClick={() => setZoom(z)}>
-                {z[0].toUpperCase() + z.slice(1)}
+                {t(zoomNames[z])}
               </button>
             ))}
           </div>
-          <select className="chip" aria-label="Project" value={project} onChange={(e) => setProject(e.target.value)}>
-            <option value="">All projects</option>
+          <select className="chip" aria-label={t`Project`} value={project} onChange={(e) => setProject(e.target.value)}>
+            <option value="">
+              <Trans>All projects</Trans>
+            </option>
             {projects.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
@@ -172,25 +180,23 @@ export function Roadmap() {
       <div className="legend" style={{ margin: "0 0 12px" }}>
         <span>
           <i style={{ background: "color-mix(in srgb, var(--t-ini) 30%, var(--surface))", border: "1px solid var(--t-ini)" }} />
-          Start to due date; the fill is progress
+          <Trans>Start to due date; the fill is progress</Trans>
         </span>
         <span>
-          <i
-            style={{ background: "repeating-linear-gradient(135deg, transparent 0 3px, var(--line-strong) 3px 4px)", border: "1px dashed var(--line-strong)" }}
-          />
-          Only a target period
+          <i style={{ background: "repeating-linear-gradient(135deg, transparent 0 3px, var(--line-strong) 3px 4px)", border: "1px dashed var(--line-strong)" }} />
+          <Trans>Only a target period</Trans>
         </span>
         <span>
           <i style={{ width: 2, height: 12, borderRadius: 1, background: "var(--accent)" }} />
-          Today
+          <Trans>Today</Trans>
         </span>
         <span>
           <i style={{ width: 14, height: 0, borderTop: "1.5px solid var(--icon)", borderRadius: 0 }} />
-          Blocks
+          <Trans>Blocks</Trans>
         </span>
         <span>
           <i style={{ width: 14, height: 0, borderTop: "1.5px dashed var(--blocked)", borderRadius: 0 }} />
-          Blocker ends after the blocked work starts
+          <Trans>Blocker ends after the blocked work starts</Trans>
         </span>
       </div>
       {error && (
@@ -200,19 +206,18 @@ export function Roadmap() {
       )}
       {tasks !== null && rows.length === 0 ? (
         <p className="muted">
-          No{" "}
-          {types
-            .filter((t) => t.planning)
-            .map((t) => t.name.toLowerCase())
-            .join(" or ") || "tasks of a planning type"}{" "}
-          yet. Mark a type as a planning type in admin to put its tasks on the roadmap.
+          {planning ? (
+            <Trans>Nothing to show yet. The roadmap has tasks of the types {planning}.</Trans>
+          ) : (
+            <Trans>The roadmap has tasks of planning types, and there are no such types.</Trans>
+          )}
         </p>
       ) : (
         <div className="rm">
           <div className="rm-grid">
             <div className="rm-left">
               <div className="rm-head" style={{ padding: "0 12px 8px", fontSize: 12, fontWeight: 600, color: "var(--muted)" }}>
-                Task
+                <Trans>Task</Trans>
               </div>
               {rows.map((r) => (
                 <div key={r.task.id} className="rm-row" style={{ paddingLeft: 12 + r.depth * 24 }}>
@@ -220,7 +225,7 @@ export function Roadmap() {
                     <button
                       type="button"
                       className="twist"
-                      aria-label={closed.has(r.task.id) ? "Expand" : "Collapse"}
+                      aria-label={closed.has(r.task.id) ? t`Expand` : t`Collapse`}
                       aria-expanded={!closed.has(r.task.id)}
                       onClick={() => setClosed((s) => (s.delete(r.task.id) ? new Set(s) : new Set(s).add(r.task.id)))}
                     >
@@ -236,7 +241,7 @@ export function Roadmap() {
                   </a>
                   {closed.has(r.task.id) && (
                     <span className="muted" style={{ fontSize: 12 }}>
-                      {r.children} more
+                      <Trans>{r.children} more</Trans>
                     </span>
                   )}
                   <span style={{ marginLeft: "auto" }}>{r.task.assigneeId && <Avatar id={r.task.assigneeId} name={names(r.task.assigneeId)} />}</span>
@@ -262,7 +267,7 @@ export function Roadmap() {
         </div>
       )}
       <p className="muted" style={{ fontSize: 12, marginTop: 10 }}>
-        Drag a bar or its ends to change dates. Rows show the top-most task of each planning type; collapsing a row keeps its own bar.
+        <Trans>Drag a bar or its ends to change dates.</Trans>
       </p>
     </>
   );
@@ -283,7 +288,10 @@ function Timeline(props: {
   onError: (e: string) => void;
   onSaved: () => void;
 }) {
-  const { height, start, end, months, periods, rows, spans, rowOf, blocks, pct, zoom } = props;
+  const { t } = useLingui();
+  const words = useWords();
+  const monthName = new Intl.DateTimeFormat(useFormat().locale, { month: props.zoom === "year" ? "short" : "long", timeZone: "UTC" });
+  const { height, start, end, months, periods, rows, spans, rowOf, blocks, pct } = props;
   const box = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<{ id: string; mode: "move" | "start" | "end"; x: number; dx: number } | null>(null);
   const days = (dx: number) => {
@@ -340,12 +348,9 @@ function Timeline(props: {
       <div className="rm-months" style={{ display: "block" }}>
         {months.map((m, i) => {
           const next = addMonths(m, 1);
-          const label = new Date(m).toLocaleDateString(undefined, { month: zoom === "year" ? "short" : "long", timeZone: "UTC" });
+          const label = monthName.format(m);
           return (
-            <span
-              key={m}
-              style={{ position: "absolute", top: 0, bottom: 0, left: `${pct(m)}%`, width: `${pct(next) - pct(m)}%`, borderLeft: i === 0 ? 0 : undefined }}
-            >
+            <span key={m} style={{ position: "absolute", top: 0, bottom: 0, left: `${pct(m)}%`, width: `${pct(next) - pct(m)}%`, borderLeft: i === 0 ? 0 : undefined }}>
               {label}
             </span>
           );
@@ -371,7 +376,7 @@ function Timeline(props: {
             key={r.task.id}
             className={`rm-bar${ini ? " ini" : ""}${s.faint ? " faint" : ""}${drag?.id === r.task.id ? " dragging" : ""}`}
             style={{ top: y(i) - 11, left: `${l}%`, width: `${w}%` }}
-            title={`${r.task.key} ${r.task.title}: ${iso(s.from)} to ${iso(s.to - day)}`}
+            title={`${r.task.key} ${r.task.title}: ${words.range(iso(s.from), iso(s.to - day))}`}
             onPointerDown={(e) => {
               const rect = e.currentTarget.getBoundingClientRect();
               const mode = e.clientX - rect.left < 8 ? "start" : rect.right - e.clientX < 8 ? "end" : "move";
@@ -380,11 +385,11 @@ function Timeline(props: {
             }}
           >
             {!s.faint && <i style={{ width: `${done}%` }} />}
-            <span>{s.label ?? `${done}%`}</span>
+            <span style={l < 0 ? { paddingLeft: `calc(${(-l / w) * 100}% + 8px)` } : undefined}>{s.label ?? `${done}%`}</span>
           </div>
         );
       })}
-      {today >= start && today < end && <div className="rm-today" style={{ left: `${pct(today)}%` }} title="Today" />}
+      {today >= start && today < end && <div className="rm-today" style={{ left: `${pct(today)}%` }} title={t`Today`} />}
       <svg className="rm-deps" width="100%" height={height} aria-hidden="true">
         {blocks.map(([a, b]) => {
           const sa = moved(a);
@@ -406,7 +411,7 @@ function Timeline(props: {
         {blocks.map(([a, b]) => {
           const ra = rows[rowOf.get(a) ?? -1]?.task;
           const rb = rows[rowOf.get(b) ?? -1]?.task;
-          return ra && rb ? <span key={a + b}>{`${ra.key} blocks ${rb.key}. `}</span> : null;
+          return ra && rb ? <span key={a + b}>{t`${ra.key} blocks ${rb.key}. `}</span> : null;
         })}
       </div>
     </div>

@@ -345,7 +345,7 @@ WHERE tenant_id = $1 AND ancestor_id = $2 AND count <> 0`), tenant.From(ctx), id
 func (t *Tracker) CreateTask(ctx context.Context, nt NewTask) (Task, error) {
 	nt.Title = strings.TrimSpace(nt.Title)
 	if nt.Title == "" {
-		return Task{}, fmt.Errorf("%w: empty title", ErrInvalid)
+		return Task{}, refuse("title", "Max", 300)
 	}
 	if err := t.checkDescription(nt.Description); err != nil {
 		return Task{}, err
@@ -360,7 +360,7 @@ func (t *Tracker) CreateTask(ctx context.Context, nt NewTask) (Task, error) {
 			}
 			nt.ParentID = parent.ID
 			if parent.Archived {
-				return fmt.Errorf("%w: %w", ErrInvalid, errArchivedParent)
+				return refuse("archived_parent")
 			}
 			if nt.ProjectID == "" {
 				nt.ProjectID = parent.ProjectID
@@ -382,7 +382,7 @@ func (t *Tracker) CreateTask(ctx context.Context, nt NewTask) (Task, error) {
 			return err
 		}
 		if parent.ID != "" && level < parent.level {
-			return fmt.Errorf("%w: a %s can't be a child of a %s", ErrInvalid, nt.TypeID, parent.TypeID)
+			return refuse("above_parent")
 		}
 		if nt.StatusID == "" {
 			if err := tx.QueryRowContext(ctx, t.q(`SELECT id FROM tracker_statuses WHERE tenant_id = $1 AND category = 'todo' ORDER BY position, id LIMIT 1`),
@@ -743,7 +743,7 @@ func (u *update) parent(ctx context.Context, p Patch) error {
 		}
 		to = parent.ID
 		if parent.Archived {
-			return fmt.Errorf("%w: %w", ErrInvalid, errArchivedParent)
+			return refuse("archived_parent")
 		}
 		if parent.ProjectID != u.cur.ProjectID {
 			if err := u.t.can(ctx, u.tx, PermEdit, projectScope(parent.ProjectID)); err != nil {
@@ -751,13 +751,13 @@ func (u *update) parent(ctx context.Context, p Patch) error {
 			}
 		}
 		if u.cur.level < parent.level {
-			return fmt.Errorf("%w: a %s can't be a child of a %s", ErrInvalid, u.cur.TypeID, parent.TypeID)
+			return refuse("above_parent")
 		}
 		var one int
 		err = u.tx.QueryRowContext(ctx, u.t.q(`SELECT 1 FROM tracker_closure WHERE tenant_id = $1 AND ancestor_id = $2 AND descendant_id = $3`),
 			u.tenantID, u.cur.ID, parent.ID).Scan(&one)
 		if err == nil {
-			return fmt.Errorf("%w: a task can't be moved under its own subtree", ErrInvalid)
+			return refuse("own_subtree")
 		}
 		if !errors.Is(err, sql.ErrNoRows) {
 			return err
@@ -802,10 +802,10 @@ func (u *update) typ(ctx context.Context, p Patch) error {
 		return err
 	}
 	if parentLevel.Valid && level < int(parentLevel.Int64) {
-		return fmt.Errorf("%w: a %s would sit above its parent", ErrInvalid, *p.TypeID)
+		return refuse("above_parent")
 	}
 	if childLevel.Valid && level > int(childLevel.Int64) {
-		return fmt.Errorf("%w: a %s would sit below its children", ErrInvalid, *p.TypeID)
+		return refuse("below_children")
 	}
 	if err := u.set(ctx, "type_id", *p.TypeID); err != nil {
 		return err
@@ -895,7 +895,7 @@ func (u *update) text(ctx context.Context, p Patch) error {
 	if p.Title != nil {
 		title = strings.TrimSpace(*p.Title)
 		if title == "" {
-			return fmt.Errorf("%w: empty title", ErrInvalid)
+			return refuse("title", "Max", 300)
 		}
 	}
 	if p.Description != nil {
@@ -1040,7 +1040,7 @@ WHERE tenant_id = $1 AND task_id = $2 ORDER BY from_seq`), tenantID, r.ID)
 // caps it in characters, markdown in bytes.
 func (t *Tracker) checkDescription(desc string) error {
 	if err := t.md.Check(desc); err != nil {
-		return fmt.Errorf("%w: %w", ErrInvalid, err)
+		return refuse("too_long")
 	}
 	return nil
 }

@@ -9,54 +9,10 @@ import (
 	"github.com/iszla/tegel/modules/authz"
 )
 
-// Member is a member of the tenant, with their name from People ("" when
-// People doesn't know them).
-type Member struct {
-	ID, Name string
-}
-
 // Access is a role a subject ("user:<id>", "group:<id>" or
 // authz.Everyone) holds on a project.
 type Access struct {
 	Subject, Role string
-}
-
-// Members lists the tenant's members. The caller needs PermAdmin.
-func (t *Tracker) Members(ctx context.Context) ([]Member, error) {
-	if err := t.can(ctx, t.db, PermAdmin, authz.All); err != nil {
-		return nil, err
-	}
-	ids, err := t.az.Members(ctx)
-	if err != nil {
-		return nil, err
-	}
-	people, err := t.people.Get(ctx, ids)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]Member, 0, len(ids))
-	for _, id := range ids {
-		out = append(out, Member{ID: id, Name: people[id].Name})
-	}
-	return out, nil
-}
-
-// AddMember adds a user to the tenant; public projects open up to them at
-// once. The caller needs PermAdmin.
-func (t *Tracker) AddMember(ctx context.Context, user string) error {
-	if err := t.can(ctx, t.db, PermAdmin, authz.All); err != nil {
-		return err
-	}
-	return authzError(t.az.AddMember(ctx, user))
-}
-
-// RemoveMember removes a user, with their grants and group memberships.
-// The last owner can't be removed. The caller needs PermAdmin.
-func (t *Tracker) RemoveMember(ctx context.Context, user string) error {
-	if err := t.can(ctx, t.db, PermAdmin, authz.All); err != nil {
-		return err
-	}
-	return authzError(t.az.RemoveMember(ctx, user))
 }
 
 // ProjectAccess lists the tracker roles held on a project. The caller
@@ -156,34 +112,8 @@ func authzError(err error) error {
 	switch {
 	case err == nil:
 		return nil
-	case errors.Is(err, authz.ErrLastOwner):
-		return fmt.Errorf("%w: %w", ErrConflict, err)
 	case errors.Is(err, authz.ErrInvalid), errors.Is(err, authz.ErrUnknownRole), errors.Is(err, authz.ErrUnknownGroup), errors.Is(err, authz.ErrNotMember):
 		return fmt.Errorf("%w: %w", ErrInvalid, err)
 	}
 	return err
-}
-
-// Me is the caller, with what they may do across the tenant.
-type Me struct {
-	ID, Name                 string
-	Admin, CanCreateProjects bool
-}
-
-// Me returns the caller.
-func (t *Tracker) Me(ctx context.Context) (Me, error) {
-	me := Me{ID: actor(ctx)}
-	if err := t.ensure(ctx); err != nil {
-		return me, err
-	}
-	people, err := t.people.Get(ctx, []string{me.ID})
-	if err != nil {
-		return me, err
-	}
-	me.Name = people[me.ID].Name
-	if me.Admin, err = t.az.Can(ctx, PermAdmin, authz.All); err != nil {
-		return me, err
-	}
-	me.CanCreateProjects, err = t.az.Can(ctx, PermCreateProject, authz.All)
-	return me, err
 }

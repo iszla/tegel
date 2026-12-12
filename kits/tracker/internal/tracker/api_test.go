@@ -12,10 +12,13 @@ import (
 	"testing"
 
 	"github.com/iszla/tegel/kits/tracker/internal/tracker"
+	"github.com/iszla/tegel/kits/tracker/internal/workspace"
+	"github.com/iszla/tegel/kits/tracker/locales"
 	"github.com/iszla/tegel/kits/tracker/migrations"
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/authz"
 	"github.com/iszla/tegel/modules/db/sqlite"
+	"github.com/iszla/tegel/modules/i18n"
 	"github.com/iszla/tegel/modules/inbox"
 	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/openapi"
@@ -74,12 +77,13 @@ func startAPI(t *testing.T) api {
 	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_PATH="+filepath.Join(dir, "tracker.db"), "TEGEL_STORAGE_ROOT="+filepath.Join(dir, "data")))
 	d := sqlite.New(app)
 	migrate.New(app, d, migrations.FS)
-	tenant.New(app)
+	tenants := tenant.New(app)
 	tokens := auth.NewTokens(app, d)
 	auth.New(app, tokens, bearer{})
 	az := authz.New(app, d)
 	ib := inbox.New(app, d, az)
-	tracker.New(app, tracker.Deps{DB: d, Authz: az, Inbox: ib, Tokens: tokens, Attachments: storage.New(app).Dir("attachments"), People: fakePeople{"olle": "Olle", "anna": "Anna", "eve": "Eve"}, SignInURL: "/auth/login", API: openapi.New(app)})
+	ws := workspace.New(app, workspace.Deps{DB: d, Authz: az, Inbox: ib, Tenants: tenants, Texts: i18n.New(app, locales.FS), API: openapi.New(app), People: fakePeople{"olle": "Olle", "anna": "Anna", "eve": "Eve"}})
+	tracker.New(app, tracker.Deps{Workspace: ws, Tokens: tokens, Attachments: storage.New(app).Dir("attachments")})
 	srv := tegeltest.Start(t, app)
 	ctx := tenant.With(context.Background(), "default")
 	for _, u := range []string{"olle", "anna"} {
@@ -96,7 +100,7 @@ func startAPI(t *testing.T) api {
 func TestAPIIsForMembersOnly(t *testing.T) {
 	a := startAPI(t)
 	// eve is a user of the service, but not a member of the tenant.
-	for _, path := range []string{"/api/tracker/me", "/api/tracker/statuses", "/api/tracker/types", "/api/tracker/people?q=e", "/api/tracker/people?ids=olle"} {
+	for _, path := range []string{"/api/tracker/statuses", "/api/tracker/types", "/api/tracker/people?q=e", "/api/tracker/people?ids=olle"} {
 		if s := a.do(http.MethodGet, path, "eve", nil, nil); s != http.StatusForbidden {
 			t.Errorf("non-member GET %s: %d", path, s)
 		}
@@ -114,13 +118,6 @@ func TestAPI(t *testing.T) {
 	a := startAPI(t)
 	if s := a.do(http.MethodGet, "/api/tracker/projects", "", nil, nil); s != http.StatusUnauthorized {
 		t.Fatalf("anonymous: %d", s)
-	}
-	var me tracker.MeDTO
-	if s := a.do(http.MethodGet, "/api/tracker/me", "olle", nil, &me); s != 200 || me.ID != "olle" || me.Name != "Olle" || !me.Admin || !me.CanCreateProjects {
-		t.Fatalf("me olle %d %+v", s, me)
-	}
-	if s := a.do(http.MethodGet, "/api/tracker/me", "anna", nil, &me); s != 200 || me.Admin || me.CanCreateProjects {
-		t.Fatalf("me anna %d %+v", s, me)
 	}
 	var people []tracker.PersonDTO
 	if s := a.do(http.MethodGet, "/api/tracker/people?ids=olle,anna,ghost", "anna", nil, &people); s != 200 || len(people) != 2 || people[0].ID != "anna" || people[1].Name != "Olle" {
@@ -321,19 +318,6 @@ func TestAPI(t *testing.T) {
 		t.Fatalf("projects %d %+v", s, projects)
 	}
 
-	var members []tracker.MemberDTO
-	if s := a.do(http.MethodGet, "/api/tracker/members", "anna", nil, nil); s != http.StatusForbidden {
-		t.Fatalf("member lists members: %d", s)
-	}
-	if s := a.do(http.MethodPost, "/api/tracker/members", "olle", map[string]any{"id": "cleo"}, nil); s != http.StatusNoContent {
-		t.Fatalf("add member %d", s)
-	}
-	if s := a.do(http.MethodGet, "/api/tracker/members", "olle", nil, &members); s != 200 || len(members) != 3 || members[0].Name != "Anna" {
-		t.Fatalf("members %d %+v", s, members)
-	}
-	if s := a.do(http.MethodDelete, "/api/tracker/members/olle", "olle", nil, nil); s != http.StatusConflict {
-		t.Fatalf("remove last owner: %d", s)
-	}
 	if s := a.do(http.MethodPut, "/api/tracker/projects/SEC/access", "olle", map[string]any{"subject": "user:anna", "role": "tracker-viewer"}, nil); s != http.StatusNoContent {
 		t.Fatalf("set role %d", s)
 	}
@@ -356,11 +340,44 @@ func TestAPI(t *testing.T) {
 	}
 }
 
-// The app asks, before anyone is signed in, whether to show a password
-// form or send people to the OpenID provider.
-func TestSignInIsPublic(t *testing.T) {
-	var got tracker.SignInDTO
-	if s := startAPI(t).do(http.MethodGet, "/api/tracker/signin", "", nil, &got); s != http.StatusOK || got.URL != "/auth/login" {
-		t.Fatalf("%d %+v", s, got)
+// What somebody can run into is explained in their language, and notices
+// lead into the workspace.
+func TestTrackerInTheWorkspace(t *testing.T) {
+	a := startAPI(t)
+	if s := a.do(http.MethodPut, "/api/workspace/me", "olle", map[string]any{"language": "sv", "theme": "", "email": ""}, nil); s != http.StatusNoContent {
+		t.Fatalf("choose Swedish: %d", s)
 	}
+	ask := func(method, path, user, body string) tegeltest.Response {
+		req := a.srv.NewRequest(method, path, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+user)
+		return a.srv.Do(req)
+	}
+	if res := ask(http.MethodPost, "/api/tracker/projects", "olle", `{"key":"BE","name":"Backend"}`); res.Status != http.StatusCreated {
+		t.Fatalf("%d %s", res.Status, res.Body)
+	}
+	if res := ask(http.MethodPost, "/api/tracker/projects", "olle", `{"key":"BE","name":"Igen"}`); res.Status != http.StatusConflict || !strings.Contains(res.Body, "Nyckeln BE används redan.") {
+		t.Fatalf("%d %s", res.Status, res.Body)
+	}
+	if res := ask(http.MethodPost, "/api/tracker/tasks", "anna", `{"projectId":"`+project(t, a, "BE").ID+`","typeId":"task","title":"Login","assigneeId":"olle"}`); res.Status != http.StatusCreated {
+		t.Fatalf("%d %s", res.Status, res.Body)
+	}
+	if res := ask(http.MethodGet, "/api/workspace/inbox", "olle", ""); !strings.Contains(res.Body, `"path":"tracker/tasks/BE-1"`) || !strings.Contains(res.Body, `"kind":"tracker.assigned"`) {
+		t.Fatalf("inbox %s", res.Body)
+	}
+	if res := ask(http.MethodGet, "/api/workspace/search?q=be-1", "olle", ""); !strings.Contains(res.Body, `{"kind":"task","hits":[{"title":"Login","detail":"BE-1","path":"tracker/tasks/BE-1"}]}`) {
+		t.Fatalf("search %s", res.Body)
+	}
+	if res := ask(http.MethodGet, "/api/workspace/me", "olle", ""); !strings.Contains(res.Body, `"tracker.admin"`) || !strings.Contains(res.Body, `"tracker.project.create"`) {
+		t.Fatalf("an owner's permissions %s", res.Body)
+	}
+}
+
+func project(t *testing.T, a api, key string) tracker.ProjectDTO {
+	t.Helper()
+	var p tracker.ProjectDTO
+	if s := a.do(http.MethodGet, "/api/tracker/projects/"+key, "olle", nil, &p); s != http.StatusOK {
+		t.Fatalf("project %s: %d", key, s)
+	}
+	return p
 }

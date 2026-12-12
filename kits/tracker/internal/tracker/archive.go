@@ -3,8 +3,6 @@ package tracker
 import (
 	"context"
 	"database/sql"
-	"errors"
-	"fmt"
 )
 
 // Archive archives (or, with archived false, restores) a task and its
@@ -65,7 +63,7 @@ WHERE c.tenant_id = $1 AND c.ancestor_id = $2`), tenantID, root.ID)
 				return err
 			}
 			if parentMS != 0 {
-				return fmt.Errorf("%w: %w", ErrInvalid, errArchivedParent)
+				return refuse("archived_parent")
 			}
 		}
 		stamp := int64(0)
@@ -156,5 +154,3 @@ func (t *Tracker) ArchiveProject(ctx context.Context, id string, archived bool) 
 		return nil
 	})
 }
-
-var errArchivedParent = errors.New("the parent is archived")

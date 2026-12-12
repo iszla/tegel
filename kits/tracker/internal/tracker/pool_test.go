@@ -10,7 +10,8 @@ import (
 
 	"github.com/iszla/tegel/core"
 	"github.com/iszla/tegel/kits/tracker/internal/tracker"
-	"github.com/iszla/tegel/modules/authz"
+	"github.com/iszla/tegel/kits/tracker/internal/workspace"
+	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/db"
 	"github.com/iszla/tegel/modules/db/sqlite"
 	"github.com/iszla/tegel/modules/jobs"
@@ -25,18 +26,18 @@ import (
 // deadline.
 const smallPool, callers = 2, 8
 
-// poolPeople reads through the pool like UserPeople does.
+// poolPeople reads through the pool like the service's users do.
 type poolPeople struct {
 	db *db.DB
 	fakePeople
 }
 
-func (p poolPeople) Get(ctx context.Context, ids []string) (map[string]tracker.Person, error) {
+func (p poolPeople) People(ctx context.Context, ids []string) (map[string]auth.Person, error) {
 	var one int
 	if err := p.db.QueryRowContext(ctx, `SELECT 1`).Scan(&one); err != nil {
 		return nil, err
 	}
-	return p.fakePeople.Get(ctx, ids)
+	return p.fakePeople.People(ctx, ids)
 }
 
 // startSmallPool starts a world on a pool of smallPool connections, with
@@ -50,8 +51,8 @@ func startSmallPool(t *testing.T) *world {
 	dir := t.TempDir()
 	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_PATH="+filepath.Join(dir, "tracker.db"), "TEGEL_STORAGE_ROOT="+filepath.Join(dir, "data"),
 		fmt.Sprintf("TEGEL_DB_POOL_MAX_OPEN_CONNS=%d", smallPool), "TEGEL_KEYRING_KEYS=k1="+key))
-	people := func(_ *core.App, d *db.DB, _ *authz.Authz, deps *tracker.Deps) {
-		deps.People = poolPeople{d, deps.People.(fakePeople)}
+	people := func(_ *core.App, ws *workspace.Deps, _ *tracker.Deps) {
+		ws.People = poolPeople{ws.DB, ws.People.(fakePeople)}
 	}
 	return newWorldOn(t, startWith(t, app, sqlite.New(app), people, withHooks(jobs.PollInterval(time.Hour))))
 }

@@ -216,7 +216,7 @@ func checkBudget(f Filter) error {
 	case c.values > maxFilterTotalValues:
 		return fmt.Errorf("%w: a filter has at most %d values", ErrInvalid, maxFilterTotalValues)
 	case c.words > maxFilterWords:
-		return fmt.Errorf("%w: a filter searches at most %d words", ErrInvalid, maxFilterWords)
+		return refuse("search_words", "Max", maxFilterWords)
 	}
 	return nil
 }

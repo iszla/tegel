@@ -35,7 +35,7 @@ func (t *Tracker) SaveView(ctx context.Context, v SavedView) (SavedView, error) 
 	v.Name = strings.TrimSpace(v.Name)
 	switch {
 	case v.Name == "" || len(v.Name) > 80:
-		return v, fmt.Errorf("%w: a view needs a name of 1-80 bytes", ErrInvalid)
+		return v, refuse("name", "Max", 80)
 	case len(v.Query) > maxViewQuery:
 		return v, fmt.Errorf("%w: query over %d bytes", ErrInvalid, maxViewQuery)
 	}

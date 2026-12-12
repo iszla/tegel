@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { useFormat } from "../workspace";
 
 // Small SVG charts for reports. Marks stretch in an SVG; text stays HTML
 // so it never scales (see .plot in ui.css). Every chart has a hover layer
@@ -16,20 +17,27 @@ export function niceTicks(max: number): number[] {
   return out;
 }
 
-const fmt = (n: number) => (Math.round(n * 10) / 10).toLocaleString();
+// Quantity writes a value with its unit, "3 tasks".
+type Quantity = (n: number) => string;
+
+function useNumber() {
+  const f = useFormat();
+  return (n: number) => f.number(Math.round(n * 10) / 10);
+}
 
 function Frame(props: { ticks: number[]; labels: string[]; height?: number; children: ReactNode; ends?: ReactNode; xEvery?: number }) {
+  const fmt = useNumber();
   const top = props.ticks[props.ticks.length - 1];
   const every = props.xEvery ?? Math.max(1, Math.ceil(props.labels.length / 7));
   const n = props.labels.length;
   return (
     <div className="plot">
       <div className="plot-area" style={{ height: props.height ?? 260 }}>
-        {props.ticks.map((t) => (
-          <span key={t}>
-            <i style={{ position: "absolute", left: 0, right: 0, top: `${100 - (t / top) * 100}%`, borderTop: "1px solid var(--grid)" }} />
-            <span className="ax-y" style={{ top: `${100 - (t / top) * 100}%` }}>
-              {fmt(t)}
+        {props.ticks.map((x) => (
+          <span key={x}>
+            <i style={{ position: "absolute", left: 0, right: 0, top: `${100 - (x / top) * 100}%`, borderTop: "1px solid var(--grid)" }} />
+            <span className="ax-y" style={{ top: `${100 - (x / top) * 100}%` }}>
+              {fmt(x)}
             </span>
           </span>
         ))}
@@ -98,7 +106,8 @@ export function Legend({ series }: { series: { name: string; colour: string; das
 const x = (i: number, n: number) => (n === 1 ? 50 : (i / (n - 1)) * 100);
 
 // StackedArea stacks series bottom-up (first series at the bottom).
-export function StackedArea({ series, labels, unit, label }: { series: Series[]; labels: string[]; unit: string; label: string }) {
+export function StackedArea({ series, labels, unit, label }: { series: Series[]; labels: string[]; unit: Quantity; label: string }) {
+  const fmt = useNumber();
   const n = labels.length;
   const totals = labels.map((_, i) => series.reduce((s, x) => s + x.values[i], 0));
   const ticks = niceTicks(Math.max(...totals, 0));
@@ -132,31 +141,18 @@ export function StackedArea({ series, labels, unit, label }: { series: Series[];
       >
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           {shapes.map(({ s, points }) => (
-            <polygon
-              key={s.name}
-              points={points}
-              fill={s.colour}
-              fillOpacity={0.85}
-              stroke="var(--surface)"
-              strokeWidth={2}
-              vectorEffect="non-scaling-stroke"
-            />
+            <polygon key={s.name} points={points} fill={s.colour} fillOpacity={0.85} stroke="var(--surface)" strokeWidth={2} vectorEffect="non-scaling-stroke" />
           ))}
         </svg>
-        {at !== null && (
-          <Tip
-            x={x(at, n)}
-            title={labels[at]}
-            rows={[...series].reverse().map((s) => ({ name: s.name, colour: s.colour, value: `${fmt(s.values[at])} ${unit}` }))}
-          />
-        )}
+        {at !== null && <Tip x={x(at, n)} title={labels[at]} rows={[...series].reverse().map((s) => ({ name: s.name, colour: s.colour, value: unit(s.values[at]) }))} />}
       </Frame>
     </div>
   );
 }
 
 // Lines draws each series as a 2px line; dashed series are references.
-export function Lines({ series, labels, unit, label, dashed = [] }: { series: Series[]; labels: string[]; unit: string; label: string; dashed?: string[] }) {
+export function Lines({ series, labels, unit, label, dashed = [] }: { series: Series[]; labels: string[]; unit: Quantity; label: string; dashed?: string[] }) {
+  const fmt = useNumber();
   const n = labels.length;
   const ticks = niceTicks(Math.max(0, ...series.flatMap((s) => s.values)));
   const top = ticks[ticks.length - 1];
@@ -187,16 +183,15 @@ export function Lines({ series, labels, unit, label, dashed = [] }: { series: Se
             />
           ))}
         </svg>
-        {at !== null && (
-          <Tip x={x(at, n)} title={labels[at]} rows={series.map((s) => ({ name: s.name, colour: s.colour, value: `${fmt(s.values[at])} ${unit}` }))} />
-        )}
+        {at !== null && <Tip x={x(at, n)} title={labels[at]} rows={series.map((s) => ({ name: s.name, colour: s.colour, value: unit(s.values[at]) }))} />}
       </Frame>
     </div>
   );
 }
 
 // Bars draws one or more series as grouped bars per label.
-export function Bars({ series, labels, unit, label }: { series: Series[]; labels: string[]; unit: string; label: string }) {
+export function Bars({ series, labels, unit, label }: { series: Series[]; labels: string[]; unit: Quantity; label: string }) {
+  const fmt = useNumber();
   const n = labels.length;
   const ticks = niceTicks(Math.max(0, ...series.flatMap((s) => s.values)));
   const top = ticks[ticks.length - 1];
@@ -206,11 +201,11 @@ export function Bars({ series, labels, unit, label }: { series: Series[]; labels
     <div role="img" aria-label={label}>
       <div className="plot">
         <div className="plot-area" style={{ height: 240 }} onPointerLeave={() => setAt(null)}>
-          {ticks.map((t) => (
-            <span key={t}>
-              <i style={{ position: "absolute", left: 0, right: 0, top: `${100 - (t / top) * 100}%`, borderTop: "1px solid var(--grid)" }} />
-              <span className="ax-y" style={{ top: `${100 - (t / top) * 100}%` }}>
-                {fmt(t)}
+          {ticks.map((x) => (
+            <span key={x}>
+              <i style={{ position: "absolute", left: 0, right: 0, top: `${100 - (x / top) * 100}%`, borderTop: "1px solid var(--grid)" }} />
+              <span className="ax-y" style={{ top: `${100 - (x / top) * 100}%` }}>
+                {fmt(x)}
               </span>
             </span>
           ))}
@@ -242,9 +237,7 @@ export function Bars({ series, labels, unit, label }: { series: Series[]; labels
                 <div key={s.name} className="tip-row">
                   <i style={{ background: s.colour }} />
                   {s.name}
-                  <b>
-                    {fmt(s.values[at])} {unit}
-                  </b>
+                  <b>{unit(s.values[at])}</b>
                 </div>
               ))}
             </div>
@@ -271,9 +264,10 @@ export function Dots(props: {
   to: number;
   refs: { name: string; value: number }[];
   xLabels: { at: number; text: string }[];
-  unit: string;
+  unit: Quantity;
   label: string;
 }) {
+  const fmt = useNumber();
   const ticks = niceTicks(Math.max(1, ...props.points.map((p) => p.y), ...props.refs.map((r) => r.value)));
   const top = ticks[ticks.length - 1];
   const px = (v: number) => ((v - props.from) / Math.max(1, props.to - props.from)) * 100;
@@ -282,11 +276,11 @@ export function Dots(props: {
     <div role="img" aria-label={props.label}>
       <div className="plot">
         <div className="plot-area" style={{ height: 260 }}>
-          {ticks.map((t) => (
-            <span key={t}>
-              <i style={{ position: "absolute", left: 0, right: 0, top: `${100 - (t / top) * 100}%`, borderTop: "1px solid var(--grid)" }} />
-              <span className="ax-y" style={{ top: `${100 - (t / top) * 100}%` }}>
-                {fmt(t)}
+          {ticks.map((x) => (
+            <span key={x}>
+              <i style={{ position: "absolute", left: 0, right: 0, top: `${100 - (x / top) * 100}%`, borderTop: "1px solid var(--grid)" }} />
+              <span className="ax-y" style={{ top: `${100 - (x / top) * 100}%` }}>
+                {fmt(x)}
               </span>
             </span>
           ))}
@@ -311,15 +305,11 @@ export function Dots(props: {
           {at !== null && props.points[at] && (
             <div
               className="tip"
-              style={
-                px(props.points[at].x) > 60 ? { right: `calc(${100 - px(props.points[at].x)}% + 10px)` } : { left: `calc(${px(props.points[at].x)}% + 10px)` }
-              }
+              style={px(props.points[at].x) > 60 ? { right: `calc(${100 - px(props.points[at].x)}% + 10px)` } : { left: `calc(${px(props.points[at].x)}% + 10px)` }}
             >
               {props.points[at].label}
               <div className="tip-row">
-                <b style={{ marginLeft: 0 }}>
-                  {fmt(props.points[at].y)} {props.unit}
-                </b>
+                <b style={{ marginLeft: 0 }}>{props.unit(props.points[at].y)}</b>
               </div>
             </div>
           )}

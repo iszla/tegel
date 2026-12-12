@@ -47,25 +47,6 @@ func TestCollaborationAPI(t *testing.T) {
 	if len(task.Labels) != 1 || task.Labels[0] != "auth" {
 		t.Fatalf("task labels %+v", task.Labels)
 	}
-
-	var page tracker.InboxPageDTO
-	if s := a.do(http.MethodGet, "/api/tracker/inbox", "olle", nil, &page); s != 200 || page.Unread != 1 || len(page.Entries) != 1 || page.Entries[0].Title != "BE-1 Login" || page.Entries[0].Kind != tracker.KindMention {
-		t.Fatalf("inbox %d %+v", s, page)
-	}
-	if s := a.do(http.MethodPost, "/api/tracker/inbox/"+page.Entries[0].ID+"/read", "olle", nil, nil); s != http.StatusNoContent {
-		t.Fatalf("read %d", s)
-	}
-	var unread tracker.UnreadDTO
-	if a.do(http.MethodGet, "/api/tracker/inbox/unread", "olle", nil, &unread); unread.Unread != 0 {
-		t.Fatalf("unread %+v", unread)
-	}
-	var prefs []tracker.InboxPrefDTO
-	if s := a.do(http.MethodGet, "/api/tracker/inbox/prefs", "olle", nil, &prefs); s != 200 || len(prefs) != 5 {
-		t.Fatalf("prefs %d %+v", s, prefs)
-	}
-	if s := a.do(http.MethodPut, "/api/tracker/inbox/prefs/nope", "olle", map[string]any{"on": true}, nil); s != 422 {
-		t.Fatalf("unknown kind %d", s)
-	}
 }
 
 func TestAttachmentAPI(t *testing.T) {

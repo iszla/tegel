@@ -28,7 +28,7 @@ ib.MarkRead(ctx, id); ib.MarkAllRead(ctx)
 prefs, _ := ib.Prefs(ctx); ib.SetPref(ctx, "tracker.watched", true)
 ```
 
-The module has no HTTP API of its own: expose it through your API's DTOs (the tracker kit serves `/api/tracker/inbox`).
+The module has no HTTP API of its own: expose it through your API's DTOs (the workspace kit serves `/api/workspace/inbox`).
 
 ## How it works
 

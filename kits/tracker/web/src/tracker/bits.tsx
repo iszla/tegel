@@ -1,9 +1,10 @@
 import type { CSSProperties, ReactNode } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Folder, Plus } from "lucide-react";
 import type { Task, TaskType } from "./api";
 import { useCatalog } from "./catalog";
-import { href } from "./nav";
-import { avatarClass, initials } from "./Shell";
+import { link } from "../workspace";
+import { avatarClass, initials } from "./colours";
 
 // TypeIcon draws a type's shape (by its id for the defaults, else by level).
 // The default types take their colour from the tokens, tuned for light and
@@ -21,8 +22,9 @@ export function TypeIcon({ type }: { type?: TaskType }) {
 // Avatar is a person's initials on a colour from their id; an empty dashed
 // circle means nobody.
 export function Avatar({ id, name, large }: { id: string; name?: string; large?: boolean }) {
+  const { t } = useLingui();
   const size = large ? " av-lg" : "";
-  if (!id) return <span className={`av av-0${size}`} title="Unassigned" aria-label="Unassigned" role="img" />;
+  if (!id) return <span className={`av av-0${size}`} title={t`Unassigned`} aria-label={t`Unassigned`} role="img" />;
   return (
     <span className={`av ${avatarClass(id)}${size}`} title={name || id} aria-label={name || id} role="img">
       {initials(name || id)}
@@ -32,18 +34,22 @@ export function Avatar({ id, name, large }: { id: string; name?: string; large?:
 
 // Progress is a bar of done descendants, with hidden ones counted apart.
 export function Progress({ task }: { task: Task }) {
+  const { t } = useLingui();
   const p = task.progress;
   if (p.total === 0 && p.hidden === 0) return null;
   const pct = p.total ? Math.round((p.done / p.total) * 100) : 0;
-  const label =
-    `${p.done} of ${p.total} done` + (p.points ? `, ${p.donePoints} of ${p.points} points` : "") + (p.hidden ? `, ${p.hidden} more you can't see` : "");
+  const label = [t`${p.done} of ${p.total} done`, p.points && t`${p.donePoints} of ${p.points} points`, p.hidden && t`${p.hidden} more you can't see`].filter(Boolean).join(", ");
   return (
     <span className="progress" title={label}>
       <span className="bar">
         <i style={{ width: `${pct}%` }} />
       </span>
       {p.done}/{p.total}
-      {p.hidden > 0 && <em className="hidden-more">+{p.hidden} hidden</em>}
+      {p.hidden > 0 && (
+        <em className="hidden-more">
+          <Trans>+{p.hidden} hidden</Trans>
+        </em>
+      )}
     </span>
   );
 }
@@ -65,21 +71,22 @@ export function State({ icon, title, children, actions }: { icon: ReactNode; tit
 
 // NoProjects is the first screen of a new tenant, or of someone in no project.
 export function NoProjects() {
+  const { t } = useLingui();
   const { me } = useCatalog();
   return (
     <State
       icon={<Folder className="ic" />}
-      title="No projects yet"
+      title={t`No projects yet`}
       actions={
         me.canCreateProjects && (
-          <a className="btn btn-primary" href={href({ name: "admin", section: "projects" })}>
+          <a className="btn btn-primary" href={link("settings/projects")}>
             <Plus className="ic" />
-            New project
+            <Trans>New project</Trans>
           </a>
         )
       }
     >
-      A project holds tasks under one key, like BE-42. {me.canCreateProjects ? "Create the first one" : "Ask an admin to add you to one"}.
+      <Trans>A project holds tasks under one key, like BE-42.</Trans> {me.canCreateProjects ? t`Create the first one.` : t`Ask somebody in charge to create one.`}
     </State>
   );
 }

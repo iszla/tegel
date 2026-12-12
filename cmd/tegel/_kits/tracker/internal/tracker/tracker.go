@@ -10,6 +10,7 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
+	"embed"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -20,26 +21,40 @@ import (
 	"time"
 
 	"github.com/iszla/tegel/core"
+	"github.com/iszla/tegel/kits/tracker/internal/workspace"
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/authz"
 	"github.com/iszla/tegel/modules/db"
+	"github.com/iszla/tegel/modules/i18n"
 	"github.com/iszla/tegel/modules/inbox"
 	"github.com/iszla/tegel/modules/jobs"
 	"github.com/iszla/tegel/modules/live"
 	"github.com/iszla/tegel/modules/markdown"
-	"github.com/iszla/tegel/modules/openapi"
 	"github.com/iszla/tegel/modules/storage"
 	"github.com/iszla/tegel/modules/tenant"
 	"github.com/iszla/tegel/modules/webhooks"
 )
 
-// Errors.
+// Errors, the workspace's: its Handle turns them into HTTP answers. What
+// somebody can run into on the screens is refused with a text in their
+// language (refuse, conflict).
 var (
-	ErrNotFound  = errors.New("tracker: not found")
-	ErrForbidden = errors.New("tracker: forbidden")
-	ErrInvalid   = errors.New("tracker: invalid")
-	ErrConflict  = errors.New("tracker: conflict")
+	ErrNotFound  = workspace.ErrNotFound
+	ErrForbidden = workspace.ErrForbidden
+	ErrInvalid   = workspace.ErrInvalid
+	ErrConflict  = workspace.ErrConflict
 )
+
+//go:embed locales/*.yaml
+var locales embed.FS
+
+func refuse(text string, pairs ...any) error {
+	return workspace.Refuse(ErrInvalid, "tracker."+text, pairs...)
+}
+
+func conflict(text string, pairs ...any) error {
+	return workspace.Refuse(ErrConflict, "tracker."+text, pairs...)
+}
 
 // Permissions the tracker checks, on a project's scope ("project:<id>") or
 // on authz.All.
@@ -76,24 +91,14 @@ const (
 	publicRole  = "tracker-member"
 )
 
-// Deps are the modules the tracker runs on, as main.go wires them.
+// Deps are the modules the tracker runs on, as main.go wires them. The
+// workspace gives it the rest: the database, people, permissions, the API,
+// live updates and notifications.
 type Deps struct {
-	DB     *db.DB
-	Authz  *authz.Authz
-	People People
-	// API gets the tracker's endpoints under /api/tracker (optional;
-	// without it, the tracker serves no endpoints). DB, Authz and People
-	// are required; New records an error for each one missing.
-	API *openapi.API
-	// Live publishes changes to open views (optional); the tracker
-	// registers its topics.
-	Live *live.Live
+	Workspace *workspace.Workspace
 	// Jobs runs the hourly reconcile (optional; without it, run Reconcile
 	// yourself).
 	Jobs *jobs.Jobs
-	// Inbox gets mentions, assignments and changes to watched tasks
-	// (optional); the tracker registers its kinds and resolver.
-	Inbox *inbox.Inbox
 	// Attachments holds files attached to tasks (optional; without it,
 	// tasks take no attachments): storage.New(app).Dir("attachments").
 	Attachments *storage.Dir
@@ -105,57 +110,57 @@ type Deps struct {
 	// apps' webhooks (optional), built with
 	// webhooks.AuthzAccess(az, tracker.PermWebhooks).
 	Webhooks *webhooks.Webhooks
-	// SignInURL is where the app sends people to sign in, with return_to
-	// (users.SignInURL()). Empty: it asks for a username and password.
-	SignInURL string
 }
 
 // Tracker is the wired tracker.
 type Tracker struct {
-	db        *db.DB
-	az        *authz.Authz
-	live      *live.Live
-	inbox     *inbox.Inbox
-	files     *storage.Dir
-	tokens    *auth.Tokens
-	hooks     *webhooks.Webhooks
-	people    People
-	signInURL string
-	md        *markdown.Markdown
-	log       *slog.Logger
-	now       func() time.Time
-	seeded    sync.Map // tenant -> true
+	ws     *workspace.Workspace
+	db     *db.DB
+	az     *authz.Authz
+	live   *live.Live
+	inbox  *inbox.Inbox
+	files  *storage.Dir
+	tokens *auth.Tokens
+	hooks  *webhooks.Webhooks
+	md     *markdown.Markdown
+	log    *slog.Logger
+	now    func() time.Time
+	seeded sync.Map // tenant -> true
 }
 
-// New wires the tracker.
+// New wires the tracker into the workspace. Who sees and changes a
+// project's tasks is decided on each project; the workspace's roles only
+// say who may start one, and owners may do everything.
 func New(app *core.App, d Deps) *Tracker {
 	t := &Tracker{
-		db: d.DB, az: d.Authz, live: d.Live, inbox: d.Inbox, files: d.Attachments, tokens: d.Tokens, hooks: d.Webhooks, people: d.People, signInURL: d.SignInURL, log: app.Logger("tracker"), now: time.Now,
+		files: d.Attachments, tokens: d.Tokens, hooks: d.Webhooks, log: app.Logger("tracker"), now: time.Now,
 		md: markdown.New(markdown.WithReferences(markdown.Reference{Pattern: taskKeyPattern})),
 	}
-	if d.DB == nil {
-		app.AddError(errors.New("tracker: Deps.DB is required"))
+	if d.Workspace == nil {
+		app.AddError(errors.New("tracker: Deps.Workspace is required"))
+		return t
 	}
-	if d.Authz == nil {
-		app.AddError(errors.New("tracker: Deps.Authz is required"))
-	}
-	if d.People == nil {
-		app.AddError(errors.New("tracker: Deps.People is required (tracker.UserPeople(users) for tegel's users)"))
-	}
-	if d.API != nil {
-		t.registerAPI(d.API)
+	t.ws = d.Workspace
+	t.db, t.az, t.live, t.inbox = t.ws.DB, t.ws.Authz, t.ws.Live, t.ws.Inbox
+	t.ws.AddTexts(locales)
+	t.ws.Allow(workspace.Owner, PermAdmin)
+	t.ws.Allow(workspace.Staff, PermCreateProject)
+	t.wireSearch()
+	if t.ws.API != nil {
+		t.registerAPI(t.ws.API)
 		if d.Attachments != nil {
 			app.Routes(t.uploadRoute)
 		}
 		app.Routes(t.csvRoute)
 	}
-	if d.Live != nil {
-		d.Live.Topics(liveTopics()...)
+	app.Routes(oldLinks)
+	if t.live != nil {
+		t.live.Topics(liveTopics()...)
 	}
-	if d.Inbox != nil {
-		d.Inbox.Kinds(inboxKinds()...)
-		d.Inbox.Source("task:", t.resolveTasks)
-		d.Inbox.Source("app:", t.resolveApps)
+	if t.inbox != nil {
+		t.inbox.Kinds(inboxKinds()...)
+		t.inbox.Source("task:", t.resolveTasks)
+		t.inbox.Source("app:", t.resolveApps)
 	}
 	if d.Webhooks != nil {
 		d.Webhooks.OnDisabled(t.appDisabled)
@@ -165,6 +170,18 @@ func New(app *core.App, d Deps) *Tracker {
 		d.Jobs.Every("tracker-period-start", time.Hour, t.periodStartsAll)
 	}
 	return t
+}
+
+// companyTexts are in the company's language, for what everybody sees.
+func (t *Tracker) companyTexts(ctx context.Context) (*i18n.Printer, error) {
+	company, err := t.ws.Company(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if company.Language == "" {
+		return t.ws.Texts.For(ctx), nil
+	}
+	return t.ws.Texts.In(company.Language), nil
 }
 
 var (
@@ -190,12 +207,7 @@ func newID(prefix string) string {
 func (t *Tracker) millis() int64 { return t.now().UnixMilli() }
 
 // actor is the signed-in user's id, or "" for none.
-func actor(ctx context.Context) string {
-	if p, ok := auth.From(ctx); ok {
-		return p.Subject
-	}
-	return ""
-}
+func actor(ctx context.Context) string { return workspace.UserID(ctx) }
 
 // checker answers the caller's permission questions.
 type checker interface {
@@ -286,6 +298,10 @@ func (t *Tracker) ensure(ctx context.Context) error {
 			}
 		}
 	}
+	texts, err := t.companyTexts(ctx)
+	if err != nil {
+		return err
+	}
 	err = t.db.Tx(ctx, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_tenants (tenant_id, created_ms) VALUES ($1, $2)
 ON CONFLICT (tenant_id) DO NOTHING`), tenantID, t.millis())
@@ -297,7 +313,7 @@ ON CONFLICT (tenant_id) DO NOTHING`), tenantID, t.millis())
 		}
 		for i, ty := range defaultTypes() {
 			if _, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_types (tenant_id, id, name, icon, color, level, planning, position)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`), tenantID, ty.ID, ty.Name, ty.Icon, ty.Color, ty.Level, flag(ty.Planning), i); err != nil {
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`), tenantID, ty.ID, texts.T("tracker.type_"+ty.ID), ty.Icon, ty.Color, ty.Level, flag(ty.Planning), i); err != nil {
 				return err
 			}
 		}
@@ -309,7 +325,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`), tenantID, ty.ID, ty.Name, ty.Icon, ty
 		}
 		for i, s := range defaultStatuses() {
 			if _, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_statuses (tenant_id, id, name, category, position)
-VALUES ($1, $2, $3, $4, $5)`), tenantID, s.ID, s.Name, s.Category, i); err != nil {
+VALUES ($1, $2, $3, $4, $5)`), tenantID, s.ID, texts.T("tracker.status_"+s.ID), s.Category, i); err != nil {
 				return err
 			}
 		}

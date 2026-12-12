@@ -11,11 +11,14 @@ import (
 
 	"github.com/iszla/tegel/core"
 	"github.com/iszla/tegel/kits/tracker/internal/tracker"
+	"github.com/iszla/tegel/kits/tracker/internal/workspace"
+	"github.com/iszla/tegel/kits/tracker/locales"
 	"github.com/iszla/tegel/kits/tracker/migrations"
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/authz"
 	"github.com/iszla/tegel/modules/db"
 	"github.com/iszla/tegel/modules/db/sqlite"
+	"github.com/iszla/tegel/modules/i18n"
 	"github.com/iszla/tegel/modules/inbox"
 	"github.com/iszla/tegel/modules/jobs"
 	"github.com/iszla/tegel/modules/keyring"
@@ -28,48 +31,53 @@ import (
 )
 
 type env struct {
-	t  testing.TB
-	db *db.DB
-	tr *tracker.Tracker
-	az *authz.Authz
-	ib *inbox.Inbox
+	srv *tegeltest.Server
+	t   testing.TB
+	db  *db.DB
+	ws  *workspace.Workspace
+	tr  *tracker.Tracker
+	az  *authz.Authz
+	ib  *inbox.Inbox
 	// tokens issues app tokens.
 	tokens *auth.Tokens
 }
 
 // startOption adds to the wiring of a test env.
-type startOption func(app *core.App, d *db.DB, az *authz.Authz, deps *tracker.Deps)
+type startOption func(app *core.App, ws *workspace.Deps, deps *tracker.Deps)
 
 // withHooks wires webhooks (the env needs a keyring key).
 func withHooks(opts ...jobs.QueueOption) startOption {
-	return func(app *core.App, d *db.DB, az *authz.Authz, deps *tracker.Deps) {
-		deps.Webhooks = webhooks.New(app, d, jobs.New(app, jobs.WithStore(jobs.NewSQLStore(d))), keyring.New(app), webhooks.AuthzAccess(az, tracker.PermWebhooks), webhooks.WithQueueOptions(opts...))
+	return func(app *core.App, ws *workspace.Deps, deps *tracker.Deps) {
+		deps.Webhooks = webhooks.New(app, ws.DB, jobs.New(app, jobs.WithStore(jobs.NewSQLStore(ws.DB))), keyring.New(app), webhooks.AuthzAccess(ws.Authz, tracker.PermWebhooks), webhooks.WithQueueOptions(opts...))
 	}
 }
 
+// fakePeople are the service's users, by id.
 type fakePeople map[string]string
 
-func (f fakePeople) Get(_ context.Context, ids []string) (map[string]tracker.Person, error) {
-	out := map[string]tracker.Person{}
+func (f fakePeople) People(_ context.Context, ids []string) (map[string]auth.Person, error) {
+	out := map[string]auth.Person{}
 	for _, id := range ids {
 		if n, ok := f[id]; ok {
-			out[id] = tracker.Person{ID: id, Name: n}
+			out[id] = auth.Person{ID: id, Name: n}
 		}
 	}
 	return out, nil
 }
 
-// Search finds everyone whose name contains q, like UserPeople: users,
-// not members of a tenant.
-func (f fakePeople) Search(_ context.Context, q string, limit int) ([]tracker.Person, error) {
-	out := []tracker.Person{}
+// SearchPeople finds everyone whose name contains q: users, not members of
+// a company.
+func (f fakePeople) SearchPeople(_ context.Context, q string, limit int) ([]auth.Person, error) {
+	out := []auth.Person{}
 	for _, id := range slices.Sorted(maps.Keys(f)) {
 		if len(out) < limit && strings.Contains(strings.ToLower(f[id]), strings.ToLower(q)) {
-			out = append(out, tracker.Person{ID: id, Name: f[id]})
+			out = append(out, auth.Person{ID: id, Name: f[id]})
 		}
 	}
 	return out, nil
 }
+
+func (fakePeople) SignInURL() string { return "/auth/login" }
 
 func start(t testing.TB) *env {
 	t.Helper()
@@ -87,13 +95,15 @@ func startWith(t testing.TB, app *core.App, d *db.DB, opts ...startOption) *env 
 	ib := inbox.New(app, d, az, inbox.WithLive(l))
 	files := storage.New(app).Dir("attachments")
 	tokens := auth.NewTokens(app, d)
-	deps := tracker.Deps{DB: d, Authz: az, Live: l, Inbox: ib, Attachments: files, Tokens: tokens, People: fakePeople{"olle": "Olle", "anna": "Anna", "bert": "Bert"}}
+	parts := workspace.Deps{DB: d, Authz: az, Live: l, Inbox: ib, Tenants: tenant.New(app), Texts: i18n.New(app, locales.FS), People: fakePeople{"olle": "Olle", "anna": "Anna", "bert": "Bert"}}
+	deps := tracker.Deps{Attachments: files, Tokens: tokens}
 	for _, o := range opts {
-		o(app, d, az, &deps)
+		o(app, &parts, &deps)
 	}
+	deps.Workspace = workspace.New(app, parts)
 	tr := tracker.New(app, deps)
-	tegeltest.Start(t, app)
-	e := &env{t: t, tr: tr, az: az, db: d, ib: ib, tokens: tokens}
+	srv := tegeltest.Start(t, app)
+	e := &env{srv: srv, t: t, ws: deps.Workspace, tr: tr, az: az, db: d, ib: ib, tokens: tokens}
 	// olle owns acme; anna and bert are members.
 	e.must(az.AddMember(e.in("acme"), "olle"))
 	e.must(az.Grant(e.in("acme"), "user:olle", authz.Owner, authz.All))
@@ -119,17 +129,11 @@ func (e *env) asIn(tenantID, user string) context.Context {
 	return auth.WithPrincipal(e.in(tenantID), &auth.Principal{Subject: user})
 }
 
-func TestNewRecordsMissingRequiredDeps(t *testing.T) {
+func TestNewNeedsAWorkspace(t *testing.T) {
 	app := tegeltest.New(t)
 	tracker.New(app, tracker.Deps{})
-	err := app.Err()
-	if err == nil {
-		t.Fatal("New with no DB, Authz or People recorded no error")
-	}
-	for _, dep := range []string{"DB", "Authz", "People"} {
-		if !strings.Contains(err.Error(), "Deps."+dep) {
-			t.Errorf("error %q doesn't name Deps.%s", err, dep)
-		}
+	if err := app.Err(); err == nil || !strings.Contains(err.Error(), "Deps.Workspace") {
+		t.Fatalf("New without a workspace: %v", err)
 	}
 }
 

@@ -206,33 +206,33 @@ func normalize(d fieldDef, values []string) ([]string, error) {
 	if len(out) == 0 {
 		return nil, nil
 	}
-	bad := func(format string, args ...any) ([]string, error) {
-		return nil, fmt.Errorf("%w: %s: %s", ErrInvalid, d.Name, fmt.Sprintf(format, args...))
+	bad := func(text string, pairs ...any) ([]string, error) {
+		return nil, refuse(text, append(pairs, "Field", d.Name)...)
 	}
 	if d.Kind != KindMultiSelect && len(out) > 1 {
-		return bad("takes one value")
+		return bad("value_one")
 	}
 	for _, v := range out {
 		switch d.Kind {
 		case KindText:
 			if len(v) > maxFieldText {
-				return bad("longer than %d bytes", maxFieldText)
+				return bad("value_long")
 			}
 		case KindNumber:
 			if _, err := strconv.ParseFloat(v, 64); err != nil {
-				return bad("%q isn't a number", v)
+				return bad("value_number")
 			}
 		case KindSelect, KindMultiSelect:
 			if !slices.Contains(d.Options, v) {
-				return bad("%q isn't an option", v)
+				return bad("value_option", "Value", v)
 			}
 		case KindDate:
 			if _, err := time.Parse(time.DateOnly, v); err != nil {
-				return bad("%q isn't a date (YYYY-MM-DD)", v)
+				return bad("value_date")
 			}
 		case KindURL:
 			if u, err := url.Parse(v); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-				return bad("%q isn't an http(s) URL", v)
+				return bad("value_url")
 			}
 		}
 	}
@@ -420,7 +420,7 @@ func (t *Tracker) PutFieldGroup(ctx context.Context, g FieldGroup) (FieldGroup, 
 		return g, err
 	}
 	if g.Name = strings.TrimSpace(g.Name); g.Name == "" {
-		return g, fmt.Errorf("%w: empty name", ErrInvalid)
+		return g, refuse("name", "Max", 100)
 	}
 	if g.ID == "" {
 		g.ID = newID("fgr_")
@@ -447,7 +447,7 @@ func (t *Tracker) DeleteFieldGroup(ctx context.Context, id string) error {
 			return err
 		}
 		if used > 0 {
-			return fmt.Errorf("%w: %d fields are in this group", ErrConflict, used)
+			return conflict("group_used")
 		}
 		res, err := tx.ExecContext(ctx, t.q(`DELETE FROM tracker_field_groups WHERE tenant_id = $1 AND id = $2`), tenantID, id)
 		if err != nil {
@@ -528,7 +528,7 @@ func (t *Tracker) CreateField(ctx context.Context, f Field) (Field, error) {
 			return err
 		}
 		if n >= maxFields {
-			return fmt.Errorf("%w: at most %d fields per project", ErrInvalid, maxFields)
+			return refuse("fields", "Max", maxFields)
 		}
 		options, types := jsonList(f.Options), jsonList(f.TypeIDs)
 		if _, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_fields (tenant_id, id, project_id, group_id, name, kind, options, type_ids, position)
@@ -593,43 +593,39 @@ func (t *Tracker) ArchiveField(ctx context.Context, id string) error {
 }
 
 func (t *Tracker) validField(ctx context.Context, tx *sql.Tx, tenantID string, f *Field) error {
-	var errs []error
 	if f.Name = strings.TrimSpace(f.Name); f.Name == "" || len(f.Name) > 100 {
-		errs = append(errs, errors.New("a name of 1-100 bytes"))
+		return refuse("name", "Max", 100)
 	}
 	switch f.Kind {
 	case KindText, KindNumber, KindDate, KindPerson, KindURL:
 		f.Options = nil
 	case KindSelect, KindMultiSelect:
 		if len(f.Options) == 0 || len(f.Options) > maxOptions {
-			errs = append(errs, fmt.Errorf("a select needs 1-%d options", maxOptions))
+			return refuse("options", "Max", maxOptions)
 		}
 		seen := map[string]bool{}
 		for i, o := range f.Options {
 			o = strings.TrimSpace(o)
 			if o == "" || seen[o] {
-				errs = append(errs, fmt.Errorf("option %q is empty or repeated", o))
+				return refuse("option_twice", "Option", o)
 			}
 			seen[o], f.Options[i] = true, o
 		}
 	default:
-		errs = append(errs, fmt.Errorf("unknown kind %q", f.Kind))
+		return fmt.Errorf("%w: unknown kind %q", ErrInvalid, f.Kind)
 	}
 	for _, ty := range f.TypeIDs {
 		if _, err := t.level(ctx, tx, tenantID, ty); err != nil {
-			errs = append(errs, fmt.Errorf("no type %s", ty))
+			return err
 		}
 	}
 	if f.GroupID != "" {
 		var one int
 		if err := tx.QueryRowContext(ctx, t.q(`SELECT 1 FROM tracker_field_groups WHERE tenant_id = $1 AND id = $2`), tenantID, f.GroupID).Scan(&one); errors.Is(err, sql.ErrNoRows) {
-			errs = append(errs, fmt.Errorf("no field group %s", f.GroupID))
+			return fmt.Errorf("%w: no field group %s", ErrInvalid, f.GroupID)
 		} else if err != nil {
 			return err
 		}
-	}
-	if len(errs) > 0 {
-		return fmt.Errorf("%w: %w", ErrInvalid, errors.Join(errs...))
 	}
 	return nil
 }

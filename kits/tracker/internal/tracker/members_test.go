@@ -8,26 +8,6 @@ import (
 	"github.com/iszla/tegel/modules/authz"
 )
 
-func TestMembers(t *testing.T) {
-	w := newWorld(t)
-	if _, err := w.tr.Members(w.as("anna")); !errors.Is(err, tracker.ErrForbidden) {
-		t.Fatalf("member lists members: %v", err)
-	}
-	if err := w.tr.AddMember(w.as("anna"), "cleo"); !errors.Is(err, tracker.ErrForbidden) {
-		t.Fatalf("member adds: %v", err)
-	}
-	w.must(w.tr.AddMember(w.as("olle"), "cleo"))
-	members, err := w.tr.Members(w.as("olle"))
-	w.must(err)
-	if len(members) != 4 || members[0].ID != "anna" || members[0].Name != "Anna" || members[2].ID != "cleo" || members[2].Name != "" {
-		t.Fatalf("members %+v", members)
-	}
-	if err := w.tr.RemoveMember(w.as("olle"), "olle"); !errors.Is(err, tracker.ErrConflict) {
-		t.Fatalf("last owner removed: %v", err)
-	}
-	w.must(w.tr.RemoveMember(w.as("olle"), "cleo"))
-}
-
 func TestProjectAccess(t *testing.T) {
 	w := newWorld(t)
 	// anna can't see SEC until she gets a role on it.

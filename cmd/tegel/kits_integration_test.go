@@ -67,6 +67,9 @@ func TestNewWithCRMKitOnPostgresAndOpenIDConnect(t *testing.T) {
 	newWithRealKit(t, "crm", "--with", "postgres,auth-oidc")
 }
 
+// TestNewWithCRMAndTrackerKits puts both in one workspace.
+func TestNewWithCRMAndTrackerKits(t *testing.T) { newWithRealKit(t, "crm,tracker") }
+
 func newWithRealKit(t *testing.T, ids string, flags ...string) {
 	t.Helper()
 	repo, err := filepath.Abs("../..")

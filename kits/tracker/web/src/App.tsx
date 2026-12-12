@@ -1,14 +1,17 @@
 import { lazy, Suspense } from "react";
 
-// The tracker is the signed-in app at /tracker, or /<tenant>/tracker in
-// tenant path mode.
-const Tracker = lazy(() => import("./tracker").then((m) => ({ default: m.Tracker })));
+// The workspace is the signed-in app at /app, or /<tenant>/app in tenant
+// path mode. Each kit it holds is an area.
+const Workspace = lazy(async () => {
+  const [{ Workspace }, ...areas] = await Promise.all([import("./workspace"), import("./tracker").then((m) => m.tracker)]);
+  return { default: () => <Workspace areas={areas} /> };
+});
 
 export function App() {
-  if (/^(\/[^/]+)?\/tracker(\/|$)/.test(window.location.pathname)) {
+  if (/^(\/[^/]+)?\/app(\/|$)/.test(window.location.pathname)) {
     return (
       <Suspense fallback={<p>Loading…</p>}>
-        <Tracker />
+        <Workspace />
       </Suspense>
     );
   }
@@ -16,7 +19,7 @@ export function App() {
     <main>
       <h1>Tracker kit</h1>
       <p>
-        <a href="/tracker">Open the tracker</a> · <a href="/docs">API docs</a>
+        <a href="/app">Open the workspace</a> · <a href="/docs">API docs</a>
       </p>
     </main>
   );

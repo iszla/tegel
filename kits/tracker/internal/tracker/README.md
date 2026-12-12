@@ -7,9 +7,10 @@ Work tracking: tasks nested to any depth (initiatives → epics → tasks → su
 
 | | |
 |---|---|
-| `internal/tracker/` | Go: types and statuses (`catalog.go`, `statuses.go`), projects (`projects.go`), the task tree (`tasks.go`), archiving (`archive.go`), filters and lists (`filter.go`), custom fields (`fields.go`), links (`links.go`), comments, watchers, labels and inbox notifications (`collab.go`), attachments (`attachments.go`), estimates and sizes (`estimates.go`), planning periods (`planning.go`), worklogs (`worklogs.go`), reports (`reports.go`), apps and remote links (`apps.go`, `remotelinks.go`), webhook payloads (`hooks.go`), view preferences (`prefs.go`), boards (`boards.go`), live events (`events.go`), members and project roles (`members.go`), the counter check (`reconcile.go`), the API (`api.go`), wiring (`tracker.go`) |
+| `internal/tracker/` | Go: types and statuses (`catalog.go`, `statuses.go`), projects (`projects.go`), the task tree (`tasks.go`), archiving (`archive.go`), filters and lists (`filter.go`), custom fields (`fields.go`), links (`links.go`), comments, watchers, labels and inbox notifications (`collab.go`), attachments (`attachments.go`), estimates and sizes (`estimates.go`), planning periods (`planning.go`), worklogs (`worklogs.go`), reports (`reports.go`), apps and remote links (`apps.go`, `remotelinks.go`), webhook payloads (`hooks.go`), view preferences (`prefs.go`), boards (`boards.go`), live events (`events.go`), project roles (`members.go`), the workspace's search (`search.go`), the counter check (`reconcile.go`), the API (`api.go`), wiring (`tracker.go`) |
 | `migrations/V<n>__tracker_init.sql` | the tables, numbered after this service's migrations |
-| `web/src/tracker/` | the app (React), mounted at `/tracker` (`/<tenant>/tracker` in tenant path mode, where it sends every call under that prefix: `tenantPrefix()` in `nav.ts`) in `web/src/App.tsx`: task list with filter chips and your own columns, task detail, boards, command palette (Ctrl/Cmd+K), admin; `live.ts` holds the tab's one event stream. Styles: `tokens.css` (every colour, font and radius, light and dark; rebrand here), `ui.css` (components and screens, scoped to `.t-app`). The theme follows the system unless the user picks one in the sidebar. |
+| `internal/tracker/locales/` | the server's texts: refusals, CSV headings, the first types and statuses (`en.yaml`, `sv.yaml`) |
+| `web/src/tracker/` | the tracker's part of the workspace (React): `index.ts` lists its pages, menu, settings and parts of the home page. Texts are marked with Lingui; `npm run texts` collects them into `locales/*.po`. Styles: `ui.css`, scoped to `.t-app`, on the workspace's colours. |
 
 ## The model
 
@@ -26,7 +27,7 @@ Work tracking: tasks nested to any depth (initiatives → epics → tasks → su
 - **Live updates** (`modules/live`): every task write publishes `task.changed` (id and version only) on `tasks` and `task:<id>`, scoped to the task's project, for the task, its ancestors and its old ancestors. Open boards refetch a changed card through their filter plus `{"field": "id"}`; the list and the task page reload. Status changes publish `statuses.changed`, board changes `board.changed` on `board:<id>`.
 - **Comments** are markdown, with one level of replies. Authors edit their own; deleting (the author, or a lead) keeps the comment's place and replies. Commenting needs edit rights on the task.
 - **Watchers:** the reporter, each assignee and everyone who comments watch a task; anyone who sees it can watch or stop.
-- **Inbox** (`modules/inbox`, optional): mentions (in descriptions and comments), assignments, comments on watched tasks, and other changes to watched tasks (off until a user turns it on). Nobody is told about their own changes; recipients who can't see the project get nothing. Entries name the task as the reader may see it when they read it.
+- **Notifications**, in the workspace's bell: mentions (in descriptions and comments), assignments, comments on watched tasks, and other changes to watched tasks (off until a user turns it on). Nobody is told about their own changes; recipients who can't see the project get nothing. Entries name the task as the reader may see it when they read it.
 - **Attachments** (optional, `Deps.Attachments`, a `storage` directory): up to 25 MiB a file and 10 files an upload, stored under `<tenant>/<id>`. Uploading needs edit rights; authors delete their own, leads any. Raster images show inline; everything else downloads as `application/octet-stream`, so an uploaded HTML or SVG file can't run on the app's origin.
 - **Labels:** lowercase words (`a-z`, digits, `. _ : / -`), at most 20 per task, filtered with `{"field": "label"}`.
 - **Planning periods** ("engineering quarters"): tenant-wide, named, any length, back to back. Admins add one right before the first or after the last, and delete only the first or last, and only when no task targets it, so no gap ever opens. A task has at most one target period plus optional planned start and due dates (`YYYY-MM-DD`); a due date after the period's end is flagged (`late` in the plan), never refused. Changing a task's period writes history and starts a new interval; history rows and intervals carry the period. `GET /periods/{id}/plan` returns the period's tasks the caller can see, with committed and done points per project and an advisory **capacity**: the points the project first finished in up to three earlier periods, per day, times this period's days. The hourly `tracker-period-start` job records, once, which tasks target a period when it starts (`/periods/{id}/start`), for "planned vs. delivered". It skips a period added after its start date, whose targets so soon after setup aren't its plan; admins take (or retake) a started period's record with `POST /periods/{id}/start` ("Record plan now" in the app).
@@ -39,7 +40,9 @@ Work tracking: tasks nested to any depth (initiatives → epics → tasks → su
 
 ## The app
 
-At `/tracker` (`/<tenant>/tracker` in tenant path mode). The list's filters live in the URL, so views can be shared; which columns and fields show on the list, cards and the task page is each user's choice, kept on the server per view (`/prefs/{view}`, JSON the app owns). `Ctrl/Cmd+K` jumps to a key, searches, or runs a command. Admin holds projects and their access (for leads), statuses and members (for admins). The first user with the `admin` role (`go run . users create <name> --role admin`, as the service's README shows) becomes the tenant's owner (`authz.WithBootstrapRole("admin")` in `main.go`).
+The tracker is part of the `workspace` kit, at `/app/tracker/…` (`/<tenant>/app/tracker/…` in tenant path mode). The menu has its pages, projects, boards and saved views; the home page your tasks, the big picture and your week; the workspace's search finds tasks, projects and views. Links to the old address, `/tracker/…`, lead to the new one. The list's filters live in the URL, so views can be shared; which columns and fields show on the list, cards and the task page is each user's choice, kept on the server per view (`/prefs/{view}`, JSON the app owns). `?` on a tracker page lists the keyboard shortcuts.
+
+Projects, statuses, sizes, field groups, periods and apps are sections of the workspace's settings, and so are members, notifications, language and theme, which belong to the workspace. The first user with the `admin` role (`go run . users create <name> --role admin`, as the service's README shows) becomes the company's owner.
 
 ## Who may do what
 
@@ -51,17 +54,19 @@ Access goes through `modules/authz`, with scopes `*` (the tenant) and `project:<
 | `tracker-member` | + `tracker.task.create`, `tracker.task.edit` |
 | `tracker-lead` | + `tracker.project.manage` (keys, archiving, fields, who has which role on the project) |
 | `tracker-field-viewer` | `tracker.field.view`, given on `fieldgroup:<id>` |
-| `owner` (authz) | everything, including `tracker.project.create` and `tracker.admin` (statuses, members, field groups) |
+| `owner` (authz) | everything, including `tracker.project.create` and `tracker.admin` (statuses, sizes, field groups, periods, apps) |
+
+The workspace's roles decide who may do what in the whole company: owners everything, staff start projects of their own. The roles above are for one project each.
+
+**A public project is open to every member of the company**, whatever their role in the workspace: somebody with the accountant role can work in it too. Make a project private to choose who sees it.
 
 The roles are created the first time a tenant uses the tracker, and only if missing, so edit them freely afterwards. A new project's creator becomes its lead; a public project also gives `group:everyone` the member role (making it private is removing that grant). Keep `tracker-lead` and `tracker-member`, though: creating a project grants them first and is refused (nothing created, the key stays free) when they're missing. Hidden projects and their tasks answer 404, never 403.
 
-Users come from `People`: `tracker.UserPeople(users)` for `auth/local` (passwords) or `auth/oidc` (an OpenID provider; everyone who has signed in, and `SignInURL` makes the app send people there). Implement its two methods for another user system.
-
-Signing in doesn't make someone a member: the first `admin` becomes the owner, who adds the rest. When the provider already decides who may use the tracker, `authz.auto_join_tenants: [default]` makes everyone who signs in a member.
+People, members and signing in are the workspace's: see `internal/workspace/README.md`.
 
 ## API
 
-Under `/api/tracker` (see `/docs`): types, statuses, projects (+ `/key`, `/archive`, `/access`, `/fields`, `/estimates`), sizes, fields, field groups (+ `/access`), periods (+ `/plan`, `/start`), worklogs (+ `/mine`), reports, apps (+ `/token`, `/secret`, `/webhook/enable`, `/events`), remote links, boards (+ `/view`), tasks (+ `/links`, `/remote-links`, `/comments`, `/watchers`, `/watch`, `/labels`, `/attachments`), attachments, comments, labels, inbox (+ `/unread`, `/read`, `/prefs`) (`POST /tasks/query` takes a filter tree), task history, members, people search. Every handler uses the DTOs in `api.go`.
+Under `/api/tracker` (see `/docs`): types, statuses, projects (+ `/key`, `/archive`, `/access`, `/fields`, `/estimates`), sizes, fields, field groups (+ `/access`), periods (+ `/plan`, `/start`), worklogs (+ `/mine`), reports, apps (+ `/token`, `/secret`, `/webhook/enable`, `/events`), remote links, boards (+ `/view`), tasks (+ `/links`, `/remote-links`, `/comments`, `/watchers`, `/watch`, `/labels`, `/attachments`), attachments, comments, labels (`POST /tasks/query` takes a filter tree), task history, people search. Every handler uses the DTOs in `api.go`.
 
 A filter is a tree: leaves `{"field": "...", "values": [...]}` (any value matches) on `project`, `type`, `status`, `category`, `assignee` (`""` is unassigned), `reporter`, `parent` (`""` is top level), `descendant_of`, `id`, `label`, `period` (`""` is no period), `field:<id>` (`""` matches empty) and `text` (every word must appear in the title or description, case-insensitively, with `LIKE`), combined with `{"op": "and" | "or" | "not", "children": [...]}`. Limits: 8 levels deep, 500 values per leaf, and per tree 100 nodes, 1,000 values (outside `text`) and 20 text words; larger filters are refused.
 
@@ -71,4 +76,4 @@ A filter is a tree: leaves `{"field": "...", "values": [...]}` (any value matche
 
 ## Configuration
 
-None of its own. It uses the `db`, `keyring` (seals webhook secrets), `webhooks` (`httpclient_webhooks.allow_private` to reach receivers on private addresses), `storage` (`storage_attachments.path` to put files on another volume), `inbox` (optional: without it, nobody is notified), `live` (optional: without it, nothing is pushed), `jobs` (optional: without it, run `Reconcile` yourself) and `openapi` sections of the modules it's wired with.
+None of its own. It uses the `db`, `keyring` (seals webhook secrets), `webhooks` (`httpclient_webhooks.allow_private` to reach receivers on private addresses), `storage` (`storage_attachments.path` to put files on another volume), `inbox`, `live`, `jobs` (optional: without it, run `Reconcile` yourself) and `openapi` sections of the modules it's wired with.

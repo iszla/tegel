@@ -56,7 +56,7 @@ func TestPlanningAndWorklogAPI(t *testing.T) {
 	req := a.srv.NewRequest(http.MethodGet, "/api/tracker/projects/BE/worklogs.csv?from=2027-01-01&to=2027-01-31", nil)
 	req.Header.Set("Authorization", "Bearer olle")
 	res := a.srv.Do(req)
-	if res.Status != 200 || !strings.HasPrefix(res.Body, "day,person") || !strings.Contains(res.Body, "BE-1,Invoices,90,1.50") {
+	if res.Status != 200 || !strings.HasPrefix(res.Body, "Day,Person") || !strings.Contains(res.Body, "BE-1,Invoices,90,1.50") {
 		t.Fatalf("csv %d %s", res.Status, res.Body)
 	}
 	req = a.srv.NewRequest(http.MethodGet, "/api/tracker/projects/BE/worklogs.csv?from=2027-01-01&to=2027-01-31", nil)

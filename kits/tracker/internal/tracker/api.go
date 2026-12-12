@@ -11,9 +11,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"github.com/iszla/tegel/modules/auth"
-	"github.com/iszla/tegel/modules/authz"
-	"github.com/iszla/tegel/modules/inbox"
+	"github.com/iszla/tegel/kits/tracker/internal/workspace"
 	"github.com/iszla/tegel/modules/markdown"
 	"github.com/iszla/tegel/modules/openapi"
 	"github.com/iszla/tegel/modules/tenant"
@@ -151,25 +149,9 @@ type (
 	}
 	// PersonDTO is a user.
 	PersonDTO struct {
-		ID        string `json:"id"`
-		Name      string `json:"name"`
-		AvatarURL string `json:"avatarUrl,omitempty"`
+		ID   string `json:"id"`
+		Name string `json:"name"`
 	}
-
-	// MeDTO is the signed-in user and what the UI should offer them.
-	MeDTO struct {
-		ID                string `json:"id"`
-		Name              string `json:"name"`
-		Admin             bool   `json:"admin" doc:"may manage statuses and members"`
-		CanCreateProjects bool   `json:"canCreateProjects"`
-	}
-	meOut struct{ Body MeDTO }
-	// SignInDTO is how to sign in. (Every kit in a service shares
-	// one set of schema names, so kits must not use the same.)
-	SignInDTO struct {
-		URL string `json:"url" doc:"where to go to sign in, with return_to; empty: post username and password to /auth/login"`
-	}
-	signInOut struct{ Body SignInDTO }
 	// ColumnDTO is a board column.
 	ColumnDTO struct {
 		Name     string   `json:"name" minLength:"1" maxLength:"60"`
@@ -203,18 +185,12 @@ type (
 	boardsOut    struct{ Body []BoardDTO }
 	boardViewOut struct{ Body BoardViewDTO }
 
-	// MemberDTO is a member of the tenant.
-	MemberDTO struct {
-		ID   string `json:"id"`
-		Name string `json:"name" doc:"empty when the user system doesn't know them"`
-	}
 	// AccessDTO is a role a subject holds on a project.
 	AccessDTO struct {
 		Subject string `json:"subject" doc:"user:<id>, group:<id> or group:everyone"`
 		Role    string `json:"role" doc:"a tracker role; empty removes the subject's roles"`
 	}
 
-	membersOut  struct{ Body []MemberDTO }
 	accessOut   struct{ Body []AccessDTO }
 	typesOut    struct{ Body []TypeDTO }
 	statusesOut struct{ Body []StatusDTO }
@@ -296,72 +272,18 @@ func (f FilterDTO) filter() Filter {
 	return out
 }
 
-// apiError turns the tracker's errors into HTTP answers.
-func apiError(err error) error {
-	switch {
-	case err == nil:
-		return nil
-	case errors.Is(err, ErrNotFound), errors.Is(err, inbox.ErrNotFound):
-		return huma.Error404NotFound("not found")
-	case errors.Is(err, ErrForbidden):
-		return huma.Error403Forbidden("not allowed")
-	case errors.Is(err, ErrInvalid), errors.Is(err, inbox.ErrInvalid):
-		return huma.Error422UnprocessableEntity(err.Error())
-	case errors.Is(err, ErrConflict):
-		return huma.Error409Conflict(err.Error())
-	}
-	return err
-}
-
-// signedIn answers 404 without a tenant and 401 without a user.
-func (t *Tracker) signedIn(ctx context.Context) error {
-	if _, ok := tenant.Lookup(ctx); !ok {
-		return huma.Error404NotFound("")
-	}
-	p, ok := auth.From(ctx)
-	if !ok {
-		return huma.Error401Unauthorized("sign in")
-	}
-	member, err := t.member(ctx, p)
-	if err != nil {
-		return apiError(err)
-	}
-	if !member {
-		return huma.Error403Forbidden(errNotMember)
-	}
-	return nil
-}
-
-const errNotMember = "not a member of this tenant"
-
-// member reports whether p belongs to the tenant: a user who is one of
-// its members (authz membership), or an app with a grant in it. Anyone
-// else signed in, such as another tenant's member in host or path mode,
-// sees nothing of the tracker, not even its people, types or statuses.
-func (t *Tracker) member(ctx context.Context, p *auth.Principal) (bool, error) {
-	kind, id, _ := strings.Cut(authz.SubjectOf(p), ":")
-	if kind == "user" {
-		return t.az.IsMember(ctx, id)
-	}
-	scopes, all, err := t.az.Scopes(ctx, PermView)
-	return all || len(scopes) > 0, err
-}
-
 // handle wraps a handler with the sign-in and membership check and error
-// mapping.
+// mapping. An app may call with a grant in the company.
 func handle[I, O any](t *Tracker, fn func(ctx context.Context, in *I) (*O, error)) func(context.Context, *I) (*O, error) {
-	return func(ctx context.Context, in *I) (*O, error) {
-		if err := t.signedIn(ctx); err != nil {
-			return nil, err
-		}
-		out, err := fn(ctx, in)
-		return out, apiError(err)
-	}
+	return workspace.Handle(t.ws, fn)
 }
+
+// taskPath is a task's page inside the workspace.
+func taskPath(key string) string { return "tracker/tasks/" + key }
 
 // taskURL is where the UI shows a task.
 func taskURL(ctx context.Context, key string) string {
-	return tenant.Prefix(ctx) + "/tracker/tasks/" + key
+	return tenant.Prefix(ctx) + "/app/" + taskPath(key)
 }
 
 // renderDescription renders a task's markdown for the caller: mentions
@@ -369,7 +291,7 @@ func taskURL(ctx context.Context, key string) string {
 func (t *Tracker) renderDescription(ctx context.Context, src string) (string, error) {
 	return t.md.Render(ctx, src, markdown.Resolvers{
 		People: func(ctx context.Context, ids []string) (map[string]markdown.Person, error) {
-			people, err := t.people.Get(ctx, ids)
+			people, err := t.ws.People.People(ctx, ids)
 			if err != nil {
 				return nil, err
 			}
@@ -423,15 +345,6 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 	t.registerWorklogAPI(api)
 	t.registerReportAPI(api)
 	t.registerAppAPI(api)
-
-	huma.Register(api, op("trackerSignIn", http.MethodGet, "/signin", "How to sign in (public)"), func(context.Context, *struct{}) (*signInOut, error) {
-		return &signInOut{Body: SignInDTO{URL: t.signInURL}}, nil
-	})
-
-	huma.Register(api, op("trackerMe", http.MethodGet, "/me", "The signed-in user"), handle(t, func(ctx context.Context, _ *struct{}) (*meOut, error) {
-		me, err := t.Me(ctx)
-		return &meOut{Body: MeDTO(me)}, err
-	}))
 
 	huma.Register(api, op("trackerTypes", http.MethodGet, "/types", "Task types"), handle(t, func(ctx context.Context, _ *struct{}) (*typesOut, error) {
 		types, err := t.Types(ctx)
@@ -655,34 +568,6 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 			return out, err
 		}))
 
-	huma.Register(api, op("trackerMembers", http.MethodGet, "/members", "Members of the tenant (admins)"),
-		handle(t, func(ctx context.Context, _ *struct{}) (*membersOut, error) {
-			members, err := t.Members(ctx)
-			out := &membersOut{Body: []MemberDTO{}}
-			for _, m := range members {
-				out.Body = append(out.Body, MemberDTO(m))
-			}
-			return out, err
-		}))
-
-	huma.Register(api, noContent(op("trackerAddMember", http.MethodPost, "/members", "Add a member (admins)")),
-		handle(t, func(ctx context.Context, in *struct {
-			Body struct {
-				ID string `json:"id" minLength:"1"`
-			}
-		},
-		) (*struct{}, error) {
-			return nil, t.AddMember(ctx, in.Body.ID)
-		}))
-
-	huma.Register(api, op("trackerRemoveMember", http.MethodDelete, "/members/{id}", "Remove a member and their roles (admins)"),
-		handle(t, func(ctx context.Context, in *struct {
-			ID string `path:"id"`
-		},
-		) (*struct{}, error) {
-			return nil, t.RemoveMember(ctx, in.ID)
-		}))
-
 	huma.Register(api, op("trackerProjectAccess", http.MethodGet, "/projects/{ref}/access", "Roles held on a project (leads)"),
 		handle(t, func(ctx context.Context, in *refIn) (*accessOut, error) {
 			p, err := t.Project(ctx, in.Ref)
@@ -718,7 +603,7 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 		) (*peopleOut, error) {
 			out := &peopleOut{Body: []PersonDTO{}}
 			if len(in.IDs) > 0 {
-				found, err := t.people.Get(ctx, in.IDs)
+				found, err := t.ws.People.People(ctx, in.IDs)
 				if err != nil {
 					return nil, err
 				}

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { api } from "./api";
 import { Avatar } from "./bits";
 import { remember } from "./people";
@@ -30,10 +32,10 @@ export function Picker({
   useEffect(() => {
     if (!load) return;
     let live = true;
-    const t = window.setTimeout(() => void load(q).then((c) => live && setLoaded(c)), 120);
+    const x = window.setTimeout(() => void load(q).then((c) => live && setLoaded(c)), 120);
     return () => {
       live = false;
-      window.clearTimeout(t);
+      window.clearTimeout(x);
     };
   }, [q, load]);
   useEffect(() => {
@@ -79,7 +81,11 @@ export function Picker({
             {c.hint && <span className="kbd">{c.hint}</span>}
           </li>
         ))}
-        {shown.length === 0 && <li className="muted">Nothing matches</li>}
+        {shown.length === 0 && (
+          <li className="muted">
+            <Trans>Nothing matches</Trans>
+          </li>
+        )}
       </ul>
     </div>
   );
@@ -89,5 +95,5 @@ export function Picker({
 export async function loadPeople(q: string): Promise<Choice[]> {
   const people = await api.people(q);
   remember(people);
-  return [{ id: "", label: "Nobody", icon: <Avatar id="" /> }, ...people.map((p) => ({ id: p.id, label: p.name, icon: <Avatar id={p.id} name={p.name} /> }))];
+  return [{ id: "", label: t`Nobody`, icon: <Avatar id="" /> }, ...people.map((p) => ({ id: p.id, label: p.name, icon: <Avatar id={p.id} name={p.name} /> }))];
 }

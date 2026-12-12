@@ -45,10 +45,10 @@ var projectKey = regexp.MustCompile(`^[A-Z][A-Z0-9]{1,9}$`)
 func (t *Tracker) CreateProject(ctx context.Context, np NewProject) (Project, error) {
 	np.Key, np.Name = strings.ToUpper(strings.TrimSpace(np.Key)), strings.TrimSpace(np.Name)
 	if !projectKey.MatchString(np.Key) {
-		return Project{}, fmt.Errorf("%w: key %q must be 2-10 of A-Z and 0-9, starting with a letter", ErrInvalid, np.Key)
+		return Project{}, refuse("key")
 	}
 	if np.Name == "" {
-		return Project{}, fmt.Errorf("%w: empty name", ErrInvalid)
+		return Project{}, refuse("name", "Max", 100)
 	}
 	if err := t.can(ctx, t.db, PermCreateProject, authz.All); err != nil {
 		return Project{}, err
@@ -107,7 +107,7 @@ ON CONFLICT (tenant_id, key) DO NOTHING`), tenantID, key, projectID)
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return fmt.Errorf("%w: key %s is taken", ErrConflict, key)
+		return conflict("key_taken", "Key", key)
 	}
 	return nil
 }
@@ -117,7 +117,7 @@ ON CONFLICT (tenant_id, key) DO NOTHING`), tenantID, key, projectID)
 func (t *Tracker) RenameProjectKey(ctx context.Context, projectID, key string) error {
 	key = strings.ToUpper(strings.TrimSpace(key))
 	if !projectKey.MatchString(key) {
-		return fmt.Errorf("%w: key %q", ErrInvalid, key)
+		return refuse("key")
 	}
 	if err := t.can(ctx, t.db, PermManage, projectScope(projectID)); err != nil {
 		return err
@@ -129,7 +129,7 @@ func (t *Tracker) RenameProjectKey(ctx context.Context, projectID, key string) e
 		case err == nil && owner == projectID:
 			// its own earlier key: take it back
 		case err == nil:
-			return fmt.Errorf("%w: key %s is taken", ErrConflict, key)
+			return conflict("key_taken", "Key", key)
 		case errors.Is(err, sql.ErrNoRows):
 			if err := t.reserveKey(ctx, tx, tenantID, key, projectID); err != nil {
 				return err

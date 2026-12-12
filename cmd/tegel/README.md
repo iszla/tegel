@@ -64,7 +64,7 @@ What each kit serves (see `internal/<kit>/README.md` in the service for the rest
 | Kit | URLs |
 |---|---|
 | `blog` | public pages at `/blog`, `/blog/{slug}`, `/blog/tags/{tag}`; RSS at `/blog/rss.xml`; the editor at `/admin/blog` |
-| `tracker` | the app at `/tracker` |
+| `tracker` | in the workspace, at `/app/tracker` |
 | `crm` | deals, follow-ups and reports, at `/app` (adds `customers` and `workspace`) |
 | `customers` | companies and people, at `/app/customers` (adds `workspace`) |
 | `workspace` | the app at `/app`, which the business kits add their pages to |

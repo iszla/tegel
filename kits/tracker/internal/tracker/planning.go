@@ -33,7 +33,7 @@ const dateLayout = "2006-01-02"
 func parseDate(s string) (time.Time, error) {
 	d, err := time.Parse(dateLayout, s)
 	if err != nil || d.Format(dateLayout) != s {
-		return d, fmt.Errorf("%w: %q is not a date (YYYY-MM-DD)", ErrInvalid, s)
+		return d, refuse("date")
 	}
 	return d, nil
 }
@@ -51,7 +51,7 @@ func (t *Tracker) CreatePeriod(ctx context.Context, np NewPeriod) (Period, error
 		return p, err
 	}
 	if p.Name == "" || len(p.Name) > 80 {
-		return p, fmt.Errorf("%w: a period needs a name of 1-80 bytes", ErrInvalid)
+		return p, refuse("name", "Max", 80)
 	}
 	start, err := parseDate(p.Start)
 	if err != nil {
@@ -62,7 +62,7 @@ func (t *Tracker) CreatePeriod(ctx context.Context, np NewPeriod) (Period, error
 		return p, err
 	}
 	if end.Before(start) {
-		return p, fmt.Errorf("%w: a period ends on or after its start", ErrInvalid)
+		return p, refuse("period_dates")
 	}
 	err = t.tx(ctx, func(tx *sql.Tx, tenantID string) error {
 		var first, last string
@@ -71,7 +71,7 @@ func (t *Tracker) CreatePeriod(ctx context.Context, np NewPeriod) (Period, error
 			return err
 		}
 		if first != "" && p.Start != nextDay(last) && nextDay(p.End) != first {
-			return fmt.Errorf("%w: a new period starts on %s or ends the day before %s", ErrInvalid, nextDay(last), first)
+			return refuse("period_gap", "After", nextDay(last), "Before", first)
 		}
 		p.ID = newID("per_")
 		_, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_periods (tenant_id, id, name, start_date, end_date, created_ms) VALUES ($1, $2, $3, $4, $5, $6)`),
@@ -88,7 +88,7 @@ func (t *Tracker) RenamePeriod(ctx context.Context, id, name string) (Period, er
 		return Period{}, err
 	}
 	if name == "" || len(name) > 80 {
-		return Period{}, fmt.Errorf("%w: a period needs a name of 1-80 bytes", ErrInvalid)
+		return Period{}, refuse("name", "Max", 80)
 	}
 	var p Period
 	err := t.tx(ctx, func(tx *sql.Tx, tenantID string) error {
@@ -125,10 +125,10 @@ func (t *Tracker) DeletePeriod(ctx context.Context, id string) error {
 			return err
 		}
 		if before > 0 && after > 0 {
-			return fmt.Errorf("%w: only the first or the last period can go, so no gap opens", ErrInvalid)
+			return refuse("period_middle")
 		}
 		if used > 0 {
-			return fmt.Errorf("%w: %d tasks target %s", ErrConflict, used, p.Name)
+			return conflict("period_used", "Period", p.Name)
 		}
 		if _, err := tx.ExecContext(ctx, t.q(`DELETE FROM tracker_period_starts WHERE tenant_id = $1 AND period_id = $2`), tenantID, id); err != nil {
 			return err
@@ -197,7 +197,7 @@ func (t *Tracker) checkPlan(ctx context.Context, q querier, tenantID, periodID, 
 		}
 	}
 	if start != "" && due != "" && due < start {
-		return fmt.Errorf("%w: due %s is before start %s", ErrInvalid, due, start)
+		return refuse("due_before_start")
 	}
 	return nil
 }
@@ -429,7 +429,7 @@ func (t *Tracker) TakePeriodStart(ctx context.Context, periodID string) (Period,
 			return err
 		}
 		if p.Start > now.UTC().Format(dateLayout) {
-			return fmt.Errorf("%w: %s starts on %s", ErrInvalid, p.Name, p.Start)
+			return refuse("period_not_started", "Period", p.Name, "Start", p.Start)
 		}
 		if _, err := tx.ExecContext(ctx, t.q(`DELETE FROM tracker_period_starts WHERE tenant_id = $1 AND period_id = $2`), tenantID, periodID); err != nil {
 			return err

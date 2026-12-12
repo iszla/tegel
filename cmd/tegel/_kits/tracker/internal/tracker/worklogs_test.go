@@ -95,7 +95,7 @@ func TestWorklogCSV(t *testing.T) {
 	w.must(w.tr.LogTime(w.as("olle"), tracker.WorklogEntry{Day: "2026-11-30", ProjectID: w.be.ID, Minutes: 30}))
 	var out strings.Builder
 	w.must(w.tr.WriteWorklogCSV(w.as("olle"), &out, "BE", "2026-11-30", "2026-12-06"))
-	want := "day,person,epic,epic title,minutes,hours\n2026-11-30,Anna,BE-1,'=HYPERLINK(1),90,1.50\n2026-11-30,Olle,,No epic,30,0.50\n"
+	want := "Day,Person,Epic,Title,Minutes,Hours\n2026-11-30,Anna,BE-1,'=HYPERLINK(1),90,1.50\n2026-11-30,Olle,,No epic,30,0.50\n"
 	if out.String() != want {
 		t.Fatalf("csv:\n%s", out.String())
 	}

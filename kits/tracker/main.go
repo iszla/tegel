@@ -10,7 +10,9 @@ import (
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/auth/local"
 	"github.com/iszla/tegel/modules/authz"
+	"github.com/iszla/tegel/modules/automations"
 	"github.com/iszla/tegel/modules/db/sqlite"
+	"github.com/iszla/tegel/modules/i18n"
 	"github.com/iszla/tegel/modules/inbox"
 	"github.com/iszla/tegel/modules/jobs"
 	"github.com/iszla/tegel/modules/keyring"
@@ -24,6 +26,8 @@ import (
 	"github.com/iszla/tegel/modules/webhooks"
 
 	"github.com/iszla/tegel/kits/tracker/internal/tracker"
+	"github.com/iszla/tegel/kits/tracker/internal/workspace"
+	"github.com/iszla/tegel/kits/tracker/locales"
 	"github.com/iszla/tegel/kits/tracker/migrations"
 	"github.com/iszla/tegel/kits/tracker/web"
 )
@@ -45,16 +49,19 @@ func wire(app *core.App, frontend fs.FS) {
 	tokens := auth.NewTokens(app, db)
 	authn := auth.New(app, auth.Session(sm), tokens)
 	authn.CheckSubjects(users.Active)
-	log := audit.New(app, db)
-	az := authz.New(app, db, authz.WithAudit(log), authz.WithBootstrapRole("admin"), authz.WithTenants(tenants))
+	auditLog := audit.New(app, db)
+	az := authz.New(app, db, authz.WithAudit(auditLog), authz.WithBootstrapRole("admin"), authz.WithTenants(tenants))
 	lv := live.New(app, db, az)
 	az.OnChange(lv.Invalidate)
 	api := openapi.New(app)
-	spa.New(app, frontend)
-	j := jobs.New(app, jobs.WithStore(jobs.NewSQLStore(db)))
 	ib := inbox.New(app, db, az, inbox.WithLive(lv))
+	spa.New(app, frontend)
+	j := jobs.New(app, jobs.WithStore(jobs.NewSQLStore(db)), jobs.WithTenant(tenant.Lookup, tenant.With))
+	rules := automations.New(app, db, j, az)
 	keys := keyring.New(app)
 	hooks := webhooks.New(app, db, j, keys, webhooks.AuthzAccess(az, "webhooks.receive"))
 	store := storage.New(app)
-	tracker.New(app, tracker.Deps{DB: db, Authz: az, People: tracker.UserPeople(users), SignInURL: users.SignInURL(), API: api, Live: lv, Jobs: j, Inbox: ib, Attachments: store.Dir("attachments"), Tokens: tokens, Webhooks: hooks})
+	tr := i18n.New(app, locales.FS)
+	ws := workspace.New(app, workspace.Deps{DB: db, Authz: az, People: users, Tenants: tenants, Texts: tr, API: api, Inbox: ib, Live: lv, Rules: rules, Audit: auditLog})
+	tracker.New(app, tracker.Deps{Workspace: ws, Jobs: j, Attachments: store.Dir("attachments"), Tokens: tokens, Webhooks: hooks})
 }

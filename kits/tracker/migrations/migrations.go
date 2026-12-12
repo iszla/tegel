@@ -12,6 +12,7 @@ import (
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/auth/local"
 	"github.com/iszla/tegel/modules/authz"
+	"github.com/iszla/tegel/modules/automations"
 	"github.com/iszla/tegel/modules/inbox"
 	"github.com/iszla/tegel/modules/jobs"
 	"github.com/iszla/tegel/modules/live"
@@ -20,16 +21,17 @@ import (
 	"github.com/iszla/tegel/modules/webhooks"
 )
 
-//go:embed *.sql
+//go:embed *.sql required
 var own embed.FS
 
-// FS is the modules' migrations, then the kit's.
+// FS is the modules' migrations, then the kits'.
 var FS = migrate.MustMerge( //nolint:gochecknoglobals // stands in for a service's embedded migrations.FS, which copied code refers to
 	audit.Migrations,
 	auth.Migrations,
 	local.Migrations,
 	authz.Migrations,
 	jobs.Migrations,
+	automations.Migrations,
 	live.Migrations,
 	inbox.Migrations,
 	webhooks.Migrations,

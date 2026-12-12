@@ -115,20 +115,19 @@ func (t *Tracker) defaultBoard(ctx context.Context, tx *sql.Tx, tenantID string,
 }
 
 func (t *Tracker) validBoard(ctx context.Context, b Board) error {
-	var errs []error
 	if b.Name == "" {
-		errs = append(errs, errors.New("empty name"))
+		return refuse("name", "Max", 100)
 	}
 	if len(b.Columns) == 0 || len(b.Columns) > maxColumns {
-		errs = append(errs, fmt.Errorf("a board needs 1-%d columns", maxColumns))
+		return refuse("board_columns", "Max", maxColumns)
 	}
 	switch b.GroupBy {
 	case GroupNone, GroupAssignee, GroupParent, GroupType:
 	default:
-		errs = append(errs, fmt.Errorf("unknown grouping %q", b.GroupBy))
+		return fmt.Errorf("%w: unknown grouping %q", ErrInvalid, b.GroupBy)
 	}
 	if b.DoneDays < 0 {
-		errs = append(errs, errors.New("done_days can't be negative"))
+		return refuse("done_days")
 	}
 	statuses, err := t.Statuses(ctx)
 	if err != nil {
@@ -141,20 +140,17 @@ func (t *Tracker) validBoard(ctx context.Context, b Board) error {
 	used := map[string]bool{}
 	for _, c := range b.Columns {
 		if strings.TrimSpace(c.Name) == "" || len(c.Statuses) == 0 {
-			errs = append(errs, errors.New("every column needs a name and a status"))
+			return refuse("board_column")
 		}
 		for _, s := range c.Statuses {
 			switch {
 			case !known[s]:
-				errs = append(errs, fmt.Errorf("no status %s", s))
+				return fmt.Errorf("%w: no status %s", ErrInvalid, s)
 			case used[s]:
-				errs = append(errs, fmt.Errorf("status %s is in two columns", s))
+				return refuse("board_status_twice")
 			}
 			used[s] = true
 		}
-	}
-	if len(errs) > 0 {
-		return fmt.Errorf("%w: %w", ErrInvalid, errors.Join(errs...))
 	}
 	sb := &sqlBuilder{t: t, tenantID: tenant.From(ctx)}
 	_, err = sb.compile(ctx, b.Filter, 0)

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Paperclip, X } from "lucide-react";
 import { api, type Attachment, type Task } from "./api";
 import { useCatalog } from "./catalog";
@@ -7,6 +8,7 @@ import { useNames } from "./people";
 // Attachments lists a task's files; drop files on the block or pick them to
 // upload (25 MiB each). Raster images preview; other files download.
 export function Attachments({ task, editable, version }: { task: Task; editable: boolean; version: number }) {
+  const { t } = useLingui();
   const { me } = useCatalog();
   const [files, setFiles] = useState<Attachment[]>([]);
   const [busy, setBusy] = useState(false);
@@ -51,13 +53,15 @@ export function Attachments({ task, editable, version }: { task: Task; editable:
       }}
     >
       <div className="block-head">
-        <h3>Attachments</h3>
+        <h3>
+          <Trans>Attachments</Trans>
+        </h3>
         <span className="n">{files.length || ""}</span>
         {editable && (
           <div className="actions">
             <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => picker.current?.click()}>
               <Paperclip className="ic" />
-              {busy ? "Uploading…" : "Attach"}
+              {busy ? t`Uploading…` : t`Attach`}
             </button>
             <input ref={picker} type="file" multiple hidden onChange={(e) => void upload([...(e.target.files ?? [])]).then(() => (e.target.value = ""))} />
           </div>
@@ -77,7 +81,7 @@ export function Attachments({ task, editable, version }: { task: Task; editable:
                 {image ? (
                   <img className="file-thumb" src={f.url} alt="" loading="lazy" />
                 ) : (
-                  <span className="file-thumb">{(f.name.split(".").pop() ?? "").slice(0, 4).toUpperCase() || "FILE"}</span>
+                  <span className="file-thumb">{(f.name.split(".").pop() ?? "").slice(0, 4).toUpperCase() || "–"}</span>
                 )}
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <a className="file-name" href={f.url} target={image ? "_blank" : undefined} rel="noreferrer" download={image ? undefined : f.name}>
@@ -91,9 +95,9 @@ export function Attachments({ task, editable, version }: { task: Task; editable:
                   <button
                     type="button"
                     className="btn btn-ghost btn-icon"
-                    aria-label={`Delete ${f.name}`}
+                    aria-label={t`Delete ${f.name}`}
                     onClick={async () => {
-                      if (!window.confirm(`Delete ${f.name}?`)) return;
+                      if (!window.confirm(t`Delete ${f.name}?`)) return;
                       await api.deleteAttachment(f.id).catch((e: Error) => setError(e.message));
                       load();
                     }}
@@ -106,7 +110,11 @@ export function Attachments({ task, editable, version }: { task: Task; editable:
           })}
         </div>
       ) : (
-        editable && <div className="drop-hint muted">Drop files here, or use Attach.</div>
+        editable && (
+          <div className="drop-hint muted">
+            <Trans>Drop files here.</Trans>
+          </div>
+        )
       )}
     </div>
   );

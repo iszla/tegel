@@ -60,7 +60,7 @@ func (t *Tracker) Link(ctx context.Context, idOrKey, kind, otherIDOrKey string) 
 			return err
 		}
 		if task.ID == other.ID {
-			return fmt.Errorf("%w: a task can't link to itself", ErrInvalid)
+			return refuse("link_self")
 		}
 		from, k, to, err := stored(task.ID, kind, other.ID)
 		if err != nil {
@@ -72,7 +72,7 @@ ON CONFLICT (tenant_id, from_id, to_id, kind) DO NOTHING`), tenantID, from, to, 
 			return err
 		}
 		if n, _ := res.RowsAffected(); n == 0 {
-			return fmt.Errorf("%w: already linked", ErrConflict)
+			return conflict("linked")
 		}
 		return t.linkChanged(ctx, tx, tenantID, task, other, kind, true)
 	})

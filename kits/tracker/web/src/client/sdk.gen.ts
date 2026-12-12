@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { TrackerAddCommentData, TrackerAddCommentErrors, TrackerAddCommentResponses, TrackerAddMemberData, TrackerAddMemberErrors, TrackerAddMemberResponses, TrackerAppAttemptsData, TrackerAppAttemptsErrors, TrackerAppAttemptsResponses, TrackerAppEventsData, TrackerAppEventsErrors, TrackerAppEventsResponses, TrackerAppsData, TrackerAppsErrors, TrackerAppsResponses, TrackerArchiveFieldData, TrackerArchiveFieldErrors, TrackerArchiveFieldResponses, TrackerArchiveProjectData, TrackerArchiveProjectErrors, TrackerArchiveProjectResponses, TrackerArchiveTaskData, TrackerArchiveTaskErrors, TrackerArchiveTaskResponses, TrackerAttachmentsData, TrackerAttachmentsErrors, TrackerAttachmentsResponses, TrackerBoardData, TrackerBoardErrors, TrackerBoardResponses, TrackerBoardsData, TrackerBoardsErrors, TrackerBoardsResponses, TrackerBoardViewData, TrackerBoardViewErrors, TrackerBoardViewResponses, TrackerCommentsData, TrackerCommentsErrors, TrackerCommentsResponses, TrackerCreateBoardData, TrackerCreateBoardErrors, TrackerCreateBoardResponses, TrackerCreateFieldData, TrackerCreateFieldErrors, TrackerCreateFieldGroupData, TrackerCreateFieldGroupErrors, TrackerCreateFieldGroupResponses, TrackerCreateFieldResponses, TrackerCreatePeriodData, TrackerCreatePeriodErrors, TrackerCreatePeriodResponses, TrackerCreateProjectData, TrackerCreateProjectErrors, TrackerCreateProjectResponses, TrackerCreateTaskData, TrackerCreateTaskErrors, TrackerCreateTaskResponses, TrackerDeleteAttachmentData, TrackerDeleteAttachmentErrors, TrackerDeleteAttachmentResponses, TrackerDeleteBoardData, TrackerDeleteBoardErrors, TrackerDeleteBoardResponses, TrackerDeleteCommentData, TrackerDeleteCommentErrors, TrackerDeleteCommentResponses, TrackerDeleteFieldGroupData, TrackerDeleteFieldGroupErrors, TrackerDeleteFieldGroupResponses, TrackerDeletePeriodData, TrackerDeletePeriodErrors, TrackerDeletePeriodResponses, TrackerDeleteRemoteLinkData, TrackerDeleteRemoteLinkErrors, TrackerDeleteRemoteLinkResponses, TrackerDeleteSizeData, TrackerDeleteSizeErrors, TrackerDeleteSizeResponses, TrackerDeleteStatusData, TrackerDeleteStatusErrors, TrackerDeleteStatusResponses, TrackerDeleteViewData, TrackerDeleteViewErrors, TrackerDeleteViewResponses, TrackerEditCommentData, TrackerEditCommentErrors, TrackerEditCommentResponses, TrackerEnableAppWebhookData, TrackerEnableAppWebhookErrors, TrackerEnableAppWebhookResponses, TrackerFieldGroupAccessData, TrackerFieldGroupAccessErrors, TrackerFieldGroupAccessResponses, TrackerFieldGroupsData, TrackerFieldGroupsErrors, TrackerFieldGroupsResponses, TrackerFieldsData, TrackerFieldsErrors, TrackerFieldsResponses, TrackerInboxData, TrackerInboxErrors, TrackerInboxPrefsData, TrackerInboxPrefsErrors, TrackerInboxPrefsResponses, TrackerInboxReadAllData, TrackerInboxReadAllErrors, TrackerInboxReadAllResponses, TrackerInboxReadData, TrackerInboxReadErrors, TrackerInboxReadResponses, TrackerInboxResponses, TrackerInboxUnreadData, TrackerInboxUnreadErrors, TrackerInboxUnreadResponses, TrackerInstallAppData, TrackerInstallAppErrors, TrackerInstallAppResponses, TrackerLabelsData, TrackerLabelsErrors, TrackerLabelsResponses, TrackerLinkTaskData, TrackerLinkTaskErrors, TrackerLinkTaskResponses, TrackerLogTimeData, TrackerLogTimeErrors, TrackerLogTimeResponses, TrackerMeData, TrackerMeErrors, TrackerMembersData, TrackerMembersErrors, TrackerMembersResponses, TrackerMeResponses, TrackerMyWorklogsData, TrackerMyWorklogsErrors, TrackerMyWorklogsResponses, TrackerPeopleData, TrackerPeopleErrors, TrackerPeopleResponses, TrackerPeriodsData, TrackerPeriodsErrors, TrackerPeriodsResponses, TrackerPeriodStartData, TrackerPeriodStartErrors, TrackerPeriodStartResponses, TrackerPlanData, TrackerPlanErrors, TrackerPlanResponses, TrackerProjectAccessData, TrackerProjectAccessErrors, TrackerProjectAccessResponses, TrackerProjectData, TrackerProjectErrors, TrackerProjectResponses, TrackerProjectsData, TrackerProjectsErrors, TrackerProjectsResponses, TrackerProjectWorklogsData, TrackerProjectWorklogsErrors, TrackerProjectWorklogsResponses, TrackerPutSizeData, TrackerPutSizeErrors, TrackerPutSizeResponses, TrackerPutStatusData, TrackerPutStatusErrors, TrackerPutStatusResponses, TrackerQueryTasksData, TrackerQueryTasksErrors, TrackerQueryTasksResponses, TrackerRedeliverAppData, TrackerRedeliverAppErrors, TrackerRedeliverAppResponses, TrackerRemoteLinksData, TrackerRemoteLinksErrors, TrackerRemoteLinksResponses, TrackerRemoveMemberData, TrackerRemoveMemberErrors, TrackerRemoveMemberResponses, TrackerRenamePeriodData, TrackerRenamePeriodErrors, TrackerRenamePeriodResponses, TrackerRenameProjectKeyData, TrackerRenameProjectKeyErrors, TrackerRenameProjectKeyResponses, TrackerReportAgingData, TrackerReportAgingErrors, TrackerReportAgingResponses, TrackerReportCompletionsData, TrackerReportCompletionsErrors, TrackerReportCompletionsResponses, TrackerReportFlowData, TrackerReportFlowErrors, TrackerReportFlowResponses, TrackerReportPlannedData, TrackerReportPlannedErrors, TrackerReportPlannedResponses, TrackerRotateAppSecretData, TrackerRotateAppSecretErrors, TrackerRotateAppSecretResponses, TrackerRotateAppTokenData, TrackerRotateAppTokenErrors, TrackerRotateAppTokenResponses, TrackerSavedViewsData, TrackerSavedViewsErrors, TrackerSavedViewsResponses, TrackerSaveViewData, TrackerSaveViewErrors, TrackerSaveViewResponses, TrackerSetFieldGroupRoleData, TrackerSetFieldGroupRoleErrors, TrackerSetFieldGroupRoleResponses, TrackerSetInboxPrefData, TrackerSetInboxPrefErrors, TrackerSetInboxPrefResponses, TrackerSetLabelsData, TrackerSetLabelsErrors, TrackerSetLabelsResponses, TrackerSetProjectEstimatesData, TrackerSetProjectEstimatesErrors, TrackerSetProjectEstimatesResponses, TrackerSetProjectRoleData, TrackerSetProjectRoleErrors, TrackerSetProjectRoleResponses, TrackerSetProjectWorklogsData, TrackerSetProjectWorklogsErrors, TrackerSetProjectWorklogsResponses, TrackerSetRemoteLinkData, TrackerSetRemoteLinkErrors, TrackerSetRemoteLinkResponses, TrackerSetViewPrefsData, TrackerSetViewPrefsErrors, TrackerSetViewPrefsResponses, TrackerSignInData, TrackerSignInErrors, TrackerSignInResponses, TrackerSizesData, TrackerSizesErrors, TrackerSizesResponses, TrackerStatusesData, TrackerStatusesErrors, TrackerStatusesResponses, TrackerTakePeriodStartData, TrackerTakePeriodStartErrors, TrackerTakePeriodStartResponses, TrackerTaskData, TrackerTaskErrors, TrackerTaskHistoryData, TrackerTaskHistoryErrors, TrackerTaskHistoryResponses, TrackerTaskLinksData, TrackerTaskLinksErrors, TrackerTaskLinksResponses, TrackerTaskResponses, TrackerTypesData, TrackerTypesErrors, TrackerTypesResponses, TrackerUninstallAppData, TrackerUninstallAppErrors, TrackerUninstallAppResponses, TrackerUnlinkTaskData, TrackerUnlinkTaskErrors, TrackerUnlinkTaskResponses, TrackerUnwatchData, TrackerUnwatchErrors, TrackerUnwatchResponses, TrackerUpdateBoardData, TrackerUpdateBoardErrors, TrackerUpdateBoardResponses, TrackerUpdateFieldData, TrackerUpdateFieldErrors, TrackerUpdateFieldGroupData, TrackerUpdateFieldGroupErrors, TrackerUpdateFieldGroupResponses, TrackerUpdateFieldResponses, TrackerUpdateTaskData, TrackerUpdateTaskErrors, TrackerUpdateTaskResponses, TrackerViewPrefsData, TrackerViewPrefsErrors, TrackerViewPrefsResponses, TrackerWatchData, TrackerWatchErrors, TrackerWatchersData, TrackerWatchersErrors, TrackerWatchersResponses, TrackerWatchResponses, TrackerWorklogTotalData, TrackerWorklogTotalErrors, TrackerWorklogTotalResponses } from './types.gen';
+import type { TrackerAddCommentData, TrackerAddCommentErrors, TrackerAddCommentResponses, TrackerAppAttemptsData, TrackerAppAttemptsErrors, TrackerAppAttemptsResponses, TrackerAppEventsData, TrackerAppEventsErrors, TrackerAppEventsResponses, TrackerAppsData, TrackerAppsErrors, TrackerAppsResponses, TrackerArchiveFieldData, TrackerArchiveFieldErrors, TrackerArchiveFieldResponses, TrackerArchiveProjectData, TrackerArchiveProjectErrors, TrackerArchiveProjectResponses, TrackerArchiveTaskData, TrackerArchiveTaskErrors, TrackerArchiveTaskResponses, TrackerAttachmentsData, TrackerAttachmentsErrors, TrackerAttachmentsResponses, TrackerBoardData, TrackerBoardErrors, TrackerBoardResponses, TrackerBoardsData, TrackerBoardsErrors, TrackerBoardsResponses, TrackerBoardViewData, TrackerBoardViewErrors, TrackerBoardViewResponses, TrackerCommentsData, TrackerCommentsErrors, TrackerCommentsResponses, TrackerCreateBoardData, TrackerCreateBoardErrors, TrackerCreateBoardResponses, TrackerCreateFieldData, TrackerCreateFieldErrors, TrackerCreateFieldGroupData, TrackerCreateFieldGroupErrors, TrackerCreateFieldGroupResponses, TrackerCreateFieldResponses, TrackerCreatePeriodData, TrackerCreatePeriodErrors, TrackerCreatePeriodResponses, TrackerCreateProjectData, TrackerCreateProjectErrors, TrackerCreateProjectResponses, TrackerCreateTaskData, TrackerCreateTaskErrors, TrackerCreateTaskResponses, TrackerDeleteAttachmentData, TrackerDeleteAttachmentErrors, TrackerDeleteAttachmentResponses, TrackerDeleteBoardData, TrackerDeleteBoardErrors, TrackerDeleteBoardResponses, TrackerDeleteCommentData, TrackerDeleteCommentErrors, TrackerDeleteCommentResponses, TrackerDeleteFieldGroupData, TrackerDeleteFieldGroupErrors, TrackerDeleteFieldGroupResponses, TrackerDeletePeriodData, TrackerDeletePeriodErrors, TrackerDeletePeriodResponses, TrackerDeleteRemoteLinkData, TrackerDeleteRemoteLinkErrors, TrackerDeleteRemoteLinkResponses, TrackerDeleteSizeData, TrackerDeleteSizeErrors, TrackerDeleteSizeResponses, TrackerDeleteStatusData, TrackerDeleteStatusErrors, TrackerDeleteStatusResponses, TrackerDeleteViewData, TrackerDeleteViewErrors, TrackerDeleteViewResponses, TrackerEditCommentData, TrackerEditCommentErrors, TrackerEditCommentResponses, TrackerEnableAppWebhookData, TrackerEnableAppWebhookErrors, TrackerEnableAppWebhookResponses, TrackerFieldGroupAccessData, TrackerFieldGroupAccessErrors, TrackerFieldGroupAccessResponses, TrackerFieldGroupsData, TrackerFieldGroupsErrors, TrackerFieldGroupsResponses, TrackerFieldsData, TrackerFieldsErrors, TrackerFieldsResponses, TrackerInstallAppData, TrackerInstallAppErrors, TrackerInstallAppResponses, TrackerLabelsData, TrackerLabelsErrors, TrackerLabelsResponses, TrackerLinkTaskData, TrackerLinkTaskErrors, TrackerLinkTaskResponses, TrackerLogTimeData, TrackerLogTimeErrors, TrackerLogTimeResponses, TrackerMyWorklogsData, TrackerMyWorklogsErrors, TrackerMyWorklogsResponses, TrackerPeopleData, TrackerPeopleErrors, TrackerPeopleResponses, TrackerPeriodsData, TrackerPeriodsErrors, TrackerPeriodsResponses, TrackerPeriodStartData, TrackerPeriodStartErrors, TrackerPeriodStartResponses, TrackerPlanData, TrackerPlanErrors, TrackerPlanResponses, TrackerProjectAccessData, TrackerProjectAccessErrors, TrackerProjectAccessResponses, TrackerProjectData, TrackerProjectErrors, TrackerProjectResponses, TrackerProjectsData, TrackerProjectsErrors, TrackerProjectsResponses, TrackerProjectWorklogsData, TrackerProjectWorklogsErrors, TrackerProjectWorklogsResponses, TrackerPutSizeData, TrackerPutSizeErrors, TrackerPutSizeResponses, TrackerPutStatusData, TrackerPutStatusErrors, TrackerPutStatusResponses, TrackerQueryTasksData, TrackerQueryTasksErrors, TrackerQueryTasksResponses, TrackerRedeliverAppData, TrackerRedeliverAppErrors, TrackerRedeliverAppResponses, TrackerRemoteLinksData, TrackerRemoteLinksErrors, TrackerRemoteLinksResponses, TrackerRenamePeriodData, TrackerRenamePeriodErrors, TrackerRenamePeriodResponses, TrackerRenameProjectKeyData, TrackerRenameProjectKeyErrors, TrackerRenameProjectKeyResponses, TrackerReportAgingData, TrackerReportAgingErrors, TrackerReportAgingResponses, TrackerReportCompletionsData, TrackerReportCompletionsErrors, TrackerReportCompletionsResponses, TrackerReportFlowData, TrackerReportFlowErrors, TrackerReportFlowResponses, TrackerReportPlannedData, TrackerReportPlannedErrors, TrackerReportPlannedResponses, TrackerRotateAppSecretData, TrackerRotateAppSecretErrors, TrackerRotateAppSecretResponses, TrackerRotateAppTokenData, TrackerRotateAppTokenErrors, TrackerRotateAppTokenResponses, TrackerSavedViewsData, TrackerSavedViewsErrors, TrackerSavedViewsResponses, TrackerSaveViewData, TrackerSaveViewErrors, TrackerSaveViewResponses, TrackerSetFieldGroupRoleData, TrackerSetFieldGroupRoleErrors, TrackerSetFieldGroupRoleResponses, TrackerSetLabelsData, TrackerSetLabelsErrors, TrackerSetLabelsResponses, TrackerSetProjectEstimatesData, TrackerSetProjectEstimatesErrors, TrackerSetProjectEstimatesResponses, TrackerSetProjectRoleData, TrackerSetProjectRoleErrors, TrackerSetProjectRoleResponses, TrackerSetProjectWorklogsData, TrackerSetProjectWorklogsErrors, TrackerSetProjectWorklogsResponses, TrackerSetRemoteLinkData, TrackerSetRemoteLinkErrors, TrackerSetRemoteLinkResponses, TrackerSetViewPrefsData, TrackerSetViewPrefsErrors, TrackerSetViewPrefsResponses, TrackerSizesData, TrackerSizesErrors, TrackerSizesResponses, TrackerStatusesData, TrackerStatusesErrors, TrackerStatusesResponses, TrackerTakePeriodStartData, TrackerTakePeriodStartErrors, TrackerTakePeriodStartResponses, TrackerTaskData, TrackerTaskErrors, TrackerTaskHistoryData, TrackerTaskHistoryErrors, TrackerTaskHistoryResponses, TrackerTaskLinksData, TrackerTaskLinksErrors, TrackerTaskLinksResponses, TrackerTaskResponses, TrackerTypesData, TrackerTypesErrors, TrackerTypesResponses, TrackerUninstallAppData, TrackerUninstallAppErrors, TrackerUninstallAppResponses, TrackerUnlinkTaskData, TrackerUnlinkTaskErrors, TrackerUnlinkTaskResponses, TrackerUnwatchData, TrackerUnwatchErrors, TrackerUnwatchResponses, TrackerUpdateBoardData, TrackerUpdateBoardErrors, TrackerUpdateBoardResponses, TrackerUpdateFieldData, TrackerUpdateFieldErrors, TrackerUpdateFieldGroupData, TrackerUpdateFieldGroupErrors, TrackerUpdateFieldGroupResponses, TrackerUpdateFieldResponses, TrackerUpdateTaskData, TrackerUpdateTaskErrors, TrackerUpdateTaskResponses, TrackerViewPrefsData, TrackerViewPrefsErrors, TrackerViewPrefsResponses, TrackerWatchData, TrackerWatchErrors, TrackerWatchersData, TrackerWatchersErrors, TrackerWatchersResponses, TrackerWatchResponses, TrackerWorklogTotalData, TrackerWorklogTotalErrors, TrackerWorklogTotalResponses, WorkspaceAddAutomationData, WorkspaceAddAutomationErrors, WorkspaceAddAutomationResponses, WorkspaceAutomationData, WorkspaceAutomationErrors, WorkspaceAutomationFormData, WorkspaceAutomationFormErrors, WorkspaceAutomationFormResponses, WorkspaceAutomationResponses, WorkspaceAutomationRunsData, WorkspaceAutomationRunsErrors, WorkspaceAutomationRunsResponses, WorkspaceAutomationsData, WorkspaceAutomationsErrors, WorkspaceAutomationsResponses, WorkspaceDeleteAutomationData, WorkspaceDeleteAutomationErrors, WorkspaceDeleteAutomationResponses, WorkspaceFindUsersData, WorkspaceFindUsersErrors, WorkspaceFindUsersResponses, WorkspaceInboxData, WorkspaceInboxErrors, WorkspaceInboxResponses, WorkspaceMeData, WorkspaceMeErrors, WorkspaceMembersData, WorkspaceMembersErrors, WorkspaceMembersResponses, WorkspaceMeResponses, WorkspaceNoticeKindsData, WorkspaceNoticeKindsErrors, WorkspaceNoticeKindsResponses, WorkspaceReadAllData, WorkspaceReadAllErrors, WorkspaceReadAllResponses, WorkspaceReadData, WorkspaceReadErrors, WorkspaceReadResponses, WorkspaceRemoveMemberData, WorkspaceRemoveMemberErrors, WorkspaceRemoveMemberResponses, WorkspaceSearchData, WorkspaceSearchErrors, WorkspaceSearchResponses, WorkspaceSetAutomationData, WorkspaceSetAutomationErrors, WorkspaceSetAutomationResponses, WorkspaceSetChoicesData, WorkspaceSetChoicesErrors, WorkspaceSetChoicesResponses, WorkspaceSetCompanyData, WorkspaceSetCompanyErrors, WorkspaceSetCompanyResponses, WorkspaceSetMemberData, WorkspaceSetMemberErrors, WorkspaceSetMemberResponses, WorkspaceSetNoticeKindData, WorkspaceSetNoticeKindErrors, WorkspaceSetNoticeKindResponses, WorkspaceSignInData, WorkspaceSignInErrors, WorkspaceSignInResponses, WorkspaceSwitchAutomationData, WorkspaceSwitchAutomationErrors, WorkspaceSwitchAutomationResponses, WorkspaceUnreadData, WorkspaceUnreadErrors, WorkspaceUnreadResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
   /**
@@ -205,73 +205,9 @@ export const trackerUpdateField = <ThrowOnError extends boolean = false>(options
 export const trackerArchiveField = <ThrowOnError extends boolean = false>(options: Options<TrackerArchiveFieldData, ThrowOnError>): RequestResult<TrackerArchiveFieldResponses, TrackerArchiveFieldErrors, ThrowOnError> => (options.client ?? client).post<TrackerArchiveFieldResponses, TrackerArchiveFieldErrors, ThrowOnError>({ url: '/api/tracker/fields/{id}/archive', ...options });
 
 /**
- * Your inbox, newest first
- */
-export const trackerInbox = <ThrowOnError extends boolean = false>(options?: Options<TrackerInboxData, ThrowOnError>): RequestResult<TrackerInboxResponses, TrackerInboxErrors, ThrowOnError> => (options?.client ?? client).get<TrackerInboxResponses, TrackerInboxErrors, ThrowOnError>({ url: '/api/tracker/inbox', ...options });
-
-/**
- * Which notifications you get
- */
-export const trackerInboxPrefs = <ThrowOnError extends boolean = false>(options?: Options<TrackerInboxPrefsData, ThrowOnError>): RequestResult<TrackerInboxPrefsResponses, TrackerInboxPrefsErrors, ThrowOnError> => (options?.client ?? client).get<TrackerInboxPrefsResponses, TrackerInboxPrefsErrors, ThrowOnError>({ url: '/api/tracker/inbox/prefs', ...options });
-
-/**
- * Turn a kind of notification on or off
- */
-export const trackerSetInboxPref = <ThrowOnError extends boolean = false>(options: Options<TrackerSetInboxPrefData, ThrowOnError>): RequestResult<TrackerSetInboxPrefResponses, TrackerSetInboxPrefErrors, ThrowOnError> => (options.client ?? client).put<TrackerSetInboxPrefResponses, TrackerSetInboxPrefErrors, ThrowOnError>({
-  url: '/api/tracker/inbox/prefs/{id}',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
-});
-
-/**
- * Mark everything read
- */
-export const trackerInboxReadAll = <ThrowOnError extends boolean = false>(options?: Options<TrackerInboxReadAllData, ThrowOnError>): RequestResult<TrackerInboxReadAllResponses, TrackerInboxReadAllErrors, ThrowOnError> => (options?.client ?? client).post<TrackerInboxReadAllResponses, TrackerInboxReadAllErrors, ThrowOnError>({ url: '/api/tracker/inbox/read', ...options });
-
-/**
- * Your unread count
- */
-export const trackerInboxUnread = <ThrowOnError extends boolean = false>(options?: Options<TrackerInboxUnreadData, ThrowOnError>): RequestResult<TrackerInboxUnreadResponses, TrackerInboxUnreadErrors, ThrowOnError> => (options?.client ?? client).get<TrackerInboxUnreadResponses, TrackerInboxUnreadErrors, ThrowOnError>({ url: '/api/tracker/inbox/unread', ...options });
-
-/**
- * Mark an entry read
- */
-export const trackerInboxRead = <ThrowOnError extends boolean = false>(options: Options<TrackerInboxReadData, ThrowOnError>): RequestResult<TrackerInboxReadResponses, TrackerInboxReadErrors, ThrowOnError> => (options.client ?? client).post<TrackerInboxReadResponses, TrackerInboxReadErrors, ThrowOnError>({ url: '/api/tracker/inbox/{id}/read', ...options });
-
-/**
  * Labels on tasks you can see, most used first
  */
 export const trackerLabels = <ThrowOnError extends boolean = false>(options?: Options<TrackerLabelsData, ThrowOnError>): RequestResult<TrackerLabelsResponses, TrackerLabelsErrors, ThrowOnError> => (options?.client ?? client).get<TrackerLabelsResponses, TrackerLabelsErrors, ThrowOnError>({ url: '/api/tracker/labels', ...options });
-
-/**
- * The signed-in user
- */
-export const trackerMe = <ThrowOnError extends boolean = false>(options?: Options<TrackerMeData, ThrowOnError>): RequestResult<TrackerMeResponses, TrackerMeErrors, ThrowOnError> => (options?.client ?? client).get<TrackerMeResponses, TrackerMeErrors, ThrowOnError>({ url: '/api/tracker/me', ...options });
-
-/**
- * Members of the tenant (admins)
- */
-export const trackerMembers = <ThrowOnError extends boolean = false>(options?: Options<TrackerMembersData, ThrowOnError>): RequestResult<TrackerMembersResponses, TrackerMembersErrors, ThrowOnError> => (options?.client ?? client).get<TrackerMembersResponses, TrackerMembersErrors, ThrowOnError>({ url: '/api/tracker/members', ...options });
-
-/**
- * Add a member (admins)
- */
-export const trackerAddMember = <ThrowOnError extends boolean = false>(options: Options<TrackerAddMemberData, ThrowOnError>): RequestResult<TrackerAddMemberResponses, TrackerAddMemberErrors, ThrowOnError> => (options.client ?? client).post<TrackerAddMemberResponses, TrackerAddMemberErrors, ThrowOnError>({
-  url: '/api/tracker/members',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
-});
-
-/**
- * Remove a member and their roles (admins)
- */
-export const trackerRemoveMember = <ThrowOnError extends boolean = false>(options: Options<TrackerRemoveMemberData, ThrowOnError>): RequestResult<TrackerRemoveMemberResponses, TrackerRemoveMemberErrors, ThrowOnError> => (options.client ?? client).delete<TrackerRemoveMemberResponses, TrackerRemoveMemberErrors, ThrowOnError>({ url: '/api/tracker/members/{id}', ...options });
 
 /**
  * Find people by name, or look them up by id
@@ -505,11 +441,6 @@ export const trackerReportPlanned = <ThrowOnError extends boolean = false>(optio
     ...options.headers
   }
 });
-
-/**
- * How to sign in (public)
- */
-export const trackerSignIn = <ThrowOnError extends boolean = false>(options?: Options<TrackerSignInData, ThrowOnError>): RequestResult<TrackerSignInResponses, TrackerSignInErrors, ThrowOnError> => (options?.client ?? client).get<TrackerSignInResponses, TrackerSignInErrors, ThrowOnError>({ url: '/api/tracker/signin', ...options });
 
 /**
  * The tenant's T-shirt sizes
@@ -749,3 +680,167 @@ export const trackerLogTime = <ThrowOnError extends boolean = false>(options: Op
  * Your time, by day
  */
 export const trackerMyWorklogs = <ThrowOnError extends boolean = false>(options: Options<TrackerMyWorklogsData, ThrowOnError>): RequestResult<TrackerMyWorklogsResponses, TrackerMyWorklogsErrors, ThrowOnError> => (options.client ?? client).get<TrackerMyWorklogsResponses, TrackerMyWorklogsErrors, ThrowOnError>({ url: '/api/tracker/worklogs/mine', ...options });
+
+/**
+ * What automations can be made of (admins)
+ */
+export const workspaceAutomationForm = <ThrowOnError extends boolean = false>(options?: Options<WorkspaceAutomationFormData, ThrowOnError>): RequestResult<WorkspaceAutomationFormResponses, WorkspaceAutomationFormErrors, ThrowOnError> => (options?.client ?? client).get<WorkspaceAutomationFormResponses, WorkspaceAutomationFormErrors, ThrowOnError>({ url: '/api/workspace/automation-form', ...options });
+
+/**
+ * What the automations have done, newest first, 50 at a time (admins)
+ */
+export const workspaceAutomationRuns = <ThrowOnError extends boolean = false>(options?: Options<WorkspaceAutomationRunsData, ThrowOnError>): RequestResult<WorkspaceAutomationRunsResponses, WorkspaceAutomationRunsErrors, ThrowOnError> => (options?.client ?? client).get<WorkspaceAutomationRunsResponses, WorkspaceAutomationRunsErrors, ThrowOnError>({ url: '/api/workspace/automation-runs', ...options });
+
+/**
+ * The company's automations (admins)
+ */
+export const workspaceAutomations = <ThrowOnError extends boolean = false>(options?: Options<WorkspaceAutomationsData, ThrowOnError>): RequestResult<WorkspaceAutomationsResponses, WorkspaceAutomationsErrors, ThrowOnError> => (options?.client ?? client).get<WorkspaceAutomationsResponses, WorkspaceAutomationsErrors, ThrowOnError>({ url: '/api/workspace/automations', ...options });
+
+/**
+ * Add an automation (admins)
+ */
+export const workspaceAddAutomation = <ThrowOnError extends boolean = false>(options: Options<WorkspaceAddAutomationData, ThrowOnError>): RequestResult<WorkspaceAddAutomationResponses, WorkspaceAddAutomationErrors, ThrowOnError> => (options.client ?? client).post<WorkspaceAddAutomationResponses, WorkspaceAddAutomationErrors, ThrowOnError>({
+  url: '/api/workspace/automations',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
+});
+
+/**
+ * Remove an automation (admins)
+ */
+export const workspaceDeleteAutomation = <ThrowOnError extends boolean = false>(options: Options<WorkspaceDeleteAutomationData, ThrowOnError>): RequestResult<WorkspaceDeleteAutomationResponses, WorkspaceDeleteAutomationErrors, ThrowOnError> => (options.client ?? client).delete<WorkspaceDeleteAutomationResponses, WorkspaceDeleteAutomationErrors, ThrowOnError>({ url: '/api/workspace/automations/{id}', ...options });
+
+/**
+ * One automation (admins)
+ */
+export const workspaceAutomation = <ThrowOnError extends boolean = false>(options: Options<WorkspaceAutomationData, ThrowOnError>): RequestResult<WorkspaceAutomationResponses, WorkspaceAutomationErrors, ThrowOnError> => (options.client ?? client).get<WorkspaceAutomationResponses, WorkspaceAutomationErrors, ThrowOnError>({ url: '/api/workspace/automations/{id}', ...options });
+
+/**
+ * Change an automation (admins)
+ */
+export const workspaceSetAutomation = <ThrowOnError extends boolean = false>(options: Options<WorkspaceSetAutomationData, ThrowOnError>): RequestResult<WorkspaceSetAutomationResponses, WorkspaceSetAutomationErrors, ThrowOnError> => (options.client ?? client).put<WorkspaceSetAutomationResponses, WorkspaceSetAutomationErrors, ThrowOnError>({
+  url: '/api/workspace/automations/{id}',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
+});
+
+/**
+ * Turn an automation on or off (admins)
+ */
+export const workspaceSwitchAutomation = <ThrowOnError extends boolean = false>(options: Options<WorkspaceSwitchAutomationData, ThrowOnError>): RequestResult<WorkspaceSwitchAutomationResponses, WorkspaceSwitchAutomationErrors, ThrowOnError> => (options.client ?? client).put<WorkspaceSwitchAutomationResponses, WorkspaceSwitchAutomationErrors, ThrowOnError>({
+  url: '/api/workspace/automations/{id}/enabled',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
+});
+
+/**
+ * Change the company's settings (admins)
+ */
+export const workspaceSetCompany = <ThrowOnError extends boolean = false>(options: Options<WorkspaceSetCompanyData, ThrowOnError>): RequestResult<WorkspaceSetCompanyResponses, WorkspaceSetCompanyErrors, ThrowOnError> => (options.client ?? client).put<WorkspaceSetCompanyResponses, WorkspaceSetCompanyErrors, ThrowOnError>({
+  url: '/api/workspace/company',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
+});
+
+/**
+ * Your notifications, newest first
+ */
+export const workspaceInbox = <ThrowOnError extends boolean = false>(options?: Options<WorkspaceInboxData, ThrowOnError>): RequestResult<WorkspaceInboxResponses, WorkspaceInboxErrors, ThrowOnError> => (options?.client ?? client).get<WorkspaceInboxResponses, WorkspaceInboxErrors, ThrowOnError>({ url: '/api/workspace/inbox', ...options });
+
+/**
+ * The kinds of notifications and which you get
+ */
+export const workspaceNoticeKinds = <ThrowOnError extends boolean = false>(options?: Options<WorkspaceNoticeKindsData, ThrowOnError>): RequestResult<WorkspaceNoticeKindsResponses, WorkspaceNoticeKindsErrors, ThrowOnError> => (options?.client ?? client).get<WorkspaceNoticeKindsResponses, WorkspaceNoticeKindsErrors, ThrowOnError>({ url: '/api/workspace/inbox/kinds', ...options });
+
+/**
+ * Turn a kind of notification on or off
+ */
+export const workspaceSetNoticeKind = <ThrowOnError extends boolean = false>(options: Options<WorkspaceSetNoticeKindData, ThrowOnError>): RequestResult<WorkspaceSetNoticeKindResponses, WorkspaceSetNoticeKindErrors, ThrowOnError> => (options.client ?? client).put<WorkspaceSetNoticeKindResponses, WorkspaceSetNoticeKindErrors, ThrowOnError>({
+  url: '/api/workspace/inbox/kinds/{id}',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
+});
+
+/**
+ * Mark all your notifications read
+ */
+export const workspaceReadAll = <ThrowOnError extends boolean = false>(options?: Options<WorkspaceReadAllData, ThrowOnError>): RequestResult<WorkspaceReadAllResponses, WorkspaceReadAllErrors, ThrowOnError> => (options?.client ?? client).post<WorkspaceReadAllResponses, WorkspaceReadAllErrors, ThrowOnError>({ url: '/api/workspace/inbox/read', ...options });
+
+/**
+ * How many of your notifications are unread
+ */
+export const workspaceUnread = <ThrowOnError extends boolean = false>(options?: Options<WorkspaceUnreadData, ThrowOnError>): RequestResult<WorkspaceUnreadResponses, WorkspaceUnreadErrors, ThrowOnError> => (options?.client ?? client).get<WorkspaceUnreadResponses, WorkspaceUnreadErrors, ThrowOnError>({ url: '/api/workspace/inbox/unread', ...options });
+
+/**
+ * Mark a notification read
+ */
+export const workspaceRead = <ThrowOnError extends boolean = false>(options: Options<WorkspaceReadData, ThrowOnError>): RequestResult<WorkspaceReadResponses, WorkspaceReadErrors, ThrowOnError> => (options.client ?? client).post<WorkspaceReadResponses, WorkspaceReadErrors, ThrowOnError>({ url: '/api/workspace/inbox/{id}/read', ...options });
+
+/**
+ * The signed-in person
+ */
+export const workspaceMe = <ThrowOnError extends boolean = false>(options?: Options<WorkspaceMeData, ThrowOnError>): RequestResult<WorkspaceMeResponses, WorkspaceMeErrors, ThrowOnError> => (options?.client ?? client).get<WorkspaceMeResponses, WorkspaceMeErrors, ThrowOnError>({ url: '/api/workspace/me', ...options });
+
+/**
+ * Choose language and theme
+ */
+export const workspaceSetChoices = <ThrowOnError extends boolean = false>(options: Options<WorkspaceSetChoicesData, ThrowOnError>): RequestResult<WorkspaceSetChoicesResponses, WorkspaceSetChoicesErrors, ThrowOnError> => (options.client ?? client).put<WorkspaceSetChoicesResponses, WorkspaceSetChoicesErrors, ThrowOnError>({
+  url: '/api/workspace/me',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
+});
+
+/**
+ * The company's members
+ */
+export const workspaceMembers = <ThrowOnError extends boolean = false>(options?: Options<WorkspaceMembersData, ThrowOnError>): RequestResult<WorkspaceMembersResponses, WorkspaceMembersErrors, ThrowOnError> => (options?.client ?? client).get<WorkspaceMembersResponses, WorkspaceMembersErrors, ThrowOnError>({ url: '/api/workspace/members', ...options });
+
+/**
+ * Remove a member (admins)
+ */
+export const workspaceRemoveMember = <ThrowOnError extends boolean = false>(options: Options<WorkspaceRemoveMemberData, ThrowOnError>): RequestResult<WorkspaceRemoveMemberResponses, WorkspaceRemoveMemberErrors, ThrowOnError> => (options.client ?? client).delete<WorkspaceRemoveMemberResponses, WorkspaceRemoveMemberErrors, ThrowOnError>({ url: '/api/workspace/members/{id}', ...options });
+
+/**
+ * Add a member or change their role (admins)
+ */
+export const workspaceSetMember = <ThrowOnError extends boolean = false>(options: Options<WorkspaceSetMemberData, ThrowOnError>): RequestResult<WorkspaceSetMemberResponses, WorkspaceSetMemberErrors, ThrowOnError> => (options.client ?? client).put<WorkspaceSetMemberResponses, WorkspaceSetMemberErrors, ThrowOnError>({
+  url: '/api/workspace/members/{id}',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
+});
+
+/**
+ * Search everything the caller may see
+ */
+export const workspaceSearch = <ThrowOnError extends boolean = false>(options?: Options<WorkspaceSearchData, ThrowOnError>): RequestResult<WorkspaceSearchResponses, WorkspaceSearchErrors, ThrowOnError> => (options?.client ?? client).get<WorkspaceSearchResponses, WorkspaceSearchErrors, ThrowOnError>({ url: '/api/workspace/search', ...options });
+
+/**
+ * How to sign in (public)
+ */
+export const workspaceSignIn = <ThrowOnError extends boolean = false>(options?: Options<WorkspaceSignInData, ThrowOnError>): RequestResult<WorkspaceSignInResponses, WorkspaceSignInErrors, ThrowOnError> => (options?.client ?? client).get<WorkspaceSignInResponses, WorkspaceSignInErrors, ThrowOnError>({ url: '/api/workspace/signin', ...options });
+
+/**
+ * Find users to add as members (admins)
+ */
+export const workspaceFindUsers = <ThrowOnError extends boolean = false>(options?: Options<WorkspaceFindUsersData, ThrowOnError>): RequestResult<WorkspaceFindUsersResponses, WorkspaceFindUsersErrors, ThrowOnError> => (options?.client ?? client).get<WorkspaceFindUsersResponses, WorkspaceFindUsersErrors, ThrowOnError>({ url: '/api/workspace/users', ...options });

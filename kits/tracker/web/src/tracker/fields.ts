@@ -53,7 +53,5 @@ export function useFields(projects: string[]): Map<string, Field> {
 
 // fieldsFor are a task's fields: its project's, for its type.
 export function fieldsFor(all: Map<string, Field>, projectId: string, typeId: string): Field[] {
-  return [...all.values()]
-    .filter((f) => f.projectId === projectId && (!f.typeIds?.length || f.typeIds.includes(typeId)))
-    .sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+  return [...all.values()].filter((f) => f.projectId === projectId && (!f.typeIds?.length || f.typeIds.includes(typeId))).sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
 }

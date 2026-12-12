@@ -45,7 +45,7 @@ func (t *Tracker) resolveTasks(ctx context.Context, refs []string) (map[string]i
 		return nil, err
 	}
 	for _, task := range tasks {
-		out["task:"+task.ID] = inbox.Item{Title: task.Key + " " + task.Title, Link: taskURL(ctx, task.Key)}
+		out["task:"+task.ID] = inbox.Item{Title: task.Key + " " + task.Title, Link: taskPath(task.Key)}
 	}
 	return out, nil
 }
@@ -210,10 +210,10 @@ const maxCommentBytes = 64 << 10
 func checkBody(body string) (string, error) {
 	body = strings.TrimSpace(body)
 	if body == "" {
-		return "", fmt.Errorf("%w: empty comment", ErrInvalid)
+		return "", refuse("comment_empty")
 	}
 	if len(body) > maxCommentBytes {
-		return "", fmt.Errorf("%w: comment over %d bytes", ErrInvalid, maxCommentBytes)
+		return "", refuse("too_long")
 	}
 	return body, nil
 }
@@ -433,12 +433,12 @@ func (t *Tracker) SetLabels(ctx context.Context, idOrKey string, labels []string
 			continue
 		}
 		if !labelPattern.MatchString(l) {
-			return fmt.Errorf("%w: label %q: lowercase letters, digits and . _ : / -, no spaces, at most 40", ErrInvalid, l)
+			return refuse("label", "Label", l)
 		}
 		clean = append(clean, l)
 	}
 	if len(clean) > maxLabels {
-		return fmt.Errorf("%w: at most %d labels", ErrInvalid, maxLabels)
+		return refuse("labels", "Max", maxLabels)
 	}
 	slices.Sort(clean)
 	return t.tx(ctx, func(tx *sql.Tx, tenantID string) error {

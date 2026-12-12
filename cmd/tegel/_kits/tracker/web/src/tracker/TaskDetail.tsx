@@ -1,29 +1,41 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Archive, ArchiveRestore, Eye, EyeOff, Plus, Search } from "lucide-react";
 import { api, categoryLabel, leaf, type Change, type Comment, type Task } from "./api";
 import { Avatar, Progress, State, TypeIcon } from "./bits";
 import { byId, useCatalog } from "./catalog";
 import { FieldEditor } from "./FieldValue";
 import { fieldsFor, useFields } from "./fields";
-import { useLive } from "./live";
+import { link, useCrumb, useEvents, useFormat } from "../workspace";
 import { go, href } from "./nav";
 import { useNames } from "./people";
 import { Picker, loadPeople, type Choice } from "./Picker";
 import { usePrefs } from "./prefs";
-import { projectColour } from "./Shell";
+import { projectColour } from "./colours";
 import { StatusLabel, statusIcon } from "./Status";
 import { PeriodRail, usePeriods } from "./Planning";
 import { LoggedRail } from "./Week";
-import { RemoteLinks, TaskLinks } from "./TaskLinks";
+import { kindName, RemoteLinks, TaskLinks } from "./TaskLinks";
 import { Attachments } from "./Attachments";
 import { MarkdownInput } from "./MarkdownInput";
 
 type Patch = Parameters<typeof api.update>[1];
 
+// TaskPage is a task on its own page.
+export function TaskPage({ params }: { params: Record<string, string> }) {
+  const key = params.key.toUpperCase();
+  useCrumb(key);
+  return <TaskDetail key={key} taskKey={key} />;
+}
+
 // TaskDetail is a task on its own page (mode "page", with the properties
 // rail on the right) or in the panel over the list or board (mode
 // "panel", the rail on top showing the main properties only).
 export function TaskDetail({ taskKey, mode = "page" }: { taskKey: string; mode?: "page" | "panel" }) {
+  const { t } = useLingui();
+  const f = useFormat();
   const { types, statuses, projects, me } = useCatalog();
   const [task, setTask] = useState<Task | null>(null);
   const [ancestors, setAncestors] = useState<Task[]>([]);
@@ -46,11 +58,11 @@ export function TaskDetail({ taskKey, mode = "page" }: { taskKey: string; mode?:
 
   const load = useCallback(async () => {
     try {
-      const t = await api.task(taskKey);
-      if (t.key !== taskKey && mode === "page") window.history.replaceState(null, "", href({ name: "task", key: t.key })); // an old key
-      const [kids, changes, up] = await Promise.all([api.query({ filter: leaf("parent", t.id), archived: t.archived }), api.history(t.id), ancestorsOf(t)]);
-      await loadComments(t.id);
-      setTask(t);
+      const x = await api.task(taskKey);
+      if (x.key !== taskKey && mode === "page") window.history.replaceState(null, "", href({ name: "task", key: x.key })); // an old key
+      const [kids, changes, up] = await Promise.all([api.query({ filter: leaf("parent", x.id), archived: x.archived }), api.history(x.id), ancestorsOf(x)]);
+      await loadComments(x.id);
+      setTask(x);
       setChildren(kids.sort((a, b) => a.created.localeCompare(b.created)));
       setHistory(changes);
       setAncestors(up);
@@ -65,7 +77,7 @@ export function TaskDetail({ taskKey, mode = "page" }: { taskKey: string; mode?:
     void load();
   }, [load]);
 
-  useLive(
+  useEvents(
     task ? [`task:${task.id}`, `comments:${task.id}`] : [],
     (e) => (e.topic.startsWith("comments:") && task ? void loadComments(task.id) : void load()),
     () => void load(),
@@ -91,17 +103,24 @@ export function TaskDetail({ taskKey, mode = "page" }: { taskKey: string; mode?:
     return (
       <State
         icon={<Search className="ic" />}
-        title={`${taskKey} doesn't exist`}
+        title={t`${taskKey} doesn't exist`}
         actions={
-          <a className="btn btn-primary" href={href({ name: "home" })}>
-            Go home
+          <a className="btn btn-primary" href={link("")}>
+            <Trans>Go home</Trans>
           </a>
         }
       >
-        It may have been deleted, or the key is mistyped. Tasks you aren't allowed to see also show this page.
+        <Trans>The key may be wrong, or you aren't allowed to see the task.</Trans>
       </State>
     );
-  if (!task) return error ? <p role="alert">{error}</p> : <p className="muted">Loading…</p>;
+  if (!task)
+    return error ? (
+      <p role="alert">{error}</p>
+    ) : (
+      <p className="muted">
+        <Trans>Loading…</Trans>
+      </p>
+    );
 
   const patch = async (p: Patch) => {
     try {
@@ -139,8 +158,16 @@ export function TaskDetail({ taskKey, mode = "page" }: { taskKey: string; mode?:
           </span>
         ))}
         <span className="key">{task.key}</span>
-        {task.archived && <span className="tag">archived</span>}
-        {task.blockers > 0 && <span className="hint-blocked">blocked by {task.blockers}</span>}
+        {task.archived && (
+          <span className="tag">
+            <Trans>archived</Trans>
+          </span>
+        )}
+        {task.blockers > 0 && (
+          <span className="hint-blocked">
+            <Trans>blocked by {task.blockers}</Trans>
+          </span>
+        )}
       </div>
       <Title task={task} editable={editable} onSave={(title) => patch({ title })} />
       {error && (
@@ -153,8 +180,10 @@ export function TaskDetail({ taskKey, mode = "page" }: { taskKey: string; mode?:
           <Description task={task} editable={editable} onSave={(description) => patch({ description })} />
 
           <div className="block-head">
-            <h3>Children</h3>
-            <span className="n">{children.length > 0 ? `${doneKids} of ${children.length} done` : "none"}</span>
+            <h3>
+              <Trans>Parts</Trans>
+            </h3>
+            <span className="n">{children.length > 0 ? t`${doneKids} of ${children.length} done` : t`none`}</span>
             <Progress task={task} />
           </div>
           {(children.length > 0 || task.progress.hidden > 0) && (
@@ -171,7 +200,11 @@ export function TaskDetail({ taskKey, mode = "page" }: { taskKey: string; mode?:
                   <Avatar id={c.assigneeId} name={name(c.assigneeId)} />
                 </a>
               ))}
-              {task.progress.hidden > 0 && <div className="row muted">{task.progress.hidden} more in projects you can't see</div>}
+              {task.progress.hidden > 0 && (
+                <div className="row muted">
+                  <Trans>{task.progress.hidden} more in projects you can't see</Trans>
+                </div>
+              )}
             </div>
           )}
           {editable && <AddChild task={task} onAdded={load} />}
@@ -187,77 +220,86 @@ export function TaskDetail({ taskKey, mode = "page" }: { taskKey: string; mode?:
             name={name}
             me={me.id}
             editable={editable}
-            label={(id) => statusOf.get(id)?.name ?? typeOf.get(id)?.name ?? periods.find((p) => p.id === id)?.name ?? id}
+            label={(id) => statusOf.get(id)?.name ?? typeOf.get(id)?.name ?? periods.find((p) => p.id === id)?.name ?? projectOf.get(id)?.name ?? id}
             fieldName={(id) => allFields.get(id)?.name}
             run={run}
           />
         </div>
 
-        <aside className="td-rail" aria-label="Properties">
+        <aside className="td-rail" aria-label={t`Properties`}>
           <div className="rail">
-            <span className="label">Status</span>
+            <span className="label">
+              <Trans>Status</Trans>
+            </span>
             <PickVal
               editable={editable}
               choices={statuses.map((s) => ({
                 id: s.id,
                 label: s.name,
                 icon: <span className={`st ${statusIcon(s.category)}`} />,
-                hint: categoryLabel[s.category],
+                hint: t(categoryLabel[s.category]),
               }))}
               onPick={(statusId) => patch({ statusId })}
             >
               <StatusLabel category={task.category} name={statusOf.get(task.statusId)?.name ?? ""} />
             </PickVal>
-            <span className="label">Assignee</span>
+            <span className="label">
+              <Trans>Assignee</Trans>
+            </span>
             <PickVal editable={editable} load={loadPeople} onPick={(assigneeId) => patch({ assigneeId })}>
               <Avatar id={task.assigneeId} name={name(task.assigneeId)} />
-              {task.assigneeId ? name(task.assigneeId) : <span className="muted">Nobody</span>}
+              {task.assigneeId ? (
+                name(task.assigneeId)
+              ) : (
+                <span className="muted">
+                  <Trans>Nobody</Trans>
+                </span>
+              )}
             </PickVal>
             <Estimate task={task} editable={editable} onSave={patch} />
-            <span className="label">Labels</span>
+            <span className="label">
+              <Trans>Labels</Trans>
+            </span>
             <Labels task={task} editable={editable} onSave={(labels) => run(() => api.setLabels(task.id, labels))} />
             <PeriodRail task={task} editable={editable} onSave={patch} />
             <LoggedRail task={task} />
 
-            <span className="label rail-more">Type</span>
-            <PickVal
-              editable={editable}
-              more
-              choices={types.map((t) => ({ id: t.id, label: t.name, icon: <TypeIcon type={t} /> }))}
-              onPick={(typeId) => patch({ typeId })}
-            >
+            <span className="label rail-more">
+              <Trans>Type</Trans>
+            </span>
+            <PickVal editable={editable} more choices={types.map((x) => ({ id: x.id, label: x.name, icon: <TypeIcon type={x} /> }))} onPick={(typeId) => patch({ typeId })}>
               <TypeIcon type={typeOf.get(task.typeId)} />
               {typeOf.get(task.typeId)?.name}
             </PickVal>
-            <span className="label rail-more">Parent</span>
+            <span className="label rail-more">
+              <Trans>Belongs to</Trans>
+            </span>
             <ParentVal task={task} parent={ancestors[ancestors.length - 1]} editable={editable} onSave={(parentId) => patch({ parentId })} />
-            <span className="label rail-more">Project</span>
-            <PickVal
-              editable={editable}
-              more
-              choices={projects.map((p) => ({ id: p.id, label: `${p.key} · ${p.name}` }))}
-              onPick={(projectId) => patch({ projectId })}
-            >
+            <span className="label rail-more">
+              <Trans>Project</Trans>
+            </span>
+            <PickVal editable={editable} more choices={projects.map((p) => ({ id: p.id, label: `${p.key} · ${p.name}` }))} onPick={(projectId) => patch({ projectId })}>
               <span className="proj" style={{ background: projectColour(task.projectId) }}>
-                {project?.key.slice(0, 3) ?? "?"}
+                {project?.key.slice(0, 2) ?? "?"}
               </span>
-              {project?.name ?? "(hidden)"}
+              {project?.name ?? t`(hidden)`}
             </PickVal>
 
-            <CustomFields
-              task={task}
-              fields={fieldsFor(allFields, task.projectId, task.typeId)}
-              editable={editable}
-              onSave={(id, values) => patch({ fields: { [id]: values } })}
-            />
+            <CustomFields task={task} fields={fieldsFor(allFields, task.projectId, task.typeId)} editable={editable} onSave={(id, values) => patch({ fields: { [id]: values } })} />
 
-            <span className="rail-group rail-more">People and time</span>
-            <span className="label rail-more">Reporter</span>
+            <span className="rail-group rail-more">
+              <Trans>People and time</Trans>
+            </span>
+            <span className="label rail-more">
+              <Trans>Reporter</Trans>
+            </span>
             <span className="val rail-more">
               <Avatar id={task.reporterId} name={name(task.reporterId)} />
               {name(task.reporterId)}
             </span>
-            <span className="label rail-more">Watchers</span>
+            <span className="label rail-more">
+              <Trans>Followers</Trans>
+            </span>
             <span className="val rail-more">
               <span className="stack">
                 {watchers.map((w) => (
@@ -266,17 +308,17 @@ export function TaskDetail({ taskKey, mode = "page" }: { taskKey: string; mode?:
               </span>
               <button type="button" className="btn btn-ghost" style={{ height: 24, padding: "0 6px" }} onClick={() => run(() => api.watch(task.id, !watching))}>
                 {watching ? <EyeOff className="ic" /> : <Eye className="ic" />}
-                {watching ? "Stop watching" : "Watch"}
+                {watching ? t`Stop following` : t`Follow`}
               </button>
             </span>
-            <span className="label rail-more">Created</span>
-            <span className="val rail-more muted">
-              {new Date(task.created).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
+            <span className="label rail-more">
+              <Trans>Created</Trans>
             </span>
+            <span className="val rail-more muted">{f.date(task.created)}</span>
           </div>
           {mode === "panel" ? (
             <a href={href({ name: "task", key: task.key })} className="rail-link">
-              All properties on the full page
+              <Trans>All properties on the full page</Trans>
             </a>
           ) : (
             <button
@@ -285,7 +327,7 @@ export function TaskDetail({ taskKey, mode = "page" }: { taskKey: string; mode?:
               style={{ marginTop: 12 }}
               onClick={async () => {
                 const archived = !task.archived;
-                if (archived && children.length > 0 && !window.confirm(`Archive ${task.key} and everything under it?`)) return;
+                if (archived && children.length > 0 && !window.confirm(t`Archive ${task.key} and everything under it?`)) return;
                 try {
                   await api.archive(task.id, archived);
                   if (archived) go({ name: "list" });
@@ -296,7 +338,7 @@ export function TaskDetail({ taskKey, mode = "page" }: { taskKey: string; mode?:
               }}
             >
               {task.archived ? <ArchiveRestore className="ic" /> : <Archive className="ic" />}
-              {task.archived ? "Restore" : "Archive"}
+              {task.archived ? t`Restore` : t`Archive`}
             </button>
           )}
         </aside>
@@ -307,9 +349,9 @@ export function TaskDetail({ taskKey, mode = "page" }: { taskKey: string; mode?:
 
 // ancestorsOf loads a task's ancestors, top first, as far as the caller
 // can see them.
-async function ancestorsOf(t: Task): Promise<Task[]> {
+async function ancestorsOf(x: Task): Promise<Task[]> {
   const out: Task[] = [];
-  let id = t.parentId;
+  let id = x.parentId;
   while (id && out.length < 8) {
     const up = await api.task(id).catch(() => null);
     if (!up) break;
@@ -320,14 +362,7 @@ async function ancestorsOf(t: Task): Promise<Task[]> {
 }
 
 // PickVal is a rail value that opens a Picker when clicked.
-function PickVal(props: {
-  editable: boolean;
-  more?: boolean;
-  choices?: Choice[];
-  load?: (q: string) => Promise<Choice[]>;
-  onPick: (id: string) => void;
-  children: ReactNode;
-}) {
+function PickVal(props: { editable: boolean; more?: boolean; choices?: Choice[]; load?: (q: string) => Promise<Choice[]>; onPick: (id: string) => void; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const cls = props.more ? "val rail-more pick" : "val pick";
   if (!props.editable) return <span className={cls}>{props.children}</span>;
@@ -352,26 +387,35 @@ function PickVal(props: {
 }
 
 function Estimate({ task, editable, onSave }: { task: Task; editable: boolean; onSave: (p: Patch) => void }) {
+  const { t } = useLingui();
   const { projects, sizes } = useCatalog();
   const scheme = projects.find((p) => p.id === task.projectId)?.estimates ?? "points";
   if (scheme === "none") return null;
   if (scheme === "sizes") {
     return (
       <>
-        <span className="label">Size</span>
+        <span className="label">
+          <Trans>Size</Trans>
+        </span>
         <PickVal
           editable={editable}
-          choices={[{ id: "", label: "None" }, ...sizes.map((s) => ({ id: s.id, label: s.id, hint: `${s.value}` }))]}
+          choices={[{ id: "", label: t`None` }, ...sizes.map((s) => ({ id: s.id, label: s.id, hint: `${s.value}` }))]}
           onPick={(size) => onSave({ size })}
         >
-          {task.size || <span className="muted">None</span>}
+          {task.size || (
+            <span className="muted">
+              <Trans>None</Trans>
+            </span>
+          )}
         </PickVal>
       </>
     );
   }
   return (
     <>
-      <span className="label">Estimate</span>
+      <span className="label">
+        <Trans>Estimate</Trans>
+      </span>
       <span className="val num">
         {editable ? (
           <input
@@ -379,17 +423,21 @@ function Estimate({ task, editable, onSave }: { task: Task; editable: boolean; o
             type="number"
             min={0}
             step="any"
-            aria-label="Estimate in points"
+            aria-label={t`Estimate in points`}
             defaultValue={task.estimate || ""}
             key={`est-${task.version}`}
-            placeholder="None"
+            placeholder={t`None`}
             onBlur={(e) => Number(e.target.value || 0) !== task.estimate && onSave({ estimate: Number(e.target.value || 0) })}
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
           />
         ) : (
-          task.estimate || "None"
+          task.estimate || <Trans>None</Trans>
         )}
-        {task.estimate > 0 && <span className="muted">points</span>}
+        {task.estimate > 0 && (
+          <span className="muted">
+            <Plural value={task.estimate} one="point" other="points" />
+          </span>
+        )}
       </span>
     </>
   );
@@ -398,6 +446,7 @@ function Estimate({ task, editable, onSave }: { task: Task; editable: boolean; o
 // Labels shows a task's labels; typing adds one (Enter or comma),
 // Backspace on an empty input removes the last.
 function Labels({ task, editable, onSave }: { task: Task; editable: boolean; onSave: (labels: string[]) => void }) {
+  const { t } = useLingui();
   const [known, setKnown] = useState<string[]>([]);
   const labels = task.labels ?? [];
   useEffect(() => {
@@ -419,7 +468,7 @@ function Labels({ task, editable, onSave }: { task: Task; editable: boolean; onS
             {l}
           </a>
           {editable && (
-            <button type="button" className="tag-x" aria-label={`Remove ${l}`} onClick={() => onSave(labels.filter((x) => x !== l))}>
+            <button type="button" className="tag-x" aria-label={t`Remove ${l}`} onClick={() => onSave(labels.filter((x) => x !== l))}>
               ×
             </button>
           )}
@@ -430,8 +479,8 @@ function Labels({ task, editable, onSave }: { task: Task; editable: boolean; onS
           <input
             className="inline-input"
             list="tracker-labels"
-            placeholder={labels.length ? "" : "Add a label"}
-            aria-label="Add a label"
+            placeholder={labels.length ? "" : t`Add a label`}
+            aria-label={t`Add a label`}
             onKeyDown={(e) => {
               const input = e.currentTarget;
               if (e.key === "Enter" || e.key === ",") {
@@ -457,18 +506,17 @@ function Labels({ task, editable, onSave }: { task: Task; editable: boolean; onS
 }
 
 function ParentVal({ task, parent, editable, onSave }: { task: Task; parent?: Task; editable: boolean; onSave: (parentId: string) => void }) {
+  const { t } = useLingui();
   const { types } = useCatalog();
-  const level = types.find((t) => t.id === task.typeId)?.level ?? 0;
+  const level = types.find((x) => x.id === task.typeId)?.level ?? 0;
   const load = useCallback(
     async (q: string): Promise<Choice[]> => {
-      const below = types.filter((t) => t.level <= level).map((t) => t.id);
+      const below = types.filter((x) => x.level <= level).map((x) => x.id);
       const filter = q.trim() ? { op: "and" as const, children: [leaf("text", q), leaf("type", ...below)] } : leaf("type", ...below);
       const found = await api.query({ filter, limit: 20 });
       return [
-        { id: "", label: "Top level" },
-        ...found
-          .filter((t) => t.id !== task.id)
-          .map((t) => ({ id: t.id, label: `${t.key} ${t.title}`, icon: <TypeIcon type={types.find((x) => x.id === t.typeId)} /> })),
+        { id: "", label: t`Top level` },
+        ...found.filter((x) => x.id !== task.id).map((it) => ({ id: it.id, label: `${it.key} ${it.title}`, icon: <TypeIcon type={types.find((x) => x.id === it.typeId)} /> })),
       ];
     },
     [types, level, task.id],
@@ -477,11 +525,11 @@ function ParentVal({ task, parent, editable, onSave }: { task: Task; parent?: Ta
     <PickVal editable={editable} more load={load} onPick={onSave}>
       {parent ? (
         <>
-          <TypeIcon type={types.find((t) => t.id === parent.typeId)} />
+          <TypeIcon type={types.find((x) => x.id === parent.typeId)} />
           {parent.key} {parent.title}
         </>
       ) : (
-        <span className="muted">{task.parentHidden ? "Hidden parent" : "Top level"}</span>
+        <span className="muted">{task.parentHidden ? t`A task you can't see` : t`Top level`}</span>
       )}
     </PickVal>
   );
@@ -490,6 +538,7 @@ function ParentVal({ task, parent, editable, onSave }: { task: Task; parent?: Ta
 // CustomFields are the project's fields for the task's type, grouped as
 // the admin grouped them. Empty ones hide unless the user asks.
 function CustomFields(props: { task: Task; fields: ReturnType<typeof fieldsFor>; editable: boolean; onSave: (id: string, values: string[]) => void }) {
+  const { t } = useLingui();
   const { task, fields, editable, onSave } = props;
   const [prefs, setPrefs] = usePrefs("detail", { showEmpty: false });
   if (fields.length === 0) return null;
@@ -498,22 +547,20 @@ function CustomFields(props: { task: Task; fields: ReturnType<typeof fieldsFor>;
   const empty = fields.filter((f) => !filled(f.id)).length;
   return (
     <>
-      <span className="rail-group rail-more">Fields</span>
+      <span className="rail-group rail-more">
+        <Trans>Fields</Trans>
+      </span>
       {shown.map((f) => (
         <span key={f.id} style={{ display: "contents" }}>
           <span className="label rail-more">{f.name}</span>
           <span className="val rail-more">
-            {editable ? (
-              <FieldEditor field={f} values={task.fields?.[f.id] ?? []} onSave={(values) => onSave(f.id, values)} />
-            ) : (
-              (task.fields?.[f.id] ?? []).join(", ")
-            )}
+            {editable ? <FieldEditor field={f} values={task.fields?.[f.id] ?? []} onSave={(values) => onSave(f.id, values)} /> : (task.fields?.[f.id] ?? []).join(", ")}
           </span>
         </span>
       ))}
       {empty > 0 && (
         <button type="button" className="link rail-more rail-span" onClick={() => setPrefs({ ...prefs, showEmpty: !prefs.showEmpty })}>
-          {prefs.showEmpty ? "Hide empty fields" : `Show ${empty} empty field${empty === 1 ? "" : "s"}`}
+          {prefs.showEmpty ? t`Hide empty fields` : t`${plural(empty, { one: "Show # empty field", other: "Show # empty fields" })}`}
         </button>
       )}
     </>
@@ -521,15 +568,11 @@ function CustomFields(props: { task: Task; fields: ReturnType<typeof fieldsFor>;
 }
 
 function Title({ task, editable, onSave }: { task: Task; editable: boolean; onSave: (title: string) => void }) {
+  const { t } = useLingui();
   const [editing, setEditing] = useState(false);
   if (!editing) {
     return (
-      <h1
-        className="task-title"
-        onClick={() => editable && setEditing(true)}
-        title={editable ? "Click to edit" : undefined}
-        style={editable ? { cursor: "text" } : undefined}
-      >
+      <h1 className="task-title" onClick={() => editable && setEditing(true)} title={editable ? t`Click to edit` : undefined} style={editable ? { cursor: "text" } : undefined}>
         {task.title}
       </h1>
     );
@@ -543,7 +586,7 @@ function Title({ task, editable, onSave }: { task: Task; editable: boolean; onSa
       className="input task-title"
       style={{ width: "100%" }}
       autoFocus
-      aria-label="Title"
+      aria-label={t`Title`}
       defaultValue={task.title}
       onBlur={(e) => done(e.target.value)}
       onKeyDown={(e) => {
@@ -557,6 +600,7 @@ function Title({ task, editable, onSave }: { task: Task; editable: boolean; onSa
 // Description shows the server-rendered markdown (sanitised there) and
 // edits the source.
 function Description({ task, editable, onSave }: { task: Task; editable: boolean; onSave: (md: string) => Promise<void> }) {
+  const { t } = useLingui();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(task.description);
   if (editing) {
@@ -573,15 +617,17 @@ function Description({ task, editable, onSave }: { task: Task; editable: boolean
           onCancel={() => setEditing(false)}
           rows={10}
           autoFocus
-          placeholder="Describe the task. @ mentions someone; keys like BE-12 become links."
+          placeholder={t`Describe the task. @ mentions somebody, and keys such as BE-12 become links.`}
         />
         <div className="editor-actions">
-          <span className="muted">Markdown · Ctrl+Enter saves</span>
+          <span className="muted">
+            <Trans>Markdown · Ctrl+Enter saves</Trans>
+          </span>
           <button type="button" className="btn btn-ghost" onClick={() => setEditing(false)}>
-            Cancel
+            <Trans>Cancel</Trans>
           </button>
           <button type="button" className="btn btn-primary" onClick={save}>
-            Save
+            <Trans>Save</Trans>
           </button>
         </div>
       </div>
@@ -593,27 +639,25 @@ function Description({ task, editable, onSave }: { task: Task; editable: boolean
     setEditing(true);
   };
   return task.descriptionHtml ? (
-    <div
-      className="prose"
-      onDoubleClick={edit}
-      title={editable ? "Double-click to edit" : undefined}
-      dangerouslySetInnerHTML={{ __html: task.descriptionHtml }}
-    />
+    <div className="prose" onDoubleClick={edit} title={editable ? t`Double-click to edit` : undefined} dangerouslySetInnerHTML={{ __html: task.descriptionHtml }} />
   ) : editable ? (
     <button type="button" className="composer composer-btn" onClick={edit}>
-      Add a description…
+      <Trans>Add a description…</Trans>
     </button>
   ) : (
-    <p className="muted">No description.</p>
+    <p className="muted">
+      <Trans>No description.</Trans>
+    </p>
   );
 }
 
 // AddChild creates a child; the type defaults to the next level down.
 function AddChild({ task, onAdded }: { task: Task; onAdded: () => Promise<void> }) {
+  const { t } = useLingui();
   const { types } = useCatalog();
-  const level = types.find((t) => t.id === task.typeId)?.level ?? 0;
-  const allowed = types.filter((t) => t.level >= level);
-  const next = allowed.find((t) => t.level > level) ?? allowed[0];
+  const level = types.find((x) => x.id === task.typeId)?.level ?? 0;
+  const allowed = types.filter((x) => x.level >= level);
+  const next = allowed.find((x) => x.level > level) ?? allowed[0];
   const [type, setType] = useState(next?.id ?? "");
   const [error, setError] = useState("");
   if (allowed.length === 0) return null;
@@ -637,14 +681,14 @@ function AddChild({ task, onAdded }: { task: Task; onAdded: () => Promise<void> 
       }}
     >
       <Plus className="ic" />
-      <select className="chip" value={type} onChange={(e) => setType(e.target.value)} aria-label="Child's type">
-        {allowed.map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.name}
+      <select className="chip" value={type} onChange={(e) => setType(e.target.value)} aria-label={t`The part's type`}>
+        {allowed.map((x) => (
+          <option key={x.id} value={x.id}>
+            {x.name}
           </option>
         ))}
       </select>
-      <input className="input" name="title" placeholder="Add a child: title, then Enter" aria-label="Child's title" />
+      <input className="input" name="title" placeholder={t`Add a part: title, then Enter`} aria-label={t`The part's title`} />
       {error && (
         <span role="alert" className="form-error">
           {error}
@@ -669,6 +713,8 @@ function Activity(props: {
   fieldName: (id: string) => string | undefined;
   run: (fn: () => Promise<unknown>) => Promise<void>;
 }) {
+  const { t } = useLingui();
+  const when = useWhen();
   const { task, comments, history, name, me, editable, label, fieldName, run } = props;
   const [tab, setTab] = useState<Tab>("all");
   const replies = useMemo(() => {
@@ -709,7 +755,7 @@ function Activity(props: {
           <div className="tl-ev">
             <Avatar id={h.actor} name={name(h.actor)} />
             <span>
-              <b>{name(h.actor) || "System"}</b> {describe(h, label, fieldName, name)} · <time dateTime={h.time}>{when(h.time)}</time>
+              <b>{name(h.actor) || t`System`}</b> <Did h={h} label={label} fieldName={fieldName} person={name} /> · <time dateTime={h.time}>{when(h.time)}</time>
             </span>
           </div>
         ),
@@ -721,16 +767,18 @@ function Activity(props: {
   return (
     <>
       <div className="block-head">
-        <h3>Activity</h3>
+        <h3>
+          <Trans>Activity</Trans>
+        </h3>
         {count > 0 && (
           <span className="n">
-            {count} {count === 1 ? "comment" : "comments"}
+            <Plural value={count} one="# comment" other="# comments" />
           </span>
         )}
-        <div className="filter-tabs" role="tablist" aria-label="Show">
-          {(["all", "comments", "history"] as Tab[]).map((t) => (
-            <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
-              {t === "all" ? "All" : t === "comments" ? "Comments" : "History"}
+        <div className="filter-tabs" role="tablist" aria-label={t`Show`}>
+          {(["all", "comments", "history"] as Tab[]).map((x) => (
+            <button key={x} type="button" role="tab" aria-selected={tab === x} className={tab === x ? "on" : ""} onClick={() => setTab(x)}>
+              {x === "all" ? t`All` : x === "comments" ? t`Comments` : t`History`}
             </button>
           ))}
         </div>
@@ -758,10 +806,12 @@ function CommentBody({
   run: (fn: () => Promise<unknown>) => Promise<void>;
   small?: boolean;
 }) {
+  const when = useWhen();
+  const { t } = useLingui();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(c.body);
   if (c.deleted) {
-    return <div className="comment-head muted">{small ? "A reply was deleted." : "This comment was deleted."}</div>;
+    return <div className="comment-head muted">{small ? t`A reply was deleted.` : t`This comment was deleted.`}</div>;
   }
   return (
     <>
@@ -770,15 +820,20 @@ function CommentBody({
         <b>{name(c.author)}</b>
         <span className="muted">
           {when(c.created)}
-          {c.edited && " · edited"}
+          {c.edited && (
+            <>
+              {" · "}
+              <Trans>edited</Trans>
+            </>
+          )}
         </span>
         {mine && !editing && (
           <span className="comment-actions">
             <button type="button" className="link" onClick={() => (setDraft(c.body), setEditing(true))}>
-              Edit
+              <Trans>Edit</Trans>
             </button>
-            <button type="button" className="link" onClick={() => window.confirm("Delete this comment?") && run(() => api.deleteComment(c.id))}>
-              Delete
+            <button type="button" className="link" onClick={() => window.confirm(t`Delete this comment?`) && run(() => api.deleteComment(c.id))}>
+              <Trans>Delete</Trans>
             </button>
           </span>
         )}
@@ -795,10 +850,10 @@ function CommentBody({
           />
           <div className="editor-actions">
             <button type="button" className="btn btn-ghost" onClick={() => setEditing(false)}>
-              Cancel
+              <Trans>Cancel</Trans>
             </button>
             <button type="button" className="btn btn-primary" onClick={() => run(() => api.editComment(c.id, draft)).then(() => setEditing(false))}>
-              Save
+              <Trans>Save</Trans>
             </button>
           </div>
         </div>
@@ -810,6 +865,7 @@ function CommentBody({
 }
 
 function Composer({ me, name, onSend }: { me: string; name: string; onSend: (body: string) => Promise<void> }) {
+  const { t } = useLingui();
   const [draft, setDraft] = useState("");
   const [open, setOpen] = useState(false);
   const send = async () => {
@@ -823,28 +879,19 @@ function Composer({ me, name, onSend }: { me: string; name: string; onSend: (bod
       <Avatar id={me} name={name} large />
       {open ? (
         <div className="editor" style={{ flex: 1 }}>
-          <MarkdownInput
-            value={draft}
-            onChange={setDraft}
-            onSubmit={send}
-            onCancel={() => !draft && setOpen(false)}
-            rows={4}
-            autoFocus
-            placeholder="Write a comment…"
-          />
+          <MarkdownInput value={draft} onChange={setDraft} onSubmit={send} onCancel={() => !draft && setOpen(false)} rows={4} autoFocus placeholder={t`Write a comment…`} />
           <div className="editor-actions">
-            <span className="muted">@ to mention · Ctrl+Enter sends</span>
+            <span className="muted">
+              <Trans>@ to mention · Ctrl+Enter sends</Trans>
+            </span>
             <button type="button" className="btn btn-primary" onClick={send} disabled={!draft.trim()}>
-              Comment
+              <Trans>Comment</Trans>
             </button>
           </div>
         </div>
       ) : (
         <button type="button" className="composer composer-btn" onClick={() => setOpen(true)}>
-          Write a comment…{" "}
-          <span className="muted" style={{ fontSize: 12 }}>
-            @ to mention, keys like BE-12 link
-          </span>
+          <Trans>Write a comment…</Trans>
         </button>
       )}
     </div>
@@ -852,12 +899,13 @@ function Composer({ me, name, onSend }: { me: string; name: string; onSend: (bod
 }
 
 function Reply({ onSend }: { onSend: (body: string) => Promise<void> }) {
+  const { t } = useLingui();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   if (!open) {
     return (
       <button type="button" className="link reply-link" onClick={() => setOpen(true)}>
-        Reply
+        <Trans>Reply</Trans>
       </button>
     );
   }
@@ -869,57 +917,85 @@ function Reply({ onSend }: { onSend: (body: string) => Promise<void> }) {
   };
   return (
     <div className="reply editor">
-      <MarkdownInput value={draft} onChange={setDraft} onSubmit={send} onCancel={() => setOpen(false)} rows={2} autoFocus placeholder="Reply…" />
+      <MarkdownInput value={draft} onChange={setDraft} onSubmit={send} onCancel={() => setOpen(false)} rows={2} autoFocus placeholder={t`Reply…`} />
       <div className="editor-actions">
         <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>
-          Cancel
+          <Trans>Cancel</Trans>
         </button>
         <button type="button" className="btn btn-primary" onClick={send} disabled={!draft.trim()}>
-          Reply
+          <Trans>Reply</Trans>
         </button>
       </div>
     </div>
   );
 }
 
-// when is a short date: "3 Jan", or the time today.
-function when(iso: string): string {
-  const d = new Date(iso);
-  const now = new Date();
-  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-  return d.toLocaleDateString(undefined, { day: "numeric", month: "short", ...(d.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}) });
+// useWhen is a short date, "3 Jan", or the time today.
+function useWhen() {
+  const f = useFormat();
+  return (iso: string) => (new Date(iso).toDateString() === new Date().toDateString() ? f.time(iso) : f.shortDate(iso));
 }
 
-function describe(h: Change, label: (id: string) => string, fieldName: (id: string) => string | undefined, person: (id: string) => string): string {
-  if (h.field === "assignee") return h.new ? `assigned this to ${person(h.new) || "someone"}` : `unassigned ${person(h.old) || "it"}`;
-  if (h.field.startsWith("field:")) {
-    const what = fieldName(h.field.slice(6)) ?? "a field that's gone from this project";
-    if (!h.new) return `cleared ${what}${h.old ? ` (was ${h.old})` : ""}`;
-    return `set ${what} to ${h.new}`;
-  }
-  if (h.field === "link") {
-    const [kind] = (h.new || h.old).split(":");
-    return `${h.new ? "added" : "removed"} a link (${kind.replace("_", " ")})`;
-  }
+const fieldNames: Record<string, MessageDescriptor> = {
+  title: msg`the title`,
+  status: msg`the status`,
+  type: msg`the type`,
+  estimate: msg`the estimate`,
+  size: msg`the size`,
+  project: msg`the project`,
+  reporter: msg`who reported it`,
+  start: msg`the start`,
+  due: msg`the due date`,
+};
+
+// Did says what somebody did, after their name. Each is a whole sentence,
+// for languages with another word order.
+function Did({ h, label, fieldName, person }: { h: Change; label: (id: string) => string; fieldName: (id: string) => string | undefined; person: (id: string) => string }) {
+  const { t } = useLingui();
+  const custom = h.field.startsWith("field:");
+  const dated = h.field === "start" || h.field === "due";
+  const f = useFormat();
+  const value = (v: string) => (dated && v ? f.shortDate(v) : ["status", "type", "period", "project"].includes(h.field) ? label(v) : v);
+  const old = value(h.old);
+  const now = value(h.new);
   switch (h.field) {
+    case "assignee": {
+      const who = person(h.new || h.old) || t`somebody`;
+      return h.new ? <Trans>gave this to {who}</Trans> : <Trans>took this from {who}</Trans>;
+    }
+    case "link": {
+      const kind = kindName((h.new || h.old).split(":")[0]);
+      const link = kind ? t(kind) : "";
+      return h.new ? <Trans>added a link ({link})</Trans> : <Trans>removed a link ({link})</Trans>;
+    }
     case "created":
-      return "created this";
+      return <Trans>created this</Trans>;
     case "archived":
+      return <Trans>archived this</Trans>;
     case "restored":
-      return h.field + " this";
+      return <Trans>restored this</Trans>;
+    case "parent":
+      return h.new ? <Trans>moved this under another task</Trans> : <Trans>moved this to the top level</Trans>;
     case "description":
-      return "changed the description";
+      return <Trans>changed the description</Trans>;
     case "attachment":
-      return h.new ? `attached ${h.new}` : `removed ${h.old}`;
+      return h.new ? <Trans>attached {now}</Trans> : <Trans>removed {old}</Trans>;
     case "labels":
-      return h.new ? `set the labels to ${h.new}` : "removed the labels";
+      return h.new ? <Trans>changed the labels to {now}</Trans> : <Trans>removed the labels</Trans>;
     case "period":
-      return h.new ? `planned this for ${label(h.new)}` : `took this out of ${label(h.old)}`;
-    case "start":
-    case "due":
-      return h.new ? `set the ${h.field === "due" ? "due date" : "start"} to ${h.new}` : `cleared the ${h.field === "due" ? "due date" : "start"}`;
-    default:
-      if (h.field === "status" || h.field === "type") return `changed ${h.field} from ${label(h.old)} to ${label(h.new)}`;
-      return `changed ${h.field}${h.old ? ` from ${h.old}` : ""}${h.new ? ` to ${h.new}` : ""}`;
+      return h.new ? <Trans>planned this for {now}</Trans> : <Trans>took this out of {old}</Trans>;
   }
+  const what = custom ? (fieldName(h.field.slice(6)) ?? t`a field that is gone`) : fieldNames[h.field] ? t(fieldNames[h.field]) : h.field;
+  if (!h.new) return <Trans>cleared {what}</Trans>;
+  if (!h.old || custom)
+    return (
+      <Trans>
+        set {what} to {now}
+      </Trans>
+    );
+  return (
+    <Trans>
+      changed {what} from {old} to {now}
+    </Trans>
+  );
 }

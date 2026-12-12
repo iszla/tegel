@@ -1,34 +1,38 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { msg, plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { and, api, leaf, type Filter } from "./api";
 import { Bars, Dots, Legend, Lines, StackedArea, type Series } from "./Charts";
 import { useCatalog } from "./catalog";
-import { go, href, peekHref, tenantPrefix } from "./nav";
+import { go, href, peekHref } from "./nav";
+import { tenantPrefix } from "../workspace";
 import { useNames } from "./people";
 import { usePeriods } from "./Planning";
+import { useWords } from "./words";
 import type { AgingDto, CompletionDto, FlowDayDto, PeriodResultDto, WorklogDto } from "../client";
 
-export const reportKinds = [
-  { id: "flow", group: "Flow", name: "Cumulative flow" },
-  { id: "cycle", group: "Flow", name: "Cycle and lead time" },
-  { id: "aging", group: "Flow", name: "Aging work in progress" },
-  { id: "burnup", group: "Delivery", name: "Burn-up" },
-  { id: "throughput", group: "Delivery", name: "Throughput" },
-  { id: "planned", group: "Delivery", name: "Planned vs. delivered" },
-  { id: "worklogs", group: "Time", name: "Worklogs" },
+const reportKinds = [
+  { id: "flow", group: msg`Flow`, name: msg`Cumulative flow` },
+  { id: "cycle", group: msg`Flow`, name: msg`Cycle and lead time` },
+  { id: "aging", group: msg`Flow`, name: msg`Aging work in progress` },
+  { id: "burnup", group: msg`Delivery`, name: msg`Burn-up` },
+  { id: "throughput", group: msg`Delivery`, name: msg`Throughput` },
+  { id: "planned", group: msg`Delivery`, name: msg`Planned and delivered` },
+  { id: "worklogs", group: msg`Time`, name: msg`Logged time` },
 ] as const;
 type Kind = (typeof reportKinds)[number]["id"];
 
-const cats = [
-  { id: "done", name: "Done", colour: "var(--c-done)" },
-  { id: "blocked", name: "Blocked", colour: "var(--c-blocked)" },
-  { id: "in_progress", name: "In progress", colour: "var(--c-prog)" },
-  { id: "todo", name: "To do", colour: "var(--c-todo)" },
-];
+function useCategories() {
+  const { t } = useLingui();
+  return [
+    { id: "done", name: t`Done`, colour: "var(--c-done)" },
+    { id: "blocked", name: t`Blocked`, colour: "var(--c-blocked)" },
+    { id: "in_progress", name: t`In progress`, colour: "var(--c-prog)" },
+    { id: "todo", name: t`To do`, colour: "var(--c-todo)" },
+  ];
+}
 const day = 86_400_000;
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-const short = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" });
-const tasks = (n: number) => `${fmt(n)} ${n === 1 ? "task" : "tasks"}`;
-const fmt = (n: number) => (Math.round(n * 10) / 10).toLocaleString();
 const quantile = (xs: number[], q: number) => {
   if (xs.length === 0) return 0;
   const s = [...xs].sort((a, b) => a - b);
@@ -40,7 +44,10 @@ type Scope = { project: string; dates: string; workOnly: boolean };
 // Reports: a report list on the left and a shared scope (project, dates,
 // work items or everything). Every report has a line on how to read it,
 // a table view and CSV.
-export function Reports({ kind = "flow" }: { kind?: string }) {
+export function Reports({ params }: { params: Record<string, string> }) {
+  const { t } = useLingui();
+  const words = useWords();
+  const kind = params.kind ?? "flow";
   const { projects, types } = useCatalog();
   const periods = usePeriods();
   const [scope, setScope] = useState<Scope>({ project: "", dates: "90", workOnly: true });
@@ -51,7 +58,7 @@ export function Reports({ kind = "flow" }: { kind?: string }) {
   const filter = useMemo<Filter>(() => {
     const parts: Filter[] = [];
     if (scope.project) parts.push(leaf("project", scope.project));
-    const planning = types.filter((t) => t.planning).map((t) => t.id);
+    const planning = types.filter((x) => x.planning).map((x) => x.id);
     if (scope.workOnly && planning.length) parts.push({ op: "not", children: [leaf("type", ...planning)] });
     return parts.length === 0 ? {} : parts.length === 1 ? parts[0] : and(...parts);
   }, [scope, types]);
@@ -62,25 +69,34 @@ export function Reports({ kind = "flow" }: { kind?: string }) {
     <>
       <div className="page-head">
         <div>
-          <h1>Reports</h1>
+          <h1>
+            <Trans>Task reports</Trans>
+          </h1>
           <p className="sub">
-            {p ? p.name : "All projects you can see"}
-            {scope.workOnly ? ", work items (no initiatives or epics)" : ""}, {short(from)} – {short(to)}
+            {[p ? p.name : t`All projects you can see`, scope.workOnly && t`without planning types such as epics`, words.range(from, to)].filter(Boolean).join(" · ")}
           </p>
         </div>
         <div className="actions rep-scope">
-          <select className="chip" aria-label="Project" value={scope.project} onChange={(e) => setScope({ ...scope, project: e.target.value })}>
-            <option value="">All projects</option>
+          <select className="chip" aria-label={t`Project`} value={scope.project} onChange={(e) => setScope({ ...scope, project: e.target.value })}>
+            <option value="">
+              <Trans>All projects</Trans>
+            </option>
             {projects.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.name}
               </option>
             ))}
           </select>
-          <select className="chip" aria-label="Dates" value={scope.dates} onChange={(e) => setScope({ ...scope, dates: e.target.value })}>
-            <option value="30">Last 30 days</option>
-            <option value="90">Last 90 days</option>
-            <option value="365">Last year</option>
+          <select className="chip" aria-label={t`Dates`} value={scope.dates} onChange={(e) => setScope({ ...scope, dates: e.target.value })}>
+            <option value="30">
+              <Trans>Last 30 days</Trans>
+            </option>
+            <option value="90">
+              <Trans>Last 90 days</Trans>
+            </option>
+            <option value="365">
+              <Trans>Last year</Trans>
+            </option>
             {periods.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.name}
@@ -88,22 +104,22 @@ export function Reports({ kind = "flow" }: { kind?: string }) {
             ))}
           </select>
           <label className="check">
-            <input type="checkbox" checked={scope.workOnly} onChange={(e) => setScope({ ...scope, workOnly: e.target.checked })} /> Work items only
+            <input type="checkbox" checked={scope.workOnly} onChange={(e) => setScope({ ...scope, workOnly: e.target.checked })} /> <Trans>Without planning types</Trans>
           </label>
         </div>
       </div>
       <div className="rep">
-        <nav className="rep-nav" aria-label="Reports">
+        <nav className="rep-nav" aria-label={t`Reports`}>
           {reportKinds.map((r, i) => (
             <span key={r.id} style={{ display: "contents" }}>
-              {(i === 0 || reportKinds[i - 1].group !== r.group) && <div className="label">{r.group}</div>}
+              {(i === 0 || reportKinds[i - 1].group.id !== r.group.id) && <div className="label">{t(r.group)}</div>}
               <a
                 href={href({ name: "reports", kind: r.id })}
                 className={k === r.id ? "on" : undefined}
                 aria-current={k === r.id ? "page" : undefined}
                 onClick={(e) => (e.preventDefault(), go(href({ name: "reports", kind: r.id })))}
               >
-                {r.name}
+                {t(r.name)}
               </a>
             </span>
           ))}
@@ -138,15 +154,9 @@ function useReport<T>(load: () => Promise<T>, deps: unknown[]): [T | null, strin
 }
 
 // Card is a report: title, how to read it, chart or table, CSV.
-function Card(props: {
-  title: string;
-  read: string;
-  chart: ReactNode;
-  table: { head: string[]; rows: (string | number)[][] };
-  csv: string;
-  legend?: ReactNode;
-  error?: string;
-}) {
+function Card(props: { title: string; read: string; chart: ReactNode; table: { head: string[]; rows: (string | number)[][] }; csv: string; legend?: ReactNode; error?: string }) {
+  const { t } = useLingui();
+  const { num } = useWords();
   const [view, setView] = useState<"chart" | "table">("chart");
   const download = () => {
     const esc = (v: string | number) => {
@@ -169,16 +179,16 @@ function Card(props: {
           <p>{props.read}</p>
         </div>
         <div className="actions" style={{ marginLeft: "auto" }}>
-          <div className="seg" role="group" aria-label="View">
+          <div className="seg" role="group" aria-label={t`View`}>
             <button type="button" className={view === "chart" ? "on" : ""} aria-pressed={view === "chart"} onClick={() => setView("chart")}>
-              Chart
+              <Trans>Chart</Trans>
             </button>
             <button type="button" className={view === "table" ? "on" : ""} aria-pressed={view === "table"} onClick={() => setView("table")}>
-              Table
+              <Trans>Table</Trans>
             </button>
           </div>
           <button type="button" className="btn" onClick={download} disabled={props.table.rows.length === 0}>
-            CSV
+            <Trans>CSV</Trans>
           </button>
         </div>
       </div>
@@ -206,7 +216,7 @@ function Card(props: {
                 <tr key={i}>
                   {r.map((c, j) => (
                     <td key={j} className={typeof c === "number" ? "num" : undefined}>
-                      {typeof c === "number" ? fmt(c) : c}
+                      {typeof c === "number" ? num(c) : c}
                     </td>
                   ))}
                 </tr>
@@ -234,84 +244,90 @@ function Stats({ items }: { items: { label: string; value: string; note: string 
 }
 
 function FlowReport({ kind, filter, from, to }: { kind: "flow" | "burnup"; filter: Filter; from: string; to: string }) {
+  const { t } = useLingui();
+  const words = useWords();
+  const cats = useCategories();
   const [days, error] = useReport(() => api.reportFlow({ filter, from, to }), [JSON.stringify(filter), from, to]);
   const list = (days ?? []) as FlowDayDto[];
   const usePoints = list.some((d) => Object.values(d.points ?? {}).some((v) => v > 0));
-  const unit = usePoints ? "pts" : "tasks";
+  const unit = usePoints ? words.points : words.tasks;
   const val = (d: FlowDayDto, c: string) => (usePoints ? (d.points?.[c] ?? 0) : (d.count?.[c] ?? 0));
   // Long ranges show one point a week (the last day of each).
   const shown = list.length > 45 ? list.filter((_, i) => (list.length - 1 - i) % 7 === 0) : list;
-  const labels = shown.map((d) => short(d.day));
+  const labels = shown.map((d) => words.day(d.day));
   const first = list[0];
   const last = list[list.length - 1];
   const total = (d?: FlowDayDto) => (d ? cats.reduce((s, c) => s + val(d, c.id), 0) : 0);
   const wip = (d?: FlowDayDto) => (d ? val(d, "in_progress") + val(d, "blocked") : 0);
 
   if (kind === "flow") {
+    const peak = words.num(Math.max(0, ...list.map(wip)));
     const series: Series[] = cats.map((c) => ({ name: c.name, colour: c.colour, values: shown.map((d) => val(d, c.id)) }));
     return (
       <>
         <Stats
           items={[
             {
-              label: "Done in the range",
-              value: `${fmt(val(last ?? ({} as FlowDayDto), "done") - val(first ?? ({} as FlowDayDto), "done"))} ${unit}`,
-              note: `${short(from)} to ${short(to)}`,
+              label: t`Done in the range`,
+              value: unit(val(last ?? ({} as FlowDayDto), "done") - val(first ?? ({} as FlowDayDto), "done")),
+              note: words.range(from, to),
             },
-            { label: "Work in progress, now", value: `${fmt(wip(last))} ${unit}`, note: `peak ${fmt(Math.max(0, ...list.map(wip)))}` },
-            { label: "Blocked, now", value: `${fmt(last ? val(last, "blocked") : 0)} ${unit}`, note: "in a blocked status" },
+            { label: t`Work in progress, now`, value: unit(wip(last)), note: t`${peak} at most` },
+            { label: t`Blocked, now`, value: unit(last ? val(last, "blocked") : 0), note: t`in a blocked status` },
           ]}
         />
         <Card
-          title="Cumulative flow"
-          read={`${usePoints ? "Points" : "Tasks"} in each status category at the end of each ${shown === list ? "day" : "week"}. A widening "In progress" band means work is piling up; a flat "Done" band means nothing is finishing.`}
+          title={t`Cumulative flow`}
+          read={t`How much is in each kind of status over time. An “In progress” band that widens means that work is piling up; a flat “Done” band means that nothing is finished.`}
           legend={<Legend series={[...cats].reverse()} />}
-          chart={<StackedArea series={series} labels={labels} unit={unit} label={`Cumulative flow from ${from} to ${to}`} />}
-          table={{ head: ["Day", ...cats.map((c) => c.name)], rows: list.map((d) => [d.day, ...cats.map((c) => val(d, c.id))]) }}
+          chart={<StackedArea series={series} labels={labels} unit={unit} label={t`Cumulative flow`} />}
+          table={{ head: [t`Day`, ...cats.map((c) => c.name)], rows: list.map((d) => [d.day, ...cats.map((c) => val(d, c.id))]) }}
           csv={`cumulative-flow-${from}-${to}`}
           error={error}
         />
       </>
     );
   }
+  const all = words.num(total(last));
+  const since = words.day(from);
   const scopeLine = shown.map((d) => total(d));
   const doneLine = shown.map((d) => val(d, "done"));
   return (
     <>
       <Stats
         items={[
-          { label: "Done", value: `${fmt(last ? val(last, "done") : 0)} ${unit}`, note: `of ${fmt(total(last))} in scope` },
+          { label: t`Done`, value: unit(last ? val(last, "done") : 0), note: t`of ${all} in all` },
           {
-            label: "Scope added",
-            value: `${total(last) - total(first) >= 0 ? "+" : ""}${fmt(total(last) - total(first))} ${unit}`,
-            note: `since ${short(from)}`,
+            label: t`Scope added`,
+            value: `${total(last) - total(first) > 0 ? "+" : ""}${unit(total(last) - total(first))}`,
+            note: t`since ${since}`,
           },
         ]}
       />
       <Card
-        title="Burn-up"
-        read={`Total ${unit} in scope (dashed) against ${unit} done. The gap is the work left; a rising scope line is work added. The scope is the tasks as they are now (moved tasks count where they are today).`}
+        title={t`Burn-up`}
+        read={t`Everything there is to do (dashed) against what is done. The gap is what is left; a dashed line that rises is work that was added. Tasks that moved count where they are today.`}
         legend={
           <Legend
             series={[
-              { name: "Scope", colour: "var(--ink-2)", dash: true },
-              { name: "Done", colour: "var(--c-done)" },
+              { name: t`Scope`, colour: "var(--ink-2)", dash: true },
+              { name: t`Done`, colour: "var(--c-done)" },
             ]}
           />
         }
         chart={
           <Lines
             series={[
-              { name: "Scope", colour: "var(--ink-2)", values: scopeLine },
-              { name: "Done", colour: "var(--c-done)", values: doneLine },
+              { name: t`Scope`, colour: "var(--ink-2)", values: scopeLine },
+              { name: t`Done`, colour: "var(--c-done)", values: doneLine },
             ]}
-            dashed={["Scope"]}
+            dashed={[t`Scope`]}
             labels={labels}
             unit={unit}
-            label={`Burn-up from ${from} to ${to}`}
+            label={t`Burn-up`}
           />
         }
-        table={{ head: ["Day", "Scope", "Done"], rows: list.map((d) => [d.day, total(d), val(d, "done")]) }}
+        table={{ head: [t`Day`, t`Scope`, t`Done`], rows: list.map((d) => [d.day, total(d), val(d, "done")]) }}
         csv={`burnup-${from}-${to}`}
         error={error}
       />
@@ -320,6 +336,8 @@ function FlowReport({ kind, filter, from, to }: { kind: "flow" | "burnup"; filte
 }
 
 function CompletionReport({ kind, filter, from, to }: { kind: "cycle" | "throughput"; filter: Filter; from: string; to: string }) {
+  const { t } = useLingui();
+  const words = useWords();
   const [data, error] = useReport(() => api.reportCompletions({ filter, from, to }), [JSON.stringify(filter), from, to]);
   const list = (data ?? []) as CompletionDto[];
   const [measure, setMeasure] = useState<"cycle" | "lead">("cycle");
@@ -338,22 +356,22 @@ function CompletionReport({ kind, filter, from, to }: { kind: "cycle" | "through
       <>
         <Stats
           items={[
-            { label: "Finished", value: tasks(list.length), note: `${fmt(points.reduce((a, b) => a + b, 0))} points` },
-            { label: "Per week, median", value: tasks(quantile(count, 0.5)), note: `${fmt(quantile(points, 0.5))} points` },
+            { label: t`Finished`, value: words.tasks(list.length), note: words.points(points.reduce((a, b) => a + b, 0)) },
+            { label: t`In a usual week`, value: words.tasks(quantile(count, 0.5)), note: words.points(quantile(points, 0.5)) },
           ]}
         />
         <Card
-          title="Throughput"
-          read="Tasks first done each week (weeks start on Monday). Steady bars make forecasts trustworthy; spikes usually mean work was closed in batches."
+          title={t`Throughput`}
+          read={t`Tasks finished for the first time each week. Even bars make it possible to tell when something will be done; high ones usually mean that many were closed at once.`}
           chart={
             <Bars
-              series={[{ name: "Tasks", colour: "var(--c-done)", values: count }]}
-              labels={weeks.map((w) => short(iso(w)))}
-              unit="tasks"
-              label="Throughput per week"
+              series={[{ name: t`Tasks`, colour: "var(--c-done)", values: count }]}
+              labels={weeks.map((w) => words.day(iso(w)))}
+              unit={words.tasks}
+              label={t`Throughput per week`}
             />
           }
-          table={{ head: ["Week of", "Tasks", "Points"], rows: weeks.map((w, i) => [iso(w), count[i], points[i]]) }}
+          table={{ head: [t`Week from`, t`Tasks`, t`Points`], rows: weeks.map((w, i) => [iso(w), count[i], points[i]]) }}
           csv={`throughput-${from}-${to}`}
           error={error}
         />
@@ -367,31 +385,31 @@ function CompletionReport({ kind, filter, from, to }: { kind: "cycle" | "through
   const ticks: { at: number; text: string }[] = [];
   for (let i = 0; i <= 6; i++) {
     const at = fromMs + ((toMs - fromMs) * i) / 6;
-    ticks.push({ at, text: short(iso(at)) });
+    ticks.push({ at, text: words.day(iso(at)) });
   }
   return (
     <>
       <Stats
         items={[
-          { label: "Median", value: `${fmt(quantile(xs, 0.5))} days`, note: measure === "cycle" ? "in progress to done" : "created to done" },
-          { label: "85th percentile", value: `${fmt(quantile(xs, 0.85))} days`, note: "most tasks finish within this" },
-          { label: "Finished", value: tasks(list.length), note: `${short(from)} to ${short(to)}` },
+          { label: t`Half are done within`, value: words.days(quantile(xs, 0.5)), note: measure === "cycle" ? t`from started to done` : t`from created to done` },
+          { label: t`Most are done within`, value: words.days(quantile(xs, 0.85)), note: t`85% of the tasks` },
+          { label: t`Finished`, value: words.tasks(list.length), note: words.range(from, to) },
         ]}
       />
       <Card
-        title={measure === "cycle" ? "Cycle time" : "Lead time"}
+        title={measure === "cycle" ? t`Cycle time` : t`Lead time`}
         read={
           measure === "cycle"
-            ? "Each dot is a task, placed when it was first done, at the days from first leaving To do to done. Dots far above the 85% line are worth a look."
-            : "Each dot is a task, placed when it was first done, at the days from being created to done: the wait a requester sees."
+            ? t`Each dot is a task, on the day it was first done. The higher up, the more days since work on it started. Dots far above the 85% line are worth a look.`
+            : t`Each dot is a task, on the day it was first done. The higher up, the more days since it was created: how long somebody waited for it.`
         }
         legend={
-          <div className="seg" role="group" aria-label="Measure" style={{ margin: "12px 0 4px" }}>
+          <div className="seg" role="group" aria-label={t`Measure`} style={{ margin: "12px 0 4px" }}>
             <button type="button" className={measure === "cycle" ? "on" : ""} onClick={() => setMeasure("cycle")}>
-              Cycle time
+              <Trans>Cycle time</Trans>
             </button>
             <button type="button" className={measure === "lead" ? "on" : ""} onClick={() => setMeasure("lead")}>
-              Lead time
+              <Trans>Lead time</Trans>
             </button>
           </div>
         }
@@ -405,12 +423,12 @@ function CompletionReport({ kind, filter, from, to }: { kind: "cycle" | "through
               { name: "85%", value: quantile(xs, 0.85) },
             ]}
             xLabels={ticks}
-            unit="days"
-            label={`${measure === "cycle" ? "Cycle" : "Lead"} time of ${list.length} tasks`}
+            unit={words.days}
+            label={measure === "cycle" ? t`Cycle time` : t`Lead time`}
           />
         }
         table={{
-          head: ["Task", "Title", "Done", "Cycle days", "Lead days", "Estimate"],
+          head: [t`Task`, t`Title`, t`Done`, t`Days from started`, t`Days from created`, t`Estimate`],
           rows: list.map((c) => [c.key, c.title, c.done.slice(0, 10), c.cycleDays, c.leadDays, c.estimate]),
         }}
         csv={`${measure}-time-${from}-${to}`}
@@ -421,67 +439,67 @@ function CompletionReport({ kind, filter, from, to }: { kind: "cycle" | "through
 }
 
 function AgingReport({ filter }: { filter: Filter }) {
+  const { t } = useLingui();
+  const words = useWords();
   const [data, error] = useReport(() => api.reportAging({ filter }), [JSON.stringify(filter)]);
   const list = (data ?? []) as AgingDto[];
   const name = useNames(list.map((a) => a.assigneeId).filter(Boolean));
   const top = Math.max(1, ...list.map((a) => a.days));
+  const blocked = list.filter((a) => a.category === "blocked").length;
   return (
     <>
       <Stats
         items={[
-          { label: "In progress or blocked", value: tasks(list.length), note: `${list.filter((a) => a.category === "blocked").length} blocked` },
-          { label: "Oldest", value: list[0] ? `${fmt(list[0].days)} days` : "—", note: list[0]?.key ?? "" },
+          { label: t`In progress or blocked`, value: words.tasks(list.length), note: t`${blocked} blocked` },
+          { label: t`Oldest`, value: list[0] ? words.days(list[0].days) : "–", note: list[0]?.key ?? "" },
           {
-            label: "Median age",
-            value: `${fmt(
+            label: t`Median age`,
+            value: words.days(
               quantile(
                 list.map((a) => a.days),
                 0.5,
               ),
-            )} days`,
-            note: "since first leaving To do",
+            ),
+            note: t`since work on it started`,
           },
         ]}
       />
       <Card
-        title="Aging work in progress"
-        read="Open work by how long since it first left To do, oldest first. Old items are the likeliest to be stuck: ask what they need."
+        title={t`Aging work in progress`}
+        read={t`Open work by how long ago it was started, the oldest first. Old work is often stuck: ask what it needs.`}
         legend={
           <Legend
             series={[
-              { name: "In progress", colour: "var(--c-prog)" },
-              { name: "Blocked", colour: "var(--c-blocked)" },
+              { name: t`In progress`, colour: "var(--c-prog)" },
+              { name: t`Blocked`, colour: "var(--c-blocked)" },
             ]}
           />
         }
         chart={
-          <div className="aging" role="list" aria-label="Aging work in progress">
-            {list.length === 0 && <p className="muted">Nothing in progress.</p>}
+          <div className="aging" role="list" aria-label={t`Aging work in progress`}>
+            {list.length === 0 && (
+              <p className="muted">
+                <Trans>Nothing in progress.</Trans>
+              </p>
+            )}
             {list.slice(0, 40).map((a) => (
               <div key={a.taskId} className="aging-row" role="listitem">
                 <a className="key" href={peekHref(a.key)}>
                   {a.key}
                 </a>
                 <span className="aging-title">{a.title}</span>
-                <span className="muted aging-who">{a.assigneeId ? name(a.assigneeId) : "Unassigned"}</span>
+                <span className="muted aging-who">{a.assigneeId ? name(a.assigneeId) : t`Unassigned`}</span>
                 <span className="aging-bar">
                   <i style={{ width: `${(a.days / top) * 100}%`, background: a.category === "blocked" ? "var(--c-blocked)" : "var(--c-prog)" }} />
                 </span>
-                <b className="aging-days">{fmt(a.days)} d</b>
+                <b className="aging-days">{words.days(a.days)}</b>
               </div>
             ))}
           </div>
         }
         table={{
-          head: ["Task", "Title", "Category", "Assignee", "Since", "Days"],
-          rows: list.map((a) => [
-            a.key,
-            a.title,
-            a.category === "blocked" ? "Blocked" : "In progress",
-            a.assigneeId ? name(a.assigneeId) : "",
-            a.since.slice(0, 10),
-            a.days,
-          ]),
+          head: [t`Task`, t`Title`, t`Status`, t`Assignee`, t`Since`, t`Days`],
+          rows: list.map((a) => [a.key, a.title, a.category === "blocked" ? t`Blocked` : t`In progress`, a.assigneeId ? name(a.assigneeId) : "", a.since.slice(0, 10), a.days]),
         }}
         csv="aging-work"
         error={error}
@@ -491,58 +509,62 @@ function AgingReport({ filter }: { filter: Filter }) {
 }
 
 function PlannedReport({ filter }: { filter: Filter }) {
+  const { t } = useLingui();
+  const words = useWords();
   const [data, error] = useReport(() => api.reportPlanned({ filter }), [JSON.stringify(filter)]);
   const list = (data ?? []) as PeriodResultDto[];
   const pts = list.some((r) => r.plannedPoints > 0);
   const v = (n: number, p: number) => (pts ? p : n);
-  const unit = pts ? "pts" : "tasks";
+  const unit = pts ? words.points : words.tasks;
   const lastR = list[list.length - 1];
   return (
     <>
       <Stats
         items={[
           {
-            label: "Planned work delivered",
-            value: lastR ? `${Math.round((v(lastR.plannedDone, lastR.plannedDonePoints) / Math.max(1, v(lastR.planned, lastR.plannedPoints))) * 100)}%` : "—",
-            note: lastR ? lastR.name : "no period recorded yet",
+            label: t`Planned work delivered`,
+            value: lastR ? `${Math.round((v(lastR.plannedDone, lastR.plannedDonePoints) / Math.max(1, v(lastR.planned, lastR.plannedPoints))) * 100)}%` : "–",
+            note: lastR ? lastR.name : t`no period recorded yet`,
           },
           {
-            label: "Added after the start",
-            value: lastR ? `${fmt(v(lastR.added, lastR.addedPoints))} ${unit}` : "—",
-            note: lastR ? `${lastR.addedDone} done` : "",
+            label: t`Added after the start`,
+            value: lastR ? unit(v(lastR.added, lastR.addedPoints)) : "–",
+            note: lastR ? t`${lastR.addedDone} of them done` : "",
           },
         ]}
       />
       <Card
-        title="Planned vs. delivered"
-        read="What targeted each period when it started (recorded at the start), how much of it was done at the end, and the work added after the start that got done. Running periods show where they stand now."
+        title={t`Planned and delivered`}
+        read={t`What was planned when each period started, how much of it was done when it ended, and what was added later and got done. A period under way shows how it stands now.`}
         legend={
           <Legend
             series={[
-              { name: "Planned", colour: "var(--c-todo)" },
-              { name: "Planned, done", colour: "var(--c-done)" },
-              { name: "Added, done", colour: "var(--c-prog)" },
+              { name: t`Planned`, colour: "var(--c-todo)" },
+              { name: t`Planned, done`, colour: "var(--c-done)" },
+              { name: t`Added, done`, colour: "var(--c-prog)" },
             ]}
           />
         }
         chart={
           list.length === 0 ? (
-            <p className="muted">No period has started with a plan yet: the record is taken by the hourly job on a period's first day.</p>
+            <p className="muted">
+              <Trans>No period has started with a plan yet. The plan is recorded on a period's first day.</Trans>
+            </p>
           ) : (
             <Bars
               series={[
-                { name: "Planned", colour: "var(--c-todo)", values: list.map((r) => v(r.planned, r.plannedPoints)) },
-                { name: "Planned, done", colour: "var(--c-done)", values: list.map((r) => v(r.plannedDone, r.plannedDonePoints)) },
-                { name: "Added, done", colour: "var(--c-prog)", values: list.map((r) => v(r.addedDone, r.addedDonePoints)) },
+                { name: t`Planned`, colour: "var(--c-todo)", values: list.map((r) => v(r.planned, r.plannedPoints)) },
+                { name: t`Planned, done`, colour: "var(--c-done)", values: list.map((r) => v(r.plannedDone, r.plannedDonePoints)) },
+                { name: t`Added, done`, colour: "var(--c-prog)", values: list.map((r) => v(r.addedDone, r.addedDonePoints)) },
               ]}
               labels={list.map((r) => r.name)}
               unit={unit}
-              label="Planned against delivered per period"
+              label={t`Planned against delivered per period`}
             />
           )
         }
         table={{
-          head: ["Period", "Planned", "Planned done", "Planned points", "Planned done points", "Added", "Added done", "Dropped"],
+          head: [t`Period`, t`Planned`, t`Planned, done`, t`Planned points`, t`Planned points, done`, t`Added`, t`Added, done`, t`Taken out`],
           rows: list.map((r) => [r.name, r.planned, r.plannedDone, r.plannedPoints, r.plannedDonePoints, r.added, r.addedDone, r.dropped]),
         }}
         csv="planned-vs-delivered"
@@ -553,6 +575,8 @@ function PlannedReport({ filter }: { filter: Filter }) {
 }
 
 function WorklogReport({ project, from, to }: { project: string; from: string; to: string }) {
+  const { t } = useLingui();
+  const words = useWords();
   const { projects } = useCatalog();
   const p = projects.find((x) => x.id === project);
   const [data, error] = useReport(() => (p ? api.projectWorklogs(p.id, from, to) : Promise.resolve([] as WorklogDto[])), [p?.id, from, to]);
@@ -562,7 +586,7 @@ function WorklogReport({ project, from, to }: { project: string; from: string; t
   useEffect(() => {
     if (epicIds.length === 0) return;
     api.query({ filter: leaf("id", ...epicIds), archived: true }).then(
-      (ts) => setTitles(new Map(ts.map((t) => [t.id, `${t.key} ${t.title}`]))),
+      (ts) => setTitles(new Map(ts.map((x) => [x.id, `${x.key} ${x.title}`]))),
       () => undefined,
     );
   }, [epicIds.join(",")]);
@@ -572,15 +596,19 @@ function WorklogReport({ project, from, to }: { project: string; from: string; t
       <section className="chart-card">
         <div className="chart-head">
           <div>
-            <h2>Worklogs</h2>
-            <p>Pick a project above: a project's leads see everyone's time there.</p>
+            <h2>
+              <Trans>Logged time</Trans>
+            </h2>
+            <p>
+              <Trans>Pick a project above: a project's leads see everyone's time there.</Trans>
+            </p>
           </div>
         </div>
       </section>
     );
   const rows = new Map<string, Map<string, number>>();
   for (const e of list) {
-    const epic = e.taskId ? (titles.get(e.taskId) ?? "…") : "No epic";
+    const epic = e.taskId ? (titles.get(e.taskId) ?? "…") : t`No epic`;
     const m = rows.get(epic) ?? new Map<string, number>();
     m.set(e.userId, (m.get(e.userId) ?? 0) + e.minutes);
     rows.set(epic, m);
@@ -592,19 +620,23 @@ function WorklogReport({ project, from, to }: { project: string; from: string; t
     <>
       <Stats
         items={[
-          { label: "Logged", value: `${fmt(hours(total))} h`, note: `${p.name}, ${short(from)} to ${short(to)}` },
-          { label: "People", value: String(people.length), note: `${rows.size} epics or "no epic"` },
+          { label: t`Logged`, value: `${words.num(hours(total))} h`, note: `${p.name}, ${words.range(from, to)}` },
+          { label: t`People`, value: String(people.length), note: t`${plural(rows.size, { one: "on # epic", other: "on # epics" })}` },
         ]}
       />
       <section className="chart-card">
         <div className="chart-head">
           <div>
-            <h2>Worklogs</h2>
-            <p>Hours per epic and person. Time is reported per epic; "No epic" is time on work outside any epic.</p>
+            <h2>
+              <Trans>Logged time</Trans>
+            </h2>
+            <p>
+              <Trans>Hours per epic and person. “No epic” is time on work outside any epic.</Trans>
+            </p>
           </div>
           <div className="actions" style={{ marginLeft: "auto" }}>
             <a className="btn" href={`${tenantPrefix()}/api/tracker/projects/${encodeURIComponent(p.id)}/worklogs.csv?from=${from}&to=${to}`} download>
-              CSV, one row per entry
+              <Trans>CSV, one row per entry</Trans>
             </a>
           </div>
         </div>
@@ -617,13 +649,17 @@ function WorklogReport({ project, from, to }: { project: string; from: string; t
             <table className="tbl">
               <thead>
                 <tr>
-                  <th>Epic</th>
+                  <th>
+                    <Trans>Epic</Trans>
+                  </th>
                   {people.map((u) => (
                     <th key={u} className="num">
                       {name(u)}
                     </th>
                   ))}
-                  <th className="num">Total</th>
+                  <th className="num">
+                    <Trans>Total</Trans>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -632,18 +668,18 @@ function WorklogReport({ project, from, to }: { project: string; from: string; t
                     <td>{epic}</td>
                     {people.map((u) => (
                       <td key={u} className="num">
-                        {m.get(u) ? fmt(hours(m.get(u)!)) : ""}
+                        {m.get(u) ? words.num(hours(m.get(u)!)) : ""}
                       </td>
                     ))}
                     <td className="num">
-                      <b>{fmt(hours([...m.values()].reduce((a, b) => a + b, 0)))}</b>
+                      <b>{words.num(hours([...m.values()].reduce((a, b) => a + b, 0)))}</b>
                     </td>
                   </tr>
                 ))}
                 {rows.size === 0 && (
                   <tr>
                     <td colSpan={people.length + 2} className="muted">
-                      No time logged in this range.
+                      <Trans>No time logged in this range.</Trans>
                     </td>
                   </tr>
                 )}

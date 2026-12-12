@@ -83,19 +83,19 @@ func (t *Tracker) checkManifest(ctx context.Context, m *AppManifest) error {
 	m.ID, m.Name = strings.TrimSpace(m.ID), strings.TrimSpace(m.Name)
 	switch {
 	case !appIDPattern.MatchString(m.ID):
-		return fmt.Errorf("%w: app id %q: lowercase letters, digits and -, 2 to 32 characters", ErrInvalid, m.ID)
+		return refuse("app_id")
 	case m.Name == "" || len(m.Name) > 100:
-		return fmt.Errorf("%w: an app needs a name of at most 100 characters", ErrInvalid)
+		return refuse("name", "Max", 100)
 	case m.Role == authz.Owner:
 		return fmt.Errorf("%w: apps can't be owners", ErrInvalid)
 	case (m.WebhookURL == "") != (len(m.Events) == 0):
-		return fmt.Errorf("%w: a webhook needs both a URL and events", ErrInvalid)
+		return refuse("app_webhook")
 	}
 	if m.Homepage != "" && !webURL(m.Homepage) {
-		return fmt.Errorf("%w: homepage must be an http(s) URL", ErrInvalid)
+		return refuse("url")
 	}
 	if m.WebhookURL != "" && !webURL(m.WebhookURL) {
-		return fmt.Errorf("%w: webhook URL must be an http(s) URL", ErrInvalid)
+		return refuse("url")
 	}
 	if m.WebhookURL != "" && t.hooks == nil {
 		return fmt.Errorf("%w: this service has no webhooks", ErrInvalid)
@@ -108,7 +108,7 @@ func (t *Tracker) checkManifest(ctx context.Context, m *AppManifest) error {
 	for _, ref := range m.Projects {
 		p, err := t.Project(ctx, ref)
 		if errors.Is(err, ErrNotFound) {
-			return fmt.Errorf("%w: no project %q", ErrInvalid, ref)
+			return refuse("no_project", "Project", ref)
 		}
 		if err != nil {
 			return err
@@ -167,7 +167,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`), tenantID, m.ID, m.Name,
 		strings.Join(m.Projects, " "), m.WebhookURL, strings.Join(m.Events, " "), actor(ctx), t.millis())
 	if err != nil {
 		if exists, _ := t.appExists(ctx, tenantID, m.ID); exists {
-			return InstalledApp{}, fmt.Errorf("%w: app %q is installed", ErrConflict, m.ID)
+			return InstalledApp{}, conflict("app_installed", "App", m.ID)
 		}
 		return InstalledApp{}, err
 	}
@@ -466,9 +466,10 @@ func (t *Tracker) resolveApps(ctx context.Context, refs []string) (map[string]in
 	if err != nil {
 		return nil, err
 	}
+	texts := t.ws.Texts.For(ctx)
 	for _, r := range refs {
 		if name, ok := names[r]; ok {
-			out[r] = inbox.Item{Title: name + ": webhook turned off", Text: "It failed for too long. Fix the receiver, then turn it back on.", Link: tenant.Prefix(ctx) + "/tracker/admin/apps"}
+			out[r] = inbox.Item{Title: texts.T("tracker.app_off", "App", name), Text: texts.T("tracker.app_off_text"), Link: "settings/apps"}
 		}
 	}
 	return out, nil
@@ -511,8 +512,8 @@ func (t *Tracker) RedeliverApp(ctx context.Context, id, delivery string) error {
 
 // appPeople names the "app:<id>" ids among ids as people, so the app
 // shows apps that report tasks or comment under their names.
-func (t *Tracker) appPeople(ctx context.Context, ids []string) (map[string]Person, error) {
-	out := map[string]Person{}
+func (t *Tracker) appPeople(ctx context.Context, ids []string) (map[string]auth.Person, error) {
+	out := map[string]auth.Person{}
 	if !slices.ContainsFunc(ids, func(id string) bool { return strings.HasPrefix(id, "app:") }) {
 		return out, nil
 	}
@@ -522,7 +523,7 @@ func (t *Tracker) appPeople(ctx context.Context, ids []string) (map[string]Perso
 	}
 	for _, id := range ids {
 		if name, ok := names[id]; ok {
-			out[id] = Person{ID: id, Name: name}
+			out[id] = auth.Person{ID: id, Name: name}
 		}
 	}
 	return out, nil

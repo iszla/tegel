@@ -43,9 +43,9 @@ func (t *Tracker) SetRemoteLink(ctx context.Context, idOrKey string, l RemoteLin
 	l.Title, l.Status = strings.TrimSpace(l.Title), strings.TrimSpace(l.Status)
 	switch {
 	case !webURL(l.URL) || len(l.URL) > 2000:
-		return RemoteLink{}, fmt.Errorf("%w: a remote link needs an http(s) URL", ErrInvalid)
+		return RemoteLink{}, refuse("url")
 	case l.Title == "" || len(l.Title) > 200:
-		return RemoteLink{}, fmt.Errorf("%w: a remote link needs a title of at most 200 characters", ErrInvalid)
+		return RemoteLink{}, refuse("title", "Max", 200)
 	case len(l.Status) > 60:
 		return RemoteLink{}, fmt.Errorf("%w: status is at most 60 characters", ErrInvalid)
 	}
@@ -131,7 +131,7 @@ WHERE tenant_id = $1 AND task_id = $2 ORDER BY updated_ms DESC, id`), tenantID, 
 	if err != nil {
 		return nil, err
 	}
-	people, err := t.people.Get(ctx, users)
+	people, err := t.ws.People.People(ctx, users)
 	if err != nil {
 		return nil, err
 	}

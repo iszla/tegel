@@ -42,22 +42,23 @@ type Status struct {
 	Category Category
 }
 
+// Their names are the texts tracker.type_<id>, in the company's language.
 func defaultTypes() []Type {
 	return []Type{
-		{ID: "initiative", Name: "Initiative", Icon: "flag", Color: "#7c3aed", Level: 1, Planning: true},
-		{ID: "epic", Name: "Epic", Icon: "bolt", Color: "#2563eb", Level: 2, Planning: true},
-		{ID: "task", Name: "Task", Icon: "check", Color: "#16a34a", Level: 3},
-		{ID: "bug", Name: "Bug", Icon: "bug", Color: "#dc2626", Level: 3},
-		{ID: "subtask", Name: "Sub-task", Icon: "dot", Color: "#64748b", Level: 4},
+		{ID: "initiative", Icon: "flag", Color: "#7c3aed", Level: 1, Planning: true},
+		{ID: "epic", Icon: "bolt", Color: "#2563eb", Level: 2, Planning: true},
+		{ID: "task", Icon: "check", Color: "#16a34a", Level: 3},
+		{ID: "bug", Icon: "bug", Color: "#dc2626", Level: 3},
+		{ID: "subtask", Icon: "dot", Color: "#64748b", Level: 4},
 	}
 }
 
 func defaultStatuses() []Status {
 	return []Status{
-		{ID: "todo", Name: "To do", Category: ToDo},
-		{ID: "in-progress", Name: "In progress", Category: InProgress},
-		{ID: "blocked", Name: "Blocked", Category: Blocked},
-		{ID: "done", Name: "Done", Category: Done},
+		{ID: "todo", Category: ToDo},
+		{ID: "in-progress", Category: InProgress},
+		{ID: "blocked", Category: Blocked},
+		{ID: "done", Category: Done},
 	}
 }
 

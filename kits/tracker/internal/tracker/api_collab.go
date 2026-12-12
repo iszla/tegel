@@ -7,7 +7,6 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"github.com/iszla/tegel/modules/inbox"
 	"github.com/iszla/tegel/modules/openapi"
 )
 
@@ -54,39 +53,6 @@ type (
 		Count int    `json:"count"`
 	}
 	labelsOut struct{ Body []LabelCountDTO }
-
-	// InboxEntryDTO is an inbox entry; title and link come from the task as
-	// the reader may see it now.
-	InboxEntryDTO struct {
-		ID        string    `json:"id"`
-		Kind      string    `json:"kind"`
-		Actor     string    `json:"actor"`
-		Count     int       `json:"count" doc:"notifications collapsed into this entry"`
-		Updated   time.Time `json:"updated"`
-		Read      bool      `json:"read"`
-		Available bool      `json:"available" doc:"false when the reader can't see the task any more"`
-		Title     string    `json:"title"`
-		Link      string    `json:"link"`
-	}
-	// InboxPageDTO is a page of the inbox.
-	InboxPageDTO struct {
-		Entries []InboxEntryDTO `json:"entries"`
-		Next    string          `json:"next" doc:"cursor for the next page; empty on the last"`
-		Unread  int             `json:"unread"`
-	}
-	inboxOut struct{ Body InboxPageDTO }
-	// UnreadDTO is the unread count.
-	UnreadDTO struct {
-		Unread int `json:"unread"`
-	}
-	unreadOut struct{ Body UnreadDTO }
-	// InboxPrefDTO is a kind of notification and whether the user gets it.
-	InboxPrefDTO struct {
-		ID   string `json:"id"`
-		Name string `json:"name"`
-		On   bool   `json:"on"`
-	}
-	inboxPrefsOut struct{ Body []InboxPrefDTO }
 )
 
 func commentDTO(c Comment) CommentDTO {
@@ -167,58 +133,6 @@ func (t *Tracker) registerCollabAPI(api *openapi.API) {
 				out.Body = append(out.Body, LabelCountDTO(l))
 			}
 			return out, err
-		}))
-
-	if t.inbox == nil {
-		return
-	}
-	huma.Register(api, op("trackerInbox", http.MethodGet, "/inbox", "Your inbox, newest first"),
-		handle(t, func(ctx context.Context, in *struct {
-			Unread bool   `query:"unread"`
-			After  string `query:"after"`
-			Limit  int    `query:"limit" minimum:"0" maximum:"200"`
-		},
-		) (*inboxOut, error) {
-			page, err := t.inbox.List(ctx, inbox.ListOptions{Unread: in.Unread, After: in.After, Limit: in.Limit})
-			out := &inboxOut{Body: InboxPageDTO{Entries: []InboxEntryDTO{}, Next: page.Next, Unread: page.Unread}}
-			for _, e := range page.Entries {
-				out.Body.Entries = append(out.Body.Entries, InboxEntryDTO{
-					ID: e.ID, Kind: e.Kind, Actor: e.Actor, Count: e.Count, Updated: e.Updated, Read: e.Read, Available: e.Available, Title: e.Item.Title, Link: e.Item.Link,
-				})
-			}
-			return out, err
-		}))
-	huma.Register(api, op("trackerInboxUnread", http.MethodGet, "/inbox/unread", "Your unread count"),
-		handle(t, func(ctx context.Context, _ *struct{}) (*unreadOut, error) {
-			n, err := t.inbox.Unread(ctx)
-			return &unreadOut{Body: UnreadDTO{Unread: n}}, err
-		}))
-	huma.Register(api, noContent(op("trackerInboxRead", http.MethodPost, "/inbox/{id}/read", "Mark an entry read")),
-		handle(t, func(ctx context.Context, in *idIn) (*struct{}, error) {
-			return nil, t.inbox.MarkRead(ctx, in.ID)
-		}))
-	huma.Register(api, noContent(op("trackerInboxReadAll", http.MethodPost, "/inbox/read", "Mark everything read")),
-		handle(t, func(ctx context.Context, _ *struct{}) (*struct{}, error) {
-			return nil, t.inbox.MarkAllRead(ctx)
-		}))
-	huma.Register(api, op("trackerInboxPrefs", http.MethodGet, "/inbox/prefs", "Which notifications you get"),
-		handle(t, func(ctx context.Context, _ *struct{}) (*inboxPrefsOut, error) {
-			prefs, err := t.inbox.Prefs(ctx)
-			out := &inboxPrefsOut{Body: []InboxPrefDTO{}}
-			for _, p := range prefs {
-				out.Body = append(out.Body, InboxPrefDTO(p))
-			}
-			return out, err
-		}))
-	huma.Register(api, noContent(op("trackerSetInboxPref", http.MethodPut, "/inbox/prefs/{id}", "Turn a kind of notification on or off")),
-		handle(t, func(ctx context.Context, in *struct {
-			ID   string `path:"id"`
-			Body struct {
-				On bool `json:"on"`
-			}
-		},
-		) (*struct{}, error) {
-			return nil, t.inbox.SetPref(ctx, in.ID, in.Body.On)
 		}))
 }
 

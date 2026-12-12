@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { and, api, leaf, type Task, type Worklog } from "./api";
 import { TypeIcon } from "./bits";
 import { byId, useCatalog } from "./catalog";
+import { useCrumb, useFormat } from "../workspace";
 import { href, peekHref } from "./nav";
 import { Picker, type Choice } from "./Picker";
-import { projectColour } from "./Shell";
+import { projectColour } from "./colours";
 
 const day = 86_400_000;
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -18,13 +20,13 @@ export const monday = (ms: number) => {
 // parseDuration reads 90m, 1.5h, 1h 30m, 1:30 or a bare number of hours
 // into minutes; "" is 0; null when it can't.
 export function parseDuration(s: string): number | null {
-  const t = s.trim().toLowerCase().replace(",", ".");
-  if (!t) return 0;
-  let m = t.match(/^(\d+):([0-5]\d)$/);
+  const x = s.trim().toLowerCase().replace(",", ".");
+  if (!x) return 0;
+  let m = x.match(/^(\d+):([0-5]\d)$/);
   if (m) return Number(m[1]) * 60 + Number(m[2]);
-  m = t.match(/^(?:(\d+(?:\.\d+)?)\s*h)?\s*(?:(\d+)\s*m(?:in)?)?$/);
+  m = x.match(/^(?:(\d+(?:\.\d+)?)\s*(?:h|t(?:im)?))?\s*(?:(\d+)\s*m(?:in)?)?$/);
   if (m && (m[1] || m[2])) return Math.round(Number(m[1] ?? 0) * 60 + Number(m[2] ?? 0));
-  if (/^\d+(\.\d+)?$/.test(t)) return Math.round(Number(t) * 60);
+  if (/^\d+(\.\d+)?$/.test(x)) return Math.round(Number(x) * 60);
   return null;
 }
 
@@ -41,6 +43,9 @@ type RowKey = string; // "task:<id>" or "project:<id>"
 // Epics logged this week are listed; "Add an epic" adds a row; each
 // project with worklogs has a "No epic" row.
 export function Week() {
+  const { t } = useLingui();
+  const { locale } = useFormat();
+  useCrumb(t`My week`, t`Tracker`, "tracker/tasks");
   const { projects, types } = useCatalog();
   const typeOf = useMemo(() => byId(types), [types]);
   const [start, setStart] = useState(() => monday(Date.now()));
@@ -70,7 +75,7 @@ export function Week() {
     const ids = idKey ? idKey.split(",") : [];
     if (ids.length === 0) return;
     api.query({ filter: leaf("id", ...ids), archived: true }).then(
-      (found) => setTasks(new Map(found.map((t) => [t.id, t]))),
+      (found) => setTasks(new Map(found.map((x) => [x.id, x]))),
       () => undefined,
     );
   }, [idKey]);
@@ -97,39 +102,41 @@ export function Week() {
 
   const loadEpics = useCallback(
     async (q: string): Promise<Choice[]> => {
-      const planning = types.filter((t) => t.planning).map((t) => t.id);
+      const planning = types.filter((x) => x.planning).map((x) => x.id);
       if (planning.length === 0 || on.length === 0) return [];
       const parts = [leaf("type", ...planning), leaf("project", ...on.map((p) => p.id)), leaf("category", "todo", "in_progress", "blocked")];
       if (q.trim()) parts.push(leaf("text", q.trim()));
       const found = await api.query({ filter: and(...parts), limit: 30 });
-      return found
-        .filter((t) => !taskIds.includes(t.id))
-        .map((t) => ({ id: t.id, label: `${t.key} ${t.title}`, icon: <TypeIcon type={typeOf.get(t.typeId)} /> }));
+      return found.filter((x) => !taskIds.includes(x.id)).map((x) => ({ id: x.id, label: `${x.key} ${x.title}`, icon: <TypeIcon type={typeOf.get(x.typeId)} /> }));
     },
     [types, on, taskIds, typeOf],
   );
 
-  const fmtDay = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  const fmtDay = (d: string) => weekday.format(new Date(`${d}T00:00:00Z`));
+  const sum = formatDuration(total) || "0h";
   const thisWeek = start === monday(Date.now());
 
   return (
     <>
       <div className="page-head">
         <div>
-          <h1>My week</h1>
+          <h1>
+            <Trans>My week</Trans>
+          </h1>
           <p className="sub">
-            {fmtDay(days[0])} – {fmtDay(days[6])} · {formatDuration(total) || "nothing"} logged
+            {fmtDay(days[0])} – {fmtDay(days[6])} · <Trans>{sum} logged</Trans>
           </p>
         </div>
         <div className="actions">
-          <div className="seg" role="group" aria-label="Week">
-            <button type="button" aria-label="Previous week" onClick={() => (setStart(start - 7 * day), setExtra([]))}>
+          <div className="seg" role="group" aria-label={t`Week`}>
+            <button type="button" aria-label={t`Previous week`} onClick={() => (setStart(start - 7 * day), setExtra([]))}>
               <ChevronLeft className="ic" />
             </button>
             <button type="button" className={thisWeek ? "on" : ""} onClick={() => (setStart(monday(Date.now())), setExtra([]))}>
-              This week
+              <Trans>This week</Trans>
             </button>
-            <button type="button" aria-label="Next week" onClick={() => (setStart(start + 7 * day), setExtra([]))}>
+            <button type="button" aria-label={t`Next week`} onClick={() => (setStart(start + 7 * day), setExtra([]))}>
               <ChevronRight className="ic" />
             </button>
           </div>
@@ -141,26 +148,32 @@ export function Week() {
         </p>
       )}
       {on.length === 0 ? (
-        <p className="muted">No project logs time. A project lead switches worklogs on in the project's settings.</p>
+        <p className="muted">
+          <Trans>No project logs time. A project's lead turns it on in the project's settings.</Trans>
+        </p>
       ) : (
         <div className="tbl-wrap">
           <table className="tbl week-grid" ref={grid}>
             <thead>
               <tr>
-                <th>Epic</th>
+                <th>
+                  <Trans>Epic</Trans>
+                </th>
                 {shown.map((d) => (
                   <th key={d} className="num">
                     {fmtDay(d)}
                   </th>
                 ))}
-                <th className="num">Total</th>
+                <th className="num">
+                  <Trans>Total</Trans>
+                </th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row, r) => {
                 const [kind, id] = row.split(":");
-                const t = kind === "task" ? tasks.get(id) : undefined;
-                const p = projects.find((x) => x.id === (t?.projectId ?? id));
+                const it = kind === "task" ? tasks.get(id) : undefined;
+                const p = projects.find((x) => x.id === (it?.projectId ?? id));
                 const sum = shown.reduce((n, d) => n + minutes(row, d), 0);
                 return (
                   <tr key={row}>
@@ -168,18 +181,20 @@ export function Week() {
                       <div className="tcell">
                         {kind === "task" ? (
                           <>
-                            <TypeIcon type={t && typeOf.get(t.typeId)} />
-                            <span className="key">{t?.key}</span>
-                            <a className="title" href={t ? peekHref(t.key) : undefined}>
-                              {t?.title ?? "…"}
+                            <TypeIcon type={it && typeOf.get(it.typeId)} />
+                            <span className="key">{it?.key}</span>
+                            <a className="title" href={it ? peekHref(it.key) : undefined}>
+                              {it?.title ?? "…"}
                             </a>
                           </>
                         ) : (
                           <>
                             <span className="proj" style={{ background: projectColour(id) }}>
-                              {p?.key.slice(0, 3)}
+                              {p?.key.slice(0, 2)}
                             </span>
-                            <span className="muted">No epic</span>
+                            <span className="muted">
+                              <Trans>No epic</Trans>
+                            </span>
                           </>
                         )}
                         <span className="muted" style={{ fontSize: 12 }}>
@@ -192,7 +207,7 @@ export function Week() {
                         <Cell
                           value={minutes(row, d)}
                           cell={`${r}:${c}`}
-                          label={`${kind === "task" ? (t?.key ?? "epic") : `No epic in ${p?.name}`}, ${fmtDay(d)}`}
+                          label={`${kind === "task" ? (it?.key ?? "") : `${p?.name}, ${t`No epic`}`}, ${fmtDay(d)}`}
                           onSave={(v) => save(row, d, v)}
                           onMove={(dr, dc) => move(r + dr, c + dc)}
                         />
@@ -209,7 +224,7 @@ export function Week() {
                   <span className="pick">
                     <button type="button" className="btn btn-ghost" onClick={() => setAdding(!adding)}>
                       <Plus className="ic" />
-                      Add an epic
+                      <Trans>Add an epic</Trans>
                     </button>
                     {adding && (
                       <Picker
@@ -228,7 +243,9 @@ export function Week() {
             </tbody>
             <tfoot>
               <tr>
-                <td>Total</td>
+                <td>
+                  <Trans>Total</Trans>
+                </td>
                 {shown.map((d) => (
                   <td key={d} className="num">
                     {formatDuration(entries.filter((e) => e.day === d).reduce((n, e) => n + e.minutes, 0))}
@@ -243,8 +260,9 @@ export function Week() {
         </div>
       )}
       <p className="muted" style={{ fontSize: 12, marginTop: 10 }}>
-        Time is reported per epic. Click or arrow to a cell, type 90m, 1.5h or 1h 30m, Enter saves; clear a cell to remove the time. "No epic" takes time on
-        tasks outside any epic.
+        <Trans>
+          Time is logged per epic. Go to a cell, type 90m, 1.5h or 1h 30m, and press Enter. Empty a cell to take the time away. “No epic” is for tasks outside any epic.
+        </Trans>
       </p>
     </>
   );
@@ -289,7 +307,7 @@ function Cell(props: { value: number; cell: string; label: string; onSave: (v: n
 export function LoggedRail({ task }: { task: Task }) {
   const { projects, types } = useCatalog();
   const [minutes, setMinutes] = useState<number | null>(null);
-  const on = projects.find((p) => p.id === task.projectId)?.worklogs && types.find((t) => t.id === task.typeId)?.planning;
+  const on = projects.find((p) => p.id === task.projectId)?.worklogs && types.find((x) => x.id === task.typeId)?.planning;
   useEffect(() => {
     if (on)
       api.worklogTotal(task.id).then(
@@ -300,11 +318,17 @@ export function LoggedRail({ task }: { task: Task }) {
   if (!on || minutes === null) return null;
   return (
     <>
-      <span className="label">Logged</span>
+      <span className="label">
+        <Trans>Logged</Trans>
+      </span>
       <span className="val">
-        {formatDuration(minutes) || <span className="muted">Nothing yet</span>}
+        {formatDuration(minutes) || (
+          <span className="muted">
+            <Trans>Nothing yet</Trans>
+          </span>
+        )}
         <a href={href({ name: "week" })} className="muted" style={{ fontSize: 12 }}>
-          My week
+          <Trans>My week</Trans>
         </a>
       </span>
     </>

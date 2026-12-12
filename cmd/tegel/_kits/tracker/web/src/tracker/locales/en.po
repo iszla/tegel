@@ -1,0 +1,2595 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-12 21:28+0100\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/tracker/TaskLinks.tsx:66
+msgid ", and {hidden} you can't see"
+msgstr ", and {hidden} you can't see"
+
+#. placeholder {0}: pending.name
+#: src/tracker/Settings.tsx:309
+msgid "“{0}” changes from “{before}” to “{after}”"
+msgstr "“{0}” changes from “{before}” to “{after}”"
+
+#: src/tracker/TaskDetail.tsx:285
+msgid "(hidden)"
+msgstr "(hidden)"
+
+#: src/tracker/Board.tsx:230
+msgid "(other)"
+msgstr "(other)"
+
+#. placeholder {0}: tenth(n)
+#: src/tracker/words.ts:20
+msgid "{0, plural, one {# day} other {# days}}"
+msgstr "{0, plural, one {# day} other {# days}}"
+
+#. placeholder {0}: tasks.length
+#: src/tracker/Planning.tsx:387
+msgid "{0, plural, one {# open with no period} other {# open with no period}}"
+msgstr "{0, plural, one {# open with no period} other {# open with no period}}"
+
+#. placeholder {0}: mine.length
+#: src/tracker/Home.tsx:89
+msgid "{0, plural, one {# open} other {# open}}"
+msgstr "{0, plural, one {# open} other {# open}}"
+
+#. placeholder {0}: tenth(n)
+#: src/tracker/words.ts:19
+msgid "{0, plural, one {# point} other {# points}}"
+msgstr "{0, plural, one {# point} other {# points}}"
+
+#. placeholder {0}: selected.size
+#: src/tracker/TaskList.tsx:410
+msgid "{0, plural, one {# selected} other {# selected}}"
+msgstr "{0, plural, one {# selected} other {# selected}}"
+
+#. placeholder {0}: cards.length
+#. placeholder {0}: tenth(n)
+#: src/tracker/Board.tsx:178
+#: src/tracker/words.ts:18
+msgid "{0, plural, one {# task} other {# tasks}}"
+msgstr "{0, plural, one {# task} other {# tasks}}"
+
+#. placeholder {0}: board.doneDays
+#: src/tracker/Board.tsx:182
+msgid "{0, plural, one {done tasks stay for # day} other {done tasks stay for # days}}"
+msgstr "{0, plural, one {done tasks stay for # day} other {done tasks stay for # days}}"
+
+#. placeholder {0}: rows.size
+#: src/tracker/Reports.tsx:624
+msgid "{0, plural, one {on # epic} other {on # epics}}"
+msgstr "{0, plural, one {on # epic} other {on # epics}}"
+
+#. placeholder {0}: task.estimate
+#: src/tracker/TaskDetail.tsx:438
+msgid "{0, plural, one {point} other {points}}"
+msgstr "{0, plural, one {point} other {points}}"
+
+#. placeholder {0}: ra.key
+#. placeholder {1}: rb.key
+#: src/tracker/Roadmap.tsx:414
+msgid "{0} blocks {1}. "
+msgstr "{0} blocks {1}. "
+
+#. placeholder {0}: r.children
+#: src/tracker/Roadmap.tsx:244
+msgid "{0} more"
+msgstr "{0} more"
+
+#. placeholder {0}: task.progress.hidden
+#: src/tracker/TaskDetail.tsx:205
+msgid "{0} more in projects you can't see"
+msgstr "{0} more in projects you can't see"
+
+#. placeholder {0}: p.hidden
+#: src/tracker/bits.tsx:41
+msgid "{0} more you can't see"
+msgstr "{0} more you can't see"
+
+#. placeholder {0}: p.done
+#. placeholder {1}: p.total
+#: src/tracker/bits.tsx:41
+msgid "{0} of {1} done"
+msgstr "{0} of {1} done"
+
+#. placeholder {0}: p.donePoints
+#. placeholder {1}: p.points
+#: src/tracker/bits.tsx:41
+msgid "{0} of {1} points"
+msgstr "{0} of {1} points"
+
+#. placeholder {0}: lastR.addedDone
+#: src/tracker/Reports.tsx:532
+msgid "{0} of them done"
+msgstr "{0} of them done"
+
+#. placeholder {0}: s.id
+#: src/tracker/Settings.tsx:389
+msgid "{0} points"
+msgstr "{0} points"
+
+#. placeholder {0}: period.name
+#: src/tracker/Home.tsx:65
+msgid "{0}, week {week} of {weeks}"
+msgstr "{0}, week {week} of {weeks}"
+
+#: src/tracker/Reports.tsx:453
+msgid "{blocked} blocked"
+msgstr "{blocked} blocked"
+
+#: src/tracker/TaskDetail.tsx:775
+msgid "{count, plural, one {# comment} other {# comments}}"
+msgstr "{count, plural, one {# comment} other {# comments}}"
+
+#: src/tracker/Planning.tsx:214
+msgid "{done} of {committed} done"
+msgstr "{done} of {committed} done"
+
+#. placeholder {0}: children.length
+#: src/tracker/TaskDetail.tsx:186
+msgid "{doneKids} of {0} done"
+msgstr "{doneKids} of {0} done"
+
+#: src/tracker/TaskDetail.tsx:563
+msgid "{empty, plural, one {Show # empty field} other {Show # empty fields}}"
+msgstr "{empty, plural, one {Show # empty field} other {Show # empty fields}}"
+
+#: src/tracker/Reports.tsx:275
+msgid "{peak} at most"
+msgstr "{peak} at most"
+
+#: src/tracker/Planning.tsx:203
+msgid "{percent}% of what usually gets done"
+msgstr "{percent}% of what usually gets done"
+
+#: src/tracker/Week.tsx:128
+msgid "{sum} logged"
+msgstr "{sum} logged"
+
+#: src/tracker/TaskDetail.tsx:106
+msgid "{taskKey} doesn't exist"
+msgstr "{taskKey} doesn't exist"
+
+#: src/tracker/Home.tsx:254
+msgid "{total} logged"
+msgstr "{total} logged"
+
+#: src/tracker/TaskDetail.tsx:885
+msgid "@ to mention · Ctrl+Enter sends"
+msgstr "@ to mention · Ctrl+Enter sends"
+
+#. placeholder {0}: p.hidden
+#. placeholder {0}: x.progress.hidden
+#: src/tracker/bits.tsx:50
+#: src/tracker/Home.tsx:217
+msgid "+{0} hidden"
+msgstr "+{0} hidden"
+
+#: src/tracker/Planning.tsx:210
+msgid "<0>{extra} more</0> than usually gets done"
+msgstr "<0>{extra} more</0> than usually gets done"
+
+#: src/tracker/Settings.tsx:140
+#: src/tracker/Settings.tsx:1072
+msgid "2 to 10 letters and digits"
+msgstr "2 to 10 letters and digits"
+
+#: src/tracker/Reports.tsx:395
+msgid "85% of the tasks"
+msgstr "85% of the tasks"
+
+#: src/tracker/TaskDetail.tsx:988
+msgid "a field that is gone"
+msgstr "a field that is gone"
+
+#: src/tracker/Settings.tsx:993
+msgid "A number per task"
+msgstr "A number per task"
+
+#: src/tracker/Planning.tsx:60
+msgid "A period is a stretch of time, such as a quarter, that tasks are planned for. There are none yet."
+msgstr "A period is a stretch of time, such as a quarter, that tasks are planned for. There are none yet."
+
+#: src/tracker/bits.tsx:89
+msgid "A project holds tasks under one key, like BE-42."
+msgstr "A project holds tasks under one key, like BE-42."
+
+#: src/tracker/TaskDetail.tsx:814
+msgid "A reply was deleted."
+msgstr "A reply was deleted."
+
+#: src/tracker/BoardSettings.tsx:88
+msgid "A status sits in one column. Statuses with no column get their own at the end, so nothing disappears."
+msgstr "A status sits in one column. Statuses with no column get their own at the end, so nothing disappears."
+
+#: src/tracker/CreateTask.tsx:68
+msgid "A task needs a title."
+msgstr "A task needs a title."
+
+#: src/tracker/TaskDetail.tsx:532
+msgid "A task you can't see"
+msgstr "A task you can't see"
+
+#: src/tracker/Settings.tsx:1002
+#: src/tracker/Settings.tsx:1167
+msgid "Access"
+msgstr "Access"
+
+#: src/tracker/Settings.tsx:668
+msgid "Active"
+msgstr "Active"
+
+#: src/tracker/TaskDetail.tsx:771
+msgid "Activity"
+msgstr "Activity"
+
+#: src/tracker/Settings.tsx:263
+#: src/tracker/Settings.tsx:418
+#: src/tracker/Settings.tsx:571
+#: src/tracker/TaskLinks.tsx:209
+msgid "Add"
+msgstr "Add"
+
+#. placeholder {0}: x.key
+#. placeholder {1}: period.name
+#: src/tracker/Planning.tsx:411
+msgid "Add {0} to {1}"
+msgstr "Add {0} to {1}"
+
+#: src/tracker/TaskDetail.tsx:645
+msgid "Add a description…"
+msgstr "Add a description…"
+
+#: src/tracker/Settings.tsx:563
+msgid "Add a group"
+msgstr "Add a group"
+
+#: src/tracker/TaskDetail.tsx:482
+#: src/tracker/TaskDetail.tsx:483
+msgid "Add a label"
+msgstr "Add a label"
+
+#: src/tracker/TaskDetail.tsx:691
+msgid "Add a part: title, then Enter"
+msgstr "Add a part: title, then Enter"
+
+#: src/tracker/Settings.tsx:482
+msgid "Add a period"
+msgstr "Add a period"
+
+#: src/tracker/Settings.tsx:412
+msgid "Add a size"
+msgstr "Add a size"
+
+#: src/tracker/TaskLinks.tsx:170
+msgid "Add a web link"
+msgstr "Add a web link"
+
+#: src/tracker/Week.tsx:227
+msgid "Add an epic"
+msgstr "Add an epic"
+
+#: src/tracker/BoardSettings.tsx:116
+msgid "Add column"
+msgstr "Add column"
+
+#: src/tracker/Planning.tsx:477
+msgid "Add period"
+msgstr "Add period"
+
+#: src/tracker/Settings.tsx:1197
+msgid "Add someone"
+msgstr "Add someone"
+
+#: src/tracker/Reports.tsx:567
+msgid "Added"
+msgstr "Added"
+
+#: src/tracker/TaskDetail.tsx:969
+msgid "added a link ({link})"
+msgstr "added a link ({link})"
+
+#: src/tracker/Reports.tsx:530
+msgid "Added after the start"
+msgstr "Added after the start"
+
+#: src/tracker/Reports.tsx:544
+#: src/tracker/Reports.tsx:558
+#: src/tracker/Reports.tsx:567
+msgid "Added, done"
+msgstr "Added, done"
+
+#. placeholder {0}: words.day(p.end)
+#. placeholder {0}: words.day(period.end)
+#: src/tracker/Planning.tsx:313
+#: src/tracker/Planning.tsx:571
+msgid "after {0}"
+msgstr "after {0}"
+
+#: src/tracker/Reports.tsx:17
+#: src/tracker/Reports.tsx:468
+#: src/tracker/Reports.tsx:479
+msgid "Aging work in progress"
+msgstr "Aging work in progress"
+
+#: src/tracker/Settings.tsx:1242
+#: src/tracker/TaskDetail.tsx:781
+msgid "All"
+msgstr "All"
+
+#: src/tracker/Settings.tsx:315
+msgid "All its tasks, from now on. Reports about the past keep the old category."
+msgstr "All its tasks, from now on. Reports about the past keep the old category."
+
+#: src/tracker/Reports.tsx:82
+#: src/tracker/Roadmap.tsx:170
+#: src/tracker/TaskList.tsx:284
+msgid "All projects"
+msgstr "All projects"
+
+#: src/tracker/Settings.tsx:236
+msgid "All projects have the same statuses. Each belongs to a category, which is what progress and reports go by. Boards choose their own columns."
+msgstr "All projects have the same statuses. Each belongs to a category, which is what progress and reports go by. Boards choose their own columns."
+
+#: src/tracker/Reports.tsx:76
+msgid "All projects you can see"
+msgstr "All projects you can see"
+
+#: src/tracker/TaskDetail.tsx:321
+msgid "All properties on the full page"
+msgstr "All properties on the full page"
+
+#: src/tracker/Settings.tsx:637
+msgid "An app has its own token, and can only do what its role allows in the projects you choose."
+msgstr "An app has its own token, and can only do what its role allows in the projects you choose."
+
+#: src/tracker/index.ts:75
+msgid "An app's webhook was turned off"
+msgstr "An app's webhook was turned off"
+
+#: src/tracker/Planning.tsx:68
+msgid "An owner adds the first period."
+msgstr "An owner adds the first period."
+
+#: src/tracker/TaskList.tsx:546
+msgid "Any label"
+msgstr "Any label"
+
+#: src/tracker/TaskList.tsx:304
+msgid "Any state"
+msgstr "Any state"
+
+#: src/tracker/TaskList.tsx:294
+msgid "Any type"
+msgstr "Any type"
+
+#: src/tracker/Settings.tsx:889
+msgid "API token"
+msgstr "API token"
+
+#: src/tracker/Settings.tsx:312
+msgid "Applies to"
+msgstr "Applies to"
+
+#: src/tracker/index.ts:65
+msgid "Apps and webhooks"
+msgstr "Apps and webhooks"
+
+#: src/tracker/Settings.tsx:1086
+#: src/tracker/Settings.tsx:1317
+#: src/tracker/TaskDetail.tsx:341
+#: src/tracker/TaskList.tsx:456
+msgid "Archive"
+msgstr "Archive"
+
+#. placeholder {0}: task.key
+#: src/tracker/TaskDetail.tsx:330
+msgid "Archive {0} and everything under it?"
+msgstr "Archive {0} and everything under it?"
+
+#: src/tracker/Settings.tsx:1093
+msgid "Archive project"
+msgstr "Archive project"
+
+#: src/tracker/Settings.tsx:1029
+#: src/tracker/TaskDetail.tsx:163
+msgid "archived"
+msgstr "archived"
+
+#: src/tracker/Settings.tsx:197
+#: src/tracker/TaskList.tsx:208
+msgid "Archived"
+msgstr "Archived"
+
+#: src/tracker/TaskDetail.tsx:974
+msgid "archived this"
+msgstr "archived this"
+
+#: src/tracker/Planning.tsx:169
+msgid "as a guide: you can plan more"
+msgstr "as a guide: you can plan more"
+
+#: src/tracker/bits.tsx:89
+msgid "Ask somebody in charge to create one."
+msgstr "Ask somebody in charge to create one."
+
+#: src/tracker/TaskList.tsx:441
+msgid "Assign to"
+msgstr "Assign to"
+
+#: src/tracker/TaskList.tsx:445
+msgid "Assigned"
+msgstr "Assigned"
+
+#: src/tracker/TaskList.tsx:314
+msgid "Assigned to me"
+msgstr "Assigned to me"
+
+#: src/tracker/CreateTask.tsx:172
+#: src/tracker/CreateTask.tsx:254
+#: src/tracker/Planning.tsx:246
+#: src/tracker/Reports.tsx:501
+#: src/tracker/TaskDetail.tsx:247
+#: src/tracker/TaskList.tsx:23
+#: src/tracker/TaskList.tsx:434
+msgid "Assignee"
+msgstr "Assignee"
+
+#: src/tracker/Attachments.tsx:64
+msgid "Attach"
+msgstr "Attach"
+
+#: src/tracker/TaskDetail.tsx:982
+msgid "attached {now}"
+msgstr "attached {now}"
+
+#: src/tracker/Attachments.tsx:57
+msgid "Attachments"
+msgstr "Attachments"
+
+#. placeholder {0}: a.attempt
+#: src/tracker/Settings.tsx:968
+msgid "Attempt {0}"
+msgstr "Attempt {0}"
+
+#: src/tracker/Planning.tsx:380
+#: src/tracker/Planning.tsx:384
+msgid "Backlog"
+msgstr "Backlog"
+
+#: src/tracker/TaskDetail.tsx:275
+msgid "Belongs to"
+msgstr "Belongs to"
+
+#: src/tracker/api.ts:181
+#: src/tracker/Home.tsx:81
+#: src/tracker/Reports.tsx:29
+#: src/tracker/Reports.tsx:474
+#: src/tracker/Reports.tsx:502
+msgid "Blocked"
+msgstr "Blocked"
+
+#. placeholder {0}: task.blockers
+#. placeholder {0}: x.blockers
+#: src/tracker/Board.tsx:409
+#: src/tracker/Home.tsx:121
+#: src/tracker/Planning.tsx:299
+#: src/tracker/TaskDetail.tsx:168
+#: src/tracker/TaskList.tsx:379
+msgid "blocked by {0}"
+msgstr "blocked by {0}"
+
+#: src/tracker/Reports.tsx:276
+msgid "Blocked, now"
+msgstr "Blocked, now"
+
+#: src/tracker/Roadmap.tsx:199
+msgid "Blocker ends after the blocked work starts"
+msgstr "Blocker ends after the blocked work starts"
+
+#: src/tracker/TaskLinks.tsx:11
+msgid "blocks"
+msgstr "blocks"
+
+#: src/tracker/Roadmap.tsx:195
+msgid "Blocks"
+msgstr "Blocks"
+
+#: src/tracker/Boards.tsx:103
+#: src/tracker/Side.tsx:73
+msgid "Board"
+msgstr "Board"
+
+#: src/tracker/Boards.tsx:80
+#: src/tracker/Boards.tsx:80
+msgid "Board name"
+msgstr "Board name"
+
+#: src/tracker/Board.tsx:210
+#: src/tracker/Board.tsx:279
+#: src/tracker/Board.tsx:282
+msgid "Board settings"
+msgstr "Board settings"
+
+#: src/tracker/Boards.tsx:32
+#: src/tracker/CreateTask.tsx:233
+#: src/tracker/index.ts:32
+msgid "Boards"
+msgstr "Boards"
+
+#: src/tracker/Reports.tsx:18
+#: src/tracker/Reports.tsx:308
+#: src/tracker/Reports.tsx:327
+msgid "Burn-up"
+msgstr "Burn-up"
+
+#: src/tracker/Board.tsx:20
+#: src/tracker/Boards.tsx:11
+#: src/tracker/BoardSettings.tsx:128
+msgid "By assignee"
+msgstr "By assignee"
+
+#: src/tracker/Board.tsx:20
+#: src/tracker/Boards.tsx:11
+#: src/tracker/BoardSettings.tsx:131
+msgid "By parent"
+msgstr "By parent"
+
+#: src/tracker/Board.tsx:20
+#: src/tracker/Boards.tsx:11
+#: src/tracker/BoardSettings.tsx:134
+msgid "By type"
+msgstr "By type"
+
+#: src/tracker/Settings.tsx:842
+msgid "Can be left empty. Signed with the app's secret"
+msgstr "Can be left empty. Signed with the app's secret"
+
+#: src/tracker/Settings.tsx:71
+msgid "Can see"
+msgstr "Can see"
+
+#: src/tracker/Settings.tsx:72
+msgid "Can work"
+msgstr "Can work"
+
+#: src/tracker/Boards.tsx:85
+#: src/tracker/CreateTask.tsx:213
+#: src/tracker/Settings.tsx:163
+#: src/tracker/Settings.tsx:325
+#: src/tracker/Settings.tsx:1424
+#: src/tracker/TaskDetail.tsx:627
+#: src/tracker/TaskDetail.tsx:853
+#: src/tracker/TaskDetail.tsx:923
+#: src/tracker/TaskLinks.tsx:212
+msgid "Cancel"
+msgstr "Cancel"
+
+#: src/tracker/Planning.tsx:177
+msgid "Capacity, as a guide"
+msgstr "Capacity, as a guide"
+
+#: src/tracker/Board.tsx:204
+#: src/tracker/Board.tsx:317
+msgid "Card fields"
+msgstr "Card fields"
+
+#: src/tracker/Settings.tsx:275
+#: src/tracker/Settings.tsx:342
+msgid "Category"
+msgstr "Category"
+
+#. placeholder {0}: s.name
+#: src/tracker/Settings.tsx:296
+msgid "Category of {0}"
+msgstr "Category of {0}"
+
+#: src/tracker/Settings.tsx:309
+msgid "Change a category"
+msgstr "Change a category"
+
+#: src/tracker/Settings.tsx:322
+msgid "Change category"
+msgstr "Change category"
+
+#: src/tracker/index.ts:74
+msgid "Change in a task you follow"
+msgstr "Change in a task you follow"
+
+#: src/tracker/Settings.tsx:1079
+msgid "Change key"
+msgstr "Change key"
+
+#: src/tracker/TaskDetail.tsx:997
+msgid "changed {what} from {old} to {now}"
+msgstr "changed {what} from {old} to {now}"
+
+#: src/tracker/Board.tsx:414
+msgid "changed just now"
+msgstr "changed just now"
+
+#: src/tracker/TaskDetail.tsx:980
+msgid "changed the description"
+msgstr "changed the description"
+
+#: src/tracker/TaskDetail.tsx:984
+msgid "changed the labels to {now}"
+msgstr "changed the labels to {now}"
+
+#: src/tracker/Reports.tsx:184
+msgid "Chart"
+msgstr "Chart"
+
+#: src/tracker/TaskList.tsx:460
+msgid "Clear"
+msgstr "Clear"
+
+#: src/tracker/TaskDetail.tsx:989
+msgid "cleared {what}"
+msgstr "cleared {what}"
+
+#: src/tracker/TaskDetail.tsx:575
+msgid "Click to edit"
+msgstr "Click to edit"
+
+#: src/tracker/Board.tsx:284
+#: src/tracker/CreateTask.tsx:146
+#: src/tracker/Page.tsx:95
+#: src/tracker/Settings.tsx:542
+msgid "Close"
+msgstr "Close"
+
+#: src/tracker/Page.tsx:95
+msgid "Close (Esc)"
+msgstr "Close (Esc)"
+
+#: src/tracker/CreateTask.tsx:246
+msgid "Close panel, clear"
+msgstr "Close panel, clear"
+
+#: src/tracker/Board.tsx:243
+#: src/tracker/Roadmap.tsx:228
+#: src/tracker/TaskList.tsx:363
+msgid "Collapse"
+msgstr "Collapse"
+
+#: src/tracker/BoardSettings.tsx:93
+msgid "Column name"
+msgstr "Column name"
+
+#: src/tracker/Boards.tsx:109
+#: src/tracker/BoardSettings.tsx:85
+#: src/tracker/TaskList.tsx:263
+#: src/tracker/TaskList.tsx:266
+msgid "Columns"
+msgstr "Columns"
+
+#: src/tracker/TaskDetail.tsx:888
+msgid "Comment"
+msgstr "Comment"
+
+#: src/tracker/index.ts:73
+msgid "Comment on your task"
+msgstr "Comment on your task"
+
+#: src/tracker/TaskDetail.tsx:781
+msgid "Comments"
+msgstr "Comments"
+
+#: src/tracker/Settings.tsx:910
+msgid "Copy {label}"
+msgstr "Copy {label}"
+
+#: src/tracker/Settings.tsx:883
+msgid "Copy now"
+msgstr "Copy now"
+
+#: src/tracker/Boards.tsx:82
+msgid "Create"
+msgstr "Create"
+
+#: src/tracker/CreateTask.tsx:209
+msgid "Create another"
+msgstr "Create another"
+
+#: src/tracker/Settings.tsx:1421
+msgid "Create field"
+msgstr "Create field"
+
+#: src/tracker/Settings.tsx:160
+msgid "Create project"
+msgstr "Create project"
+
+#: src/tracker/CreateTask.tsx:216
+#: src/tracker/CreateTask.tsx:252
+msgid "Create task"
+msgstr "Create task"
+
+#: src/tracker/bits.tsx:89
+msgid "Create the first one."
+msgstr "Create the first one."
+
+#: src/tracker/TaskDetail.tsx:315
+msgid "Created"
+msgstr "Created"
+
+#: src/tracker/TaskDetail.tsx:972
+msgid "created this"
+msgstr "created this"
+
+#: src/tracker/Reports.tsx:191
+msgid "CSV"
+msgstr "CSV"
+
+#: src/tracker/Reports.tsx:639
+msgid "CSV, one row per entry"
+msgstr "CSV, one row per entry"
+
+#: src/tracker/Reports.tsx:15
+#: src/tracker/Reports.tsx:280
+#: src/tracker/Reports.tsx:283
+msgid "Cumulative flow"
+msgstr "Cumulative flow"
+
+#: src/tracker/Settings.tsx:1245
+msgid "Custom fields"
+msgstr "Custom fields"
+
+#: src/tracker/Reports.tsx:16
+msgid "Cycle and lead time"
+msgstr "Cycle and lead time"
+
+#: src/tracker/Reports.tsx:400
+#: src/tracker/Reports.tsx:409
+#: src/tracker/Reports.tsx:427
+msgid "Cycle time"
+msgstr "Cycle time"
+
+#: src/tracker/Settings.tsx:495
+msgid "Date"
+msgstr "Date"
+
+#: src/tracker/Reports.tsx:90
+msgid "Dates"
+msgstr "Dates"
+
+#: src/tracker/Reports.tsx:284
+#: src/tracker/Reports.tsx:330
+msgid "Day"
+msgstr "Day"
+
+#: src/tracker/Reports.tsx:501
+msgid "Days"
+msgstr "Days"
+
+#: src/tracker/BoardSettings.tsx:145
+msgid "days (0: never)"
+msgstr "days (0: never)"
+
+#: src/tracker/Reports.tsx:431
+msgid "Days from created"
+msgstr "Days from created"
+
+#: src/tracker/Reports.tsx:431
+msgid "Days from started"
+msgstr "Days from started"
+
+#: src/tracker/BoardSettings.tsx:170
+#: src/tracker/Settings.tsx:300
+#: src/tracker/Settings.tsx:395
+#: src/tracker/Settings.tsx:472
+#: src/tracker/Settings.tsx:546
+#: src/tracker/TaskDetail.tsx:836
+msgid "Delete"
+msgstr "Delete"
+
+#. placeholder {0}: f.name
+#: src/tracker/Attachments.tsx:98
+msgid "Delete {0}"
+msgstr "Delete {0}"
+
+#. placeholder {0}: f.name
+#: src/tracker/Attachments.tsx:100
+msgid "Delete {0}?"
+msgstr "Delete {0}?"
+
+#: src/tracker/BoardSettings.tsx:178
+msgid "Delete board"
+msgstr "Delete board"
+
+#: src/tracker/BoardSettings.tsx:156
+msgid "Delete for everyone?"
+msgstr "Delete for everyone?"
+
+#. placeholder {0}: v.name
+#: src/tracker/Side.tsx:103
+msgid "Delete the view “{0}” for everyone?"
+msgstr "Delete the view “{0}” for everyone?"
+
+#. placeholder {0}: v.name
+#: src/tracker/Side.tsx:103
+msgid "Delete the view “{0}”?"
+msgstr "Delete the view “{0}”?"
+
+#. placeholder {0}: v.name
+#: src/tracker/Side.tsx:101
+msgid "Delete the view {0}"
+msgstr "Delete the view {0}"
+
+#: src/tracker/TaskDetail.tsx:835
+msgid "Delete this comment?"
+msgstr "Delete this comment?"
+
+#: src/tracker/Reports.tsx:18
+#: src/tracker/Reports.tsx:19
+#: src/tracker/Reports.tsx:20
+msgid "Delivery"
+msgstr "Delivery"
+
+#: src/tracker/TaskDetail.tsx:620
+msgid "Describe the task. @ mentions somebody, and keys such as BE-12 become links."
+msgstr "Describe the task. @ mentions somebody, and keys such as BE-12 become links."
+
+#: src/tracker/Settings.tsx:803
+msgid "Description"
+msgstr "Description"
+
+#: src/tracker/CreateTask.tsx:152
+msgid "Description (markdown; @ mentions someone)"
+msgstr "Description (markdown; @ mentions someone)"
+
+#: src/tracker/api.ts:182
+#: src/tracker/Reports.tsx:28
+#: src/tracker/Reports.tsx:299
+#: src/tracker/Reports.tsx:314
+#: src/tracker/Reports.tsx:322
+#: src/tracker/Reports.tsx:330
+#: src/tracker/Reports.tsx:431
+#: src/tracker/Settings.tsx:893
+msgid "Done"
+msgstr "Done"
+
+#: src/tracker/Reports.tsx:271
+msgid "Done in the range"
+msgstr "Done in the range"
+
+#: src/tracker/TaskDetail.tsx:642
+msgid "Double-click to edit"
+msgstr "Double-click to edit"
+
+#: src/tracker/Roadmap.tsx:270
+msgid "Drag a bar or its ends to change dates."
+msgstr "Drag a bar or its ends to change dates."
+
+#: src/tracker/Planning.tsx:267
+msgid "Drag tasks here from the backlog"
+msgstr "Drag tasks here from the backlog"
+
+#: src/tracker/Attachments.tsx:115
+msgid "Drop files here."
+msgstr "Drop files here."
+
+#: src/tracker/Planning.tsx:255
+#: src/tracker/Planning.tsx:557
+msgid "Due"
+msgstr "Due"
+
+#. placeholder {0}: f.shortDate(x.due)
+#: src/tracker/Home.tsx:132
+msgid "due {0}"
+msgstr "due {0}"
+
+#: src/tracker/Planning.tsx:312
+msgid "Due after the period ends"
+msgstr "Due after the period ends"
+
+#: src/tracker/Planning.tsx:561
+msgid "Due date"
+msgstr "Due date"
+
+#. placeholder {0}: x.key
+#: src/tracker/Planning.tsx:310
+msgid "Due date of {0}"
+msgstr "Due date of {0}"
+
+#: src/tracker/TaskLinks.tsx:14
+msgid "duplicates"
+msgstr "duplicates"
+
+#: src/tracker/Reports.tsx:404
+msgid "Each dot is a task, on the day it was first done. The higher up, the more days since it was created: how long somebody waited for it."
+msgstr "Each dot is a task, on the day it was first done. The higher up, the more days since it was created: how long somebody waited for it."
+
+#: src/tracker/Reports.tsx:403
+msgid "Each dot is a task, on the day it was first done. The higher up, the more days since work on it started. Dots far above the 85% line are worth a look."
+msgstr "Each dot is a task, on the day it was first done. The higher up, the more days since work on it started. Dots far above the 85% line are worth a look."
+
+#: src/tracker/Roadmap.tsx:152
+msgid "Earlier"
+msgstr "Earlier"
+
+#: src/tracker/TaskDetail.tsx:833
+msgid "Edit"
+msgstr "Edit"
+
+#: src/tracker/TaskList.tsx:409
+msgid "Edit tasks"
+msgstr "Edit tasks"
+
+#: src/tracker/TaskDetail.tsx:826
+msgid "edited"
+msgstr "edited"
+
+#: src/tracker/TaskLinks.tsx:164
+msgid "Elsewhere"
+msgstr "Elsewhere"
+
+#: src/tracker/Reports.tsx:653
+#: src/tracker/Week.tsx:160
+msgid "Epic"
+msgstr "Epic"
+
+#: src/tracker/CreateTask.tsx:182
+#: src/tracker/CreateTask.tsx:183
+#: src/tracker/Planning.tsx:249
+#: src/tracker/Reports.tsx:431
+#: src/tracker/TaskDetail.tsx:417
+#: src/tracker/TaskList.tsx:24
+msgid "Estimate"
+msgstr "Estimate"
+
+#: src/tracker/TaskDetail.tsx:426
+msgid "Estimate in points"
+msgstr "Estimate in points"
+
+#: src/tracker/Settings.tsx:179
+#: src/tracker/Settings.tsx:1000
+#: src/tracker/Settings.tsx:1106
+msgid "Estimates"
+msgstr "Estimates"
+
+#: src/tracker/Settings.tsx:945
+msgid "Event"
+msgstr "Event"
+
+#: src/tracker/Settings.tsx:849
+msgid "Events"
+msgstr "Events"
+
+#: src/tracker/Settings.tsx:632
+msgid "every project"
+msgstr "every project"
+
+#: src/tracker/Settings.tsx:117
+msgid "Every task belongs to a project, whose key starts the task's, as in BE-42. Open a project to change its estimates, fields, access and logged time."
+msgstr "Every task belongs to a project, whose key starts the task's, as in BE-42. Open a project to change its estimates, fields, access and logged time."
+
+#: src/tracker/TaskList.tsx:623
+msgid "Everyone"
+msgstr "Everyone"
+
+#. placeholder {0}: p.name
+#: src/tracker/TaskList.tsx:618
+msgid "Everyone in {0}"
+msgstr "Everyone in {0}"
+
+#: src/tracker/Settings.tsx:1163
+msgid "Everyone in the company"
+msgstr "Everyone in the company"
+
+#: src/tracker/Reports.tsx:309
+msgid "Everything there is to do (dashed) against what is done. The gap is what is left; a dashed line that rises is work that was added. Tasks that moved count where they are today."
+msgstr "Everything there is to do (dashed) against what is done. The gap is what is left; a dashed line that rises is work that was added. Tasks that moved count where they are today."
+
+#: src/tracker/Board.tsx:243
+#: src/tracker/Roadmap.tsx:228
+#: src/tracker/TaskList.tsx:363
+msgid "Expand"
+msgstr "Expand"
+
+#: src/tracker/Settings.tsx:667
+msgid "Failing"
+msgstr "Failing"
+
+#: src/tracker/index.ts:63
+#: src/tracker/Settings.tsx:517
+msgid "Field groups"
+msgstr "Field groups"
+
+#: src/tracker/Settings.tsx:1285
+msgid "Field name"
+msgstr "Field name"
+
+#: src/tracker/Settings.tsx:1001
+#: src/tracker/TaskDetail.tsx:551
+msgid "Fields"
+msgstr "Fields"
+
+#: src/tracker/Settings.tsx:1246
+msgid "Fields belong to this project and can be limited to some types of tasks. Fields in a restricted group are only seen by those who may see the group."
+msgstr "Fields belong to this project and can be limited to some types of tasks. Fields in a restricted group are only seen by those who may see the group."
+
+#: src/tracker/TaskList.tsx:281
+msgid "Filter by text"
+msgstr "Filter by text"
+
+#: src/tracker/Planning.tsx:393
+#: src/tracker/Planning.tsx:394
+msgid "Filter the backlog"
+msgstr "Filter the backlog"
+
+#: src/tracker/Reports.tsx:359
+#: src/tracker/Reports.tsx:396
+msgid "Finished"
+msgstr "Finished"
+
+#: src/tracker/Planning.tsx:471
+msgid "First day"
+msgstr "First day"
+
+#: src/tracker/TaskList.tsx:256
+msgid "Flat"
+msgstr "Flat"
+
+#: src/tracker/Reports.tsx:15
+#: src/tracker/Reports.tsx:16
+#: src/tracker/Reports.tsx:17
+msgid "Flow"
+msgstr "Flow"
+
+#: src/tracker/TaskDetail.tsx:311
+msgid "Follow"
+msgstr "Follow"
+
+#: src/tracker/TaskDetail.tsx:301
+msgid "Followers"
+msgstr "Followers"
+
+#: src/tracker/Settings.tsx:448
+msgid "From"
+msgstr "From"
+
+#: src/tracker/Reports.tsx:394
+msgid "from created to done"
+msgstr "from created to done"
+
+#: src/tracker/Reports.tsx:394
+msgid "from started to done"
+msgstr "from started to done"
+
+#: src/tracker/TaskDetail.tsx:964
+msgid "gave this to {who}"
+msgstr "gave this to {who}"
+
+#: src/tracker/Settings.tsx:999
+#: src/tracker/Settings.tsx:1052
+msgid "General"
+msgstr "General"
+
+#: src/tracker/Settings.tsx:695
+msgid "Gets events"
+msgstr "Gets events"
+
+#: src/tracker/TaskDetail.tsx:109
+msgid "Go home"
+msgstr "Go home"
+
+#: src/tracker/CreateTask.tsx:228
+msgid "Go to"
+msgstr "Go to"
+
+#: src/tracker/Settings.tsx:1269
+#: src/tracker/Settings.tsx:1400
+msgid "Group"
+msgstr "Group"
+
+#: src/tracker/Settings.tsx:566
+msgid "Group name"
+msgstr "Group name"
+
+#: src/tracker/Reports.tsx:394
+msgid "Half are done within"
+msgstr "Half are done within"
+
+#: src/tracker/BoardSettings.tsx:140
+msgid "Hide done tasks after"
+msgstr "Hide done tasks after"
+
+#: src/tracker/TaskDetail.tsx:563
+msgid "Hide empty fields"
+msgstr "Hide empty fields"
+
+#: src/tracker/Settings.tsx:1088
+msgid "Hides the project and its tasks from lists"
+msgstr "Hides the project and its tasks from lists"
+
+#: src/tracker/TaskDetail.tsx:781
+msgid "History"
+msgstr "History"
+
+#: src/tracker/CreateTask.tsx:231
+msgid "Home"
+msgstr "Home"
+
+#: src/tracker/Home.tsx:262
+msgid "Hours per day: {hours}"
+msgstr "Hours per day: {hours}"
+
+#: src/tracker/Reports.tsx:634
+msgid "Hours per epic and person. “No epic” is time on work outside any epic."
+msgstr "Hours per epic and person. “No epic” is time on work outside any epic."
+
+#: src/tracker/Reports.tsx:281
+msgid "How much is in each kind of status over time. An “In progress” band that widens means that work is piling up; a flat “Done” band means that nothing is finished."
+msgstr "How much is in each kind of status over time. An “In progress” band that widens means that work is piling up; a flat “Done” band means that nothing is finished."
+
+#: src/tracker/Settings.tsx:1106
+msgid "How tasks here are estimated. A task that moves to a project with another way loses its estimate."
+msgstr "How tasks here are estimated. A task that moves to a project with another way loses its estimate."
+
+#: src/tracker/TaskLinks.tsx:206
+msgid "https://…"
+msgstr "https://…"
+
+#: src/tracker/Settings.tsx:794
+msgid "Id"
+msgstr "Id"
+
+#: src/tracker/Reports.tsx:276
+msgid "in a blocked status"
+msgstr "in a blocked status"
+
+#: src/tracker/Reports.tsx:360
+msgid "In a usual week"
+msgstr "In a usual week"
+
+#: src/tracker/api.ts:180
+#: src/tracker/Home.tsx:81
+#: src/tracker/Reports.tsx:30
+#: src/tracker/Reports.tsx:473
+#: src/tracker/Reports.tsx:502
+msgid "In progress"
+msgstr "In progress"
+
+#: src/tracker/Reports.tsx:453
+msgid "In progress or blocked"
+msgstr "In progress or blocked"
+
+#: src/tracker/Settings.tsx:869
+msgid "Install"
+msgstr "Install"
+
+#: src/tracker/Settings.tsx:642
+msgid "Install an app"
+msgstr "Install an app"
+
+#: src/tracker/Settings.tsx:749
+msgid "Installed {day} by {by}"
+msgstr "Installed {day} by {by}"
+
+#: src/tracker/Settings.tsx:636
+msgid "Installed apps"
+msgstr "Installed apps"
+
+#: src/tracker/TaskLinks.tsx:12
+msgid "is blocked by"
+msgstr "is blocked by"
+
+#: src/tracker/TaskLinks.tsx:15
+msgid "is duplicated by"
+msgstr "is duplicated by"
+
+#: src/tracker/BoardSettings.tsx:173
+#: src/tracker/Settings.tsx:723
+msgid "Keep"
+msgstr "Keep"
+
+#: src/tracker/Settings.tsx:138
+#: src/tracker/Settings.tsx:173
+#: src/tracker/Settings.tsx:1070
+msgid "Key"
+msgstr "Key"
+
+#: src/tracker/TaskLinks.tsx:119
+msgid "Key, such as BE-12, then Enter"
+msgstr "Key, such as BE-12, then Enter"
+
+#: src/tracker/CreateTask.tsx:270
+#: src/tracker/CreateTask.tsx:273
+msgid "Keyboard shortcuts"
+msgstr "Keyboard shortcuts"
+
+#: src/tracker/Settings.tsx:1263
+#: src/tracker/Settings.tsx:1361
+#: src/tracker/Settings.tsx:1363
+msgid "Kind"
+msgstr "Kind"
+
+#: src/tracker/TaskList.tsx:544
+msgid "Label"
+msgstr "Label"
+
+#: src/tracker/CreateTask.tsx:200
+#: src/tracker/TaskDetail.tsx:261
+msgid "Labels"
+msgstr "Labels"
+
+#: src/tracker/CreateTask.tsx:200
+msgid "Labels, separated by spaces"
+msgstr "Labels, separated by spaces"
+
+#: src/tracker/Reports.tsx:92
+msgid "Last 30 days"
+msgstr "Last 30 days"
+
+#: src/tracker/Reports.tsx:95
+msgid "Last 90 days"
+msgstr "Last 90 days"
+
+#: src/tracker/Planning.tsx:475
+msgid "Last day"
+msgstr "Last day"
+
+#: src/tracker/Reports.tsx:98
+msgid "Last year"
+msgstr "Last year"
+
+#: src/tracker/Roadmap.tsx:158
+msgid "Later"
+msgstr "Later"
+
+#: src/tracker/Reports.tsx:400
+#: src/tracker/Reports.tsx:412
+#: src/tracker/Reports.tsx:427
+msgid "Lead time"
+msgstr "Lead time"
+
+#: src/tracker/Settings.tsx:73
+msgid "Leads"
+msgstr "Leads"
+
+#: src/tracker/Settings.tsx:610
+msgid "Let someone see it"
+msgstr "Let someone see it"
+
+#: src/tracker/TaskLinks.tsx:112
+msgid "Link kind"
+msgstr "Link kind"
+
+#: src/tracker/TaskLinks.tsx:207
+msgid "Link title"
+msgstr "Link title"
+
+#: src/tracker/TaskLinks.tsx:206
+msgid "Link URL"
+msgstr "Link URL"
+
+#: src/tracker/TaskLinks.tsx:62
+msgid "Links"
+msgstr "Links"
+
+#: src/tracker/Settings.tsx:805
+msgid "Links pull requests to tasks"
+msgstr "Links pull requests to tasks"
+
+#: src/tracker/TaskList.tsx:253
+msgid "List mode"
+msgstr "List mode"
+
+#: src/tracker/CreateTask.tsx:241
+msgid "Lists and boards"
+msgstr "Lists and boards"
+
+#: src/tracker/Board.tsx:133
+#: src/tracker/Boards.tsx:91
+#: src/tracker/TaskDetail.tsx:121
+#: src/tracker/TaskList.tsx:249
+msgid "Loading…"
+msgstr "Loading…"
+
+#: src/tracker/Home.tsx:258
+msgid "Log time"
+msgstr "Log time"
+
+#. placeholder {0}: project.name
+#: src/tracker/Settings.tsx:1142
+msgid "Log time in {0}"
+msgstr "Log time in {0}"
+
+#: src/tracker/Reports.tsx:623
+#: src/tracker/Week.tsx:322
+msgid "Logged"
+msgstr "Logged"
+
+#: src/tracker/Reports.tsx:21
+#: src/tracker/Reports.tsx:600
+#: src/tracker/Reports.tsx:631
+#: src/tracker/Settings.tsx:1003
+#: src/tracker/Settings.tsx:1132
+msgid "Logged time"
+msgstr "Logged time"
+
+#: src/tracker/Settings.tsx:796
+msgid "Lowercase letters, digits and hyphens"
+msgstr "Lowercase letters, digits and hyphens"
+
+#: src/tracker/Settings.tsx:1210
+msgid "Make public"
+msgstr "Make public"
+
+#: src/tracker/MarkdownInput.tsx:74
+msgid "Markdown"
+msgstr "Markdown"
+
+#: src/tracker/TaskDetail.tsx:624
+msgid "Markdown · Ctrl+Enter saves"
+msgstr "Markdown · Ctrl+Enter saves"
+
+#: src/tracker/Reports.tsx:407
+msgid "Measure"
+msgstr "Measure"
+
+#: src/tracker/Reports.tsx:456
+msgid "Median age"
+msgstr "Median age"
+
+#: src/tracker/index.ts:71
+msgid "Mentioned you"
+msgstr "Mentioned you"
+
+#: src/tracker/Roadmap.tsx:27
+msgid "Month"
+msgstr "Month"
+
+#: src/tracker/Planning.tsx:387
+msgid "more than 200 open with no period"
+msgstr "more than 200 open with no period"
+
+#: src/tracker/Reports.tsx:395
+msgid "Most are done within"
+msgstr "Most are done within"
+
+#: src/tracker/TaskDetail.tsx:978
+msgid "moved this to the top level"
+msgstr "moved this to the top level"
+
+#: src/tracker/TaskDetail.tsx:978
+msgid "moved this under another task"
+msgstr "moved this under another task"
+
+#: src/tracker/Home.tsx:86
+msgid "My tasks"
+msgstr "My tasks"
+
+#: src/tracker/CreateTask.tsx:236
+#: src/tracker/Home.tsx:251
+#: src/tracker/Side.tsx:51
+#: src/tracker/Week.tsx:48
+#: src/tracker/Week.tsx:125
+#: src/tracker/Week.tsx:331
+msgid "My week"
+msgstr "My week"
+
+#: src/tracker/BoardSettings.tsx:60
+#: src/tracker/Settings.tsx:132
+#: src/tracker/Settings.tsx:445
+#: src/tracker/Settings.tsx:788
+#: src/tracker/Settings.tsx:1055
+#: src/tracker/Settings.tsx:1260
+#: src/tracker/Settings.tsx:1355
+msgid "Name"
+msgstr "Name"
+
+#. placeholder {0}: p.name
+#. placeholder {0}: s.name
+#: src/tracker/Settings.tsx:290
+#: src/tracker/Settings.tsx:463
+msgid "Name of {0}"
+msgstr "Name of {0}"
+
+#: src/tracker/TaskList.tsx:608
+#: src/tracker/TaskList.tsx:609
+msgid "Name of the view"
+msgstr "Name of the view"
+
+#: src/tracker/Settings.tsx:259
+msgid "Name, such as In review"
+msgstr "Name, such as In review"
+
+#: src/tracker/Planning.tsx:462
+msgid "Name, such as Q1 2027"
+msgstr "Name, such as Q1 2027"
+
+#: src/tracker/Home.tsx:162
+msgid "Needs breakdown"
+msgstr "Needs breakdown"
+
+#: src/tracker/Boards.tsx:42
+msgid "New board"
+msgstr "New board"
+
+#: src/tracker/BoardSettings.tsx:114
+msgid "New column"
+msgstr "New column"
+
+#: src/tracker/Settings.tsx:1251
+msgid "New field"
+msgstr "New field"
+
+#: src/tracker/bits.tsx:84
+#: src/tracker/Settings.tsx:123
+msgid "New project"
+msgstr "New project"
+
+#: src/tracker/Settings.tsx:714
+msgid "New secret"
+msgstr "New secret"
+
+#: src/tracker/Settings.tsx:241
+msgid "New status"
+msgstr "New status"
+
+#: src/tracker/CreateTask.tsx:100
+#: src/tracker/index.ts:52
+msgid "New task"
+msgstr "New task"
+
+#: src/tracker/TaskList.tsx:522
+msgid "New task: type a title and press Enter"
+msgstr "New task: type a title and press Enter"
+
+#: src/tracker/TaskList.tsx:508
+msgid "New task's project"
+msgstr "New task's project"
+
+#: src/tracker/TaskList.tsx:522
+msgid "New task's title"
+msgstr "New task's title"
+
+#: src/tracker/TaskList.tsx:515
+msgid "New task's type"
+msgstr "New task's type"
+
+#: src/tracker/Settings.tsx:710
+msgid "New token"
+msgstr "New token"
+
+#: src/tracker/Planning.tsx:90
+#: src/tracker/Planning.tsx:439
+msgid "Next period"
+msgstr "Next period"
+
+#: src/tracker/Week.tsx:139
+msgid "Next week"
+msgstr "Next week"
+
+#: src/tracker/CreateTask.tsx:243
+msgid "Next, previous"
+msgstr "Next, previous"
+
+#: src/tracker/Settings.tsx:658
+msgid "No apps yet."
+msgstr "No apps yet."
+
+#: src/tracker/Boards.tsx:95
+msgid "No boards yet."
+msgstr "No boards yet."
+
+#: src/tracker/Settings.tsx:1325
+msgid "No custom fields."
+msgstr "No custom fields."
+
+#: src/tracker/TaskDetail.tsx:649
+msgid "No description."
+msgstr "No description."
+
+#: src/tracker/Reports.tsx:611
+#: src/tracker/Week.tsx:196
+#: src/tracker/Week.tsx:210
+msgid "No epic"
+msgstr "No epic"
+
+#: src/tracker/Settings.tsx:995
+msgid "No estimates"
+msgstr "No estimates"
+
+#: src/tracker/Planning.tsx:208
+msgid "No finished work in earlier periods to compare with"
+msgstr "No finished work in earlier periods to compare with"
+
+#: src/tracker/BoardSettings.tsx:125
+msgid "No grouping"
+msgstr "No grouping"
+
+#: src/tracker/Board.tsx:123
+#: src/tracker/CreateTask.tsx:60
+msgid "No parent"
+msgstr "No parent"
+
+#: src/tracker/Reports.tsx:551
+msgid "No period has started with a plan yet. The plan is recorded on a period's first day."
+msgstr "No period has started with a plan yet. The plan is recorded on a period's first day."
+
+#: src/tracker/Reports.tsx:527
+msgid "no period recorded yet"
+msgstr "no period recorded yet"
+
+#: src/tracker/Planning.tsx:102
+msgid "no plan recorded at the start yet"
+msgstr "no plan recorded at the start yet"
+
+#: src/tracker/Settings.tsx:1021
+msgid "No project {projectKey}."
+msgstr "No project {projectKey}."
+
+#: src/tracker/Week.tsx:152
+msgid "No project logs time. A project's lead turns it on in the project's settings."
+msgstr "No project logs time. A project's lead turns it on in the project's settings."
+
+#: src/tracker/bits.tsx:79
+msgid "No projects yet"
+msgstr "No projects yet"
+
+#: src/tracker/Settings.tsx:212
+msgid "No projects yet."
+msgstr "No projects yet."
+
+#: src/tracker/Board.tsx:20
+msgid "No rows"
+msgstr "No rows"
+
+#: src/tracker/Home.tsx:102
+msgid "No tasks are given to you."
+msgstr "No tasks are given to you."
+
+#: src/tracker/TaskList.tsx:328
+msgid "No tasks match these filters."
+msgstr "No tasks match these filters."
+
+#: src/tracker/Reports.tsx:682
+msgid "No time logged in this range."
+msgstr "No time logged in this range."
+
+#: src/tracker/PersonPicker.tsx:12
+#: src/tracker/Picker.tsx:98
+#: src/tracker/TaskDetail.tsx:255
+msgid "Nobody"
+msgstr "Nobody"
+
+#: src/tracker/TaskDetail.tsx:186
+msgid "none"
+msgstr "none"
+
+#: src/tracker/Boards.tsx:11
+#: src/tracker/Boards.tsx:138
+#: src/tracker/CreateTask.tsx:139
+#: src/tracker/Planning.tsx:526
+#: src/tracker/Planning.tsx:537
+#: src/tracker/Planning.tsx:551
+#: src/tracker/Planning.tsx:565
+#: src/tracker/Settings.tsx:1298
+#: src/tracker/TaskDetail.tsx:402
+#: src/tracker/TaskDetail.tsx:407
+#: src/tracker/TaskDetail.tsx:429
+#: src/tracker/TaskDetail.tsx:434
+msgid "None"
+msgstr "None"
+
+#: src/tracker/Settings.tsx:1407
+msgid "None (everyone)"
+msgstr "None (everyone)"
+
+#: src/tracker/Settings.tsx:826
+msgid "None picked: every project, private ones too"
+msgstr "None picked: every project, private ones too"
+
+#: src/tracker/Settings.tsx:1386
+msgid "None picked: every type"
+msgstr "None picked: every type"
+
+#: src/tracker/Settings.tsx:954
+msgid "Note"
+msgstr "Note"
+
+#: src/tracker/Reports.tsx:482
+msgid "Nothing in progress."
+msgstr "Nothing in progress."
+
+#: src/tracker/Planning.tsx:174
+msgid "Nothing is planned for this period yet. Add tasks from the backlog."
+msgstr "Nothing is planned for this period yet. Add tasks from the backlog."
+
+#: src/tracker/Picker.tsx:86
+msgid "Nothing matches"
+msgstr "Nothing matches"
+
+#: src/tracker/Settings.tsx:979
+msgid "Nothing sent yet."
+msgstr "Nothing sent yet."
+
+#: src/tracker/Planning.tsx:203
+msgid "nothing to compare with"
+msgstr "nothing to compare with"
+
+#: src/tracker/Roadmap.tsx:210
+msgid "Nothing to show yet. The roadmap has tasks of the types {planning}."
+msgstr "Nothing to show yet. The roadmap has tasks of the types {planning}."
+
+#: src/tracker/Week.tsx:327
+msgid "Nothing yet"
+msgstr "Nothing yet"
+
+#: src/tracker/Settings.tsx:492
+msgid "Number"
+msgstr "Number"
+
+#: src/tracker/Reports.tsx:299
+msgid "of {all} in all"
+msgstr "of {all} in all"
+
+#: src/tracker/Planning.tsx:198
+msgid "of about {usual}"
+msgstr "of about {usual}"
+
+#: src/tracker/Reports.tsx:454
+msgid "Oldest"
+msgstr "Oldest"
+
+#: src/tracker/CreateTask.tsx:250
+msgid "On tasks"
+msgstr "On tasks"
+
+#: src/tracker/Settings.tsx:493
+msgid "One of several"
+msgstr "One of several"
+
+#: src/tracker/Settings.tsx:1376
+msgid "One per line"
+msgstr "One per line"
+
+#: src/tracker/Roadmap.tsx:187
+msgid "Only a target period"
+msgstr "Only a target period"
+
+#: src/tracker/TaskList.tsx:614
+msgid "Only me"
+msgstr "Only me"
+
+#: src/tracker/Settings.tsx:607
+msgid "Only owners see these fields."
+msgstr "Only owners see these fields."
+
+#: src/tracker/Settings.tsx:149
+msgid "Only people you add see it"
+msgstr "Only people you add see it"
+
+#: src/tracker/Board.tsx:188
+msgid "only the first 2,000 are shown"
+msgstr "only the first 2,000 are shown"
+
+#: src/tracker/Settings.tsx:517
+msgid "Only those you choose see the fields of a restricted group. Everyone who sees a task sees its other fields."
+msgstr "Only those you choose see the fields of a restricted group. Everyone who sees a task sees its other fields."
+
+#: src/tracker/Side.tsx:93
+msgid "Only you"
+msgstr "Only you"
+
+#: src/tracker/Page.tsx:92
+#: src/tracker/Page.tsx:92
+msgid "Open as full page"
+msgstr "Open as full page"
+
+#: src/tracker/Home.tsx:95
+msgid "Open as list"
+msgstr "Open as list"
+
+#: src/tracker/CreateTask.tsx:244
+msgid "Open task"
+msgstr "Open task"
+
+#: src/tracker/Reports.tsx:469
+msgid "Open work by how long ago it was started, the oldest first. Old work is often stuck: ask what it needs."
+msgstr "Open work by how long ago it was started, the oldest first. Old work is often stuck: ask what it needs."
+
+#: src/tracker/Settings.tsx:1272
+#: src/tracker/Settings.tsx:1374
+msgid "Options"
+msgstr "Options"
+
+#. placeholder {0}: f.name
+#: src/tracker/Settings.tsx:1307
+msgid "Options of {0}"
+msgstr "Options of {0}"
+
+#: src/tracker/Settings.tsx:1308
+msgid "Options, separated by commas"
+msgstr "Options, separated by commas"
+
+#: src/tracker/TaskLinks.tsx:119
+msgid "Other task"
+msgstr "Other task"
+
+#: src/tracker/CreateTask.tsx:131
+msgid "Parent"
+msgstr "Parent"
+
+#: src/tracker/TaskDetail.tsx:184
+msgid "Parts"
+msgstr "Parts"
+
+#: src/tracker/Settings.tsx:671
+msgid "Paused"
+msgstr "Paused"
+
+#: src/tracker/MarkdownInput.tsx:98
+#: src/tracker/Reports.tsx:624
+msgid "People"
+msgstr "People"
+
+#: src/tracker/TaskDetail.tsx:291
+msgid "People and time"
+msgstr "People and time"
+
+#: src/tracker/Planning.tsx:520
+#: src/tracker/Reports.tsx:567
+msgid "Period"
+msgstr "Period"
+
+#: src/tracker/Planning.tsx:463
+msgid "Period name"
+msgstr "Period name"
+
+#: src/tracker/index.ts:64
+msgid "Periods"
+msgstr "Periods"
+
+#: src/tracker/Settings.tsx:438
+msgid "Periods follow each other without gaps. Add one after the last or before the first. Only the first or the last can be deleted, when nothing is planned for it."
+msgstr "Periods follow each other without gaps. Add one after the last or before the first. Only the first or the last can be deleted, when nothing is planned for it."
+
+#: src/tracker/Settings.tsx:496
+msgid "Person"
+msgstr "Person"
+
+#: src/tracker/Settings.tsx:1207
+msgid "Pick a person"
+msgstr "Pick a person"
+
+#: src/tracker/Reports.tsx:603
+msgid "Pick a project above: a project's leads see everyone's time there."
+msgstr "Pick a project above: a project's leads see everyone's time there."
+
+#: src/tracker/Planning.tsx:99
+msgid "plan recorded {started}, for “planned and delivered”"
+msgstr "plan recorded {started}, for “planned and delivered”"
+
+#: src/tracker/Reports.tsx:542
+#: src/tracker/Reports.tsx:556
+#: src/tracker/Reports.tsx:567
+msgid "Planned"
+msgstr "Planned"
+
+#: src/tracker/Reports.tsx:562
+msgid "Planned against delivered per period"
+msgstr "Planned against delivered per period"
+
+#: src/tracker/Planning.tsx:166
+msgid "Planned against what usually gets done"
+msgstr "Planned against what usually gets done"
+
+#: src/tracker/Reports.tsx:20
+#: src/tracker/Reports.tsx:537
+msgid "Planned and delivered"
+msgstr "Planned and delivered"
+
+#: src/tracker/Reports.tsx:567
+msgid "Planned points"
+msgstr "Planned points"
+
+#: src/tracker/Reports.tsx:567
+msgid "Planned points, done"
+msgstr "Planned points, done"
+
+#: src/tracker/Planning.tsx:547
+msgid "Planned start"
+msgstr "Planned start"
+
+#: src/tracker/TaskDetail.tsx:986
+msgid "planned this for {now}"
+msgstr "planned this for {now}"
+
+#: src/tracker/Reports.tsx:525
+msgid "Planned work delivered"
+msgstr "Planned work delivered"
+
+#: src/tracker/Reports.tsx:543
+#: src/tracker/Reports.tsx:557
+#: src/tracker/Reports.tsx:567
+msgid "Planned, done"
+msgstr "Planned, done"
+
+#: src/tracker/CreateTask.tsx:234
+#: src/tracker/index.ts:33
+#: src/tracker/Planning.tsx:57
+msgid "Planning"
+msgstr "Planning"
+
+#: src/tracker/Settings.tsx:437
+msgid "Planning periods"
+msgstr "Planning periods"
+
+#: src/tracker/Reports.tsx:374
+#: src/tracker/Settings.tsx:201
+#: src/tracker/Settings.tsx:371
+#: src/tracker/Settings.tsx:416
+#: src/tracker/Settings.tsx:416
+#: src/tracker/Settings.tsx:993
+msgid "Points"
+msgstr "Points"
+
+#: src/tracker/Planning.tsx:86
+msgid "Previous period"
+msgstr "Previous period"
+
+#: src/tracker/Week.tsx:133
+msgid "Previous week"
+msgstr "Previous week"
+
+#: src/tracker/Settings.tsx:1029
+msgid "private"
+msgstr "private"
+
+#: src/tracker/Settings.tsx:147
+#: src/tracker/Settings.tsx:192
+msgid "Private"
+msgstr "Private"
+
+#: src/tracker/Settings.tsx:153
+msgid "Private project"
+msgstr "Private project"
+
+#: src/tracker/TaskList.tsx:25
+msgid "Progress"
+msgstr "Progress"
+
+#: src/tracker/Settings.tsx:995
+msgid "Progress counts the tasks"
+msgstr "Progress counts the tasks"
+
+#: src/tracker/Boards.tsx:73
+#: src/tracker/Boards.tsx:106
+#: src/tracker/CreateTask.tsx:109
+#: src/tracker/Reports.tsx:80
+#: src/tracker/Roadmap.tsx:168
+#: src/tracker/Settings.tsx:176
+#: src/tracker/TaskDetail.tsx:279
+#: src/tracker/TaskList.tsx:27
+#: src/tracker/TaskList.tsx:282
+msgid "Project"
+msgstr "Project"
+
+#: src/tracker/BoardSettings.tsx:66
+#: src/tracker/index.ts:60
+#: src/tracker/index.ts:69
+#: src/tracker/Settings.tsx:116
+#: src/tracker/Settings.tsx:824
+#: src/tracker/Settings.tsx:1017
+#: src/tracker/Side.tsx:56
+msgid "Projects"
+msgstr "Projects"
+
+#: src/tracker/TaskDetail.tsx:229
+msgid "Properties"
+msgstr "Properties"
+
+#: src/tracker/Roadmap.tsx:27
+msgid "Quarter"
+msgstr "Quarter"
+
+#: src/tracker/Planning.tsx:121
+msgid "Record plan now"
+msgstr "Record plan now"
+
+#: src/tracker/Planning.tsx:113
+msgid "Record what is planned for the period now, for “planned and delivered”"
+msgstr "Record what is planned for the period now, for “planned and delivered”"
+
+#: src/tracker/Settings.tsx:971
+msgid "Redeliver"
+msgstr "Redeliver"
+
+#: src/tracker/Settings.tsx:933
+msgid "Refresh"
+msgstr "Refresh"
+
+#: src/tracker/TaskLinks.tsx:13
+msgid "relates to"
+msgstr "relates to"
+
+#: src/tracker/Planning.tsx:260
+#: src/tracker/Settings.tsx:1188
+msgid "Remove"
+msgstr "Remove"
+
+#. placeholder {0}: a.subject
+#. placeholder {0}: l.title
+#: src/tracker/Settings.tsx:600
+#: src/tracker/TaskLinks.tsx:190
+msgid "Remove {0}"
+msgstr "Remove {0}"
+
+#: src/tracker/TaskDetail.tsx:471
+msgid "Remove {l}"
+msgstr "Remove {l}"
+
+#: src/tracker/BoardSettings.tsx:98
+msgid "Remove column"
+msgstr "Remove column"
+
+#. placeholder {0}: c.name
+#: src/tracker/BoardSettings.tsx:97
+msgid "Remove column {0}"
+msgstr "Remove column {0}"
+
+#. placeholder {0}: l.task.key
+#: src/tracker/TaskLinks.tsx:90
+msgid "Remove link to {0}"
+msgstr "Remove link to {0}"
+
+#: src/tracker/TaskDetail.tsx:982
+msgid "removed {old}"
+msgstr "removed {old}"
+
+#: src/tracker/TaskDetail.tsx:969
+msgid "removed a link ({link})"
+msgstr "removed a link ({link})"
+
+#: src/tracker/TaskDetail.tsx:984
+msgid "removed the labels"
+msgstr "removed the labels"
+
+#: src/tracker/TaskDetail.tsx:908
+#: src/tracker/TaskDetail.tsx:926
+msgid "Reply"
+msgstr "Reply"
+
+#: src/tracker/TaskDetail.tsx:920
+msgid "Reply…"
+msgstr "Reply…"
+
+#: src/tracker/TaskDetail.tsx:294
+msgid "Reporter"
+msgstr "Reporter"
+
+#: src/tracker/Reports.tsx:112
+msgid "Reports"
+msgstr "Reports"
+
+#: src/tracker/Settings.tsx:948
+msgid "Response"
+msgstr "Response"
+
+#: src/tracker/TaskDetail.tsx:341
+msgid "Restore"
+msgstr "Restore"
+
+#: src/tracker/Settings.tsx:1093
+msgid "Restore project"
+msgstr "Restore project"
+
+#: src/tracker/TaskDetail.tsx:976
+msgid "restored this"
+msgstr "restored this"
+
+#: src/tracker/Settings.tsx:1412
+msgid "restricted"
+msgstr "restricted"
+
+#: src/tracker/Settings.tsx:526
+#: src/tracker/Settings.tsx:538
+#: src/tracker/Settings.tsx:568
+msgid "Restricted"
+msgstr "Restricted"
+
+#: src/tracker/Settings.tsx:1402
+msgid "Restricted groups hide the field"
+msgstr "Restricted groups hide the field"
+
+#: src/tracker/Planning.tsx:121
+msgid "Retake start record"
+msgstr "Retake start record"
+
+#: src/tracker/CreateTask.tsx:235
+#: src/tracker/Home.tsx:197
+#: src/tracker/index.ts:34
+#: src/tracker/Roadmap.tsx:147
+msgid "Roadmap"
+msgstr "Roadmap"
+
+#: src/tracker/Settings.tsx:809
+msgid "Role"
+msgstr "Role"
+
+#. placeholder {0}: who(a.subject)
+#: src/tracker/Settings.tsx:1177
+msgid "Role of {0}"
+msgstr "Role of {0}"
+
+#: src/tracker/Settings.tsx:1200
+msgid "Role to give"
+msgstr "Role to give"
+
+#: src/tracker/Board.tsx:194
+#: src/tracker/Boards.tsx:112
+#: src/tracker/BoardSettings.tsx:121
+msgid "Rows"
+msgstr "Rows"
+
+#: src/tracker/TaskDetail.tsx:630
+#: src/tracker/TaskDetail.tsx:856
+#: src/tracker/TaskList.tsx:632
+msgid "Save"
+msgstr "Save"
+
+#: src/tracker/BoardSettings.tsx:151
+msgid "Save board"
+msgstr "Save board"
+
+#: src/tracker/TaskList.tsx:578
+msgid "Save view"
+msgstr "Save view"
+
+#: src/tracker/index.ts:70
+#: src/tracker/Side.tsx:88
+msgid "Saved views"
+msgstr "Saved views"
+
+#: src/tracker/Reports.tsx:313
+#: src/tracker/Reports.tsx:321
+#: src/tracker/Reports.tsx:324
+#: src/tracker/Reports.tsx:330
+msgid "Scope"
+msgstr "Scope"
+
+#: src/tracker/Reports.tsx:301
+msgid "Scope added"
+msgstr "Scope added"
+
+#: src/tracker/CreateTask.tsx:230
+msgid "Search"
+msgstr "Search"
+
+#: src/tracker/PersonPicker.tsx:18
+msgid "Search people"
+msgstr "Search people"
+
+#: src/tracker/CreateTask.tsx:245
+#: src/tracker/TaskList.tsx:335
+msgid "Select"
+msgstr "Select"
+
+#. placeholder {0}: x.key
+#: src/tracker/TaskList.tsx:351
+msgid "Select {0}"
+msgstr "Select {0}"
+
+#: src/tracker/CreateTask.tsx:255
+msgid "Send a comment"
+msgstr "Send a comment"
+
+#: src/tracker/TaskDetail.tsx:992
+msgid "set {what} to {now}"
+msgstr "set {what} to {now}"
+
+#: src/tracker/TaskList.tsx:420
+msgid "Set status"
+msgstr "Set status"
+
+#: src/tracker/Settings.tsx:39
+#: src/tracker/Settings.tsx:204
+msgid "Settings"
+msgstr "Settings"
+
+#: src/tracker/Settings.tsx:494
+msgid "Several"
+msgstr "Several"
+
+#: src/tracker/Side.tsx:93
+msgid "Shared with everyone"
+msgstr "Shared with everyone"
+
+#: src/tracker/TaskDetail.tsx:778
+msgid "Show"
+msgstr "Show"
+
+#: src/tracker/Settings.tsx:885
+msgid "Shown only once for app:{app}"
+msgstr "Shown only once for app:{app}"
+
+#: src/tracker/Reports.tsx:501
+msgid "Since"
+msgstr "Since"
+
+#: src/tracker/Reports.tsx:303
+msgid "since {since}"
+msgstr "since {since}"
+
+#: src/tracker/Reports.tsx:463
+msgid "since work on it started"
+msgstr "since work on it started"
+
+#: src/tracker/CreateTask.tsx:276
+msgid "Single keys act on the focused task, or on every selected one"
+msgstr "Single keys act on the focused task, or on every selected one"
+
+#: src/tracker/CreateTask.tsx:189
+#: src/tracker/CreateTask.tsx:191
+#: src/tracker/Settings.tsx:368
+#: src/tracker/Settings.tsx:415
+#: src/tracker/TaskDetail.tsx:398
+msgid "Size"
+msgstr "Size"
+
+#: src/tracker/Settings.tsx:360
+#: src/tracker/Settings.tsx:994
+msgid "Sizes"
+msgstr "Sizes"
+
+#: src/tracker/TaskDetail.tsx:963
+msgid "somebody"
+msgstr "somebody"
+
+#: src/tracker/Planning.tsx:252
+#: src/tracker/Planning.tsx:543
+msgid "Start"
+msgstr "Start"
+
+#. placeholder {0}: x.key
+#: src/tracker/Planning.tsx:307
+msgid "Start of {0}"
+msgstr "Start of {0}"
+
+#: src/tracker/Roadmap.tsx:183
+msgid "Start to due date; the fill is progress"
+msgstr "Start to due date; the fill is progress"
+
+#: src/tracker/TaskList.tsx:302
+msgid "State"
+msgstr "State"
+
+#: src/tracker/CreateTask.tsx:253
+#: src/tracker/Planning.tsx:258
+#: src/tracker/Reports.tsx:501
+#: src/tracker/Settings.tsx:272
+#: src/tracker/TaskDetail.tsx:232
+#: src/tracker/TaskList.tsx:22
+#: src/tracker/TaskList.tsx:414
+msgid "Status"
+msgstr "Status"
+
+#: src/tracker/Settings.tsx:259
+msgid "Status name"
+msgstr "Status name"
+
+#: src/tracker/Settings.tsx:235
+msgid "Statuses"
+msgstr "Statuses"
+
+#: src/tracker/TaskDetail.tsx:311
+msgid "Stop following"
+msgstr "Stop following"
+
+#: src/tracker/Settings.tsx:566
+msgid "Such as Economy"
+msgstr "Such as Economy"
+
+#: src/tracker/TaskDetail.tsx:758
+msgid "System"
+msgstr "System"
+
+#: src/tracker/Reports.tsx:187
+msgid "Table"
+msgstr "Table"
+
+#. placeholder {0}: x.key
+#. placeholder {1}: period.name
+#: src/tracker/Planning.tsx:324
+msgid "Take {0} out of {1}"
+msgstr "Take {0} out of {1}"
+
+#: src/tracker/Reports.tsx:567
+msgid "Taken out"
+msgstr "Taken out"
+
+#: src/tracker/Planning.tsx:524
+msgid "Target period"
+msgstr "Target period"
+
+#. placeholder {0}: p.name
+#: src/tracker/Roadmap.tsx:41
+msgid "Target: {0}"
+msgstr "Target: {0}"
+
+#: src/tracker/Planning.tsx:243
+#: src/tracker/Reports.tsx:431
+#: src/tracker/Reports.tsx:501
+#: src/tracker/Roadmap.tsx:220
+#: src/tracker/TaskList.tsx:337
+msgid "Task"
+msgstr "Task"
+
+#: src/tracker/Page.tsx:88
+msgid "Task {taskKey}"
+msgstr "Task {taskKey}"
+
+#: src/tracker/index.ts:72
+msgid "Task given to you"
+msgstr "Task given to you"
+
+#: src/tracker/index.ts:35
+#: src/tracker/Reports.tsx:73
+msgid "Task reports"
+msgstr "Task reports"
+
+#: src/tracker/index.ts:62
+msgid "Task sizes"
+msgstr "Task sizes"
+
+#: src/tracker/index.ts:61
+msgid "Task statuses"
+msgstr "Task statuses"
+
+#: src/tracker/CreateTask.tsx:232
+#: src/tracker/index.ts:31
+#: src/tracker/index.ts:68
+#: src/tracker/Reports.tsx:368
+#: src/tracker/Reports.tsx:374
+#: src/tracker/TaskList.tsx:248
+msgid "Tasks"
+msgstr "Tasks"
+
+#: src/tracker/Board.tsx:408
+msgid "Tasks blocking this one aren't done"
+msgstr "Tasks blocking this one aren't done"
+
+#: src/tracker/Reports.tsx:365
+msgid "Tasks finished for the first time each week. Even bars make it possible to tell when something will be done; high ones usually mean that many were closed at once."
+msgstr "Tasks finished for the first time each week. Even bars make it possible to tell when something will be done; high ones usually mean that many were closed at once."
+
+#: src/tracker/Boards.tsx:35
+msgid "Tasks in columns by their status"
+msgstr "Tasks in columns by their status"
+
+#: src/tracker/Board.tsx:229
+msgid "Tasks in statuses with no column of their own"
+msgstr "Tasks in statuses with no column of their own"
+
+#: src/tracker/Settings.tsx:491
+#: src/tracker/Settings.tsx:1289
+#: src/tracker/TaskList.tsx:281
+msgid "Text"
+msgstr "Text"
+
+#: src/tracker/Home.tsx:193
+msgid "The big picture"
+msgstr "The big picture"
+
+#: src/tracker/TaskDetail.tsx:948
+msgid "the due date"
+msgstr "the due date"
+
+#: src/tracker/TaskDetail.tsx:943
+msgid "the estimate"
+msgstr "the estimate"
+
+#: src/tracker/TaskList.tsx:249
+msgid "The first 500 tasks"
+msgstr "The first 500 tasks"
+
+#: src/tracker/TaskDetail.tsx:113
+msgid "The key may be wrong, or you aren't allowed to see the task."
+msgstr "The key may be wrong, or you aren't allowed to see the task."
+
+#: src/tracker/Settings.tsx:1052
+msgid "The key starts the key of every task. If you change it, the old keys still lead to the tasks."
+msgstr "The key starts the key of every task. If you change it, the old keys still lead to the tasks."
+
+#: src/tracker/TaskDetail.tsx:691
+msgid "The part's title"
+msgstr "The part's title"
+
+#: src/tracker/TaskDetail.tsx:684
+msgid "The part's type"
+msgstr "The part's type"
+
+#: src/tracker/Planning.tsx:101
+msgid "the plan is recorded when the period starts"
+msgstr "the plan is recorded when the period starts"
+
+#: src/tracker/TaskDetail.tsx:945
+msgid "the project"
+msgstr "the project"
+
+#: src/tracker/Roadmap.tsx:212
+msgid "The roadmap has tasks of planning types, and there are no such types."
+msgstr "The roadmap has tasks of planning types, and there are no such types."
+
+#: src/tracker/api.ts:79
+msgid "The server didn't answer"
+msgstr "The server didn't answer"
+
+#: src/tracker/TaskDetail.tsx:944
+msgid "the size"
+msgstr "the size"
+
+#: src/tracker/TaskDetail.tsx:947
+msgid "the start"
+msgstr "the start"
+
+#: src/tracker/TaskDetail.tsx:941
+msgid "the status"
+msgstr "the status"
+
+#: src/tracker/TaskDetail.tsx:940
+msgid "the title"
+msgstr "the title"
+
+#: src/tracker/TaskDetail.tsx:942
+msgid "the type"
+msgstr "the type"
+
+#: src/tracker/Board.tsx:329
+msgid "These projects have no custom fields."
+msgstr "These projects have no custom fields."
+
+#: src/tracker/BoardSettings.tsx:79
+msgid "This board has a custom filter, set through the API."
+msgstr "This board has a custom filter, set through the API."
+
+#: src/tracker/TaskDetail.tsx:814
+msgid "This comment was deleted."
+msgstr "This comment was deleted."
+
+#: src/tracker/CreateTask.tsx:237
+msgid "This list"
+msgstr "This list"
+
+#: src/tracker/Week.tsx:137
+msgid "This week"
+msgstr "This week"
+
+#: src/tracker/Reports.tsx:19
+#: src/tracker/Reports.tsx:364
+msgid "Throughput"
+msgstr "Throughput"
+
+#: src/tracker/Reports.tsx:371
+msgid "Throughput per week"
+msgstr "Throughput per week"
+
+#: src/tracker/Reports.tsx:21
+#: src/tracker/Settings.tsx:942
+msgid "Time"
+msgstr "Time"
+
+#: src/tracker/Week.tsx:263
+msgid "Time is logged per epic. Go to a cell, type 90m, 1.5h or 1h 30m, and press Enter. Empty a cell to take the time away. “No epic” is for tasks outside any epic."
+msgstr "Time is logged per epic. Go to a cell, type 90m, 1.5h or 1h 30m, and press Enter. Empty a cell to take the time away. “No epic” is for tasks outside any epic."
+
+#: src/tracker/Settings.tsx:1138
+msgid "Time logging"
+msgstr "Time logging"
+
+#: src/tracker/Settings.tsx:1133
+msgid "Time per person, epic and day. Everyone logs their own in My week, and those who lead the project see all of it in the reports."
+msgstr "Time per person, epic and day. Everyone logs their own in My week, and those who lead the project see all of it in the reports."
+
+#: src/tracker/CreateTask.tsx:151
+#: src/tracker/CreateTask.tsx:151
+#: src/tracker/Reports.tsx:431
+#: src/tracker/Reports.tsx:501
+#: src/tracker/TaskDetail.tsx:589
+msgid "Title"
+msgstr "Title"
+
+#: src/tracker/TaskLinks.tsx:207
+msgid "Title, such as Design"
+msgstr "Title, such as Design"
+
+#: src/tracker/Settings.tsx:451
+msgid "To"
+msgstr "To"
+
+#: src/tracker/api.ts:179
+#: src/tracker/Home.tsx:81
+#: src/tracker/Reports.tsx:31
+msgid "To do"
+msgstr "To do"
+
+#: src/tracker/Roadmap.tsx:156
+#: src/tracker/Roadmap.tsx:191
+#: src/tracker/Roadmap.tsx:392
+msgid "Today"
+msgstr "Today"
+
+#: src/tracker/Settings.tsx:951
+msgid "Took"
+msgstr "Took"
+
+#: src/tracker/TaskDetail.tsx:964
+msgid "took this from {who}"
+msgstr "took this from {who}"
+
+#: src/tracker/TaskDetail.tsx:986
+msgid "took this out of {old}"
+msgstr "took this out of {old}"
+
+#: src/tracker/TaskDetail.tsx:518
+#: src/tracker/TaskDetail.tsx:532
+msgid "Top level"
+msgstr "Top level"
+
+#: src/tracker/TaskList.tsx:317
+msgid "Top level only"
+msgstr "Top level only"
+
+#: src/tracker/Reports.tsx:661
+#: src/tracker/Week.tsx:168
+#: src/tracker/Week.tsx:247
+msgid "Total"
+msgstr "Total"
+
+#: src/tracker/index.ts:29
+#: src/tracker/Week.tsx:48
+msgid "Tracker"
+msgstr "Tracker"
+
+#: src/tracker/TaskList.tsx:256
+msgid "Tree"
+msgstr "Tree"
+
+#: src/tracker/Settings.tsx:706
+msgid "Turn webhook on"
+msgstr "Turn webhook on"
+
+#: src/tracker/Settings.tsx:670
+msgid "Turned off, because it failed"
+msgstr "Turned off, because it failed"
+
+#: src/tracker/CreateTask.tsx:120
+#: src/tracker/TaskDetail.tsx:268
+#: src/tracker/TaskList.tsx:26
+#: src/tracker/TaskList.tsx:292
+msgid "Type"
+msgstr "Type"
+
+#: src/tracker/Settings.tsx:1266
+#: src/tracker/Settings.tsx:1384
+msgid "Types"
+msgstr "Types"
+
+#: src/tracker/bits.tsx:27
+#: src/tracker/bits.tsx:27
+#: src/tracker/Board.tsx:122
+#: src/tracker/Reports.tsx:491
+#: src/tracker/TaskList.tsx:445
+msgid "Unassigned"
+msgstr "Unassigned"
+
+#: src/tracker/TaskList.tsx:470
+msgid "Undo"
+msgstr "Undo"
+
+#: src/tracker/Settings.tsx:728
+msgid "Uninstall"
+msgstr "Uninstall"
+
+#. placeholder {0}: a.name
+#: src/tracker/Settings.tsx:720
+msgid "Uninstall {0}"
+msgstr "Uninstall {0}"
+
+#: src/tracker/TaskList.tsx:28
+msgid "Updated"
+msgstr "Updated"
+
+#: src/tracker/Attachments.tsx:64
+msgid "Uploading…"
+msgstr "Uploading…"
+
+#: src/tracker/Reports.tsx:182
+msgid "View"
+msgstr "View"
+
+#: src/tracker/Settings.tsx:497
+msgid "Web address"
+msgstr "Web address"
+
+#: src/tracker/Settings.tsx:890
+msgid "Webhook secret"
+msgstr "Webhook secret"
+
+#: src/tracker/Settings.tsx:840
+msgid "Webhook URL"
+msgstr "Webhook URL"
+
+#. placeholder {0}: app.name
+#: src/tracker/Settings.tsx:928
+msgid "Webhook: {0}"
+msgstr "Webhook: {0}"
+
+#: src/tracker/Week.tsx:132
+msgid "Week"
+msgstr "Week"
+
+#: src/tracker/Planning.tsx:97
+msgid "week {week} of {weeks}"
+msgstr "week {week} of {weeks}"
+
+#: src/tracker/Reports.tsx:374
+msgid "Week from"
+msgstr "Week from"
+
+#: src/tracker/Settings.tsx:361
+msgid "What each size is worth in points, so that projects with sizes and projects with points can be added up. A change counts for every task of that size from now on."
+msgstr "What each size is worth in points, so that projects with sizes and projects with points can be added up. A change counts for every task of that size from now on."
+
+#: src/tracker/Settings.tsx:811
+msgid "What it may do"
+msgstr "What it may do"
+
+#: src/tracker/Reports.tsx:538
+msgid "What was planned when each period started, how much of it was done when it ended, and what was added later and got done. A period under way shows how it stands now."
+msgstr "What was planned when each period started, how much of it was done when it ended, and what was added later and got done. A period under way shows how it stands now."
+
+#: src/tracker/Settings.tsx:1168
+msgid "Who can see the tasks, work with them, or lead the project and change these settings. Everyone in the company can work in a public project."
+msgstr "Who can see the tasks, work with them, or lead the project and change these settings. Everyone in the company can work in a public project."
+
+#: src/tracker/TaskDetail.tsx:946
+msgid "who reported it"
+msgstr "who reported it"
+
+#: src/tracker/Settings.tsx:542
+msgid "Who sees it"
+msgstr "Who sees it"
+
+#: src/tracker/Reports.tsx:107
+msgid "Without planning types"
+msgstr "Without planning types"
+
+#: src/tracker/Reports.tsx:76
+msgid "without planning types such as epics"
+msgstr "without planning types such as epics"
+
+#: src/tracker/Reports.tsx:275
+msgid "Work in progress, now"
+msgstr "Work in progress, now"
+
+#: src/tracker/TaskDetail.tsx:882
+#: src/tracker/TaskDetail.tsx:894
+msgid "Write a comment…"
+msgstr "Write a comment…"
+
+#: src/tracker/Settings.tsx:994
+msgid "XS to XL, each worth a number of points"
+msgstr "XS to XL, each worth a number of points"
+
+#: src/tracker/Roadmap.tsx:27
+msgid "Year"
+msgstr "Year"
+
+#: src/tracker/Home.tsx:165
+msgid "Yours, with no tasks yet"
+msgstr "Yours, with no tasks yet"
+
+#: src/tracker/Roadmap.tsx:161
+msgid "Zoom"
+msgstr "Zoom"

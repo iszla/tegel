@@ -6,8 +6,8 @@ It links pull requests to tasks. When someone comments on a task with a pull req
 
 ## Try it
 
-1. In the tracker, open Admin › Apps & webhooks › Install from manifest:
-   - id `prlinks`, name `PR links`, role Member (it writes links), the projects it may see;
+1. In the workspace, open Settings › Apps and webhooks › Install an app:
+   - id `prlinks`, name `PR links`, role “Can work” (it writes links), the projects it may see;
    - webhook URL `http://localhost:8090/hook`, event `comment.created`.
 
    For a receiver on localhost, the tracker must allow it: `TEGEL_HTTPCLIENT_WEBHOOKS_ALLOW_PRIVATE=127.0.0.1/32` and `TEGEL_WEBHOOKS_ALLOW_HTTP=true`.

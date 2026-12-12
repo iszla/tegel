@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Plus, X } from "lucide-react";
 import { api, leaf, type Board, type Column } from "./api";
 import { useCatalog } from "./catalog";
@@ -9,6 +10,7 @@ import { StatusLabel } from "./Status";
 // columns of statuses and how rows are grouped. Saving needs the lead role
 // on the board's project.
 export function BoardSettings({ board, onSaved }: { board: Board; onSaved: () => Promise<void> }) {
+  const { t } = useLingui();
   const { projects, statuses } = useCatalog();
   const [name, setName] = useState(board.name);
   const [groupBy, setGroupBy] = useState(board.groupBy ?? "");
@@ -54,40 +56,46 @@ export function BoardSettings({ board, onSaved }: { board: Board; onSaved: () =>
         </p>
       )}
       <label className="bset-f">
-        <span className="fl">Name</span>
+        <span className="fl">
+          <Trans>Name</Trans>
+        </span>
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} required />
       </label>
       <div className="bset-f">
-        <span className="fl">Projects</span>
+        <span className="fl">
+          <Trans>Projects</Trans>
+        </span>
         {simpleFilter ? (
           <div className="checks">
             {projects.map((p) => (
               <label key={p.id} className="check">
-                <input
-                  type="checkbox"
-                  checked={shown.includes(p.id)}
-                  onChange={() => setShown(shown.includes(p.id) ? shown.filter((x) => x !== p.id) : [...shown, p.id])}
-                />
+                <input type="checkbox" checked={shown.includes(p.id)} onChange={() => setShown(shown.includes(p.id) ? shown.filter((x) => x !== p.id) : [...shown, p.id])} />
                 {p.name} <span className="key">{p.key}</span>
               </label>
             ))}
           </div>
         ) : (
-          <p className="muted">This board has a custom filter, set through the API.</p>
+          <p className="muted">
+            <Trans>This board has a custom filter, set through the API.</Trans>
+          </p>
         )}
       </div>
       <div className="bset-f">
-        <span className="fl">Columns</span>
-        <span className="help">A status sits in one column. Statuses with no column get their own at the end, so nothing disappears.</span>
+        <span className="fl">
+          <Trans>Columns</Trans>
+        </span>
+        <span className="help">
+          <Trans>A status sits in one column. Statuses with no column get their own at the end, so nothing disappears.</Trans>
+        </span>
         {columns.map((c, i) => (
           <div key={i} className="bset-col">
             <div className="bset-col-head">
-              <input className="input" value={c.name} onChange={(e) => setColumn(i, { ...c, name: e.target.value })} aria-label="Column name" />
+              <input className="input" value={c.name} onChange={(e) => setColumn(i, { ...c, name: e.target.value })} aria-label={t`Column name`} />
               <button
                 type="button"
                 className="btn btn-icon btn-ghost"
-                aria-label={`Remove column ${c.name}`}
-                title="Remove column"
+                aria-label={t`Remove column ${c.name}`}
+                title={t`Remove column`}
                 onClick={() => setColumns(columns.filter((_, j) => j !== i))}
               >
                 <X className="ic" />
@@ -103,40 +111,49 @@ export function BoardSettings({ board, onSaved }: { board: Board; onSaved: () =>
             </div>
           </div>
         ))}
-        <button
-          type="button"
-          className="btn"
-          style={{ alignSelf: "flex-start" }}
-          onClick={() => setColumns([...columns, { name: "New column", statuses: [] }])}
-        >
+        <button type="button" className="btn" style={{ alignSelf: "flex-start" }} onClick={() => setColumns([...columns, { name: t`New column`, statuses: [] }])}>
           <Plus className="ic" />
-          Add column
+          <Trans>Add column</Trans>
         </button>
       </div>
       <label className="bset-f">
-        <span className="fl">Rows</span>
+        <span className="fl">
+          <Trans>Rows</Trans>
+        </span>
         <select className="input" value={groupBy} onChange={(e) => setGroupBy(e.target.value as typeof groupBy)}>
-          <option value="">No grouping</option>
-          <option value="assignee">By assignee</option>
-          <option value="parent">By parent</option>
-          <option value="type">By type</option>
+          <option value="">
+            <Trans>No grouping</Trans>
+          </option>
+          <option value="assignee">
+            <Trans>By assignee</Trans>
+          </option>
+          <option value="parent">
+            <Trans>By parent</Trans>
+          </option>
+          <option value="type">
+            <Trans>By type</Trans>
+          </option>
         </select>
       </label>
       <label className="bset-f">
-        <span className="fl">Hide done tasks after</span>
+        <span className="fl">
+          <Trans>Hide done tasks after</Trans>
+        </span>
         <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <input className="input" type="number" min={0} value={doneDays} onChange={(e) => setDoneDays(Number(e.target.value))} style={{ width: 90 }} />
-          <span className="muted">days (0: never)</span>
+          <span className="muted">
+            <Trans>days (0: never)</Trans>
+          </span>
         </span>
       </label>
       <div className="bset-foot">
         <button type="submit" className="btn btn-primary">
-          Save board
+          <Trans>Save board</Trans>
         </button>
         {confirm ? (
           <>
             <span className="muted" style={{ marginLeft: "auto" }}>
-              Delete for everyone?
+              <Trans>Delete for everyone?</Trans>
             </span>
             <button
               type="button"
@@ -150,15 +167,15 @@ export function BoardSettings({ board, onSaved }: { board: Board; onSaved: () =>
                 }
               }}
             >
-              Delete
+              <Trans>Delete</Trans>
             </button>
             <button type="button" className="btn btn-ghost" onClick={() => setConfirm(false)}>
-              Keep
+              <Trans>Keep</Trans>
             </button>
           </>
         ) : (
           <button type="button" className="btn danger" style={{ marginLeft: "auto" }} onClick={() => setConfirm(true)}>
-            Delete board
+            <Trans>Delete board</Trans>
           </button>
         )}
       </div>

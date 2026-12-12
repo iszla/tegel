@@ -13,7 +13,6 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/iszla/tegel/core/problem"
-	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/files"
 	"github.com/iszla/tegel/modules/openapi"
 	"github.com/iszla/tegel/modules/tenant"
@@ -81,7 +80,7 @@ func (t *Tracker) uploadRoute(r chi.Router) {
 		}()
 		for _, u := range ups {
 			if u.Size > MaxAttachmentBytes {
-				problem.Write(w, r, problem.New(http.StatusRequestEntityTooLarge, "a file is over 25 MiB"))
+				problem.Write(w, r, problem.New(http.StatusRequestEntityTooLarge, t.ws.Texts.For(r.Context()).T("tracker.file_size", "Max", MaxAttachmentBytes>>20)))
 				return
 			}
 		}
@@ -89,13 +88,13 @@ func (t *Tracker) uploadRoute(r chi.Router) {
 		for _, u := range ups {
 			f, err := os.Open(u.Path)
 			if err != nil {
-				rawError(w, r, err)
+				t.rawError(w, r, err)
 				return
 			}
 			a, err := t.Attach(r.Context(), chi.URLParam(r, "ref"), u.Filename, u.ContentType, f)
 			_ = f.Close()
 			if err != nil {
-				rawError(w, r, err)
+				t.rawError(w, r, err)
 				return
 			}
 			out = append(out, attachmentDTO(r.Context(), a))
@@ -110,7 +109,7 @@ func (t *Tracker) uploadRoute(r chi.Router) {
 		}
 		a, f, err := t.OpenAttachment(r.Context(), chi.URLParam(r, "id"))
 		if err != nil {
-			rawError(w, r, err)
+			t.rawError(w, r, err)
 			return
 		}
 		defer func() { _ = f.Close() }()
@@ -125,32 +124,22 @@ func (t *Tracker) uploadRoute(r chi.Router) {
 	})
 }
 
+// rawSignedIn makes the checks of handle for a plain route, and answers
+// when they fail.
 func (t *Tracker) rawSignedIn(w http.ResponseWriter, r *http.Request) bool {
-	if _, ok := tenant.Lookup(r.Context()); !ok {
-		problem.Write(w, r, problem.New(http.StatusNotFound, ""))
-		return false
-	}
-	p, ok := auth.From(r.Context())
-	if !ok {
-		problem.Write(w, r, problem.New(http.StatusUnauthorized, "sign in"))
-		return false
-	}
-	member, err := t.member(r.Context(), p)
-	if err != nil {
-		rawError(w, r, err)
-		return false
-	}
-	if !member {
-		problem.Write(w, r, problem.New(http.StatusForbidden, errNotMember))
+	if err := t.ws.Enter(r.Context()); err != nil {
+		t.rawError(w, r, err)
 		return false
 	}
 	return true
 }
 
-func rawError(w http.ResponseWriter, r *http.Request, err error) {
-	if se, ok := errors.AsType[huma.StatusError](apiError(err)); ok {
+func (t *Tracker) rawError(w http.ResponseWriter, r *http.Request, err error) {
+	err = t.ws.APIError(r.Context(), err)
+	if se, ok := errors.AsType[huma.StatusError](err); ok {
 		problem.Write(w, r, problem.New(se.GetStatus(), se.Error()))
 		return
 	}
+	t.log.ErrorContext(r.Context(), "request failed", "err", err)
 	problem.Write(w, r, problem.New(http.StatusInternalServerError, ""))
 }

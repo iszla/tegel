@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/tenant"
 )
 
@@ -48,7 +49,7 @@ func (t *Tracker) LogTime(ctx context.Context, e WorklogEntry) error {
 		return err
 	}
 	if e.Minutes < 0 || e.Minutes > 24*60 {
-		return fmt.Errorf("%w: 0 to 24 hours a day", ErrInvalid)
+		return refuse("day_hours")
 	}
 	if e.TaskID == "" && e.ProjectID == "" {
 		return fmt.Errorf("%w: an epic or a project", ErrInvalid)
@@ -64,7 +65,7 @@ func (t *Tracker) LogTime(ctx context.Context, e WorklogEntry) error {
 				return err
 			}
 			if planning == 0 {
-				return fmt.Errorf("%w: time is logged on epics (tasks of a planning type), not on %s", ErrInvalid, r.Key)
+				return refuse("worklog_task", "Task", r.Key)
 			}
 			e.TaskID, e.ProjectID = r.ID, r.ProjectID
 		} else if err := t.visibleProject(ctx, tx, tenantID, e.ProjectID); err != nil {
@@ -78,7 +79,7 @@ func (t *Tracker) LogTime(ctx context.Context, e WorklogEntry) error {
 			return err
 		}
 		if on == 0 {
-			return fmt.Errorf("%w: worklogs are off in this project", ErrInvalid)
+			return refuse("worklogs_off")
 		}
 		if _, err := tx.ExecContext(ctx, t.q(`DELETE FROM tracker_worklogs WHERE tenant_id = $1 AND user_id = $2 AND day = $3 AND project_id = $4 AND task_id = $5`),
 			tenantID, actor(ctx), e.Day, e.ProjectID, e.TaskID); err != nil || e.Minutes == 0 {
@@ -100,7 +101,7 @@ func checkRange(from, to string) error {
 		return err
 	}
 	if l.Before(f) || l.Sub(f) > maxWorklogDays*24*time.Hour {
-		return fmt.Errorf("%w: a range of up to %d days, from before to", ErrInvalid, maxWorklogDays)
+		return refuse("range", "Max", maxWorklogDays)
 	}
 	return nil
 }
@@ -196,9 +197,9 @@ func (t *Tracker) WriteWorklogCSV(ctx context.Context, w io.Writer, projectRef, 
 			epics = append(epics, e.TaskID)
 		}
 	}
-	names := map[string]Person{}
-	if t.people != nil && len(users) > 0 {
-		if names, err = t.people.Get(ctx, slices.Compact(slices.Sorted(slices.Values(users)))); err != nil {
+	names := map[string]auth.Person{}
+	if len(users) > 0 {
+		if names, err = t.ws.People.People(ctx, slices.Compact(slices.Sorted(slices.Values(users)))); err != nil {
 			return err
 		}
 	}
@@ -213,17 +214,22 @@ func (t *Tracker) WriteWorklogCSV(ctx context.Context, w io.Writer, projectRef, 
 		}
 	}
 	cw := csv.NewWriter(w)
-	_ = cw.Write([]string{"day", "person", "epic", "epic title", "minutes", "hours"})
+	texts := t.ws.Texts.For(ctx)
+	head := []string{}
+	for _, c := range []string{"day", "person", "epic", "epic_title", "minutes", "hours"} {
+		head = append(head, texts.T("tracker.csv_"+c))
+	}
+	_ = cw.Write(head)
 	for _, e := range entries {
 		person := names[e.UserID].Name
 		if person == "" {
 			person = e.UserID
 		}
-		key, title := "", "No epic"
+		key, title := "", texts.T("tracker.csv_no_epic")
 		if task, ok := tasks[e.TaskID]; ok {
 			key, title = task.Key, task.Title
 		} else if e.TaskID != "" {
-			title = "(hidden)"
+			title = texts.T("tracker.csv_hidden")
 		}
 		_ = cw.Write([]string{e.Day, csvSafe(person), key, csvSafe(title), strconv.Itoa(e.Minutes), strconv.FormatFloat(float64(e.Minutes)/60, 'f', 2, 64)})
 	}

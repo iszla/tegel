@@ -39,11 +39,11 @@ func (t *Tracker) Attach(ctx context.Context, idOrKey, name, contentType string,
 		return Attachment{}, errNoAttachments
 	}
 	if strings.TrimSpace(name) == "" {
-		return Attachment{}, fmt.Errorf("%w: a file needs a name", ErrInvalid)
+		return Attachment{}, refuse("file_name")
 	}
 	name = files.SafeName(strings.TrimSpace(name))
 	if name == "" || name == "." {
-		return Attachment{}, fmt.Errorf("%w: a file needs a name", ErrInvalid)
+		return Attachment{}, refuse("file_name")
 	}
 	if err := t.ensure(ctx); err != nil {
 		return Attachment{}, err

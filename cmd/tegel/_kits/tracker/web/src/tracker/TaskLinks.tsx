@@ -1,21 +1,26 @@
 import { useCallback, useEffect, useState } from "react";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { api, leaf, type LinkKind, type RemoteLink, type Task } from "./api";
 import { ExternalLink, Link2, X } from "lucide-react";
 import { href } from "./nav";
 import { statusIcon } from "./Status";
 
-const kinds: { id: LinkKind; name: string }[] = [
-  { id: "blocks", name: "blocks" },
-  { id: "blocked_by", name: "is blocked by" },
-  { id: "relates", name: "relates to" },
-  { id: "duplicates", name: "duplicates" },
-  { id: "duplicated_by", name: "is duplicated by" },
+const kinds: { id: LinkKind; name: MessageDescriptor }[] = [
+  { id: "blocks", name: msg`blocks` },
+  { id: "blocked_by", name: msg`is blocked by` },
+  { id: "relates", name: msg`relates to` },
+  { id: "duplicates", name: msg`duplicates` },
+  { id: "duplicated_by", name: msg`is duplicated by` },
 ];
-const kindName = (k: LinkKind) => kinds.find((x) => x.id === k)?.name ?? k;
+// kindName is what a link of kind k says about the task: "is blocked by".
+export const kindName = (k: string) => kinds.find((x) => x.id === k)?.name;
 
 // TaskLinks lists a task's links and adds or removes them. version reloads
 // them when the task changes.
 export function TaskLinks({ task, editable }: { task: Task; editable: boolean }) {
+  const { t } = useLingui();
   const [links, setLinks] = useState<{ kind: LinkKind; task: Task }[]>([]);
   const [hidden, setHidden] = useState(0);
   const [error, setError] = useState("");
@@ -26,7 +31,7 @@ export function TaskLinks({ task, editable }: { task: Task; editable: boolean })
       const l = await api.links(task.id);
       const ids = (l.links ?? []).map((x) => x.taskId);
       const found = ids.length ? await api.query({ filter: leaf("id", ...ids), archived: true }) : [];
-      const byId = new Map(found.map((t) => [t.id, t]));
+      const byId = new Map(found.map((x) => [x.id, x]));
       setLinks((l.links ?? []).flatMap((x) => (byId.has(x.taskId) ? [{ kind: x.kind, task: byId.get(x.taskId)! }] : [])));
       setHidden(l.hidden);
       setError("");
@@ -53,10 +58,12 @@ export function TaskLinks({ task, editable }: { task: Task; editable: boolean })
   return (
     <>
       <div className="block-head">
-        <h3>Links</h3>
+        <h3>
+          <Trans>Links</Trans>
+        </h3>
         <span className="n">
           {links.length}
-          {hidden > 0 && `, and ${hidden} you can't see`}
+          {hidden > 0 && <Trans>, and {hidden} you can't see</Trans>}
         </span>
       </div>
       {error && (
@@ -69,7 +76,7 @@ export function TaskLinks({ task, editable }: { task: Task; editable: boolean })
           {links.map((l) => (
             <div key={l.kind + l.task.id} className="row">
               <span className="label" style={{ width: 110 }}>
-                {kindName(l.kind)}
+                {t(kindName(l.kind)!)}
               </span>
               <span className={`st ${statusIcon(l.task.category)}`} />
               <a className="key" href={href({ name: "task", key: l.task.key })}>
@@ -80,7 +87,7 @@ export function TaskLinks({ task, editable }: { task: Task; editable: boolean })
                 <button
                   type="button"
                   className="btn btn-ghost btn-icon"
-                  aria-label={`Remove link to ${l.task.key}`}
+                  aria-label={t`Remove link to ${l.task.key}`}
                   onClick={() => run(() => api.unlink(task.id, l.kind, l.task.id))}
                 >
                   <X className="ic" />
@@ -102,14 +109,14 @@ export function TaskLinks({ task, editable }: { task: Task; editable: boolean })
           }}
         >
           <Link2 className="ic" />
-          <select className="chip" value={kind} onChange={(e) => setKind(e.target.value as LinkKind)} aria-label="Link kind">
+          <select className="chip" value={kind} onChange={(e) => setKind(e.target.value as LinkKind)} aria-label={t`Link kind`}>
             {kinds.map((k) => (
               <option key={k.id} value={k.id}>
-                {k.name}
+                {t(k.name)}
               </option>
             ))}
           </select>
-          <input className="input" name="other" placeholder="Key, e.g. BE-12, then Enter" required aria-label="Other task" />
+          <input className="input" name="other" placeholder={t`Key, such as BE-12, then Enter`} required aria-label={t`Other task`} />
         </form>
       )}
     </>
@@ -121,6 +128,7 @@ const tone: Record<string, string> = { good: "ok", bad: "bad", warning: "warn" }
 // RemoteLinks lists things outside the tracker linked to the task, such as
 // pull requests an app keeps up to date, and adds your own.
 export function RemoteLinks({ task, editable }: { task: Task; editable: boolean }) {
+  const { t } = useLingui();
   const [links, setLinks] = useState<RemoteLink[]>([]);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState("");
@@ -152,12 +160,14 @@ export function RemoteLinks({ task, editable }: { task: Task; editable: boolean 
   return (
     <>
       <div className="block-head">
-        <h3>Elsewhere</h3>
+        <h3>
+          <Trans>Elsewhere</Trans>
+        </h3>
         <span className="n">{links.length}</span>
         {editable && !adding && (
           <button type="button" className="btn btn-ghost" style={{ marginLeft: "auto" }} onClick={() => setAdding(true)}>
             <ExternalLink className="ic" />
-            Add a web link
+            <Trans>Add a web link</Trans>
           </button>
         )}
       </div>
@@ -177,7 +187,7 @@ export function RemoteLinks({ task, editable }: { task: Task; editable: boolean 
             {l.ownerName || l.owner.replace(/^(user|app):/, "")}
           </span>
           {editable && (
-            <button type="button" className="tag-x" aria-label={`Remove ${l.title}`} onClick={() => run(() => api.deleteRemoteLink(l.id))}>
+            <button type="button" className="tag-x" aria-label={t`Remove ${l.title}`} onClick={() => run(() => api.deleteRemoteLink(l.id))}>
               <X className="ic" />
             </button>
           )}
@@ -193,13 +203,13 @@ export function RemoteLinks({ task, editable }: { task: Task; editable: boolean 
             if (await run(() => api.setRemoteLink(task.id, { url: String(f.get("url")).trim(), title: String(f.get("title")).trim() }))) setAdding(false);
           }}
         >
-          <input className="input" name="url" type="url" required placeholder="https://…" aria-label="Link URL" autoFocus />
-          <input className="input" name="title" required placeholder="Title, e.g. Design doc" aria-label="Link title" />
+          <input className="input" name="url" type="url" required placeholder={t`https://…`} aria-label={t`Link URL`} autoFocus />
+          <input className="input" name="title" required placeholder={t`Title, such as Design`} aria-label={t`Link title`} />
           <button type="submit" className="btn">
-            Add
+            <Trans>Add</Trans>
           </button>
           <button type="button" className="btn btn-ghost" onClick={() => setAdding(false)}>
-            Cancel
+            <Trans>Cancel</Trans>
           </button>
         </form>
       )}

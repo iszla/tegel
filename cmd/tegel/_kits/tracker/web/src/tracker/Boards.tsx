@@ -1,15 +1,19 @@
 import { useEffect, useState } from "react";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Columns3, Plus } from "lucide-react";
 import { api, leaf, type Board } from "./api";
 import { byId, useCatalog } from "./catalog";
 import { go, href } from "./nav";
-import { projectColour } from "./Shell";
+import { projectColour } from "./colours";
 
-const grouping: Record<string, string> = { assignee: "By assignee", parent: "By parent", type: "By type" };
+const grouping: Record<string, MessageDescriptor> = { "": msg`None`, assignee: msg`By assignee`, parent: msg`By parent`, type: msg`By type` };
 
 // Boards lists the boards of the projects the user can see, and makes new
 // ones with a column per status.
 export function Boards() {
+  const { t } = useLingui();
   const { projects, statuses } = useCatalog();
   const [boards, setBoards] = useState<Board[] | null>(null);
   const [error, setError] = useState("");
@@ -24,14 +28,18 @@ export function Boards() {
     <>
       <div className="page-head">
         <div>
-          <h1>Boards</h1>
-          <p className="sub">Columns of statuses over a project's tasks</p>
+          <h1>
+            <Trans>Boards</Trans>
+          </h1>
+          <p className="sub">
+            <Trans>Tasks in columns by their status</Trans>
+          </p>
         </div>
         {projects.length > 0 && (
           <div className="actions" style={{ marginLeft: "auto" }}>
             <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>
               <Plus className="ic" />
-              New board
+              <Trans>New board</Trans>
             </button>
           </div>
         )}
@@ -62,35 +70,47 @@ export function Boards() {
               }
             }}
           >
-            <select className="input" value={project} onChange={(e) => setProject(e.target.value)} aria-label="Project">
+            <select className="input" value={project} onChange={(e) => setProject(e.target.value)} aria-label={t`Project`}>
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>
               ))}
             </select>
-            <input className="input" name="name" placeholder="Board name" required aria-label="Board name" autoFocus />
+            <input className="input" name="name" placeholder={t`Board name`} required aria-label={t`Board name`} autoFocus />
             <button type="submit" className="btn btn-primary">
-              Create
+              <Trans>Create</Trans>
             </button>
             <button type="button" className="btn btn-ghost" onClick={() => setAdding(false)}>
-              Cancel
+              <Trans>Cancel</Trans>
             </button>
           </form>
         )}
         {boards === null ? (
-          <p className="empty-row muted">Loading…</p>
+          <p className="empty-row muted">
+            <Trans>Loading…</Trans>
+          </p>
         ) : boards.length === 0 ? (
-          <p className="empty">No boards yet.</p>
+          <p className="empty">
+            <Trans>No boards yet.</Trans>
+          </p>
         ) : (
           <div className="tbl-scroll">
             <table className="tbl">
               <thead>
                 <tr>
-                  <th>Board</th>
-                  <th>Project</th>
-                  <th>Columns</th>
-                  <th>Rows</th>
+                  <th>
+                    <Trans>Board</Trans>
+                  </th>
+                  <th>
+                    <Trans>Project</Trans>
+                  </th>
+                  <th>
+                    <Trans>Columns</Trans>
+                  </th>
+                  <th>
+                    <Trans>Rows</Trans>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -108,14 +128,14 @@ export function Boards() {
                         {p && (
                           <span className="row-link">
                             <span className="proj" style={{ background: projectColour(p.id) }}>
-                              {p.key.slice(0, 3)}
+                              {p.key.slice(0, 2)}
                             </span>
                             {p.name}
                           </span>
                         )}
                       </td>
                       <td className="muted">{(b.columns ?? []).map((c) => c.name).join(" · ")}</td>
-                      <td className="muted">{grouping[b.groupBy ?? ""] ?? "None"}</td>
+                      <td className="muted">{t(grouping[b.groupBy ?? ""] ?? msg`None`)}</td>
                     </tr>
                   );
                 })}

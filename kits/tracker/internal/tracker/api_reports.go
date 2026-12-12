@@ -125,7 +125,7 @@ func (t *Tracker) csvRoute(r chi.Router) {
 		q := r.URL.Query()
 		ref, from, to := chi.URLParam(r, "ref"), q.Get("from"), q.Get("to")
 		if _, err := t.WorklogSummary(r.Context(), ref, from, to); err != nil { // check before the headers go out
-			rawError(w, r, err)
+			t.rawError(w, r, err)
 			return
 		}
 		w.Header().Set("Content-Type", "text/csv; charset=utf-8")

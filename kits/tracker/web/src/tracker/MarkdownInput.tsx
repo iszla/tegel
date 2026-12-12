@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useLingui } from "@lingui/react/macro";
 import { api, type Person } from "./api";
 import { Avatar } from "./bits";
 import { remember } from "./people";
@@ -16,6 +17,7 @@ export function MarkdownInput(props: {
   autoFocus?: boolean;
   placeholder?: string;
 }) {
+  const { t } = useLingui();
   const { value, onChange, onSubmit, onCancel, rows = 4, autoFocus, placeholder } = props;
   const box = useRef<HTMLTextAreaElement>(null);
   const [query, setQuery] = useState<{ at: number; q: string } | null>(null);
@@ -25,7 +27,7 @@ export function MarkdownInput(props: {
   useEffect(() => {
     if (!query) return;
     let live = true;
-    const t = window.setTimeout(async () => {
+    const x = window.setTimeout(async () => {
       const people = await api.people(query.q).catch(() => []);
       remember(people);
       if (live) {
@@ -35,7 +37,7 @@ export function MarkdownInput(props: {
     }, 100);
     return () => {
       live = false;
-      window.clearTimeout(t);
+      window.clearTimeout(x);
     };
   }, [query]);
 
@@ -69,7 +71,7 @@ export function MarkdownInput(props: {
         rows={rows}
         autoFocus={autoFocus}
         placeholder={placeholder}
-        aria-label={placeholder ?? "Markdown"}
+        aria-label={placeholder ?? t`Markdown`}
         onChange={(e) => {
           onChange(e.target.value);
           track(e.target);
@@ -93,7 +95,7 @@ export function MarkdownInput(props: {
         }}
       />
       {query && found.length > 0 && (
-        <div className="menu" role="listbox" aria-label="People">
+        <div className="menu" role="listbox" aria-label={t`People`}>
           <ul>
             {found.map((p, i) => (
               <li key={p.id} role="option" aria-selected={i === pick} className={i === pick ? "on" : ""} onMouseDown={(e) => (e.preventDefault(), insert(p))}>

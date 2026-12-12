@@ -108,9 +108,17 @@ func TestUnknownKit(t *testing.T) {
 
 func TestAddKitsCopyNothingWhenAnyWouldOverwrite(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "svc")
-	with := "migrate,ssr,spa,openapi,images,storage,jobs,keyring,tenant,auth-local,auth-tokens,audit,authz,live,inbox,markdown,webhooks"
+	with := "migrate,ssr,spa,openapi,images,storage,jobs,keyring,tenant,auth-local,auth-tokens,audit,authz,live,inbox,markdown,webhooks,i18n,automations"
 	if out, err := runCLI(t, "new", dir, "--module", "example.com/svc", "--with", with, "--skip-install"); err != nil {
 		t.Fatalf("%v\n%s", err, out)
+	}
+	// go.mod lacks modules that aren't released yet, until it is tidied.
+	mod, err := os.ReadFile(filepath.Join(dir, "go.mod"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(mod, []byte("modules/automations ")) {
+		writeFile(t, dir, "go.mod", string(mod)+"\nrequire github.com/iszla/tegel/modules/automations v0.0.0\n")
 	}
 	writeFile(t, dir, "internal/tracker/api_apps.go", "package tracker // mine\n")
 	out, err := runCLI(t, "add", "kit", "blog,tracker", "--dir", dir, "--skip-install")
@@ -161,7 +169,7 @@ func TestKitsWithOpenIDConnect(t *testing.T) {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	main, _ := os.ReadFile(filepath.Join(dir, "main.go"))
-	for _, want := range []string{"users := oidc.New(", "blog.UserAuthors(users,", "tracker.UserPeople(users)", "users.SignInURL()", `authz.WithBootstrapRole("admin")`, "CheckSubjects(users.Active)"} {
+	for _, want := range []string{"users := oidc.New(", "blog.UserAuthors(users,", "People: users", "users.SignInURL()", `authz.WithBootstrapRole("admin")`, "CheckSubjects(users.Active)"} {
 		if !bytes.Contains(main, []byte(want)) {
 			t.Errorf("main.go lacks %q:\n%s", want, main)
 		}

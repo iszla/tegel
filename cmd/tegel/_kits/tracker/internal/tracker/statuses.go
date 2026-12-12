@@ -22,9 +22,9 @@ func (t *Tracker) PutStatus(ctx context.Context, s Status) error {
 	s.Name = strings.TrimSpace(s.Name)
 	switch {
 	case !statusID.MatchString(s.ID):
-		return fmt.Errorf("%w: status id %q must be 1-40 of a-z, 0-9 and -", ErrInvalid, s.ID)
+		return refuse("status_id")
 	case s.Name == "":
-		return fmt.Errorf("%w: empty status name", ErrInvalid)
+		return refuse("name", "Max", 60)
 	case !s.Category.Valid():
 		return fmt.Errorf("%w: category %q", ErrInvalid, s.Category)
 	}
@@ -102,10 +102,10 @@ func (t *Tracker) DeleteStatus(ctx context.Context, id string) error {
 			return err
 		}
 		if used > 0 {
-			return fmt.Errorf("%w: %d tasks have status %s", ErrConflict, used, id)
+			return conflict("status_used")
 		}
 		if cat == ToDo && siblings == 1 {
-			return fmt.Errorf("%w: the last to-do status can't be deleted", ErrConflict)
+			return conflict("last_todo")
 		}
 		if _, err := tx.ExecContext(ctx, t.q(`DELETE FROM tracker_statuses WHERE tenant_id = $1 AND id = $2`), tenantID, id); err != nil {
 			return err

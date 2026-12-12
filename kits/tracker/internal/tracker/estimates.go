@@ -83,7 +83,7 @@ func (t *Tracker) PutSize(ctx context.Context, s Size) error {
 		return err
 	}
 	if !sizeID.MatchString(s.ID) || s.Value < 0 {
-		return fmt.Errorf("%w: a size is 1-8 letters or digits worth zero or more", ErrInvalid)
+		return refuse("size")
 	}
 	return t.tx(ctx, func(tx *sql.Tx, tenantID string) error {
 		if _, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_sizes (tenant_id, id, value, position)
@@ -138,7 +138,7 @@ func (t *Tracker) DeleteSize(ctx context.Context, id string) error {
 			return err
 		}
 		if used > 0 {
-			return fmt.Errorf("%w: %d tasks are size %s", ErrConflict, used, id)
+			return conflict("size_used", "Size", id)
 		}
 		res, err := tx.ExecContext(ctx, t.q(`DELETE FROM tracker_sizes WHERE tenant_id = $1 AND id = $2`), tenantID, id)
 		if err != nil {
@@ -180,7 +180,7 @@ func (t *Tracker) checkEstimate(ctx context.Context, q querier, tenantID, projec
 	}
 	switch {
 	case estimate < 0:
-		return 0, fmt.Errorf("%w: negative estimate", ErrInvalid)
+		return 0, refuse("estimate")
 	case scheme == EstimateSizes && estimate != 0:
 		return 0, fmt.Errorf("%w: this project estimates in sizes", ErrInvalid)
 	case scheme != EstimateSizes && size != "":

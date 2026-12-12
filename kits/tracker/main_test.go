@@ -29,8 +29,8 @@ func TestServiceRuns(t *testing.T) {
 	}
 }
 
-// In tenant path mode the app runs at /<tenant>/tracker and calls
-// everything under that prefix (web/src/tracker/api.ts, tenantPrefix):
+// In tenant path mode the app runs at /<tenant>/app and calls
+// everything under that prefix (web/src/workspace/nav.ts, tenantPrefix):
 // the API, uploads, the CSV export, the event stream and sign-in.
 func TestAppRoutesUnderTenantPrefix(t *testing.T) {
 	app := tegeltest.New(t, env(t, "test.db"), tegeltest.WithEnv(
@@ -40,12 +40,12 @@ func TestAppRoutesUnderTenantPrefix(t *testing.T) {
 	))
 	wire(app, fstest.MapFS{"index.html": {Data: []byte("<div id=root></div>")}})
 	srv := tegeltest.Start(t, app)
-	for _, path := range []string{"/acme/tracker", "/acme/tracker/tasks/BE-1"} {
+	for _, path := range []string{"/acme/app", "/acme/app/tracker/tasks/BE-1", "/acme/tracker/tasks/BE-1"} {
 		if res := srv.Get(path); res.Status != http.StatusOK || !strings.Contains(res.Body, "root") {
 			t.Fatalf("app page %s: %d %s", path, res.Status, res.Body)
 		}
 	}
-	for _, path := range []string{"/acme/api/tracker/me", "/acme/api/tracker/attachments/att_x", "/acme/api/tracker/projects/BE/worklogs.csv", "/acme/live?topics=tasks"} {
+	for _, path := range []string{"/acme/api/tracker/projects", "/acme/api/tracker/attachments/att_x", "/acme/api/tracker/projects/BE/worklogs.csv", "/acme/live?topics=tasks"} {
 		if res := srv.Get(path); res.Status != http.StatusUnauthorized {
 			t.Fatalf("%s without a session: %d %s", path, res.Status, res.Body)
 		}
@@ -59,7 +59,7 @@ func TestAppRoutesUnderTenantPrefix(t *testing.T) {
 	if res := srv.Do(req); res.Status != http.StatusUnauthorized {
 		t.Fatalf("login under the prefix: %d %s", res.Status, res.Body)
 	}
-	if res := srv.Get("/api/tracker/me"); res.Status != http.StatusNotFound {
+	if res := srv.Get("/api/tracker/projects"); res.Status != http.StatusNotFound {
 		t.Fatalf("me without a tenant: %d", res.Status)
 	}
 }
