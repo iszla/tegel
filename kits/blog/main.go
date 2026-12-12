@@ -50,5 +50,5 @@ func wire(app *core.App, frontend fs.FS) {
 	j := jobs.New(app, jobs.WithStore(jobs.NewSQLStore(db)))
 	pages := ssr.New(app, views.FS)
 	spa.New(app, frontend)
-	blog.New(app, blog.Deps{DB: db, API: api, Pages: pages, Images: imgs, Storage: store, Jobs: j, Keys: keys, Tenants: tenants, Authors: blog.LocalAuthors(users, tenants, az)})
+	blog.New(app, blog.Deps{DB: db, API: api, Pages: pages, Images: imgs, Storage: store, Jobs: j, Keys: keys, Tenants: tenants, Authors: blog.UserAuthors(users, tenants, az), SignInURL: users.SignInURL()})
 }

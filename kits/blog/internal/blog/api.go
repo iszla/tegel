@@ -49,17 +49,24 @@ type (
 		Width  int    `json:"width"`
 		Height int    `json:"height"`
 	}
-	// MeDTO is the signed-in writer.
-	MeDTO struct {
+	// WriterDTO is the signed-in writer.
+	WriterDTO struct {
 		ID   string `json:"id"`
 		Name string `json:"name"`
 		Role string `json:"role" enum:"writer,editor"`
 	}
 
+	// EditorSignInDTO is how writers sign in. (Every kit in a service shares
+	// one set of schema names, so kits must not use the same.)
+	EditorSignInDTO struct {
+		URL string `json:"url" doc:"where to go to sign in, with return_to; empty: post username and password to /auth/login"`
+	}
+
 	postOut   struct{ Body PostDTO }
 	postsOut  struct{ Body []PostDTO }
 	imagesOut struct{ Body []ImageDTO }
-	meOut     struct{ Body MeDTO }
+	meOut     struct{ Body WriterDTO }
+	signInOut struct{ Body EditorSignInDTO }
 	idIn      struct {
 		ID string `path:"id"`
 	}
@@ -187,6 +194,10 @@ func (b *Blog) registerAPI(api *openapi.API) {
 		return huma.Operation{OperationID: id, Method: method, Path: "/api/blog" + path, Summary: summary, Tags: tags}
 	}
 
+	huma.Register(api, op("blogSignIn", http.MethodGet, "/signin", "How to sign in (public)"), func(context.Context, *struct{}) (*signInOut, error) {
+		return &signInOut{Body: EditorSignInDTO{URL: b.signInURL}}, nil
+	})
+
 	huma.Register(api, op("blogMe", http.MethodGet, "/me", "The signed-in writer"), func(ctx context.Context, _ *struct{}) (*meOut, error) {
 		a, role, err := b.who(ctx, Writer)
 		if err != nil {
@@ -196,7 +207,7 @@ func (b *Blog) registerAPI(api *openapi.API) {
 		if role == Editor {
 			r = "editor"
 		}
-		return &meOut{Body: MeDTO{ID: a.ID, Name: a.Name, Role: r}}, nil
+		return &meOut{Body: WriterDTO{ID: a.ID, Name: a.Name, Role: r}}, nil
 	})
 
 	huma.Register(api, op("blogListPosts", http.MethodGet, "/posts", "Posts, any state (writers: their own)"), func(ctx context.Context, _ *struct{}) (*postsOut, error) {

@@ -78,7 +78,9 @@ func (c client) do(method, path, user string, body any) tegeltest.Response {
 	return c.srv.Do(req)
 }
 
-func start(t *testing.T, env ...string) client {
+func start(t *testing.T, env ...string) client { return startSignIn(t, "", env...) }
+
+func startSignIn(t *testing.T, signInURL string, env ...string) client {
 	t.Helper()
 	app := tegeltest.New(t, tegeltest.WithEnv(append([]string{
 		"TEGEL_DB_PATH=" + filepath.Join(t.TempDir(), "blog.db"),
@@ -95,7 +97,7 @@ func start(t *testing.T, env ...string) client {
 	})
 	blog.New(app, blog.Deps{
 		DB: d, API: openapi.New(app), Pages: ssr.New(app, views.FS), Images: images.New(app), Storage: storage.New(app),
-		Jobs: jobs.New(app), Keys: keyring.New(app), Tenants: tenant.New(app), Authors: headerAuthors{},
+		Jobs: jobs.New(app), Keys: keyring.New(app), Tenants: tenant.New(app), Authors: headerAuthors{}, SignInURL: signInURL,
 	})
 	return client{t: t, srv: tegeltest.Start(t, app)}
 }
@@ -266,4 +268,15 @@ func pngBytes(t *testing.T) []byte {
 		t.Fatal(err)
 	}
 	return b.Bytes()
+}
+
+// The editor asks, before anyone is signed in, whether to show a password
+// form or send people to the OpenID provider.
+func TestSignInIsPublic(t *testing.T) {
+	for _, url := range []string{"", "/auth/login"} {
+		res := startSignIn(t, url).do(http.MethodGet, "/api/blog/signin", "", nil)
+		if got := decode[blog.EditorSignInDTO](t, res); res.Status != http.StatusOK || got.URL != url {
+			t.Errorf("%q: %d %s", url, res.Status, res.Body)
+		}
+	}
 }

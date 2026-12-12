@@ -20,6 +20,13 @@ export type DraftDto = {
   title: string;
 };
 
+export type EditorSignInDto = {
+  /**
+   * where to go to sign in, with return_to; empty: post username and password to /auth/login
+   */
+  url: string;
+};
+
 export type ErrorDetail = {
   /**
    * Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id'
@@ -72,12 +79,6 @@ export type ImageDto = {
   width: number;
 };
 
-export type MeDto = {
-  id: string;
-  name: string;
-  role: 'writer' | 'editor';
-};
-
 export type PostDto = {
   authorId: string;
   authorName?: string;
@@ -110,6 +111,12 @@ export type PublishInBody = {
    * later: scheduled; empty or past: now
    */
   at?: string;
+};
+
+export type WriterDto = {
+  id: string;
+  name: string;
+  role: 'writer' | 'editor';
 };
 
 export type BlogListImagesData = {
@@ -157,7 +164,7 @@ export type BlogMeResponses = {
   /**
    * OK
    */
-  200: MeDto;
+  200: WriterDto;
 };
 
 export type BlogMeResponse = BlogMeResponses[keyof BlogMeResponses];
@@ -373,3 +380,28 @@ export type BlogUnpublishPostResponses = {
 };
 
 export type BlogUnpublishPostResponse = BlogUnpublishPostResponses[keyof BlogUnpublishPostResponses];
+
+export type BlogSignInData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/blog/signin';
+};
+
+export type BlogSignInErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type BlogSignInError = BlogSignInErrors[keyof BlogSignInErrors];
+
+export type BlogSignInResponses = {
+  /**
+   * OK
+   */
+  200: EditorSignInDto;
+};
+
+export type BlogSignInResponse = BlogSignInResponses[keyof BlogSignInResponses];

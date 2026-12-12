@@ -164,6 +164,12 @@ type (
 		CanCreateProjects bool   `json:"canCreateProjects"`
 	}
 	meOut struct{ Body MeDTO }
+	// SignInDTO is how to sign in. (Every kit in a service shares
+	// one set of schema names, so kits must not use the same.)
+	SignInDTO struct {
+		URL string `json:"url" doc:"where to go to sign in, with return_to; empty: post username and password to /auth/login"`
+	}
+	signInOut struct{ Body SignInDTO }
 	// ColumnDTO is a board column.
 	ColumnDTO struct {
 		Name     string   `json:"name" minLength:"1" maxLength:"60"`
@@ -417,6 +423,10 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 	t.registerWorklogAPI(api)
 	t.registerReportAPI(api)
 	t.registerAppAPI(api)
+
+	huma.Register(api, op("trackerSignIn", http.MethodGet, "/signin", "How to sign in (public)"), func(context.Context, *struct{}) (*signInOut, error) {
+		return &signInOut{Body: SignInDTO{URL: t.signInURL}}, nil
+	})
 
 	huma.Register(api, op("trackerMe", http.MethodGet, "/me", "The signed-in user"), handle(t, func(ctx context.Context, _ *struct{}) (*meOut, error) {
 		me, err := t.Me(ctx)

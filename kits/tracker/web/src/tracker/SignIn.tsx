@@ -1,8 +1,15 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { api } from "./api";
 
+// SignIn shows a username and password form, or a button to the OpenID
+// provider when the service signs people in there.
 export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   const [error, setError] = useState("");
+  const [url, setUrl] = useState<string>();
+
+  useEffect(() => {
+    api.signInUrl().then(setUrl, (err: Error) => setError(err.message));
+  }, []);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -25,7 +32,16 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
             </span>
             Tracker
           </div>
-          <form className="auth" onSubmit={submit}>
+          {url === undefined && <p className="auth">{error || "Loading…"}</p>}
+          {url && (
+            <div className="auth">
+              <h1 style={{ fontSize: 18, fontWeight: 650 }}>Sign in</h1>
+              <a className="btn btn-primary auth-submit" href={url}>
+                Continue to sign in
+              </a>
+            </div>
+          )}
+          {url === "" && <form className="auth" onSubmit={submit}>
             <h1 style={{ fontSize: 18, fontWeight: 650 }}>Sign in</h1>
             <label htmlFor="username">Username</label>
             <input id="username" className="input" name="username" autoComplete="username" required />
@@ -39,7 +55,7 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
             <button type="submit" className="btn btn-primary auth-submit">
               Sign in
             </button>
-          </form>
+          </form>}
         </div>
       </div>
     </div>

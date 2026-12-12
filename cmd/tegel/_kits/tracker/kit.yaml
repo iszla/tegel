@@ -2,7 +2,7 @@ id: tracker
 title: Tracker
 description: Work tracking with tasks nested to any depth, projects, boards, planning periods, reports, worklogs and apps with webhooks.
 requires:
-  modules: [migrate, spa, openapi, tenant, auth-local, auth-tokens, audit, authz, live, inbox, markdown, jobs, storage, keyring, webhooks]
+  modules: [migrate, spa, openapi, tenant, "group:users", auth-tokens, audit, authz, live, inbox, markdown, jobs, storage, keyring, webhooks]
 copy:
   - internal/tracker
   - web/src/tracker
@@ -12,7 +12,7 @@ npm:
   - "lucide-react@^1.88.0"
 imports: ["{{.Module}}/internal/tracker"]
 wire: |
-  tracker.New(app, tracker.Deps{DB: db, Authz: az, People: tracker.LocalPeople(users), API: api, Live: lv, Jobs: j, Inbox: ib, Attachments: store.Dir("attachments"), Tokens: tokens, Webhooks: hooks})
+  tracker.New(app, tracker.Deps{DB: db, Authz: az, People: tracker.UserPeople(users), SignInURL: users.SignInURL(), API: api, Live: lv, Jobs: j, Inbox: ib, Attachments: store.Dir("attachments"), Tokens: tokens, Webhooks: hooks})
 web:
   comment: The tracker at /tracker (/<tenant>/tracker in tenant path mode), loaded only there
   component: Tracker

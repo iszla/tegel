@@ -3,9 +3,8 @@ package tracker
 import (
 	"context"
 	"slices"
-	"strings"
 
-	"github.com/iszla/tegel/modules/auth/local"
+	"github.com/iszla/tegel/modules/auth"
 )
 
 // Person is a user as the service knows them.
@@ -50,40 +49,33 @@ func (t *Tracker) searchMembers(ctx context.Context, q string, limit int) ([]Per
 	return out, nil
 }
 
-// LocalPeople uses tegel's local users.
-func LocalPeople(users *local.Users) People { return localPeople{users} }
+// UserPeople uses the service's users, from auth/local or auth/oidc (there:
+// everyone who has signed in).
+func UserPeople(users auth.Directory) People { return userPeople{users} }
 
-type localPeople struct{ users *local.Users }
+type userPeople struct{ users auth.Directory }
 
-func (l localPeople) Get(ctx context.Context, ids []string) (map[string]Person, error) {
-	out := map[string]Person{}
-	for _, id := range ids {
-		if _, seen := out[id]; seen {
-			continue
-		}
-		u, err := l.users.Get(ctx, id)
-		if err != nil {
-			continue // deleted users keep their tasks, without a name
-		}
-		out[id] = Person{ID: u.ID, Name: u.Username}
+func (u userPeople) Get(ctx context.Context, ids []string) (map[string]Person, error) {
+	found, err := u.users.People(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	// Users who are gone keep their tasks, without a name.
+	out := make(map[string]Person, len(found))
+	for id, p := range found {
+		out[id] = Person{ID: p.ID, Name: p.Name}
 	}
 	return out, nil
 }
 
-func (l localPeople) Search(ctx context.Context, q string, limit int) ([]Person, error) {
-	users, err := l.users.List(ctx)
+func (u userPeople) Search(ctx context.Context, q string, limit int) ([]Person, error) {
+	found, err := u.users.SearchPeople(ctx, q, limit)
 	if err != nil {
 		return nil, err
 	}
-	q = strings.ToLower(q)
-	out := []Person{}
-	for _, u := range users {
-		if len(out) == limit {
-			break
-		}
-		if strings.Contains(strings.ToLower(u.Username), q) {
-			out = append(out, Person{ID: u.ID, Name: u.Username})
-		}
+	out := make([]Person, len(found))
+	for i, p := range found {
+		out[i] = Person{ID: p.ID, Name: p.Name}
 	}
 	return out, nil
 }

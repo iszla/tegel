@@ -56,5 +56,5 @@ func wire(app *core.App, frontend fs.FS) {
 	keys := keyring.New(app)
 	hooks := webhooks.New(app, db, j, keys, webhooks.AuthzAccess(az, "webhooks.receive"))
 	store := storage.New(app)
-	tracker.New(app, tracker.Deps{DB: db, Authz: az, People: tracker.LocalPeople(users), API: api, Live: lv, Jobs: j, Inbox: ib, Attachments: store.Dir("attachments"), Tokens: tokens, Webhooks: hooks})
+	tracker.New(app, tracker.Deps{DB: db, Authz: az, People: tracker.UserPeople(users), SignInURL: users.SignInURL(), API: api, Live: lv, Jobs: j, Inbox: ib, Attachments: store.Dir("attachments"), Tokens: tokens, Webhooks: hooks})
 }

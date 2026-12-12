@@ -40,6 +40,19 @@
         ],
         "type": "object"
       },
+      "EditorSignInDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "description": "where to go to sign in, with return_to; empty: post username and password to /auth/login",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": "object"
+      },
       "ErrorDetail": {
         "additionalProperties": false,
         "properties": {
@@ -139,30 +152,6 @@
         ],
         "type": "object"
       },
-      "MeDTO": {
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "role": {
-            "enum": [
-              "writer",
-              "editor"
-            ],
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "role"
-        ],
-        "type": "object"
-      },
       "PostDTO": {
         "additionalProperties": false,
         "properties": {
@@ -256,6 +245,30 @@
           }
         },
         "type": "object"
+      },
+      "WriterDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "writer",
+              "editor"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role"
+        ],
+        "type": "object"
       }
     }
   },
@@ -310,7 +323,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MeDTO"
+                  "$ref": "#/components/schemas/WriterDTO"
                 }
               }
             },
@@ -659,6 +672,37 @@
           }
         },
         "summary": "Take a post off the blog (editors)",
+        "tags": [
+          "blog"
+        ]
+      }
+    },
+    "/api/blog/signin": {
+      "get": {
+        "operationId": "blogSignIn",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditorSignInDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "How to sign in (public)",
         "tags": [
           "blog"
         ]

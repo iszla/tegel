@@ -6,6 +6,7 @@ import {
   blogMe,
   blogPreviewPost,
   blogPublishPost,
+  blogSignIn,
   blogUnpublishPost,
   blogUpdatePost,
 } from "../client";
@@ -60,6 +61,14 @@ export const api = {
     const body = await res.json();
     if (!res.ok) throw new Error(body.detail || "Upload failed.");
     return body as Image;
+  },
+  // Where to sign in with the OpenID provider, coming back to this page;
+  // "" when the service has its own usernames and passwords.
+  signInUrl: async (): Promise<string> => {
+    const { url } = await unwrap(blogSignIn({ baseUrl }));
+    if (!url) return "";
+    const { pathname, search } = window.location;
+    return baseUrl + url + "?return_to=" + encodeURIComponent(pathname + search);
   },
   signIn: async (username: string, password: string) => {
     const res = await fetch(baseUrl + "/auth/login", {

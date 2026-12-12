@@ -5,7 +5,6 @@ import (
 	"slices"
 
 	"github.com/iszla/tegel/modules/auth"
-	"github.com/iszla/tegel/modules/auth/local"
 	"github.com/iszla/tegel/modules/tenant"
 )
 
@@ -36,21 +35,22 @@ type Authors interface {
 	Get(ctx context.Context, ids []string) (map[string]Author, error)
 }
 
-// LocalAuthors uses tegel's local users: the roles admin and blog-editor
-// make an editor, blog-writer a writer. Those roles are global, so when
-// the service has more than one tenant they count only in the tenants
-// where members says the user is a member; without members, nobody may
-// write there.
-func LocalAuthors(users *local.Users, tenants *tenant.Resolver, members Members) Authors {
-	a := localAuthors{users: users, members: members}
+// UserAuthors uses the service's users, from auth/local or auth/oidc. The
+// roles admin and blog-editor make an editor, blog-writer a writer; with
+// OpenID Connect they come from the provider's roles claim. Those roles are
+// global, so when the service has more than one tenant they count only in
+// the tenants where members says the user is a member; without members,
+// nobody may write there.
+func UserAuthors(users auth.Directory, tenants *tenant.Resolver, members Members) Authors {
+	a := userAuthors{users: users, members: members}
 	if tenants != nil {
 		a.tenants = tenants
 	}
 	return a
 }
 
-type localAuthors struct {
-	users   *local.Users
+type userAuthors struct {
+	users   auth.Directory
 	tenants interface{ All() []string }
 	members Members
 }
@@ -73,7 +73,7 @@ func roleOf(p *auth.Principal) Role {
 	return NoRole
 }
 
-func (a localAuthors) Current(ctx context.Context) (Author, Role, bool) {
+func (a userAuthors) Current(ctx context.Context) (Author, Role, bool) {
 	p, ok := auth.From(ctx)
 	if !ok {
 		return Author{}, NoRole, false
@@ -87,7 +87,7 @@ func (a localAuthors) Current(ctx context.Context) (Author, Role, bool) {
 
 // belongs reports whether user may use their role in the tenant of ctx:
 // always with a single tenant, otherwise only as a member. Errors deny.
-func (a localAuthors) belongs(ctx context.Context, user string) bool {
+func (a userAuthors) belongs(ctx context.Context, user string) bool {
 	if a.tenants != nil && len(a.tenants.All()) == 1 {
 		return true
 	}
@@ -98,17 +98,15 @@ func (a localAuthors) belongs(ctx context.Context, user string) bool {
 	return err == nil && ok
 }
 
-func (a localAuthors) Get(ctx context.Context, ids []string) (map[string]Author, error) {
-	out := map[string]Author{}
-	for _, id := range ids {
-		if _, seen := out[id]; seen {
-			continue
-		}
-		u, err := a.users.Get(ctx, id)
-		if err != nil {
-			continue // deleted users keep their posts, without a name
-		}
-		out[id] = Author{ID: u.ID, Name: u.Username}
+func (a userAuthors) Get(ctx context.Context, ids []string) (map[string]Author, error) {
+	people, err := a.users.People(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	// Users who are gone keep their posts, without a name.
+	out := make(map[string]Author, len(people))
+	for id, p := range people {
+		out[id] = Author{ID: p.ID, Name: p.Name}
 	}
 	return out, nil
 }

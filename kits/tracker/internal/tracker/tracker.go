@@ -105,28 +105,32 @@ type Deps struct {
 	// apps' webhooks (optional), built with
 	// webhooks.AuthzAccess(az, tracker.PermWebhooks).
 	Webhooks *webhooks.Webhooks
+	// SignInURL is where the app sends people to sign in, with return_to
+	// (users.SignInURL()). Empty: it asks for a username and password.
+	SignInURL string
 }
 
 // Tracker is the wired tracker.
 type Tracker struct {
-	db     *db.DB
-	az     *authz.Authz
-	live   *live.Live
-	inbox  *inbox.Inbox
-	files  *storage.Dir
-	tokens *auth.Tokens
-	hooks  *webhooks.Webhooks
-	people People
-	md     *markdown.Markdown
-	log    *slog.Logger
-	now    func() time.Time
-	seeded sync.Map // tenant -> true
+	db        *db.DB
+	az        *authz.Authz
+	live      *live.Live
+	inbox     *inbox.Inbox
+	files     *storage.Dir
+	tokens    *auth.Tokens
+	hooks     *webhooks.Webhooks
+	people    People
+	signInURL string
+	md        *markdown.Markdown
+	log       *slog.Logger
+	now       func() time.Time
+	seeded    sync.Map // tenant -> true
 }
 
 // New wires the tracker.
 func New(app *core.App, d Deps) *Tracker {
 	t := &Tracker{
-		db: d.DB, az: d.Authz, live: d.Live, inbox: d.Inbox, files: d.Attachments, tokens: d.Tokens, hooks: d.Webhooks, people: d.People, log: app.Logger("tracker"), now: time.Now,
+		db: d.DB, az: d.Authz, live: d.Live, inbox: d.Inbox, files: d.Attachments, tokens: d.Tokens, hooks: d.Webhooks, people: d.People, signInURL: d.SignInURL, log: app.Logger("tracker"), now: time.Now,
 		md: markdown.New(markdown.WithReferences(markdown.Reference{Pattern: taskKeyPattern})),
 	}
 	if d.DB == nil {
@@ -136,7 +140,7 @@ func New(app *core.App, d Deps) *Tracker {
 		app.AddError(errors.New("tracker: Deps.Authz is required"))
 	}
 	if d.People == nil {
-		app.AddError(errors.New("tracker: Deps.People is required (tracker.LocalPeople(users) for tegel's local users)"))
+		app.AddError(errors.New("tracker: Deps.People is required (tracker.UserPeople(users) for tegel's users)"))
 	}
 	if d.API != nil {
 		t.registerAPI(d.API)

@@ -25,7 +25,7 @@ import (
 // deadline.
 const smallPool, callers = 2, 8
 
-// poolPeople reads through the pool like LocalPeople does.
+// poolPeople reads through the pool like UserPeople does.
 type poolPeople struct {
 	db *db.DB
 	fakePeople

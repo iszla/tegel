@@ -61,6 +61,9 @@ type Deps struct {
 	Keys    *keyring.Keyring
 	Tenants *tenant.Resolver
 	Authors Authors
+	// SignInURL is where the editor sends people to sign in, with return_to
+	// (users.SignInURL()). Empty: it asks for a username and password.
+	SignInURL string
 }
 
 // Blog is the wired blog.
@@ -70,9 +73,11 @@ type Blog struct {
 	images   *Images
 	previews *previews
 	authors  Authors
-	pages    *ssr.Pages
-	log      *slog.Logger
-	now      func() time.Time
+	// signInURL is Deps.SignInURL.
+	signInURL string
+	pages     *ssr.Pages
+	log       *slog.Logger
+	now       func() time.Time
 }
 
 // New wires the blog: public pages under the prefix, the editor API under
@@ -80,10 +85,10 @@ type Blog struct {
 func New(app *core.App, d Deps) *Blog {
 	b := &Blog{
 		cfg:     Config{Prefix: "/blog", Title: "Blog", PageSize: 10, DateFormat: "2 January 2006"},
-		authors: d.Authors,
-		pages:   d.Pages,
-		log:     app.Logger("blog"),
-		now:     time.Now,
+		authors: d.Authors, signInURL: d.SignInURL,
+		pages: d.Pages,
+		log:   app.Logger("blog"),
+		now:   time.Now,
 	}
 	_ = app.Bind("blog", &b.cfg) // errors are reported by app.Start
 	b.posts = &Posts{db: d.DB, now: b.now, imagePrefix: b.cfg.Prefix + "/images/", log: b.log}

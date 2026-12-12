@@ -59,7 +59,7 @@ func (f fakePeople) Get(_ context.Context, ids []string) (map[string]tracker.Per
 	return out, nil
 }
 
-// Search finds everyone whose name contains q, like LocalPeople: users,
+// Search finds everyone whose name contains q, like UserPeople: users,
 // not members of a tenant.
 func (f fakePeople) Search(_ context.Context, q string, limit int) ([]tracker.Person, error) {
 	out := []tracker.Person{}

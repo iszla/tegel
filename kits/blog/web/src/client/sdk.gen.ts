@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { BlogCreatePostData, BlogCreatePostErrors, BlogCreatePostResponses, BlogDeletePostData, BlogDeletePostErrors, BlogDeletePostResponses, BlogGetPostData, BlogGetPostErrors, BlogGetPostResponses, BlogListImagesData, BlogListImagesErrors, BlogListImagesResponses, BlogListPostsData, BlogListPostsErrors, BlogListPostsResponses, BlogMeData, BlogMeErrors, BlogMeResponses, BlogPreviewPostData, BlogPreviewPostErrors, BlogPreviewPostResponses, BlogPublishPostData, BlogPublishPostErrors, BlogPublishPostResponses, BlogUnpublishPostData, BlogUnpublishPostErrors, BlogUnpublishPostResponses, BlogUpdatePostData, BlogUpdatePostErrors, BlogUpdatePostResponses } from './types.gen';
+import type { BlogCreatePostData, BlogCreatePostErrors, BlogCreatePostResponses, BlogDeletePostData, BlogDeletePostErrors, BlogDeletePostResponses, BlogGetPostData, BlogGetPostErrors, BlogGetPostResponses, BlogListImagesData, BlogListImagesErrors, BlogListImagesResponses, BlogListPostsData, BlogListPostsErrors, BlogListPostsResponses, BlogMeData, BlogMeErrors, BlogMeResponses, BlogPreviewPostData, BlogPreviewPostErrors, BlogPreviewPostResponses, BlogPublishPostData, BlogPublishPostErrors, BlogPublishPostResponses, BlogSignInData, BlogSignInErrors, BlogSignInResponses, BlogUnpublishPostData, BlogUnpublishPostErrors, BlogUnpublishPostResponses, BlogUpdatePostData, BlogUpdatePostErrors, BlogUpdatePostResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
   /**
@@ -88,3 +88,8 @@ export const blogPublishPost = <ThrowOnError extends boolean = false>(options: O
  * Take a post off the blog (editors)
  */
 export const blogUnpublishPost = <ThrowOnError extends boolean = false>(options: Options<BlogUnpublishPostData, ThrowOnError>): RequestResult<BlogUnpublishPostResponses, BlogUnpublishPostErrors, ThrowOnError> => (options.client ?? client).post<BlogUnpublishPostResponses, BlogUnpublishPostErrors, ThrowOnError>({ url: '/api/blog/posts/{id}/unpublish', ...options });
+
+/**
+ * How to sign in (public)
+ */
+export const blogSignIn = <ThrowOnError extends boolean = false>(options?: Options<BlogSignInData, ThrowOnError>): RequestResult<BlogSignInResponses, BlogSignInErrors, ThrowOnError> => (options?.client ?? client).get<BlogSignInResponses, BlogSignInErrors, ThrowOnError>({ url: '/api/blog/signin', ...options });

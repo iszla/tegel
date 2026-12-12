@@ -1693,6 +1693,19 @@
         ],
         "type": "object"
       },
+      "SignInDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "description": "where to go to sign in, with return_to; empty: post username and password to /auth/login",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": "object"
+      },
       "SizeDTO": {
         "additionalProperties": false,
         "properties": {
@@ -4842,6 +4855,37 @@
           }
         },
         "summary": "Planned against delivered for the last periods with a start record",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/signin": {
+      "get": {
+        "operationId": "trackerSignIn",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "How to sign in (public)",
         "tags": [
           "tracker"
         ]

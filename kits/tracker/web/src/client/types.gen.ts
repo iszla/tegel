@@ -660,6 +660,13 @@ export type SecretOutBody = {
   value: string;
 };
 
+export type SignInDto = {
+  /**
+   * where to go to sign in, with return_to; empty: post username and password to /auth/login
+   */
+  url: string;
+};
+
 export type SizeDto = {
   id: string;
   value: number;
@@ -2653,6 +2660,31 @@ export type TrackerReportPlannedResponses = {
 };
 
 export type TrackerReportPlannedResponse = TrackerReportPlannedResponses[keyof TrackerReportPlannedResponses];
+
+export type TrackerSignInData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/tracker/signin';
+};
+
+export type TrackerSignInErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerSignInError = TrackerSignInErrors[keyof TrackerSignInErrors];
+
+export type TrackerSignInResponses = {
+  /**
+   * OK
+   */
+  200: SignInDto;
+};
+
+export type TrackerSignInResponse = TrackerSignInResponses[keyof TrackerSignInResponses];
 
 export type TrackerSizesData = {
   body?: never;

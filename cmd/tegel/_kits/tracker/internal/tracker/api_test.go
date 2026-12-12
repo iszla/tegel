@@ -79,7 +79,7 @@ func startAPI(t *testing.T) api {
 	auth.New(app, tokens, bearer{})
 	az := authz.New(app, d)
 	ib := inbox.New(app, d, az)
-	tracker.New(app, tracker.Deps{DB: d, Authz: az, Inbox: ib, Tokens: tokens, Attachments: storage.New(app).Dir("attachments"), People: fakePeople{"olle": "Olle", "anna": "Anna", "eve": "Eve"}, API: openapi.New(app)})
+	tracker.New(app, tracker.Deps{DB: d, Authz: az, Inbox: ib, Tokens: tokens, Attachments: storage.New(app).Dir("attachments"), People: fakePeople{"olle": "Olle", "anna": "Anna", "eve": "Eve"}, SignInURL: "/auth/login", API: openapi.New(app)})
 	srv := tegeltest.Start(t, app)
 	ctx := tenant.With(context.Background(), "default")
 	for _, u := range []string{"olle", "anna"} {
@@ -353,5 +353,14 @@ func TestAPI(t *testing.T) {
 	}
 	if s := a.do(http.MethodPost, "/api/tracker/tasks/query", "anna", map[string]any{}, &found); s != 200 || len(found) != 1 || found[0].Key != "SEC-1" {
 		t.Fatalf("after archive %d %+v", s, found)
+	}
+}
+
+// The app asks, before anyone is signed in, whether to show a password
+// form or send people to the OpenID provider.
+func TestSignInIsPublic(t *testing.T) {
+	var got tracker.SignInDTO
+	if s := startAPI(t).do(http.MethodGet, "/api/tracker/signin", "", nil, &got); s != http.StatusOK || got.URL != "/auth/login" {
+		t.Fatalf("%d %+v", s, got)
 	}
 }

@@ -190,6 +190,14 @@ export const api = {
   members: () => unwrap(sdk.trackerMembers()),
   addMember: (id: string) => unwrap(sdk.trackerAddMember({ body: { id } })),
   removeMember: (id: string) => unwrap(sdk.trackerRemoveMember({ path: { id } })),
+  // Where to sign in with the OpenID provider, coming back to this page;
+  // "" when the service has its own usernames and passwords.
+  signInUrl: async (): Promise<string> => {
+    const { url } = await unwrap(sdk.trackerSignIn());
+    if (!url) return "";
+    const { pathname, search } = window.location;
+    return prefix + url + "?return_to=" + encodeURIComponent(pathname + search);
+  },
   signIn: async (username: string, password: string) => {
     const res = await fetch(prefix + "/auth/login", {
       method: "POST",

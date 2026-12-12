@@ -12,3 +12,4 @@
 .blog-toolbar button[aria-pressed="true"] { font-weight: 700; outline: 2px solid currentColor; }
 .blog-body-editor .tiptap { min-height: 16rem; border: 1px solid #d1d9e0; padding: 0.5rem 1rem; }
 .blog-body-editor img { max-width: 100%; }
+.blog-signin-link { display: inline-block; padding: 0.4rem 1rem; border: 1px solid currentColor; border-radius: 6px; text-decoration: none; }
