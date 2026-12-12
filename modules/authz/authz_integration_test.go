@@ -6,9 +6,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"slices"
 	"sync"
 	"testing"
+
+	"github.com/go-chi/chi/v5"
 
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/authz"
@@ -87,5 +90,35 @@ func TestPostgresConcurrentOwnerRemovalsKeepAnOwner(t *testing.T) {
 		if grants, err := az.Grants(ctx, authz.GrantFilter{Role: authz.Owner}); err != nil || len(grants) == 0 {
 			t.Fatalf("round %d: no owner left: %v", round, err)
 		}
+	}
+}
+
+// A browser's first requests arrive together: the user joins once, and all
+// of them succeed.
+func TestAutoJoinConcurrentlyOnPostgres(t *testing.T) {
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_URL="+containers.Postgres(t), "TEGEL_AUTHZ_AUTO_JOIN_TENANTS=acme"))
+	d := postgres.New(app)
+	migrate.New(app, d, migrate.MustMerge(authz.Migrations))
+	app.Use(tenantFromHeader)
+	auth.New(app, bearer{})
+	az := authz.New(app, d)
+	app.Routes(func(r chi.Router) {
+		r.Get("/", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	})
+	srv := tegeltest.Start(t, app)
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Go(func() {
+			req := srv.NewRequest(http.MethodGet, "/", nil)
+			req.Header.Set("Authorization", "Bearer anna")
+			req.Header.Set("X-Tenant", "acme")
+			if res := srv.Do(req); res.Status != http.StatusNoContent {
+				t.Errorf("%d %s", res.Status, res.Body)
+			}
+		})
+	}
+	wg.Wait()
+	if members, err := az.Members(acme); err != nil || !slices.Equal(members, []string{"anna"}) {
+		t.Fatalf("members %v %v", members, err)
 	}
 }

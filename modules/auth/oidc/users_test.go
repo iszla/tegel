@@ -9,8 +9,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/iszla/tegel/core"
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/auth/oidc"
+	"github.com/iszla/tegel/modules/db"
 	"github.com/iszla/tegel/modules/db/sqlite"
 	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/session"
@@ -23,18 +25,23 @@ var _ auth.Directory = (*oidc.OIDC)(nil)
 // setupUsers is setup with the user store and its subject check.
 func setupUsers(t *testing.T, env ...string) (*app, *oidc.OIDC) {
 	t.Helper()
+	open := func(a *core.App) *db.DB { return sqlite.New(a) }
+	return setupUsersOn(t, open, append([]string{"TEGEL_DB_PATH=" + filepath.Join(t.TempDir(), "test.db")}, env...)...)
+}
+
+func setupUsersOn(t *testing.T, open func(*core.App) *db.DB, env ...string) (*app, *oidc.OIDC) {
+	t.Helper()
 	p := newIDP(t)
 	a := tegeltest.New(t, tegeltest.WithEnv(append([]string{
-		"TEGEL_DB_PATH=" + filepath.Join(t.TempDir(), "test.db"),
 		"TEGEL_OIDC_ISSUER=" + p.URL,
 		"TEGEL_OIDC_CLIENT_ID=shop",
 		"TEGEL_OIDC_ROLES_CLAIM=realm_access.roles",
 	}, env...)...))
-	db := sqlite.New(a)
-	migrate.New(a, db, oidc.Migrations)
+	database := open(a)
+	migrate.New(a, database, oidc.Migrations)
 	tenant.New(a)
 	sm := session.New(a)
-	users := oidc.New(a, oidc.WithSession(sm), oidc.WithUserStore(db))
+	users := oidc.New(a, oidc.WithSession(sm), oidc.WithUserStore(database))
 	au := auth.New(a, auth.Session(sm), users.Bearer())
 	au.CheckSubjects(users.Active)
 	a.Routes(func(r chi.Router) { r.With(au.Require()).Get("/me", whoami) })

@@ -34,6 +34,22 @@ Tokens never reach the browser; it only holds the HttpOnly session cookie. This 
 - Logout is a `POST`, so it is protected by session's CSRF check. A link on another site can't log users out.
 - The session keeps the principal from the login, roles included. Roles removed or users deprovisioned at the provider keep working until the session ends (`session.max_lifetime`, 30 days by default; idle sessions after `idle_timeout`). The module doesn't re-check the provider. Set a shorter `max_lifetime` when revocation at the provider must take effect sooner, or end sessions yourself with `sm.DestroyOwner(ctx, sub, nil)`.
 
+## Users
+
+An OpenID provider doesn't tell a service who its users are, only who just signed in. `WithUserStore(db)` keeps that (table `tegel_oidc_users`, from `oidc.Migrations`), so names can be shown next to what people did:
+
+```go
+users := oidc.New(app, oidc.WithSession(sm), oidc.WithUserStore(db))
+a := auth.New(app, auth.Session(sm))
+a.CheckSubjects(users.Active)
+```
+
+- Each browser sign-in stores the user's ID (`sub`), username, name, email and roles as the provider gives them then. Someone who has never signed in isn't known.
+- `users` is an `auth.Directory`: `People(ctx, ids)`, `SearchPeople(ctx, q, limit)` (name and username, any case) and `SignInURL()`. `Get` and `Users` return everything stored.
+- `Active` drops the roles missing at the latest sign-in from older sessions and API tokens. Someone removed at the provider keeps an open session until it ends (see above) and their API tokens until you revoke them (`Tokens.RevokeAll`).
+- Calling the API with a bearer token doesn't record anyone.
+- `app users list` shows who has signed in and their IDs, e.g. for `app authz grant-owner`.
+
 ## Bearer tokens
 
 `o.Bearer()` validates JWT access tokens against the provider's signing keys (JWKS, cached; a token with an unknown key ID refetches it, at most every 10 seconds, and a failed fetch answers 503): issuer, audience (`audience`, default `client_id`), expiry and signature. ID tokens are refused even when their audience matches: they carry `nonce`, `at_hash` or `c_hash` (or Keycloak's `typ: ID`), and an ID token only proves a login to the client. The ID token from the login flow stays in the session for `id_token_hint` at logout. Bearer tokens that aren't JWTs are left to other authenticators, such as `auth.NewTokens`. For bearer-only APIs, leave out `WithSession` and set `issuer` and `audience`.
@@ -46,6 +62,7 @@ Tokens never reach the browser; it only holds the HttpOnly session cookie. This 
 | `Name` | `name`, else `preferred_username`, else `email` |
 | `Roles` | the array at `roles_claim` (a dot path: `roles`, `groups`, `realm_access.roles`, …) |
 | `Attrs["email"]` | `email` |
+| `Attrs["username"]` | `preferred_username` |
 
 ## Provider availability
 
@@ -58,7 +75,7 @@ Discovery runs at start. If the provider is unreachable, the app still starts wi
 | `issuer` | | required |
 | `client_id`, `client_secret` | | `client_id` is required for the login flow |
 | `scopes` | `openid profile email` | |
-| `redirect_url` | derived from the request | must match the provider's registered redirect URI. Behind a proxy, `X-Forwarded-Proto: https` is honoured |
+| `redirect_url` | derived from the request | must match the provider's registered redirect URI. Behind a proxy, `X-Forwarded-Proto: https` is honoured. In tenant path mode the derived URL is `/<tenant>/auth/callback`: register one per tenant and leave this empty |
 | `audience` | `client_id` | `aud` required in bearer tokens |
 | `roles_claim` | `roles` | `WithRolesClaim` |
 | `login_path`, `callback_path`, `logout_path` | `/auth/login`, `/auth/callback`, `/auth/logout` | |

@@ -54,7 +54,7 @@ err := database.Tx(ctx, func(tx *sql.Tx) error {
 
 ## Zero-config behaviour
 
-- Tables `tegel_authz_*`, on SQLite or Postgres and all keyed by tenant, come from `authz.Migrations` (`migrations/V1__authz_init.sql`), which `tegel` copies into the service's `migrations/`; the module checks them at start.
+- Tables `tegel_authz_*`, on SQLite or Postgres and all keyed by tenant, come from `authz.Migrations` (`migrations/`), which `tegel` copies into the service's `migrations/`; the module checks them at start.
 - Management methods take the tenant from ctx (`tenant.From`, which panics without one).
 - No bootstrap: nobody owns a tenant until you grant it.
 - **Audit** (with `WithAudit`): every change is recorded as `authz.<what>` with the target subject, and as actor the subject of the principal in ctx (`user:<id>`, `app:<id>`), or `system` without one (commands, jobs). authz sets the actor itself, so `audit.WithActor` isn't needed for its events.
@@ -66,3 +66,4 @@ err := database.Tx(ctx, func(tx *sql.Tx) error {
 |---|---|---|
 | `bootstrap_role` | (none; `WithBootstrapRole` sets a default) | an `auth` role, e.g. `admin`. The first user with it to use a tenant that has no owner becomes a member and owner there. Happens once per tenant, as the request starts (before the handler, so never inside its transaction); later admins are granted explicitly. |
 | `bootstrap_tenants` | `[default]` | the tenants where the bootstrap may happen. The default is the single-mode tenant, so in `host` and `path` mode an admin of one tenant can't take over a new one by visiting it first. List a tenant here only until its owner exists; otherwise grant the first owner explicitly. |
+| `auto_join_tenants` | `[]` | tenants every signed-in user joins as an ordinary member the first time they use them, with whatever `group:everyone` is granted there. For services where the sign-in itself decides who gets in, such as an OpenID provider that only lets chosen people use the app. Don't list a tenant when anyone can register. Happens once per user and tenant, so removing a member sticks. |

@@ -81,4 +81,5 @@ huma.Register(api, sec.Protect(huma.Operation{Method: http.MethodGet, Path: "/ap
 ## Not here (yet)
 
 - Password users, hashing and first-run admin bootstrap: `auth/local`.
+- Who the users are, whichever module signs them in: `auth.Directory` (`People`, `SearchPeople`, `SignInURL`), implemented by `auth/local` and `auth/oidc`. Take it instead of either module in code that shows or picks people.
 - OIDC: `auth/oidc`.
