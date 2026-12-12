@@ -175,11 +175,13 @@ export const api = {
 export const leaf = (field: string, ...values: string[]): Filter => ({ field, values });
 export const and = (...children: Filter[]): Filter => ({ op: "and", children });
 
+// What a status counts as. Not the names of the statuses a tracker starts
+// with: several statuses can count as the same.
 export const categoryLabel: Record<Category, MessageDescriptor> = {
-  todo: msg`To do`,
-  in_progress: msg`In progress`,
-  blocked: msg`Blocked`,
-  done: msg`Done`,
+  todo: msg`Not started`,
+  in_progress: msg`Under way`,
+  blocked: msg`Held up`,
+  done: msg`Finished`,
 };
 
 // newStatusId makes an id for a status from its name, "Väntar på kund" →

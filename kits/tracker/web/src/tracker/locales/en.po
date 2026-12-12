@@ -17,7 +17,7 @@ msgid "“{0}” changes from “{before}” to “{after}”"
 msgstr "“{0}” changes from “{before}” to “{after}”"
 
 #. placeholder {0}: empty.name
-#: src/tracker/BoardSettings.tsx:60
+#: src/tracker/BoardSettings.tsx:115
 msgid "“{0}” has no status. Give it one, or remove the column."
 msgstr "“{0}” has no status. Give it one, or remove the column."
 
@@ -26,8 +26,8 @@ msgid "(hidden)"
 msgstr "(hidden)"
 
 #: src/tracker/Board.tsx:230
-msgid "(other)"
-msgstr "(other)"
+msgid "(not on the board)"
+msgstr "(not on the board)"
 
 #. placeholder {0}: tenth(n)
 #: src/tracker/words.ts:20
@@ -77,7 +77,7 @@ msgid "{0, plural, one {point} other {points}}"
 msgstr "{0, plural, one {point} other {points}}"
 
 #. placeholder {0}: s.name
-#: src/tracker/BoardSettings.tsx:213
+#: src/tracker/BoardSettings.tsx:220
 msgid "{0} (moves from {other})"
 msgstr "{0} (moves from {other})"
 
@@ -198,14 +198,6 @@ msgstr "85% of the tasks"
 msgid "a field that is gone"
 msgstr "a field that is gone"
 
-#: src/tracker/BoardSettings.tsx:206
-msgid "A new status"
-msgstr "A new status"
-
-#: src/tracker/BoardSettings.tsx:232
-msgid "A new status can be used in all projects."
-msgstr "A new status can be used in all projects."
-
 #: src/tracker/Settings.tsx:990
 msgid "A number per task"
 msgstr "A number per task"
@@ -257,8 +249,8 @@ msgid "Add {0} to {1}"
 msgstr "Add {0} to {1}"
 
 #. placeholder {0}: s.name
-#: src/tracker/BoardSettings.tsx:246
-#: src/tracker/BoardSettings.tsx:247
+#: src/tracker/BoardSettings.tsx:236
+#: src/tracker/BoardSettings.tsx:236
 msgid "Add a column for {0}"
 msgstr "Add a column for {0}"
 
@@ -287,7 +279,7 @@ msgstr "Add a period"
 msgid "Add a size"
 msgstr "Add a size"
 
-#: src/tracker/BoardSettings.tsx:204
+#: src/tracker/BoardSettings.tsx:212
 msgid "Add a status"
 msgstr "Add a status"
 
@@ -299,7 +291,7 @@ msgstr "Add a web link"
 msgid "Add an epic"
 msgstr "Add an epic"
 
-#: src/tracker/BoardSettings.tsx:228
+#: src/tracker/BoardSettings.tsx:247
 msgid "Add column"
 msgstr "Add column"
 
@@ -348,8 +340,8 @@ msgid "All"
 msgstr "All"
 
 #: src/tracker/Settings.tsx:312
-msgid "All its tasks, from now on. Reports about the past keep the old category."
-msgstr "All its tasks, from now on. Reports about the past keep the old category."
+msgid "All its tasks, from now on. Reports about the past stay as they are."
+msgstr "All its tasks, from now on. Reports about the past stay as they are."
 
 #: src/tracker/Reports.tsx:82
 #: src/tracker/Roadmap.tsx:170
@@ -358,8 +350,8 @@ msgid "All projects"
 msgstr "All projects"
 
 #: src/tracker/Settings.tsx:237
-msgid "All projects have the same statuses. Each belongs to a category, which is what progress and reports go by. Boards choose their own columns."
-msgstr "All projects have the same statuses. Each belongs to a category, which is what progress and reports go by. Boards choose their own columns."
+msgid "All projects have the same statuses. What each counts as is what progress and reports go by, and several can count as the same. Boards choose their own columns."
+msgstr "All projects have the same statuses. What each counts as is what progress and reports go by, and several can count as the same. Boards choose their own columns."
 
 #: src/tracker/Reports.tsx:76
 msgid "All projects you can see"
@@ -491,7 +483,6 @@ msgstr "Backlog"
 msgid "Belongs to"
 msgstr "Belongs to"
 
-#: src/tracker/api.ts:181
 #: src/tracker/Home.tsx:81
 #: src/tracker/Reports.tsx:29
 #: src/tracker/Reports.tsx:474
@@ -555,19 +546,19 @@ msgstr "Burn-up"
 
 #: src/tracker/Board.tsx:20
 #: src/tracker/Boards.tsx:11
-#: src/tracker/BoardSettings.tsx:267
+#: src/tracker/BoardSettings.tsx:266
 msgid "By assignee"
 msgstr "By assignee"
 
 #: src/tracker/Board.tsx:20
 #: src/tracker/Boards.tsx:11
-#: src/tracker/BoardSettings.tsx:270
+#: src/tracker/BoardSettings.tsx:269
 msgid "By parent"
 msgstr "By parent"
 
 #: src/tracker/Board.tsx:20
 #: src/tracker/Boards.tsx:11
-#: src/tracker/BoardSettings.tsx:273
+#: src/tracker/BoardSettings.tsx:272
 msgid "By type"
 msgstr "By type"
 
@@ -604,23 +595,9 @@ msgstr "Capacity, as a guide"
 msgid "Card fields"
 msgstr "Card fields"
 
-#: src/tracker/Settings.tsx:272
-#: src/tracker/Settings.tsx:339
-msgid "Category"
-msgstr "Category"
-
-#. placeholder {0}: s.name
-#: src/tracker/Settings.tsx:293
-msgid "Category of {0}"
-msgstr "Category of {0}"
-
-#: src/tracker/Settings.tsx:306
-msgid "Change a category"
-msgstr "Change a category"
-
 #: src/tracker/Settings.tsx:319
-msgid "Change category"
-msgstr "Change category"
+msgid "Change"
+msgstr "Change"
 
 #: src/tracker/index.ts:74
 msgid "Change in a task you follow"
@@ -629,6 +606,10 @@ msgstr "Change in a task you follow"
 #: src/tracker/Settings.tsx:1076
 msgid "Change key"
 msgstr "Change key"
+
+#: src/tracker/Settings.tsx:306
+msgid "Change what a status counts as"
+msgstr "Change what a status counts as"
 
 #: src/tracker/TaskDetail.tsx:1010
 msgid "changed {what} from {old} to {now}"
@@ -649,6 +630,10 @@ msgstr "changed the labels to {now}"
 #: src/tracker/Reports.tsx:184
 msgid "Chart"
 msgstr "Chart"
+
+#: src/tracker/BoardSettings.tsx:212
+msgid "Choose a status"
+msgstr "Choose a status"
 
 #: src/tracker/TaskList.tsx:460
 msgid "Clear"
@@ -683,12 +668,13 @@ msgstr "Close panel, clear"
 msgid "Collapse"
 msgstr "Collapse"
 
-#: src/tracker/BoardSettings.tsx:143
+#: src/tracker/BoardSettings.tsx:181
+#: src/tracker/BoardSettings.tsx:182
 msgid "Column name"
 msgstr "Column name"
 
 #: src/tracker/Boards.tsx:109
-#: src/tracker/BoardSettings.tsx:130
+#: src/tracker/BoardSettings.tsx:165
 #: src/tracker/TaskList.tsx:263
 #: src/tracker/TaskList.tsx:266
 msgid "Columns"
@@ -714,7 +700,8 @@ msgstr "Copy {label}"
 msgid "Copy now"
 msgstr "Copy now"
 
-#: src/tracker/BoardSettings.tsx:180
+#: src/tracker/Settings.tsx:272
+#: src/tracker/Settings.tsx:339
 msgid "Counts as"
 msgstr "Counts as"
 
@@ -796,7 +783,7 @@ msgstr "Day"
 msgid "Days"
 msgstr "Days"
 
-#: src/tracker/BoardSettings.tsx:284
+#: src/tracker/BoardSettings.tsx:283
 msgid "days (0: never)"
 msgstr "days (0: never)"
 
@@ -808,7 +795,7 @@ msgstr "Days from created"
 msgid "Days from started"
 msgstr "Days from started"
 
-#: src/tracker/BoardSettings.tsx:309
+#: src/tracker/BoardSettings.tsx:308
 #: src/tracker/Settings.tsx:297
 #: src/tracker/Settings.tsx:392
 #: src/tracker/Settings.tsx:469
@@ -827,11 +814,11 @@ msgstr "Delete {0}"
 msgid "Delete {0}?"
 msgstr "Delete {0}?"
 
-#: src/tracker/BoardSettings.tsx:317
+#: src/tracker/BoardSettings.tsx:316
 msgid "Delete board"
 msgstr "Delete board"
 
-#: src/tracker/BoardSettings.tsx:295
+#: src/tracker/BoardSettings.tsx:294
 msgid "Delete for everyone?"
 msgstr "Delete for everyone?"
 
@@ -872,7 +859,6 @@ msgstr "Description"
 msgid "Description (markdown; @ mentions someone)"
 msgstr "Description (markdown; @ mentions someone)"
 
-#: src/tracker/api.ts:182
 #: src/tracker/Reports.tsx:28
 #: src/tracker/Reports.tsx:299
 #: src/tracker/Reports.tsx:314
@@ -898,6 +884,10 @@ msgstr "Drag a bar or its ends to change dates."
 #: src/tracker/Planning.tsx:267
 msgid "Drag tasks here from the backlog"
 msgstr "Drag tasks here from the backlog"
+
+#: src/tracker/BoardSettings.tsx:174
+msgid "Drag to move"
+msgstr "Drag to move"
 
 #: src/tracker/Attachments.tsx:115
 msgid "Drop files here."
@@ -929,6 +919,10 @@ msgstr "Due date of {0}"
 #: src/tracker/TaskLinks.tsx:14
 msgid "duplicates"
 msgstr "duplicates"
+
+#: src/tracker/BoardSettings.tsx:168
+msgid "Each column shows the tasks with its statuses. The topmost is furthest to the left; drag to change the order."
+msgstr "Each column shows the tasks with its statuses. The topmost is furthest to the left; drag to change the order."
 
 #: src/tracker/Reports.tsx:404
 msgid "Each dot is a task, on the day it was first done. The higher up, the more days since it was created: how long somebody waited for it."
@@ -1052,6 +1046,7 @@ msgstr "Filter by text"
 msgid "Filter the backlog"
 msgstr "Filter the backlog"
 
+#: src/tracker/api.ts:184
 #: src/tracker/Reports.tsx:359
 #: src/tracker/Reports.tsx:396
 msgid "Finished"
@@ -1086,10 +1081,6 @@ msgstr "From"
 #: src/tracker/Reports.tsx:394
 msgid "from created to done"
 msgstr "from created to done"
-
-#: src/tracker/BoardSettings.tsx:133
-msgid "From left to right. Each column shows the tasks with its statuses."
-msgstr "From left to right. Each column shows the tasks with its statuses."
 
 #: src/tracker/Reports.tsx:394
 msgid "from started to done"
@@ -1129,7 +1120,11 @@ msgstr "Group name"
 msgid "Half are done within"
 msgstr "Half are done within"
 
-#: src/tracker/BoardSettings.tsx:279
+#: src/tracker/api.ts:183
+msgid "Held up"
+msgstr "Held up"
+
+#: src/tracker/BoardSettings.tsx:278
 msgid "Hide done tasks after"
 msgstr "Hide done tasks after"
 
@@ -1181,11 +1176,10 @@ msgstr "in a blocked status"
 msgid "In a usual week"
 msgstr "In a usual week"
 
-#: src/tracker/BoardSettings.tsx:238
+#: src/tracker/BoardSettings.tsx:232
 msgid "In no column. Tasks with these are shown last, in a column of their own:"
 msgstr "In no column. Tasks with these are shown last, in a column of their own:"
 
-#: src/tracker/api.ts:180
 #: src/tracker/Home.tsx:81
 #: src/tracker/Reports.tsx:30
 #: src/tracker/Reports.tsx:473
@@ -1221,7 +1215,7 @@ msgstr "is blocked by"
 msgid "is duplicated by"
 msgstr "is duplicated by"
 
-#: src/tracker/BoardSettings.tsx:312
+#: src/tracker/BoardSettings.tsx:311
 #: src/tracker/Settings.tsx:720
 msgid "Keep"
 msgstr "Keep"
@@ -1359,6 +1353,10 @@ msgstr "Lowercase letters, digits and hyphens"
 msgid "Make public"
 msgstr "Make public"
 
+#: src/tracker/BoardSettings.tsx:251
+msgid "Manage statuses"
+msgstr "Manage statuses"
+
 #: src/tracker/MarkdownInput.tsx:74
 msgid "Markdown"
 msgstr "Markdown"
@@ -1392,22 +1390,9 @@ msgid "Most are done within"
 msgstr "Most are done within"
 
 #. placeholder {0}: c.name
-#: src/tracker/BoardSettings.tsx:147
-msgid "Move {0} left"
-msgstr "Move {0} left"
-
-#. placeholder {0}: c.name
-#: src/tracker/BoardSettings.tsx:153
-msgid "Move {0} right"
-msgstr "Move {0} right"
-
-#: src/tracker/BoardSettings.tsx:147
-msgid "Move left"
-msgstr "Move left"
-
-#: src/tracker/BoardSettings.tsx:154
-msgid "Move right"
-msgstr "Move right"
+#: src/tracker/BoardSettings.tsx:174
+msgid "Move {0}: drag, or use the arrow keys"
+msgstr "Move {0}: drag, or use the arrow keys"
 
 #: src/tracker/TaskDetail.tsx:991
 msgid "moved this to the top level"
@@ -1430,7 +1415,7 @@ msgstr "My tasks"
 msgid "My week"
 msgstr "My week"
 
-#: src/tracker/BoardSettings.tsx:105
+#: src/tracker/BoardSettings.tsx:140
 #: src/tracker/Settings.tsx:133
 #: src/tracker/Settings.tsx:442
 #: src/tracker/Settings.tsx:785
@@ -1452,7 +1437,6 @@ msgstr "Name of {0}"
 msgid "Name of the view"
 msgstr "Name of the view"
 
-#: src/tracker/BoardSettings.tsx:142
 #: src/tracker/Settings.tsx:256
 msgid "Name, such as In review"
 msgstr "Name, such as In review"
@@ -1485,10 +1469,6 @@ msgstr "New secret"
 #: src/tracker/Settings.tsx:242
 msgid "New status"
 msgstr "New status"
-
-#: src/tracker/BoardSettings.tsx:178
-msgid "New status, counts as"
-msgstr "New status, counts as"
 
 #: src/tracker/CreateTask.tsx:100
 #: src/tracker/index.ts:52
@@ -1558,7 +1538,7 @@ msgstr "No estimates"
 msgid "No finished work in earlier periods to compare with"
 msgstr "No finished work in earlier periods to compare with"
 
-#: src/tracker/BoardSettings.tsx:264
+#: src/tracker/BoardSettings.tsx:263
 msgid "No grouping"
 msgstr "No grouping"
 
@@ -1647,6 +1627,10 @@ msgstr "None picked: every project, private ones too"
 #: src/tracker/Settings.tsx:1383
 msgid "None picked: every type"
 msgstr "None picked: every type"
+
+#: src/tracker/api.ts:181
+msgid "Not started"
+msgstr "Not started"
 
 #: src/tracker/Settings.tsx:951
 msgid "Note"
@@ -1930,7 +1914,7 @@ msgstr "Progress counts the tasks"
 msgid "Project"
 msgstr "Project"
 
-#: src/tracker/BoardSettings.tsx:111
+#: src/tracker/BoardSettings.tsx:146
 #: src/tracker/index.ts:60
 #: src/tracker/index.ts:69
 #: src/tracker/Settings.tsx:117
@@ -1984,12 +1968,12 @@ msgstr "Remove {0}"
 msgid "Remove {l}"
 msgstr "Remove {l}"
 
-#: src/tracker/BoardSettings.tsx:164
+#: src/tracker/BoardSettings.tsx:190
 msgid "Remove column"
 msgstr "Remove column"
 
 #. placeholder {0}: c.name
-#: src/tracker/BoardSettings.tsx:163
+#: src/tracker/BoardSettings.tsx:189
 msgid "Remove column {0}"
 msgstr "Remove column {0}"
 
@@ -2083,7 +2067,7 @@ msgstr "Role to give"
 
 #: src/tracker/Board.tsx:194
 #: src/tracker/Boards.tsx:112
-#: src/tracker/BoardSettings.tsx:260
+#: src/tracker/BoardSettings.tsx:259
 msgid "Rows"
 msgstr "Rows"
 
@@ -2093,7 +2077,7 @@ msgstr "Rows"
 msgid "Save"
 msgstr "Save"
 
-#: src/tracker/BoardSettings.tsx:290
+#: src/tracker/BoardSettings.tsx:289
 msgid "Save board"
 msgstr "Save board"
 
@@ -2229,7 +2213,7 @@ msgstr "State"
 msgid "Status"
 msgstr "Status"
 
-#: src/tracker/BoardSettings.tsx:200
+#: src/tracker/BoardSettings.tsx:210
 msgid "Status for the column"
 msgstr "Status for the column"
 
@@ -2264,7 +2248,7 @@ msgid "Take {0} out of {1}"
 msgstr "Take {0} out of {1}"
 
 #. placeholder {0}: s.name
-#: src/tracker/BoardSettings.tsx:189
+#: src/tracker/BoardSettings.tsx:203
 msgid "Take {0} out of the column"
 msgstr "Take {0} out of the column"
 
@@ -2405,12 +2389,6 @@ msgstr "the start"
 msgid "the status"
 msgstr "the status"
 
-#. placeholder {0}: s.name
-#. placeholder {1}: other.name
-#: src/tracker/BoardSettings.tsx:64
-msgid "The status “{0}” is in the column “{1}”. Choose another name, or move the status here."
-msgstr "The status “{0}” is in the column “{1}”. Choose another name, or move the status here."
-
 #: src/tracker/TaskDetail.tsx:953
 msgid "the title"
 msgstr "the title"
@@ -2423,7 +2401,7 @@ msgstr "the type"
 msgid "These projects have no custom fields."
 msgstr "These projects have no custom fields."
 
-#: src/tracker/BoardSettings.tsx:124
+#: src/tracker/BoardSettings.tsx:159
 msgid "This board has a custom filter, set through the API."
 msgstr "This board has a custom filter, set through the API."
 
@@ -2481,7 +2459,6 @@ msgstr "Title, such as Design"
 msgid "To"
 msgstr "To"
 
-#: src/tracker/api.ts:179
 #: src/tracker/Home.tsx:81
 #: src/tracker/Reports.tsx:31
 msgid "To do"
@@ -2557,6 +2534,10 @@ msgstr "Types"
 msgid "Unassigned"
 msgstr "Unassigned"
 
+#: src/tracker/api.ts:182
+msgid "Under way"
+msgstr "Under way"
+
 #: src/tracker/TaskList.tsx:470
 msgid "Undo"
 msgstr "Undo"
@@ -2577,10 +2558,6 @@ msgstr "Updated"
 #: src/tracker/Attachments.tsx:64
 msgid "Uploading…"
 msgstr "Uploading…"
-
-#: src/tracker/BoardSettings.tsx:204
-msgid "Use another status"
-msgstr "Use another status"
 
 #: src/tracker/Reports.tsx:182
 msgid "View"
@@ -2615,6 +2592,11 @@ msgstr "week {week} of {weeks}"
 msgid "Week from"
 msgstr "Week from"
 
+#. placeholder {0}: s.name
+#: src/tracker/Settings.tsx:293
+msgid "What {0} counts as"
+msgstr "What {0} counts as"
+
 #: src/tracker/Settings.tsx:358
 msgid "What each size is worth in points, so that projects with sizes and projects with points can be added up. A change counts for every task of that size from now on."
 msgstr "What each size is worth in points, so that projects with sizes and projects with points can be added up. A change counts for every task of that size from now on."
@@ -2638,10 +2620,6 @@ msgstr "who reported it"
 #: src/tracker/Settings.tsx:539
 msgid "Who sees it"
 msgstr "Who sees it"
-
-#: src/tracker/BoardSettings.tsx:221
-msgid "Without a status the column shows nothing. Give it one, or remove it."
-msgstr "Without a status the column shows nothing. Give it one, or remove it."
 
 #: src/tracker/Reports.tsx:107
 msgid "Without planning types"

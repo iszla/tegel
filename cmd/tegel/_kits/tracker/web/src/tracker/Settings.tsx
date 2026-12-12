@@ -234,7 +234,7 @@ export function Statuses() {
     <>
       <Sec
         title={t`Statuses`}
-        text={t`All projects have the same statuses. Each belongs to a category, which is what progress and reports go by. Boards choose their own columns.`}
+        text={t`All projects have the same statuses. What each counts as is what progress and reports go by, and several can count as the same. Boards choose their own columns.`}
         error={error}
         actions={
           <button type="button" className="btn btn-primary" onClick={() => setAdding(!adding)}>
@@ -269,7 +269,7 @@ export function Statuses() {
                 <Trans>Status</Trans>
               </th>
               <th>
-                <Trans>Category</Trans>
+                <Trans>Counts as</Trans>
               </th>
               <th />
             </tr>
@@ -290,7 +290,7 @@ export function Statuses() {
                   </div>
                 </td>
                 <td>
-                  <CategorySelect value={s.category} label={t`Category of ${s.name}`} onChange={(category) => category !== s.category && setRemap({ id: s.id, category })} />
+                  <CategorySelect value={s.category} label={t`What ${s.name} counts as`} onChange={(category) => category !== s.category && setRemap({ id: s.id, category })} />
                 </td>
                 <td style={{ textAlign: "right" }}>
                   <button type="button" className="btn btn-ghost danger" onClick={() => run(async () => (await api.deleteStatus(s.id), await reload()))}>
@@ -303,20 +303,20 @@ export function Statuses() {
         </table>
       </Sec>
       {pending && remap && (
-        <Sec title={t`Change a category`} text={t`“${pending.name}” changes from “${before}” to “${after}”`}>
+        <Sec title={t`Change what a status counts as`} text={t`“${pending.name}” changes from “${before}” to “${after}”`}>
           <div className="frow">
             <span className="fl">
               <Trans>Applies to</Trans>
             </span>
             <div>
-              <Trans>All its tasks, from now on. Reports about the past keep the old category.</Trans>
+              <Trans>All its tasks, from now on. Reports about the past stay as they are.</Trans>
             </div>
           </div>
           <div className="frow">
             <span />
             <div style={{ display: "flex", gap: 8 }}>
               <button type="button" className="btn btn-primary" onClick={async () => (await save({ ...pending, category: remap.category })) && setRemap(null)}>
-                <Trans>Change category</Trans>
+                <Trans>Change</Trans>
               </button>
               <button type="button" className="btn" onClick={() => setRemap(null)}>
                 <Trans>Cancel</Trans>
@@ -329,14 +329,14 @@ export function Statuses() {
   );
 }
 
-export function CategorySelect(props: { value?: Category; name?: string; label?: string; onChange?: (c: Category) => void }) {
+function CategorySelect(props: { value?: Category; name?: string; label?: string; onChange?: (c: Category) => void }) {
   const { t } = useLingui();
   return (
     <select
       className="chip"
       name={props.name}
       value={props.value}
-      aria-label={props.label ?? t`Category`}
+      aria-label={props.label ?? t`Counts as`}
       onChange={props.onChange && ((e) => props.onChange?.(e.target.value as Category))}
     >
       {(Object.keys(categoryLabel) as Category[]).map((c) => (

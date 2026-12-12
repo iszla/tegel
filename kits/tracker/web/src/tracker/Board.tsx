@@ -223,11 +223,11 @@ export function Board({ params: { id } }: { params: Record<string, string> }) {
           return (
             <div key={col.name} className="col-head">
               <span className={`st ${statusIcon(category)}`} aria-hidden="true" />
-              {col.name}
+              {col.fallback ? (col.statuses ?? []).map((id) => statusOf.get(id)?.name ?? id).join(", ") : col.name}
               <span className="n">{n}</span>
               {col.fallback && (
                 <span className="muted" title={t`Tasks in statuses with no column of their own`}>
-                  <Trans>(other)</Trans>
+                  <Trans>(not on the board)</Trans>
                 </span>
               )}
             </div>
