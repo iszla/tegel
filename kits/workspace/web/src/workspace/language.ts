@@ -31,3 +31,9 @@ export async function showLanguage(lang: string, areas: Area[]): Promise<void> {
   i18n.activate(known);
   document.documentElement.lang = known;
 }
+
+// A language is written in itself, so its readers recognise it.
+export const languageName = (l: string): string => {
+  const name = new Intl.DisplayNames([l], { type: "language" }).of(l) ?? l;
+  return name[0].toUpperCase() + name.slice(1);
+};

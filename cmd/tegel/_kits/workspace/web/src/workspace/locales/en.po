@@ -12,21 +12,21 @@ msgstr ""
 msgid "{0}, switch company"
 msgstr "{0}, switch company"
 
-#: src/workspace/Settings.tsx:139
+#: src/workspace/Settings.tsx:134
 msgid "Accountant"
 msgstr "Accountant"
 
-#: src/workspace/Settings.tsx:243
+#: src/workspace/Settings.tsx:238
 msgid "Add"
 msgstr "Add"
 
-#: src/workspace/Settings.tsx:194
-#: src/workspace/Settings.tsx:242
+#: src/workspace/Settings.tsx:189
+#: src/workspace/Settings.tsx:237
 msgid "Add a member"
 msgstr "Add a member"
 
-#: src/workspace/Settings.tsx:90
-#: src/workspace/Settings.tsx:93
+#: src/workspace/Settings.tsx:85
+#: src/workspace/Settings.tsx:88
 msgid "Appearance"
 msgstr "Appearance"
 
@@ -38,7 +38,7 @@ msgstr "Ask one of its owners to add you."
 msgid "Cancel"
 msgstr "Cancel"
 
-#: src/workspace/Settings.tsx:246
+#: src/workspace/Settings.tsx:241
 msgid "Choose a person from the list."
 msgstr "Choose a person from the list."
 
@@ -54,27 +54,28 @@ msgstr "Close menu"
 msgid "Continue to sign in"
 msgstr "Continue to sign in"
 
-#: src/workspace/Settings.tsx:98
+#: src/workspace/Settings.tsx:93
 msgid "Dark"
 msgstr "Dark"
 
-#: src/workspace/Settings.tsx:110
+#: src/workspace/Settings.tsx:105
 msgid "For people who haven't chosen their own, and for new customers."
 msgstr "For people who haven't chosen their own, and for new customers."
 
-#: src/workspace/Settings.tsx:107
+#: src/workspace/Settings.tsx:102
 msgid "For the company"
 msgstr "For the company"
 
-#: src/workspace/Settings.tsx:75
+#: src/workspace/Settings.tsx:70
 msgid "For you"
 msgstr "For you"
 
-#: src/workspace/Settings.tsx:168
+#: src/workspace/people.tsx:11
+#: src/workspace/Settings.tsx:163
 msgid "Former user"
 msgstr "Former user"
 
-#: src/workspace/Settings.tsx:21
+#: src/workspace/Settings.tsx:16
 msgid "General"
 msgstr "General"
 
@@ -108,17 +109,17 @@ msgstr "Hello, {name}"
 msgid "Home"
 msgstr "Home"
 
-#: src/workspace/Settings.tsx:79
-#: src/workspace/Settings.tsx:82
-#: src/workspace/Settings.tsx:110
+#: src/workspace/Settings.tsx:74
+#: src/workspace/Settings.tsx:77
+#: src/workspace/Settings.tsx:105
 msgid "Language"
 msgstr "Language"
 
-#: src/workspace/Settings.tsx:97
+#: src/workspace/Settings.tsx:92
 msgid "Light"
 msgstr "Light"
 
-#: src/workspace/Settings.tsx:22
+#: src/workspace/Settings.tsx:17
 msgid "Members"
 msgstr "Members"
 
@@ -126,8 +127,8 @@ msgstr "Members"
 msgid "Menu"
 msgstr "Menu"
 
-#: src/workspace/Settings.tsx:109
-#: src/workspace/Settings.tsx:251
+#: src/workspace/Settings.tsx:104
+#: src/workspace/Settings.tsx:246
 msgid "Name"
 msgstr "Name"
 
@@ -136,12 +137,12 @@ msgstr "Name"
 msgid "New"
 msgstr "New"
 
-#: src/workspace/Settings.tsx:172
-#: src/workspace/Settings.tsx:184
+#: src/workspace/Settings.tsx:167
+#: src/workspace/Settings.tsx:179
 msgid "No role"
 msgstr "No role"
 
-#: src/workspace/Settings.tsx:276
+#: src/workspace/Settings.tsx:271
 msgid "Nobody found"
 msgstr "Nobody found"
 
@@ -157,7 +158,7 @@ msgstr "Nothing to show yet"
 msgid "Open menu"
 msgstr "Open menu"
 
-#: src/workspace/Settings.tsx:137
+#: src/workspace/Settings.tsx:132
 msgid "Owner"
 msgstr "Owner"
 
@@ -170,43 +171,43 @@ msgstr "Pages"
 msgid "Password"
 msgstr "Password"
 
-#: src/workspace/Settings.tsx:267
+#: src/workspace/Settings.tsx:262
 msgid "People"
 msgstr "People"
 
-#: src/workspace/Settings.tsx:202
+#: src/workspace/Settings.tsx:197
 msgid "Remove"
 msgstr "Remove"
 
 #. placeholder {0}: m.name
-#: src/workspace/Settings.tsx:179
+#: src/workspace/Settings.tsx:174
 msgid "Remove {0}"
 msgstr "Remove {0}"
 
 #. placeholder {0}: removing.name
-#: src/workspace/Settings.tsx:201
+#: src/workspace/Settings.tsx:196
 msgid "Remove {0}?"
 msgstr "Remove {0}?"
 
-#: src/workspace/Settings.tsx:281
+#: src/workspace/Settings.tsx:276
 msgid "Role"
 msgstr "Role"
 
 #. placeholder {0}: m.name
-#: src/workspace/Settings.tsx:171
+#: src/workspace/Settings.tsx:166
 msgid "Role of {0}"
 msgstr "Role of {0}"
 
-#: src/workspace/Settings.tsx:96
+#: src/workspace/Settings.tsx:91
 msgid "Same as the system"
 msgstr "Same as the system"
 
-#: src/workspace/Settings.tsx:124
+#: src/workspace/Settings.tsx:119
 #: src/workspace/ui.tsx:149
 msgid "Save"
 msgstr "Save"
 
-#: src/workspace/Settings.tsx:66
+#: src/workspace/Settings.tsx:61
 msgid "Saved"
 msgstr "Saved"
 
@@ -222,8 +223,8 @@ msgstr "Search"
 msgid "Search everything"
 msgstr "Search everything"
 
-#: src/workspace/Settings.tsx:28
-#: src/workspace/Settings.tsx:30
+#: src/workspace/Settings.tsx:23
+#: src/workspace/Settings.tsx:25
 #: src/workspace/Shell.tsx:23
 #: src/workspace/Shell.tsx:44
 msgid "Settings"
@@ -240,19 +241,19 @@ msgstr "Sign in"
 msgid "Sign out"
 msgstr "Sign out"
 
-#: src/workspace/Settings.tsx:251
+#: src/workspace/Settings.tsx:246
 msgid "Somebody who already has an account. If nobody is found, try the whole name."
 msgstr "Somebody who already has an account. If nobody is found, try the whole name."
 
-#: src/workspace/Settings.tsx:138
+#: src/workspace/Settings.tsx:133
 msgid "Staff"
 msgstr "Staff"
 
-#: src/workspace/Settings.tsx:84
+#: src/workspace/Settings.tsx:79
 msgid "The company's"
 msgstr "The company's"
 
-#: src/workspace/Settings.tsx:113
+#: src/workspace/Settings.tsx:108
 msgid "The reader's"
 msgstr "The reader's"
 
@@ -260,7 +261,7 @@ msgstr "The reader's"
 msgid "The server didn't answer"
 msgstr "The server didn't answer"
 
-#: src/workspace/Settings.tsx:210
+#: src/workspace/Settings.tsx:205
 msgid "They can no longer see anything of the company. What they have written stays."
 msgstr "They can no longer see anything of the company. What they have written stays."
 

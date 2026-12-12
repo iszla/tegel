@@ -1,0 +1,26 @@
+/* What only the customers kit needs; the rest is the workspace's. */
+@scope (.ws) {
+  .with-icon { display: flex; align-items: flex-start; gap: 14px; }
+  .with-icon .page-head { flex: 1; min-width: 0; }
+  .notice + .record { margin-top: 24px; }
+  .who { display: inline-flex; align-items: center; gap: 8px; }
+  .rail-own { display: contents; }
+  .contact-line { display: flex; flex-wrap: wrap; gap: 0 12px; color: var(--muted); font-size: 12.5px; font-weight: 400; }
+  .check { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; cursor: pointer; }
+  .check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+  .more summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--accent-text); }
+  .more-in { display: flex; flex-direction: column; gap: 16px; padding-top: 16px; }
+  .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .steps { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 0; margin: 0 0 20px; }
+  .steps li { display: flex; align-items: center; gap: 8px; color: var(--muted); font-weight: 500; }
+  .steps span { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: var(--surface-2); }
+  .steps .ic { width: 12px; height: 12px; }
+  .steps .on { color: var(--ink); }
+  .steps .on span { background: var(--accent); color: var(--accent-ink); }
+  .drop { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 56px 16px; border: 1.5px dashed var(--line-strong); border-radius: var(--r-lg); text-align: center; cursor: pointer; }
+  .drop > .ic { width: 24px; height: 24px; color: var(--icon); }
+  .drop.over, .drop:focus-within { border-color: var(--accent); background: var(--accent-soft); }
+  .drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .example { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .import-foot { display: flex; gap: 8px; margin-top: 20px; }
+}

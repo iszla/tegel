@@ -1,0 +1,16 @@
+id: customers
+title: Customers
+description: Companies and people with contact people, tags and your own fields, search, CSV import and export.
+requires:
+  modules: [se]
+  kits: [workspace]
+copy:
+  - internal/customers
+  - web/src/customers
+imports: ["{{.Module}}/internal/customers"]
+wire: |
+  cust := customers.New(app, ws)
+  _ = cust // other kits take it: cust.Get, cust.Hold
+area:
+  export: customers
+  from: ./customers

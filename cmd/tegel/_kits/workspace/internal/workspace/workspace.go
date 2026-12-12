@@ -119,6 +119,9 @@ func New(app *core.App, d Deps) *Workspace {
 // Allow gives a role (Staff, Accountant) a kit's permissions, for the whole
 // company. Call it from the kit's New. Each company gets a permission once,
 // so one its owner took away from the role stays away.
+//
+// Owners may do everything. Allow(Owner, …) names what nobody else may from
+// the start, so that their screens show it.
 func (w *Workspace) Allow(role string, perms ...string) {
 	w.allowed[role] = append(w.allowed[role], perms...)
 }
@@ -179,6 +182,9 @@ func (w *Workspace) ensure(ctx context.Context) error {
 	}
 	names := map[string]string{Staff: "Staff", Accountant: "Accountant"}
 	for roleID, perms := range w.allowed {
+		if roleID == Owner {
+			continue // may do everything already
+		}
 		role := authz.Role{ID: roleID, Name: names[roleID]}
 		if role.Name == "" {
 			role.Name = roleID

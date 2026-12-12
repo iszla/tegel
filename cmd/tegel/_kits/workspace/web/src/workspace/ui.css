@@ -91,7 +91,45 @@
   .av-lg { width: 28px; height: 28px; font-size: 11px; }
   .av-1 { background: #2f6feb; } .av-2 { background: #b4447e; } .av-3 { background: #1d7f6e; } .av-4 { background: #9a5b12; } .av-5 { background: #6e44d9; }
 
+  .ci { width: 24px; height: 24px; border-radius: var(--r); background: var(--surface-2); border: 1px solid var(--line); display: inline-grid; place-items: center; color: var(--icon); flex: none; }
+  .ci .ic { width: 14px; height: 14px; }
+  .ci.big { width: 44px; height: 44px; }
+  .ci.big .ic { width: 20px; height: 20px; }
+  .tags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+  .sm { font-size: 12.5px; }
+  .block-head { display: flex; align-items: center; gap: 8px; min-height: 34px; margin: 24px 0 8px; }
+  .block-head:first-child { margin-top: 0; }
+  .block-head .actions { margin-left: auto; }
+  .notice { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface-2); font-size: 13px; }
+  .notice .btn { margin-left: auto; }
+
+  /* Lists of records */
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .toolbar .input { width: auto; max-width: 100%; }
+  .toolbar .find-in { flex: 1 1 180px; max-width: 280px; }
+  .tbl { width: 100%; border-collapse: collapse; }
+  .tbl th { padding: 8px 12px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12.5px; font-weight: 600; text-align: left; white-space: nowrap; }
+  .tbl td { height: 48px; padding: 6px 12px; border-bottom: 1px solid var(--line); }
+  .tbl th:first-child, .tbl td:first-child { padding-left: 4px; }
+  .tbl .r { text-align: right; }
+  .tbl tbody tr:hover { background: var(--surface-2); }
+  .content .tbl a.row-link { display: flex; align-items: center; gap: 10px; min-height: 36px; font-weight: 500; }
+  .pages { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: var(--muted); font-size: 13px; }
+  .pages span { margin-right: auto; }
+
+  /* A record's page: what it is about, and its details to the right. */
+  .record { display: grid; gap: 28px 40px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 1100px) { .record { grid-template-columns: minmax(0, 1fr) 350px; } .record-side { border-left: 1px solid var(--line); padding-left: 24px; } }
+  .rail { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 2px 12px; margin: 0; }
+  .rail dt, .rail dd { margin: 0; padding-block: 5px; }
+  .rail dt { color: var(--muted); font-size: 13px; }
+  .rail dd { overflow-wrap: anywhere; white-space: pre-line; }
+
   /* Controls */
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+  .two > * { min-width: 0; }
+  .btn-danger { background: var(--blocked); border-color: var(--blocked); color: #fff; }
+  .btn-danger:hover { background: var(--blocked); filter: brightness(1.06); }
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: var(--r); border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font-weight: 500; font-size: 13px; cursor: pointer; white-space: nowrap; box-shadow: var(--shadow); }
   .btn:hover { background: var(--surface-2); }
   .btn:disabled { opacity: 0.6; cursor: default; }
@@ -123,10 +161,10 @@
   .dialog { width: min(480px, calc(100vw - 24px)); max-height: 84dvh; margin: 8dvh auto auto; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-pop); }
   .dialog.wide { width: min(620px, calc(100vw - 24px)); }
   .dialog::backdrop { background: rgb(16 18 22 / 0.32); }
-  .dialog header { display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 20px; border-bottom: 1px solid var(--line); }
+  .dialog header { position: sticky; top: 0; z-index: 1; background: var(--surface); display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 20px; border-bottom: 1px solid var(--line); }
   .dialog header .btn { margin-left: auto; }
   .dialog-body { display: flex; flex-direction: column; gap: 16px; padding: 16px 20px; }
-  .dialog footer { display: flex; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line); }
+  .dialog footer { position: sticky; bottom: 0; background: var(--surface); display: flex; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line); }
   .find { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 16px; border-bottom: 1px solid var(--line); }
   .find input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 16px; }
   .found { max-height: 56dvh; overflow: auto; padding-bottom: 8px; }

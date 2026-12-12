@@ -121,7 +121,7 @@ export function Dialog({ title, onClose, wide, children }: { title: ReactNode; o
 
 // FormDialog is a Dialog with a form. It stays open and says why when save
 // fails.
-export function FormDialog({ title, action, onSave, onClose, children }: { title: ReactNode; action?: ReactNode; onSave: (form: FormData) => Promise<void>; onClose: () => void; children: ReactNode }) {
+export function FormDialog({ title, action, danger, wide, onSave, onClose, children }: { title: ReactNode; action?: ReactNode; danger?: boolean; wide?: boolean; onSave: (form: FormData) => Promise<void>; onClose: () => void; children: ReactNode }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -138,14 +138,14 @@ export function FormDialog({ title, action, onSave, onClose, children }: { title
     }
   }
   return (
-    <Dialog title={title} onClose={onClose}>
+    <Dialog title={title} wide={wide} onClose={onClose}>
       <form onSubmit={submit}>
         <div className="dialog-body">
           {children}
           <Failure>{error}</Failure>
         </div>
         <footer>
-          <button type="submit" className="btn btn-primary" disabled={busy}>
+          <button type="submit" className={danger ? "btn btn-danger" : "btn btn-primary"} disabled={busy}>
             {action ?? <Trans>Save</Trans>}
           </button>
           <button type="button" className="btn btn-ghost" onClick={onClose}>

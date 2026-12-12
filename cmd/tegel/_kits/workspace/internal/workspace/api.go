@@ -157,7 +157,7 @@ func (w *Workspace) member(ctx context.Context, p *auth.Principal) (bool, error)
 	if kind, id, _ := strings.Cut(authz.SubjectOf(p), ":"); kind == "user" {
 		return w.Authz.IsMember(ctx, id)
 	}
-	perms, err := w.permissions(ctx)
+	perms, err := w.Permissions(ctx)
 	return len(perms) > 0, err
 }
 
@@ -184,7 +184,7 @@ func (w *Workspace) me(ctx context.Context) (*body[workspaceMeDTO], error) {
 	if err != nil {
 		return nil, err
 	}
-	perms, err := w.permissions(ctx)
+	perms, err := w.Permissions(ctx)
 	if err != nil {
 		return nil, err
 	}

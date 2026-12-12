@@ -286,3 +286,25 @@ func TestTenantIsolation(t *testing.T) {
 		},
 	})
 }
+
+// What only owners may do is still told to their screens, and changes
+// nothing about the owner role.
+func TestOwnersOnlyPermission(t *testing.T) {
+	e := start(t, func(ws *workspace.Workspace) {
+		ws.Allow(workspace.Owner, "a.erase")
+		ws.Allow(workspace.Staff, "a.view")
+	})
+	olle, anna := as(tenanttest.TenantA, "olle"), as(tenanttest.TenantA, "anna")
+	for user, want := range map[context.Context][]string{olle: {"a.erase", "a.view", workspace.PermAdmin}, anna: {"a.view"}} {
+		if got, err := e.ws.Permissions(user); err != nil || !slices.Equal(got, want) {
+			t.Errorf("%v, want %v (%v)", got, want, err)
+		}
+	}
+	roles, err := e.az.Roles(olle)
+	must(t, err)
+	for _, r := range roles {
+		if r.ID == workspace.Owner && slices.Contains(r.Permissions, "a.erase") {
+			t.Errorf("the owner role was written: %+v", r)
+		}
+	}
+}

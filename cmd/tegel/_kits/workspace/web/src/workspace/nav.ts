@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 
 // The workspace runs at /app, or at /<tenant>/app in tenant path mode,
 // where every call must carry the same prefix.
@@ -35,6 +35,23 @@ const subscribe = (changed: () => void) => {
 export function usePath(): string {
   const at = useSyncExternalStore(subscribe, () => window.location.pathname);
   return at.slice(BASE.length).replace(/^\/+|\/+$/g, "");
+}
+
+// useQuery is what the page's address says after the ?, such as a list's
+// filters, so a filtered list can be shared and Back works. set changes
+// some of it; an empty value is left out.
+export function useQuery(): [URLSearchParams, (change: Record<string, string>) => void] {
+  const search = useSyncExternalStore(subscribe, () => window.location.search);
+  const set = (change: Record<string, string>) => {
+    const q = new URLSearchParams(window.location.search);
+    for (const [k, v] of Object.entries(change)) {
+      if (v) q.set(k, v);
+      else q.delete(k);
+    }
+    const path = window.location.pathname.slice(BASE.length + 1);
+    go(q.size ? `${path}?${q}` : path, { replace: true });
+  };
+  return [useMemo(() => new URLSearchParams(search), [search]), set];
 }
 
 // match compares a page's pattern, "customers/:id", with a path. It returns

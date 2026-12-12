@@ -6,6 +6,7 @@
 - **`modules/i18n`** (new): texts in several languages for mail, documents and public pages, with dates, numbers and amounts. Missing translations show in English; `i18n missing` lists them.
 - **`modules/se`** (new): checks Swedish company and personal numbers, and EU VAT numbers.
 - **`workspace` kit** (new): the frame around the business kits at `/app`, with menu, search across kits, members and roles, settings, company switcher, and English and Swedish.
+- **`customers` kit** (new): companies and people with contact people, tags and own fields, CSV import and export, and download or erasure of everything about a person.
 - Kits can require other kits; `tegel new --kit` adds those too, and wires their parts into the workspace.
 - `cmd/tegel`: services with `i18n` and `spa` get Lingui for the React app's texts, and `task texts`, which lists missing translations.
 - `modules/tenant`: `Resolver.Base` is where a tenant's pages start, for links between tenants.

@@ -130,9 +130,9 @@ func (w *Workspace) companyLanguage(ctx context.Context) string {
 	return c.Language
 }
 
-// permissions lists which of the kits' permissions the caller has anywhere
+// Permissions lists which of the kits' permissions the caller has anywhere
 // in the company, so the screens can leave out what would be refused.
-func (w *Workspace) permissions(ctx context.Context) ([]string, error) {
+func (w *Workspace) Permissions(ctx context.Context) ([]string, error) {
 	known := map[string]bool{PermAdmin: true}
 	for _, perms := range w.allowed {
 		for _, p := range perms {

@@ -4,14 +4,9 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Trash2, UserPlus } from "lucide-react";
 import { api, type Member, type Person, type Role } from "./api";
 import { useToast, useWorkspace } from "./context";
+import { languageName } from "./language";
 import { link } from "./nav";
 import { Avatar, Choice, Failure, Field, FormDialog, PageHead, useLoad } from "./ui";
-
-// A language is written in itself, so its readers recognise it.
-const languageName = (l: string) => {
-  const name = new Intl.DisplayNames([l], { type: "language" }).of(l) ?? l;
-  return name[0].toUpperCase() + name.slice(1);
-};
 
 // Settings has the workspace's own sections and those of its areas.
 export function Settings({ section }: { section: string }) {

@@ -65,6 +65,7 @@ What each kit serves (see `internal/<kit>/README.md` in the service for the rest
 |---|---|
 | `blog` | public pages at `/blog`, `/blog/{slug}`, `/blog/tags/{tag}`; RSS at `/blog/rss.xml`; the editor at `/admin/blog` |
 | `tracker` | the app at `/tracker` |
+| `customers` | companies and people, at `/app/customers` (adds `workspace`) |
 | `workspace` | the app at `/app`, which the business kits add their pages to |
 
 In tenant path mode each URL starts with `/<tenant>`. Kits need a signed-in user: create one with `go run . users create <name> --role admin` (see the service's README).

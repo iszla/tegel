@@ -55,6 +55,9 @@ func TestNewWithBothKitsAndOpenIDConnect(t *testing.T) {
 // business kits add their parts to.
 func TestNewWithWorkspaceKit(t *testing.T) { newWithRealKit(t, "workspace") }
 
+// TestNewWithCustomersKit also adds the workspace, which customers requires.
+func TestNewWithCustomersKit(t *testing.T) { newWithRealKit(t, "customers") }
+
 func newWithRealKit(t *testing.T, ids string, flags ...string) {
 	t.Helper()
 	repo, err := filepath.Abs("../..")

@@ -1,0 +1,3 @@
+workspace.last_owner: Ett företag måste ha en ägare.
+workspace.name_length: Namnet ska vara 1 till {{.Max}} tecken.
+workspace.no_such_user: Användaren finns inte.
