@@ -381,6 +381,58 @@ func (u *Users) List(ctx context.Context) ([]User, error) {
 	return out, rows.Err()
 }
 
+// People returns the users with ids, for auth.Directory. A person's name is
+// their username.
+func (u *Users) People(ctx context.Context, ids []string) (map[string]auth.Person, error) {
+	out := map[string]auth.Person{}
+	for chunk := range slices.Chunk(ids, 500) {
+		marks, args := make([]string, len(chunk)), make([]any, len(chunk))
+		for i, id := range chunk {
+			marks[i], args[i] = fmt.Sprintf("$%d", i+1), id
+		}
+		found, err := u.people(ctx, `WHERE id IN (`+strings.Join(marks, ", ")+`)`, args...)
+		if err != nil {
+			return nil, err
+		}
+		for _, p := range found {
+			out[p.ID] = p
+		}
+	}
+	return out, nil
+}
+
+// escapeLike makes q match literally in LIKE … ESCAPE '\'.
+func escapeLike(q string) string {
+	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(q)
+}
+
+// SearchPeople finds users whose username contains q, for auth.Directory.
+func (u *Users) SearchPeople(ctx context.Context, q string, limit int) ([]auth.Person, error) {
+	return u.people(ctx, `WHERE username LIKE $1 ESCAPE '\' ORDER BY username LIMIT $2`,
+		"%"+escapeLike(strings.ToLower(q))+"%", limit)
+}
+
+func (u *Users) people(ctx context.Context, rest string, args ...any) ([]auth.Person, error) {
+	rows, err := u.db.QueryContext(ctx, u.q(`SELECT id, username FROM tegel_users `+rest), args...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	out := []auth.Person{}
+	for rows.Next() {
+		var p auth.Person
+		if err := rows.Scan(&p.ID, &p.Name); err != nil {
+			return nil, err
+		}
+		out = append(out, p)
+	}
+	return out, rows.Err()
+}
+
+// SignInURL is empty, for auth.Directory: local users sign in by posting
+// their username and password to login_path.
+func (u *Users) SignInURL() string { return "" }
+
 // Count returns the number of users.
 func (u *Users) Count(ctx context.Context) (int, error) {
 	var n int

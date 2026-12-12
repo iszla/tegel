@@ -103,7 +103,7 @@ func New(app *core.App, authenticators ...Authenticator) *Auth {
 // access: check returns ErrInvalidCredentials (401) for them, nil for
 // principals it has no say over, and any other error when it can't tell.
 // A rejected session principal leaves the request anonymous instead.
-// check gets a copy of the principal and may narrow it, e.g. drop roles the
+// check gets a copy of the principal, with its Scheme set, and may narrow it, e.g. drop roles the
 // user has lost; replace slices and maps rather than changing them in place.
 // Call it before the app starts, e.g. a.CheckSubjects(users.Active).
 func (a *Auth) CheckSubjects(check func(ctx context.Context, p *Principal) error) {
@@ -150,6 +150,7 @@ func (a *Auth) middleware(next http.Handler) http.Handler {
 			if err == nil && p != nil {
 				cp := *p // checks may narrow it; the authenticator's value stays as is
 				p = &cp
+				p.Scheme = au.Scheme().Name
 				err = a.check(r.Context(), p)
 			}
 			switch {
@@ -172,7 +173,6 @@ func (a *Auth) middleware(next http.Handler) http.Handler {
 			case p == nil:
 				continue
 			}
-			p.Scheme = au.Scheme().Name
 			next.ServeHTTP(w, r.WithContext(WithPrincipal(r.Context(), p)))
 			return
 		}

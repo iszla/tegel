@@ -28,7 +28,9 @@ import (
 	"github.com/iszla/tegel/core"
 	"github.com/iszla/tegel/core/problem"
 	"github.com/iszla/tegel/modules/auth"
+	"github.com/iszla/tegel/modules/db"
 	"github.com/iszla/tegel/modules/session"
+	"github.com/iszla/tegel/modules/tenant"
 )
 
 // Config is the oidc config section.
@@ -38,7 +40,8 @@ type Config struct {
 	ClientSecret string   `config:"client_secret"`
 	Scopes       []string `config:"scopes"`
 	// RedirectURL is the callback URL registered at the provider. Empty
-	// derives it from the request (scheme, host, CallbackPath).
+	// derives it from the request (scheme, host, the tenant's prefix in
+	// path mode, CallbackPath).
 	RedirectURL string `config:"redirect_url"`
 	// Audience is the aud bearer tokens must carry (default: ClientID).
 	Audience string `config:"audience"`
@@ -88,6 +91,7 @@ type OIDC struct {
 	client   *http.Client
 	log      *slog.Logger
 	now      func() time.Time
+	db       *db.DB // set by WithUserStore
 
 	mu       sync.Mutex
 	provider *gooidc.Provider
@@ -103,6 +107,12 @@ type OIDC struct {
 // flowLifetime is how long a session created by the login route lasts
 // unless the login completes.
 const flowLifetime = 10 * time.Minute
+
+// bearerScheme names the authenticator of the provider's access tokens.
+const bearerScheme = "oidc"
+
+// UsernameAttr is the principal attribute with the preferred_username claim.
+const UsernameAttr = "username"
 
 const (
 	flowKey    = "tegel.oidc.flow"
@@ -127,6 +137,7 @@ func New(app *core.App, opts ...Option) *OIDC {
 		app.AddError(fmt.Errorf("oidc: %w", err))
 		return o
 	}
+	o.initUsers(app)
 	app.Hook(core.Hook{Name: "oidc", Start: func(ctx context.Context) error {
 		if o.sessions != nil && o.sessions.SameSite() == http.SameSiteStrictMode {
 			// The callback is a redirect from the provider; from another
@@ -259,7 +270,7 @@ func (o *OIDC) verifier(clientID string) *gooidc.IDTokenVerifier {
 // authenticators. ID tokens are refused: they prove a login to the client
 // and are not meant for calling APIs.
 func (o *OIDC) Bearer() auth.Authenticator {
-	return auth.Bearer("oidc", func(ctx context.Context, token string) (*auth.Principal, error) {
+	return auth.Bearer(bearerScheme, func(ctx context.Context, token string) (*auth.Principal, error) {
 		if strings.Count(token, ".") != 2 {
 			return nil, nil
 		}
@@ -308,8 +319,13 @@ func (o *OIDC) principal(tok *gooidc.IDToken) (*auth.Principal, error) {
 			break
 		}
 	}
-	if email := str("email"); email != "" {
-		p.Attrs = map[string]string{"email": email}
+	for attr, claim := range map[string]string{"email": "email", UsernameAttr: "preferred_username"} {
+		if v := str(claim); v != "" {
+			if p.Attrs == nil {
+				p.Attrs = map[string]string{}
+			}
+			p.Attrs[attr] = v
+		}
 	}
 	return p, nil
 }
@@ -371,7 +387,7 @@ func (o *OIDC) oauth(r *http.Request, p *gooidc.Provider) *oauth2.Config {
 		if r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https" {
 			scheme = "https"
 		}
-		redirect = scheme + "://" + r.Host + o.cfg.CallbackPath
+		redirect = scheme + "://" + r.Host + tenant.Prefix(r.Context()) + o.cfg.CallbackPath
 	}
 	return &oauth2.Config{
 		ClientID: o.cfg.ClientID, ClientSecret: o.cfg.ClientSecret,
@@ -444,6 +460,10 @@ func (o *OIDC) callback(w http.ResponseWriter, r *http.Request) {
 	principal, err := o.principal(id)
 	if err != nil {
 		o.fail(w, r, err, http.StatusUnauthorized, "invalid ID token")
+		return
+	}
+	if err := o.record(ctx, principal); err != nil {
+		o.fail(w, r, err, http.StatusInternalServerError, "")
 		return
 	}
 	if err := auth.Login(ctx, principal); err != nil {

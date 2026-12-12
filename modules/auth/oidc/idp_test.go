@@ -29,6 +29,7 @@ type idp struct {
 	mu        sync.Mutex
 	codes     map[string]codeGrant
 	lastToken url.Values
+	claims    map[string]any // added to the next ID tokens
 }
 
 type codeGrant struct {
@@ -94,10 +95,14 @@ func newIDP(t *testing.T, alg ...jose.SignatureAlgorithm) *idp {
 			_ = json.NewEncoder(w).Encode(map[string]string{"error": "invalid_grant"})
 			return
 		}
-		idToken := p.sign(map[string]any{
+		claims := map[string]any{
 			"aud": "shop", "sub": "u-1", "nonce": g.nonce, "name": "Anna Andersson",
 			"email": "anna@example.com", "realm_access": map[string]any{"roles": []string{"admin"}},
-		})
+		}
+		p.mu.Lock()
+		maps.Copy(claims, p.claims)
+		p.mu.Unlock()
+		idToken := p.sign(claims)
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"access_token": "opaque-access", "token_type": "Bearer", "expires_in": 300,
