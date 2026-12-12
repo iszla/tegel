@@ -40,7 +40,7 @@ export function Shell({ crumb, onSearch, onCreate, children }: { crumb: Crumb; o
         </Link>
         {areas.map((a) => (
           <Fragment key={a.id}>
-            {a.label && <div className="side-head">{t(a.label)}</div>}
+            {a.label && (a.menu ?? []).some((m) => can(m.perm)) && <div className="side-head">{t(a.label)}</div>}
             {(a.menu ?? [])
               .filter((m) => can(m.perm))
               .map((m) => (

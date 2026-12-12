@@ -3,7 +3,7 @@
 export { Workspace } from "./Workspace";
 export type { Area, MenuItem, Page, SlotPart } from "./area";
 export { Slot, useSlot } from "./Slot";
-export { useLive } from "./live";
+export { useEvents, useLive, type LiveEvent } from "./live";
 export { useCrumb, useToast, useWorkspace } from "./context";
 export { day, daysFromNow, isoDay, minor, parseMoney, useFormat } from "./format";
 export { go, link, tenantPrefix, useQuery } from "./nav";

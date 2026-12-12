@@ -22,8 +22,8 @@ export type Area = {
   // home are the parts of the first page.
   home?: { place: "top" | "main" | "side"; perm?: string; Part: ComponentType }[];
   // settings are sections of the settings page. rest is what the address
-  // says after the section.
-  settings?: { path: string; label: MessageDescriptor; perm?: string; Section: ComponentType<{ rest: string }> }[];
+  // says after the section; wide is for tables.
+  settings?: { path: string; label: MessageDescriptor; perm?: string; wide?: boolean; Section: ComponentType<{ rest: string }> }[];
   // actions are the icons of what the kit's automations can do.
   actions?: Record<string, LucideIcon>;
   // slots are parts of pages that belong to other kits, by the name the

@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Trash2, UserPlus } from "lucide-react";
 import { Automations } from "./Automations";
+import type { Area } from "./area";
 import { api, type Member, type Person, type Role } from "./api";
 import { useToast, useWorkspace } from "./context";
 import { NoticeSettings } from "./Inbox";
@@ -14,26 +15,32 @@ import { Avatar, Choice, Failure, Field, FormDialog, PageHead, useLoad } from ".
 export function Settings({ section }: { section: string }) {
   const { t } = useLingui();
   const { me, areas, can } = useWorkspace();
-  const sections = [
-    { path: "", label: msg`General`, perm: undefined, Section: General },
-    { path: "members", label: msg`Members`, perm: undefined, Section: Members },
-    { path: "notifications", label: msg`Notifications`, perm: undefined, Section: NoticeSettings },
-    ...(me.automates ? [{ path: "automations", label: msg`Automations`, perm: undefined, Section: Automations }] : []),
-    ...areas.flatMap((a) => a.settings ?? []),
-  ].filter((s) => can(s.perm));
+  const own: NonNullable<Area["settings"]> = [
+    { path: "", label: msg`General`, Section: General },
+    { path: "members", label: msg`Members`, Section: Members },
+    { path: "notifications", label: msg`Notifications`, Section: NoticeSettings },
+  ];
+  if (me.automates) own.push({ path: "automations", label: msg`Automations`, wide: true, Section: Automations });
+  const sections = [...own, ...areas.flatMap((a) => a.settings ?? [])].filter((s) => can(s.perm));
   const current = sections.find((s) => s.path === section.split("/")[0]) ?? sections[0];
+  // On a phone the sections are one long line: show where in it we are.
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const on = nav.current?.querySelector<HTMLElement>(".on");
+    if (on && nav.current) nav.current.scrollLeft = on.offsetLeft - nav.current.offsetLeft - 16;
+  }, [current.path]);
   return (
     <>
       <PageHead title={<Trans>Settings</Trans>} />
       <div className="split">
-        <nav className="split-nav" aria-label={t`Settings`}>
+        <nav className="split-nav" ref={nav} aria-label={t`Settings`}>
           {sections.map((s) => (
             <a key={s.path} href={link(s.path ? `settings/${s.path}` : "settings")} className={s === current ? "on" : ""} aria-current={s === current ? "page" : undefined}>
               {t(s.label)}
             </a>
           ))}
         </nav>
-        <div className={current.Section === Automations ? "wide-section" : "narrow"}>
+        <div className={current.wide ? "wide-section" : "narrow"}>
           <current.Section rest={section.split("/").slice(1).join("/")} />
         </div>
       </div>
