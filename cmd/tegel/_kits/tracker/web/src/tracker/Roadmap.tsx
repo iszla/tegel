@@ -341,7 +341,7 @@ function Timeline(props: {
           const r = Math.min(100, pct(utc(p.end) + day));
           return (
             <div key={p.id} className="rm-period" style={{ left: `${l}%`, width: `${r - l}%`, background: i % 2 === 0 ? "var(--bg)" : undefined }}>
-              <b>{p.name}</b>
+              <b title={p.name}>{p.name}</b>
             </div>
           );
         })}

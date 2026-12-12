@@ -25,13 +25,14 @@ func TestPutStatus(t *testing.T) {
 	w.must(w.tr.PutStatus(w.as("olle"), review))
 	statuses, err := w.tr.Statuses(w.as("anna"))
 	w.must(err)
-	if len(statuses) != 5 || statuses[4] != review {
+	// With the others in progress: after "In progress", before "Blocked".
+	if len(statuses) != 5 || statuses[1].ID != "in-progress" || statuses[2] != review || statuses[4].Category != tracker.Done {
 		t.Fatalf("statuses %+v", statuses)
 	}
 	review.Name = "Review"
 	w.must(w.tr.PutStatus(w.as("olle"), review))
 	statuses, _ = w.tr.Statuses(w.as("anna"))
-	if statuses[4].Name != "Review" {
+	if statuses[2].Name != "Review" {
 		t.Fatalf("renamed %+v", statuses)
 	}
 }

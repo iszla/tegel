@@ -35,8 +35,7 @@ func (t *Tracker) PutStatus(ctx context.Context, s Status) error {
 		var was Category
 		err := tx.QueryRowContext(ctx, t.q(`SELECT category FROM tracker_statuses WHERE tenant_id = $1 AND id = $2`), tenantID, s.ID).Scan(&was)
 		if errors.Is(err, sql.ErrNoRows) {
-			if _, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_statuses (tenant_id, id, name, category, position)
-SELECT $1, $2, $3, $4, COALESCE(MAX(position), 0) + 1 FROM tracker_statuses WHERE tenant_id = $5`), tenantID, s.ID, s.Name, s.Category, tenantID); err != nil {
+			if err := t.insertStatus(ctx, tx, tenantID, s); err != nil {
 				return err
 			}
 			return t.announceCatalog(ctx, tx)
@@ -55,6 +54,21 @@ SELECT $1, $2, $3, $4, COALESCE(MAX(position), 0) + 1 FROM tracker_statuses WHER
 		}
 		return t.announceCatalog(ctx, tx)
 	})
+}
+
+// insertStatus puts a new status after the others of its category, or last.
+func (t *Tracker) insertStatus(ctx context.Context, tx *sql.Tx, tenantID string, s Status) error {
+	var position int
+	if err := tx.QueryRowContext(ctx, t.q(`SELECT COALESCE(MAX(CASE WHEN category = $1 THEN position END), MAX(position), 0) + 1
+FROM tracker_statuses WHERE tenant_id = $2`), s.Category, tenantID).Scan(&position); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, t.q(`UPDATE tracker_statuses SET position = position + 1 WHERE tenant_id = $1 AND position >= $2`), tenantID, position); err != nil {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_statuses (tenant_id, id, name, category, position) VALUES ($1, $2, $3, $4, $5)`),
+		tenantID, s.ID, s.Name, s.Category, position)
+	return err
 }
 
 // remap restarts the open intervals of the status's tasks under its new

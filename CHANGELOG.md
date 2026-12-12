@@ -6,6 +6,8 @@
 - **Automations in the `workspace`, `customers` and `crm` kits:** owners make rules under Settings, from ready-made ideas or an empty form, and see in a log what each one did. The CRM can remind about quotes, welcome new customers, move deals and more.
 - **`workspace` kit:** people choose which notifications they get under Settings, an area can have a heading and a list of its own in the menu, and can bring its own styles.
 - **`tracker` kit:** now part of the workspace, next to the CRM when a service has both, and in English and Swedish. `tegel new --kit tracker` adds the `workspace` kit too; `tracker.New` takes it as `Deps.Workspace` instead of the database, users, inbox and live updates. Sign-in, members, notifications, search and theme are the workspace's. The pages moved from `/tracker` to `/app/tracker`, and old links lead there. Staff can start projects of their own. Services that already have the tracker keep their copy as it is.
+- **`tracker` kit, boards:** columns can be moved. A new column gets a status of its own, and you choose what it counts as. Moving a status between columns says so, and a column left without one is no longer dropped when the board is saved.
+- **`tracker` kit, roadmap:** bars no longer run over the task names, and periods and months have a row each.
 
 ## v0.8.0 — 2026-12-12
 

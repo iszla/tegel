@@ -1,46 +1,84 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Plus, X } from "lucide-react";
-import { api, leaf, type Board, type Column } from "./api";
+import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
+import { api, leaf, newStatusId, type Board, type Category, type Status } from "./api";
 import { useCatalog } from "./catalog";
 import { go } from "./nav";
+import { CategorySelect } from "./Settings";
 import { StatusLabel } from "./Status";
+
+// Draft is a column being edited. One with creates gets a status of its own,
+// with the column's name, when the board is saved.
+type Draft = { key: number; name: string; statuses: string[]; creates?: Category };
 
 // BoardSettings edits a board: its name, which projects it shows, its
 // columns of statuses and how rows are grouped. Saving needs the lead role
 // on the board's project.
 export function BoardSettings({ board, onSaved }: { board: Board; onSaved: () => Promise<void> }) {
   const { t } = useLingui();
-  const { projects, statuses } = useCatalog();
+  const { projects, statuses, me, reload } = useCatalog();
   const [name, setName] = useState(board.name);
   const [groupBy, setGroupBy] = useState(board.groupBy ?? "");
   const [doneDays, setDoneDays] = useState(board.doneDays ?? 14);
   const simpleFilter = board.filter.field === "project" && !board.filter.children?.length;
   const [shown, setShown] = useState<string[]>(simpleFilter ? (board.filter.values ?? []) : []);
-  const [columns, setColumns] = useState<Column[]>(board.columns ?? []);
+  const [columns, setColumns] = useState<Draft[]>(() => (board.columns ?? []).map((c, key) => ({ key, name: c.name, statuses: c.statuses ?? [] })));
+  const nextKey = useRef(columns.length);
   const [error, setError] = useState("");
   const [confirm, setConfirm] = useState(false);
 
-  const setColumn = (i: number, c: Column) => setColumns(columns.map((x, j) => (j === i ? c : x)));
-  const toggleStatus = (i: number, id: string) => {
-    const c = columns[i];
-    const has = c.statuses?.includes(id);
-    // A status lives in one column: taking it moves it here.
-    const others = columns.map((x, j) => (j === i ? x : { ...x, statuses: (x.statuses ?? []).filter((s) => s !== id) }));
-    others[i] = { ...c, statuses: has ? (c.statuses ?? []).filter((s) => s !== id) : [...(c.statuses ?? []), id] };
-    setColumns(others);
-  };
+  const statusOf = (id: string) => statuses.find((s) => s.id === id);
+  const columnOf = (id: string) => columns.find((c) => c.statuses.includes(id));
+  const left = statuses.filter((s) => !columnOf(s.id));
+  const setColumn = (key: number, change: Partial<Draft>) => setColumns((list) => list.map((c) => (c.key === key ? { ...c, ...change } : c)));
+  const drop = (key: number, id: string) => setColumns((list) => list.map((c) => (c.key === key ? { ...c, statuses: c.statuses.filter((s) => s !== id) } : c)));
+  // A status is in one column: putting it here takes it from the other.
+  const put = (key: number, id: string) =>
+    setColumns((list) =>
+      list.map((c) => ({ ...c, statuses: c.key === key ? [...c.statuses, id] : c.statuses.filter((s) => s !== id), creates: c.key === key ? undefined : c.creates })),
+    );
+  const move = (i: number, by: number) =>
+    setColumns((list) => {
+      const next = [...list];
+      [next[i], next[i + by]] = [next[i + by], next[i]];
+      return next;
+    });
+  // A new column goes before the ones for done work, where most steps belong.
+  function add() {
+    const isDone = (c: Draft) => c.statuses.length > 0 && c.statuses.every((id) => statusOf(id)?.category === "done");
+    const end = columns.findIndex(isDone);
+    const at = end < 0 ? columns.length : end;
+    setColumns([...columns.slice(0, at), { key: nextKey.current++, name: "", statuses: [], creates: me.admin ? "in_progress" : undefined }, ...columns.slice(at)]);
+  }
 
   async function save(e: FormEvent) {
     e.preventDefault();
+    const empty = columns.find((c) => !c.creates && c.statuses.length === 0);
+    if (empty) return setError(t`“${empty.name}” has no status. Give it one, or remove the column.`);
+    const taken = columns.find((c) => c.creates && statuses.some((s) => s.name.toLowerCase() === c.name.trim().toLowerCase()));
+    if (taken) return setError(t`There is already a status called “${taken.name}”. Choose it for the column instead of a new one.`);
     try {
+      const known = [...statuses];
+      const saved: Draft[] = [];
+      for (const c of columns) {
+        if (!c.creates) {
+          saved.push(c);
+          continue;
+        }
+        const s: Status = { id: newStatusId(c.name, known), name: c.name.trim(), category: c.creates };
+        await api.putStatus(s);
+        known.push(s);
+        setColumn(c.key, { statuses: [s.id], creates: undefined }); // in case saving stops here
+        saved.push({ ...c, statuses: [s.id] });
+      }
+      if (known.length > statuses.length) await reload();
       await api.updateBoard({
         ...board,
         name,
         groupBy: groupBy as Board["groupBy"],
         doneDays,
         filter: simpleFilter ? leaf("project", ...shown) : board.filter,
-        columns: columns.filter((c) => (c.statuses ?? []).length > 0),
+        columns: saved.map((c) => ({ name: c.name.trim(), statuses: c.statuses })),
       });
       await onSaved();
     } catch (err) {
@@ -85,36 +123,109 @@ export function BoardSettings({ board, onSaved }: { board: Board; onSaved: () =>
           <Trans>Columns</Trans>
         </span>
         <span className="help">
-          <Trans>A status sits in one column. Statuses with no column get their own at the end, so nothing disappears.</Trans>
+          <Trans>From left to right. Each column shows the tasks with its statuses.</Trans>
         </span>
         {columns.map((c, i) => (
-          <div key={i} className="bset-col">
+          <div key={c.key} className="bset-col">
             <div className="bset-col-head">
-              <input className="input" value={c.name} onChange={(e) => setColumn(i, { ...c, name: e.target.value })} aria-label={t`Column name`} />
+              <input
+                className="input"
+                value={c.name}
+                onChange={(e) => setColumn(c.key, { name: e.target.value })}
+                placeholder={t`Name, such as In review`}
+                aria-label={t`Column name`}
+                required
+                autoFocus={c.key >= (board.columns ?? []).length && !c.name}
+              />
+              <button type="button" className="btn btn-icon btn-ghost" aria-label={t`Move ${c.name} left`} title={t`Move left`} disabled={i === 0} onClick={() => move(i, -1)}>
+                <ArrowUp className="ic" />
+              </button>
+              <button
+                type="button"
+                className="btn btn-icon btn-ghost"
+                aria-label={t`Move ${c.name} right`}
+                title={t`Move right`}
+                disabled={i === columns.length - 1}
+                onClick={() => move(i, 1)}
+              >
+                <ArrowDown className="ic" />
+              </button>
               <button
                 type="button"
                 className="btn btn-icon btn-ghost"
                 aria-label={t`Remove column ${c.name}`}
                 title={t`Remove column`}
-                onClick={() => setColumns(columns.filter((_, j) => j !== i))}
+                onClick={() => setColumns(columns.filter((x) => x.key !== c.key))}
               >
                 <X className="ic" />
               </button>
             </div>
-            <div className="checks">
-              {statuses.map((s) => (
-                <label key={s.id} className="check">
-                  <input type="checkbox" checked={c.statuses?.includes(s.id) ?? false} onChange={() => toggleStatus(i, s.id)} />
-                  <StatusLabel category={s.category} name={s.name} />
-                </label>
-              ))}
+            <div className="chips">
+              {c.creates ? (
+                <>
+                  <span className="muted">
+                    <Trans>New status, counts as</Trans>
+                  </span>
+                  <CategorySelect value={c.creates} label={t`Counts as`} onChange={(creates) => setColumn(c.key, { creates })} />
+                </>
+              ) : (
+                c.statuses.map((id) => {
+                  const s = statusOf(id);
+                  return (
+                    s && (
+                      <span key={id} className="chip">
+                        <StatusLabel category={s.category} name={s.name} />
+                        <button type="button" className="tag-x" aria-label={t`Take ${s.name} out of the column`} onClick={() => drop(c.key, id)}>
+                          <X className="ic" />
+                        </button>
+                      </span>
+                    )
+                  );
+                })
+              )}
+              <select
+                className="chip chip-add"
+                value=""
+                aria-label={t`Status for the column`}
+                onChange={(e) => (e.target.value === "+" ? setColumn(c.key, { creates: "in_progress" }) : put(c.key, e.target.value))}
+              >
+                <option value="" disabled>
+                  {c.creates ? t`Use another status` : t`Add a status`}
+                </option>
+                {me.admin && !c.creates && c.statuses.length === 0 && <option value="+">{t`A new status`}</option>}
+                {statuses
+                  .filter((s) => !c.statuses.includes(s.id))
+                  .map((s) => {
+                    const other = columnOf(s.id)?.name;
+                    return (
+                      <option key={s.id} value={s.id}>
+                        {other ? t`${s.name} (moves from ${other})` : s.name}
+                      </option>
+                    );
+                  })}
+              </select>
             </div>
+            {!c.creates && c.statuses.length === 0 && (
+              <p className="bset-warn">
+                <Trans>Without a status the column shows nothing. Give it one, or remove it.</Trans>
+              </p>
+            )}
           </div>
         ))}
-        <button type="button" className="btn" style={{ alignSelf: "flex-start" }} onClick={() => setColumns([...columns, { name: t`New column`, statuses: [] }])}>
+        <button type="button" className="btn" style={{ alignSelf: "flex-start" }} onClick={add}>
           <Plus className="ic" />
           <Trans>Add column</Trans>
         </button>
+        {columns.some((c) => c.creates) && (
+          <span className="help">
+            <Trans>A new status can be used in all projects.</Trans>
+          </span>
+        )}
+        {left.length > 0 && (
+          <span className="help">
+            <Trans>In no column: {left.map((s) => s.name).join(", ")}. Tasks there are shown in a column of their own, last.</Trans>
+          </span>
+        )}
       </div>
       <label className="bset-f">
         <span className="fl">

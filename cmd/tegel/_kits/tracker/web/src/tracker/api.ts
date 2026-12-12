@@ -181,3 +181,20 @@ export const categoryLabel: Record<Category, MessageDescriptor> = {
   blocked: msg`Blocked`,
   done: msg`Done`,
 };
+
+// newStatusId makes an id for a status from its name, "Väntar på kund" →
+// "vantar-pa-kund", that no status has: saving one under an id in use would
+// change that one.
+export function newStatusId(name: string, statuses: Status[]): string {
+  const base =
+    name
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 40) || "status";
+  let id = base;
+  for (let n = 2; statuses.some((s) => s.id === id); n++) id = `${base}-${n}`;
+  return id;
+}

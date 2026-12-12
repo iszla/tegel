@@ -6,6 +6,7 @@ import { Check, Copy, Lock, Plus } from "lucide-react";
 import {
   api,
   categoryLabel,
+  newStatusId,
   type Access,
   type App,
   type Attempt,
@@ -249,11 +250,7 @@ export function Statuses() {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
               const name = String(f.get("name")).trim();
-              const id = name
-                .toLowerCase()
-                .replace(/[^a-z0-9]+/g, "-")
-                .replace(/^-|-$/g, "");
-              if (await save({ id, name, category: String(f.get("category")) as Category })) setAdding(false);
+              if (await save({ id: newStatusId(name, statuses), name, category: String(f.get("category")) as Category })) setAdding(false);
             }}
           >
             <input name="name" className="input" placeholder={t`Name, such as In review`} required aria-label={t`Status name`} autoFocus />
@@ -332,7 +329,7 @@ export function Statuses() {
   );
 }
 
-function CategorySelect(props: { value?: Category; name?: string; label?: string; onChange?: (c: Category) => void }) {
+export function CategorySelect(props: { value?: Category; name?: string; label?: string; onChange?: (c: Category) => void }) {
   const { t } = useLingui();
   return (
     <select
