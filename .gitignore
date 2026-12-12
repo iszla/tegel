@@ -5,6 +5,7 @@
 node_modules/
 dist/
 !examples/*/web/dist/
+!kits/*/web/dist/
 !cmd/tegel/catalog/modules/spa/files/web/dist/
 !cmd/tegel/scaffold/testdata/golden/*/web/dist/
 bin/
