@@ -433,10 +433,12 @@
   .drop.over { outline: 2px dashed var(--accent); outline-offset: 4px; }
   .drop-hint { font-size: 13px; padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: var(--r-lg); }
   .menu-form { display: flex; flex-direction: column; gap: 8px; padding: 10px; min-width: 260px; }
-  /* Task panel over the list or board */
-  .peek { position: fixed; inset: 0; z-index: 25; }
-  .peek .scrim { position: absolute; z-index: 0; background: rgb(0 0 0 / 0.18); }
-  .peek .panel { z-index: 1; }
+  /* Task panel beside the list or board */
+  .peek .panel { position: fixed; z-index: 25; }
+  @media (min-width: 900px) {
+    .peek .panel { top: 52px; } /* under the top bar */
+    &:has(.peek) .bgrid { padding-right: 624px; } /* so that its last columns can be scrolled out from under it */
+  }
   /* Dialogs: palette, create, shortcuts */
   .overlay { position: fixed; inset: 0; z-index: 40; background: rgb(16 18 22 / 0.28); }
   .overlay .dialog { top: 10vh; width: min(720px, calc(100vw - 24px)); }

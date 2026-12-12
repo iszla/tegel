@@ -8,6 +8,7 @@
 - **`workspace` kit:** people choose which notifications they get under Settings, an area can have a heading and a list of its own in the menu, and can bring its own styles.
 - **`tracker` kit:** now part of the workspace, next to the CRM when a service has both, and in English and Swedish. `tegel new --kit tracker` adds the `workspace` kit too; `tracker.New` takes it as `Deps.Workspace` instead of the database, users, inbox and live updates. Sign-in, members, notifications, search and theme are the workspace's. The pages moved from `/tracker` to `/app/tracker`, and old links lead there. Staff can start projects of their own. Services that already have the tracker keep their copy as it is.
 - **`tracker` kit, boards:** columns are dragged into order (or moved with the arrow keys). Moving a status between columns says so, statuses in no column are a click away, and a column left without one is no longer dropped when the board is saved. What a status counts as is called “Not started”, “Under way”, “Held up” and “Finished”, no longer the same as the statuses a tracker starts with.
+- **`tracker` kit, task panel:** the page beside it stays in use: open another task, drag cards or search without closing it first. Its menus no longer push its contents sideways.
 - **`tracker` kit, roadmap:** bars no longer run over the task names, and periods and months have a row each.
 
 ## v0.8.0 — 2026-12-12

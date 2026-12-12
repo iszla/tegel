@@ -72,7 +72,8 @@ function Keys() {
   return null;
 }
 
-// Peek is the task panel over the list or board. Escape closes it.
+// Peek is the task panel beside the list or board, which stays in use:
+// another task opens in its place. Escape closes it.
 function Peek({ taskKey }: { taskKey: string }) {
   const { t } = useLingui();
   useEffect(() => {
@@ -84,7 +85,6 @@ function Peek({ taskKey }: { taskKey: string }) {
   }, []);
   return (
     <div className="peek">
-      <div className="scrim peek-scrim" onClick={closePeek} />
       <aside className="panel" aria-label={t`Task ${taskKey}`}>
         <div className="panel-top">
           <span className="key">{taskKey}</span>

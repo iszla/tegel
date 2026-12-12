@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { api } from "./api";
@@ -49,11 +49,28 @@ export function Picker({
     return n && !load ? all.filter((c) => c.label.toLowerCase().includes(n)) : all;
   }, [choices, loaded, q, load]);
   useEffect(() => setAt(0), [q]);
+  // It stays inside the panel or window it opens in: a menu that sticks out
+  // would make the panel scroll sideways.
+  const input = useRef<HTMLInputElement>(null);
+  const [place, setPlace] = useState({ left: 0, up });
+  useLayoutEffect(() => {
+    const menu = box.current;
+    if (!menu) return;
+    const it = menu.getBoundingClientRect();
+    const around = menu.closest(".panel-body");
+    const inner = around?.getBoundingClientRect() ?? { left: 0, top: 0, bottom: window.innerHeight };
+    const right = inner.left + (around?.clientWidth ?? document.documentElement.clientWidth);
+    const left = Math.max(Math.min(0, right - 8 - it.right), inner.left + 8 - it.left);
+    const trigger = menu.offsetParent?.getBoundingClientRect();
+    const full = 330; // with a long list
+    setPlace({ left: Math.min(0, left), up: up || (it.top + full > inner.bottom && !!trigger && trigger.top - full > inner.top) });
+    input.current?.focus({ preventScroll: true });
+  }, [up]);
 
   return (
-    <div className={up ? "menu up" : "menu"} ref={box} role="dialog">
+    <div className={place.up ? "menu up" : "menu"} style={{ left: place.left }} ref={box} role="dialog">
       <input
-        autoFocus
+        ref={input}
         className="menu-input"
         value={q}
         placeholder={placeholder}
