@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `modules/se`: payment references (OCR), bankgiro and plusgiro numbers, the VAT on food by date, reference rates and late interest.
+- `workspace` kit: `Post` and `OnPost` hand what should be booked from one kit to another. Form and table styles are shared by all kits.
+- `cmd/tegel`: new services keep the mail folder in a variable, `mailFiles := store.Dir("mail")`, so kits can share it.
+
 ## v0.9.0 — 2026-12-12
 
 - **`modules/automations`** (new): rules people make in a form: when something happens, if conditions match, after a wait, do things. Run from the jobs queue with the rights of whoever made them, with a log, a guard against loops and a limit per hour (ADR-0025).
