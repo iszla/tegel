@@ -74,8 +74,9 @@ type (
 		Type   string            `json:"type"`
 		Params map[string]string `json:"params"`
 	}
-	// WorkspaceRuleDTO is an automation.
-	WorkspaceRuleDTO struct {
+	// WorkspaceRuleDTO is an automation. Exported, as Huma leaves out the
+	// fields of embedded types that aren't.
+	WorkspaceRuleDTO struct { //nolint:revive // names the schema, which all kits share
 		Name       string                   `json:"name" maxLength:"200"`
 		Event      string                   `json:"event"`
 		Conditions []workspaceConditionDTO  `json:"conditions" nullable:"false"`
