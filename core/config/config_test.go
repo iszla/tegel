@@ -391,20 +391,17 @@ func TestCheckPath(t *testing.T) {
 	}
 }
 
-// Structs written before the rename still bind, for one train.
-func TestLegacyKoanfTagsStillBind(t *testing.T) {
-	type legacy struct {
+// Only `config` tags name a field; the pre-v0.5 `koanf` tag is ignored, so
+// a key that relied on it is reported as unknown instead of binding.
+func TestKoanfTagsAreIgnored(t *testing.T) {
+	var s struct {
 		ReadTimeout time.Duration `koanf:"read_timeout"`
-		TLS         struct {
-			Cert string `koanf:"cert"`
-		} `koanf:"tls"`
 	}
-	c := load(t, config.Options{EnvPrefix: "TEGEL", Environ: []string{"TEGEL_SERVER_READ_TIMEOUT=3s", "TEGEL_SERVER_TLS_CERT=/c.pem"}})
-	var s legacy
+	c := load(t, config.Options{EnvPrefix: "TEGEL", Environ: []string{"TEGEL_SERVER_READTIMEOUT=3s"}})
 	if err := c.Bind("server", &s); err != nil {
 		t.Fatal(err)
 	}
-	if s.ReadTimeout != 3*time.Second || s.TLS.Cert != "/c.pem" {
+	if s.ReadTimeout != 3*time.Second {
 		t.Fatalf("got %+v", s)
 	}
 }

@@ -342,15 +342,6 @@ func isSecret(name string) bool {
 	return false
 }
 
-// tagName is a field's `config:"…"` name, or its legacy `config:"…"` name
-// (accepted for one release train after the rename).
-func tagName(sf reflect.StructField) string {
-	if v, ok := sf.Tag.Lookup("config"); ok {
-		return v
-	}
-	return sf.Tag.Get("koanf")
-}
-
 type field struct {
 	path   []string
 	kind   reflect.Kind
@@ -369,7 +360,7 @@ func walk(v reflect.Value, prefix []string) []field {
 		if !sf.IsExported() {
 			continue
 		}
-		name := tagName(sf)
+		name := sf.Tag.Get("config")
 		if name == "-" {
 			continue
 		}
@@ -456,8 +447,8 @@ func nest(flat map[string]any) map[string]any {
 
 func decode(input map[string]any, target any) error {
 	d, err := mapstructure.NewDecoder(&mapstructure.DecoderConfig{
-		TagName:          "config,koanf", // koanf: structs from before the rename, for one train
-		Squash:           true,           // embedded structs are flattened, matching walk
+		TagName:          "config",
+		Squash:           true, // embedded structs are flattened, matching walk
 		WeaklyTypedInput: true,
 		Result:           target,
 		DecodeHook: mapstructure.ComposeDecodeHookFunc(

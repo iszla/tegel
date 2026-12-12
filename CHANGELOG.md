@@ -42,7 +42,7 @@
 - tracker kit: no second pool connection inside transactions or while rows are open; keys past int64 are not found; apps get no more than their installer holds; filter trees have a budget; project creation is all or nothing; descriptions over 128 KiB are refused.
 - **breaking** blog kit: roles count only in tenants the user is an authz member of (requires `authz`; `LocalAuthors(users, tenants, az)`); the editor works under a tenant path prefix.
 - `cmd/tegel`: dev and observability compose ports bind to 127.0.0.1; `add kit a,b` writes nothing unless every kit fits; `new` rejects stray arguments and parses flags after the directory.
-- core: config struct tags are `config:"…"`; `koanf:"…"` still works for this train and is dropped in the next.
+- **breaking** core: config struct tags are `config:"…"`; `koanf:"…"` is no longer read. Rename the tags in your own config structs.
 - **breaking** module tables come from the service's migrations (ADR-0020). audit, auth (tokens), auth/local, auth/totp, authz, session, jobs, live, inbox and webhooks ship `migrations/` (`<pkg>.Migrations`) and only check their tables at start. `WithTable`/`WithTokenTable` are removed; `session.NewSQLStore` and `jobs.NewSQLStore` take only the database. Existing services: upgrade, run `tegel migrations`, start (V1 adopts existing tables). Databases from before v0.4 start once on v0.4.x first.
 - `cmd/tegel`: `tegel migrations` copies module migrations into a service; `new` and `add kit` run it. `sqlite` and `postgres` require `migrate`.
 - `modules/migrate`: `Merge`/`MustMerge` renumber several migration sets into one; migrations apply on start for every command, not only `serve`.
