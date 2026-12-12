@@ -6,8 +6,8 @@ require (
 	github.com/ThreeDotsLabs/watermill v1.5.3
 	github.com/ThreeDotsLabs/watermill-nats/v2 v2.2.0
 	github.com/iszla/tegel/core v0.4.0
-	github.com/iszla/tegel/modules/messaging v0.3.0
-	github.com/iszla/tegel/tegeltest v0.2.2
+	github.com/iszla/tegel/modules/messaging v0.3.1
+	github.com/iszla/tegel/tegeltest v0.2.3
 	github.com/iszla/tegel/tegeltest/containers v0.2.0
 	github.com/nats-io/nats.go v1.56.0
 )

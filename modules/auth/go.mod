@@ -6,14 +6,14 @@ require (
 	github.com/danielgtaylor/huma/v2 v2.41.0
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/iszla/tegel/core v0.4.0
-	github.com/iszla/tegel/modules/db v0.3.0
-	github.com/iszla/tegel/modules/db/postgres v0.2.2
-	github.com/iszla/tegel/modules/db/sqlite v0.4.0
-	github.com/iszla/tegel/modules/migrate v0.3.0
-	github.com/iszla/tegel/modules/openapi v0.2.2
-	github.com/iszla/tegel/modules/session v0.4.0
-	github.com/iszla/tegel/modules/tenant v0.1.1
-	github.com/iszla/tegel/tegeltest v0.2.2
+	github.com/iszla/tegel/modules/db v0.3.1
+	github.com/iszla/tegel/modules/db/postgres v0.2.3
+	github.com/iszla/tegel/modules/db/sqlite v0.4.1
+	github.com/iszla/tegel/modules/migrate v0.3.1
+	github.com/iszla/tegel/modules/openapi v0.2.3
+	github.com/iszla/tegel/modules/session v0.4.1
+	github.com/iszla/tegel/modules/tenant v0.1.2
+	github.com/iszla/tegel/tegeltest v0.2.3
 	github.com/iszla/tegel/tegeltest/containers v0.2.0
 )
 

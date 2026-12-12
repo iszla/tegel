@@ -5,11 +5,11 @@ go 1.27
 require (
 	github.com/danielgtaylor/huma/v2 v2.41.0
 	github.com/iszla/tegel/core v0.4.0
-	github.com/iszla/tegel/modules/db/sqlite v0.4.0
-	github.com/iszla/tegel/modules/migrate v0.3.0
-	github.com/iszla/tegel/modules/openapi v0.2.2
-	github.com/iszla/tegel/modules/spa v0.2.2
-	github.com/iszla/tegel/tegeltest v0.2.2
+	github.com/iszla/tegel/modules/db/sqlite v0.4.1
+	github.com/iszla/tegel/modules/migrate v0.3.1
+	github.com/iszla/tegel/modules/openapi v0.2.3
+	github.com/iszla/tegel/modules/spa v0.2.3
+	github.com/iszla/tegel/tegeltest v0.2.3
 )
 
 require (
@@ -18,7 +18,7 @@ require (
 	github.com/go-chi/cors v1.2.2 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
-	github.com/iszla/tegel/modules/db v0.3.0 // indirect
+	github.com/iszla/tegel/modules/db v0.3.1 // indirect
 	github.com/lmittmann/tint v1.2.1 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/ncruces/go-strftime v1.1.0 // indirect
