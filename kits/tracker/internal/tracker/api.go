@@ -139,13 +139,14 @@ type (
 	}
 	// ChangeDTO is one change in a task's history.
 	ChangeDTO struct {
-		Seq      int64     `json:"seq"`
-		Field    string    `json:"field"`
-		Old      string    `json:"old"`
-		New      string    `json:"new"`
-		Actor    string    `json:"actor"`
-		Time     time.Time `json:"time"`
-		Category string    `json:"category"`
+		Seq        int64     `json:"seq"`
+		Field      string    `json:"field"`
+		Old        string    `json:"old"`
+		New        string    `json:"new"`
+		Actor      string    `json:"actor"`
+		Automation string    `json:"automation,omitempty" doc:"The automation that did it, in that user's name"`
+		Time       time.Time `json:"time"`
+		Category   string    `json:"category"`
 	}
 	// PersonDTO is a user.
 	PersonDTO struct {
@@ -563,7 +564,7 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 			changes, err := t.History(ctx, in.Ref)
 			out := &historyOut{Body: []ChangeDTO{}}
 			for _, c := range changes {
-				out.Body = append(out.Body, ChangeDTO{Seq: c.Seq, Field: c.Field, Old: c.Old, New: c.New, Actor: c.Actor, Time: c.Time, Category: string(c.Category)})
+				out.Body = append(out.Body, ChangeDTO{Seq: c.Seq, Field: c.Field, Old: c.Old, New: c.New, Actor: c.Actor, Automation: c.Automation, Time: c.Time, Category: string(c.Category)})
 			}
 			return out, err
 		}))

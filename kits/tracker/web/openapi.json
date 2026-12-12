@@ -390,6 +390,10 @@
           "actor": {
             "type": "string"
           },
+          "automation": {
+            "description": "The automation that did it, in that user's name",
+            "type": "string"
+          },
           "category": {
             "type": "string"
           },
@@ -451,6 +455,10 @@
         "additionalProperties": false,
         "properties": {
           "author": {
+            "type": "string"
+          },
+          "automation": {
+            "description": "The automation that did it, in that user's name",
             "type": "string"
           },
           "body": {

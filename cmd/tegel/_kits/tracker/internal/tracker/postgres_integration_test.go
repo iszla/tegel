@@ -138,3 +138,8 @@ func TestPostgresKeysBeyondInt64AreNotFound(t *testing.T) {
 		t.Fatalf("filter %+v %v", got, err)
 	}
 }
+
+func TestPostgresAutomations(t *testing.T) {
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_URL="+containers.Postgres(t), "TEGEL_STORAGE_ROOT="+t.TempDir()))
+	startRuled(t, app, postgres.New(app)).automate()
+}

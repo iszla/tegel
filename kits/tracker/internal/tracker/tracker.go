@@ -146,6 +146,7 @@ func New(app *core.App, d Deps) *Tracker {
 	t.ws.Allow(workspace.Owner, PermAdmin)
 	t.ws.Allow(workspace.Staff, PermCreateProject)
 	t.wireSearch()
+	t.wireAutomations()
 	if t.ws.API != nil {
 		t.registerAPI(t.ws.API)
 		if d.Attachments != nil {
@@ -168,6 +169,7 @@ func New(app *core.App, d Deps) *Tracker {
 	if d.Jobs != nil {
 		d.Jobs.Every("tracker-reconcile", time.Hour, t.reconcileAll)
 		d.Jobs.Every("tracker-period-start", time.Hour, t.periodStartsAll)
+		d.Jobs.Every("tracker-due", time.Hour, t.TellDue)
 	}
 	return t
 }

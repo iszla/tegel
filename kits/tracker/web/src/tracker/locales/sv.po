@@ -133,7 +133,7 @@ msgstr "{0}, vecka {week} av {weeks}"
 msgid "{blocked} blocked"
 msgstr "{blocked} blockerade"
 
-#: src/tracker/TaskDetail.tsx:775
+#: src/tracker/TaskDetail.tsx:776
 msgid "{count, plural, one {# comment} other {# comments}}"
 msgstr "{count, plural, one {# kommentar} other {# kommentarer}}"
 
@@ -170,7 +170,7 @@ msgstr "{taskKey} finns inte"
 msgid "{total} logged"
 msgstr "{total} loggat"
 
-#: src/tracker/TaskDetail.tsx:885
+#: src/tracker/TaskDetail.tsx:898
 msgid "@ to mention · Ctrl+Enter sends"
 msgstr "@ nämner någon · Ctrl+Enter skickar"
 
@@ -194,7 +194,7 @@ msgstr "2 till 10 bokstäver och siffror"
 msgid "85% of the tasks"
 msgstr "85 % av uppgifterna"
 
-#: src/tracker/TaskDetail.tsx:988
+#: src/tracker/TaskDetail.tsx:1001
 msgid "a field that is gone"
 msgstr "ett fält som är borttaget"
 
@@ -218,7 +218,7 @@ msgstr "En period är en tid, till exempel ett kvartal, som uppgifter planeras t
 msgid "A project holds tasks under one key, like BE-42."
 msgstr "Ett projekt samlar uppgifter under en nyckel, som BE-42."
 
-#: src/tracker/TaskDetail.tsx:814
+#: src/tracker/TaskDetail.tsx:827
 msgid "A reply was deleted."
 msgstr "Ett svar togs bort."
 
@@ -239,7 +239,7 @@ msgstr "Åtkomst"
 msgid "Active"
 msgstr "Aktiv"
 
-#: src/tracker/TaskDetail.tsx:771
+#: src/tracker/TaskDetail.tsx:772
 msgid "Activity"
 msgstr "Händelser"
 
@@ -309,7 +309,7 @@ msgstr "Lägg till någon"
 msgid "Added"
 msgstr "Tillagda"
 
-#: src/tracker/TaskDetail.tsx:969
+#: src/tracker/TaskDetail.tsx:982
 msgid "added a link ({link})"
 msgstr "lade till en länk ({link})"
 
@@ -337,7 +337,7 @@ msgid "Aging work in progress"
 msgstr "Hur länge arbetet har pågått"
 
 #: src/tracker/Settings.tsx:1239
-#: src/tracker/TaskDetail.tsx:781
+#: src/tracker/TaskDetail.tsx:782
 msgid "All"
 msgstr "Alla"
 
@@ -425,7 +425,7 @@ msgstr "arkiverad"
 msgid "Archived"
 msgstr "Arkiverat"
 
-#: src/tracker/TaskDetail.tsx:974
+#: src/tracker/TaskDetail.tsx:987
 msgid "archived this"
 msgstr "arkiverade den här"
 
@@ -463,7 +463,7 @@ msgstr "Ansvarig"
 msgid "Attach"
 msgstr "Bifoga"
 
-#: src/tracker/TaskDetail.tsx:982
+#: src/tracker/TaskDetail.tsx:995
 msgid "attached {now}"
 msgstr "bifogade {now}"
 
@@ -583,8 +583,8 @@ msgstr "Kan arbeta"
 #: src/tracker/Settings.tsx:322
 #: src/tracker/Settings.tsx:1421
 #: src/tracker/TaskDetail.tsx:627
-#: src/tracker/TaskDetail.tsx:853
-#: src/tracker/TaskDetail.tsx:923
+#: src/tracker/TaskDetail.tsx:866
+#: src/tracker/TaskDetail.tsx:936
 #: src/tracker/TaskLinks.tsx:212
 msgid "Cancel"
 msgstr "Avbryt"
@@ -624,7 +624,7 @@ msgstr "Ändring i en uppgift du följer"
 msgid "Change key"
 msgstr "Byt nyckel"
 
-#: src/tracker/TaskDetail.tsx:997
+#: src/tracker/TaskDetail.tsx:1010
 msgid "changed {what} from {old} to {now}"
 msgstr "ändrade {what} från {old} till {now}"
 
@@ -632,11 +632,11 @@ msgstr "ändrade {what} från {old} till {now}"
 msgid "changed just now"
 msgstr "ändrad just nu"
 
-#: src/tracker/TaskDetail.tsx:980
+#: src/tracker/TaskDetail.tsx:993
 msgid "changed the description"
 msgstr "ändrade beskrivningen"
 
-#: src/tracker/TaskDetail.tsx:984
+#: src/tracker/TaskDetail.tsx:997
 msgid "changed the labels to {now}"
 msgstr "ändrade etiketterna till {now}"
 
@@ -648,7 +648,7 @@ msgstr "Diagram"
 msgid "Clear"
 msgstr "Rensa"
 
-#: src/tracker/TaskDetail.tsx:989
+#: src/tracker/TaskDetail.tsx:1002
 msgid "cleared {what}"
 msgstr "tömde {what}"
 
@@ -688,7 +688,7 @@ msgstr "Kolumnens namn"
 msgid "Columns"
 msgstr "Kolumner"
 
-#: src/tracker/TaskDetail.tsx:888
+#: src/tracker/TaskDetail.tsx:901
 msgid "Comment"
 msgstr "Kommentera"
 
@@ -696,7 +696,7 @@ msgstr "Kommentera"
 msgid "Comment on your task"
 msgstr "Kommentar på din uppgift"
 
-#: src/tracker/TaskDetail.tsx:781
+#: src/tracker/TaskDetail.tsx:782
 msgid "Comments"
 msgstr "Kommentarer"
 
@@ -741,7 +741,7 @@ msgstr "Skapa det första."
 msgid "Created"
 msgstr "Skapad"
 
-#: src/tracker/TaskDetail.tsx:972
+#: src/tracker/TaskDetail.tsx:985
 msgid "created this"
 msgstr "skapade den här"
 
@@ -807,7 +807,7 @@ msgstr "Dagar från påbörjad"
 #: src/tracker/Settings.tsx:392
 #: src/tracker/Settings.tsx:469
 #: src/tracker/Settings.tsx:543
-#: src/tracker/TaskDetail.tsx:836
+#: src/tracker/TaskDetail.tsx:849
 msgid "Delete"
 msgstr "Ta bort"
 
@@ -844,7 +844,7 @@ msgstr "Ta bort vyn ”{0}”?"
 msgid "Delete the view {0}"
 msgstr "Ta bort vyn {0}"
 
-#: src/tracker/TaskDetail.tsx:835
+#: src/tracker/TaskDetail.tsx:848
 msgid "Delete this comment?"
 msgstr "Ta bort kommentaren?"
 
@@ -936,7 +936,7 @@ msgstr "Varje prick är en uppgift, på dagen den först blev klar. Ju högre up
 msgid "Earlier"
 msgstr "Tidigare"
 
-#: src/tracker/TaskDetail.tsx:833
+#: src/tracker/TaskDetail.tsx:846
 msgid "Edit"
 msgstr "Ändra"
 
@@ -944,7 +944,7 @@ msgstr "Ändra"
 msgid "Edit tasks"
 msgstr "Ändra uppgifter"
 
-#: src/tracker/TaskDetail.tsx:826
+#: src/tracker/TaskDetail.tsx:839
 msgid "edited"
 msgstr "ändrad"
 
@@ -1089,7 +1089,7 @@ msgstr "Från vänster till höger. Varje kolumn visar uppgifterna med dess stat
 msgid "from started to done"
 msgstr "från påbörjad till klar"
 
-#: src/tracker/TaskDetail.tsx:964
+#: src/tracker/TaskDetail.tsx:977
 msgid "gave this to {who}"
 msgstr "gav den här till {who}"
 
@@ -1135,7 +1135,7 @@ msgstr "Dölj tomma fält"
 msgid "Hides the project and its tasks from lists"
 msgstr "Döljer projektet och dess uppgifter i listor"
 
-#: src/tracker/TaskDetail.tsx:781
+#: src/tracker/TaskDetail.tsx:782
 msgid "History"
 msgstr "Historik"
 
@@ -1404,11 +1404,11 @@ msgstr "Flytta åt vänster"
 msgid "Move right"
 msgstr "Flytta åt höger"
 
-#: src/tracker/TaskDetail.tsx:978
+#: src/tracker/TaskDetail.tsx:991
 msgid "moved this to the top level"
 msgstr "flyttade den här till översta nivån"
 
-#: src/tracker/TaskDetail.tsx:978
+#: src/tracker/TaskDetail.tsx:991
 msgid "moved this under another task"
 msgstr "flyttade den här till en annan uppgift"
 
@@ -1851,7 +1851,7 @@ msgstr "Planerade poäng, klara"
 msgid "Planned start"
 msgstr "Planerad start"
 
-#: src/tracker/TaskDetail.tsx:986
+#: src/tracker/TaskDetail.tsx:999
 msgid "planned this for {now}"
 msgstr "planerade den här till {now}"
 
@@ -1993,24 +1993,24 @@ msgstr "Ta bort kolumnen {0}"
 msgid "Remove link to {0}"
 msgstr "Ta bort länken till {0}"
 
-#: src/tracker/TaskDetail.tsx:982
+#: src/tracker/TaskDetail.tsx:995
 msgid "removed {old}"
 msgstr "tog bort {old}"
 
-#: src/tracker/TaskDetail.tsx:969
+#: src/tracker/TaskDetail.tsx:982
 msgid "removed a link ({link})"
 msgstr "tog bort en länk ({link})"
 
-#: src/tracker/TaskDetail.tsx:984
+#: src/tracker/TaskDetail.tsx:997
 msgid "removed the labels"
 msgstr "tog bort etiketterna"
 
-#: src/tracker/TaskDetail.tsx:908
-#: src/tracker/TaskDetail.tsx:926
+#: src/tracker/TaskDetail.tsx:921
+#: src/tracker/TaskDetail.tsx:939
 msgid "Reply"
 msgstr "Svara"
 
-#: src/tracker/TaskDetail.tsx:920
+#: src/tracker/TaskDetail.tsx:933
 msgid "Reply…"
 msgstr "Svara…"
 
@@ -2034,7 +2034,7 @@ msgstr "Återställ"
 msgid "Restore project"
 msgstr "Återställ projektet"
 
-#: src/tracker/TaskDetail.tsx:976
+#: src/tracker/TaskDetail.tsx:989
 msgid "restored this"
 msgstr "återställde den här"
 
@@ -2083,7 +2083,7 @@ msgid "Rows"
 msgstr "Rader"
 
 #: src/tracker/TaskDetail.tsx:630
-#: src/tracker/TaskDetail.tsx:856
+#: src/tracker/TaskDetail.tsx:869
 #: src/tracker/TaskList.tsx:632
 msgid "Save"
 msgstr "Spara"
@@ -2134,7 +2134,7 @@ msgstr "Välj {0}"
 msgid "Send a comment"
 msgstr "Skicka en kommentar"
 
-#: src/tracker/TaskDetail.tsx:992
+#: src/tracker/TaskDetail.tsx:1005
 msgid "set {what} to {now}"
 msgstr "satte {what} till {now}"
 
@@ -2155,7 +2155,7 @@ msgstr "Flera"
 msgid "Shared with everyone"
 msgstr "Delad med alla"
 
-#: src/tracker/TaskDetail.tsx:778
+#: src/tracker/TaskDetail.tsx:779
 msgid "Show"
 msgstr "Visa"
 
@@ -2192,7 +2192,7 @@ msgstr "Storlek"
 msgid "Sizes"
 msgstr "Storlekar"
 
-#: src/tracker/TaskDetail.tsx:963
+#: src/tracker/TaskDetail.tsx:976
 msgid "somebody"
 msgstr "någon"
 
@@ -2336,15 +2336,19 @@ msgstr "Uppgifter med statusar utan egen kolumn"
 msgid "Text"
 msgstr "Text"
 
+#: src/tracker/TaskDetail.tsx:802
+msgid "The automation <0>{automation}</0>"
+msgstr "Automatiseringen <0>{automation}</0>"
+
 #: src/tracker/Home.tsx:193
 msgid "The big picture"
 msgstr "Helheten"
 
-#: src/tracker/TaskDetail.tsx:948
+#: src/tracker/TaskDetail.tsx:961
 msgid "the due date"
 msgstr "slutdatumet"
 
-#: src/tracker/TaskDetail.tsx:943
+#: src/tracker/TaskDetail.tsx:956
 msgid "the estimate"
 msgstr "uppskattningen"
 
@@ -2372,7 +2376,7 @@ msgstr "Delens typ"
 msgid "the plan is recorded when the period starts"
 msgstr "planen sparas när perioden börjar"
 
-#: src/tracker/TaskDetail.tsx:945
+#: src/tracker/TaskDetail.tsx:958
 msgid "the project"
 msgstr "projektet"
 
@@ -2384,23 +2388,23 @@ msgstr "Färdplanen har uppgifter av planeringstyper, och det finns inga sådana
 msgid "The server didn't answer"
 msgstr "Servern svarade inte"
 
-#: src/tracker/TaskDetail.tsx:944
+#: src/tracker/TaskDetail.tsx:957
 msgid "the size"
 msgstr "storleken"
 
-#: src/tracker/TaskDetail.tsx:947
+#: src/tracker/TaskDetail.tsx:960
 msgid "the start"
 msgstr "starten"
 
-#: src/tracker/TaskDetail.tsx:941
+#: src/tracker/TaskDetail.tsx:954
 msgid "the status"
 msgstr "statusen"
 
-#: src/tracker/TaskDetail.tsx:940
+#: src/tracker/TaskDetail.tsx:953
 msgid "the title"
 msgstr "rubriken"
 
-#: src/tracker/TaskDetail.tsx:942
+#: src/tracker/TaskDetail.tsx:955
 msgid "the type"
 msgstr "typen"
 
@@ -2417,7 +2421,7 @@ msgstr "Projekten har inga egna fält."
 msgid "This board has a custom filter, set through the API."
 msgstr "Tavlan har ett eget filter, satt genom API:et."
 
-#: src/tracker/TaskDetail.tsx:814
+#: src/tracker/TaskDetail.tsx:827
 msgid "This comment was deleted."
 msgstr "Kommentaren togs bort."
 
@@ -2487,11 +2491,11 @@ msgstr "I dag"
 msgid "Took"
 msgstr "Tog"
 
-#: src/tracker/TaskDetail.tsx:964
+#: src/tracker/TaskDetail.tsx:977
 msgid "took this from {who}"
 msgstr "tog den här från {who}"
 
-#: src/tracker/TaskDetail.tsx:986
+#: src/tracker/TaskDetail.tsx:999
 msgid "took this out of {old}"
 msgstr "tog bort den här från {old}"
 
@@ -2621,7 +2625,7 @@ msgstr "Vad som var planerat när varje period började, hur mycket av det som v
 msgid "Who can see the tasks, work with them, or lead the project and change these settings. Everyone in the company can work in a public project."
 msgstr "Vilka som kan se uppgifterna, arbeta med dem, eller leda projektet och ändra inställningarna. Alla i företaget kan arbeta i ett öppet projekt."
 
-#: src/tracker/TaskDetail.tsx:946
+#: src/tracker/TaskDetail.tsx:959
 msgid "who reported it"
 msgstr "vem som skapade den"
 
@@ -2645,8 +2649,8 @@ msgstr "utan planeringstyper som epics"
 msgid "Work in progress, now"
 msgstr "Pågår just nu"
 
-#: src/tracker/TaskDetail.tsx:882
-#: src/tracker/TaskDetail.tsx:894
+#: src/tracker/TaskDetail.tsx:895
+#: src/tracker/TaskDetail.tsx:907
 msgid "Write a comment…"
 msgstr "Skriv en kommentar…"
 

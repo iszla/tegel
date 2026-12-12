@@ -107,7 +107,9 @@ type Change struct {
 	Field    string
 	Old, New string
 	Actor    string
-	Time     time.Time
+	// Automation is the one that did it, in Actor's name.
+	Automation string
+	Time       time.Time
 	// Category and ProjectID are the task's at the time of the change.
 	Category  Category
 	ProjectID string
@@ -458,6 +460,12 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $
 		if err := t.emitTask(ctx, tx, tenantID, "task.created", created.Task, nil); err != nil {
 			return err
 		}
+		if err := t.raise(ctx, tx, eventCreated, created.Task); err != nil {
+			return err
+		}
+		if err := t.raiseChange(ctx, tx, Task{StatusID: created.StatusID}, created.Task); err != nil {
+			return err
+		}
 		if err := t.hideParents(ctx, tx, tenantID, tasks, t.checks(tx)); err != nil {
 			return err
 		}
@@ -540,8 +548,8 @@ func (t *Tracker) record(ctx context.Context, tx *sql.Tx, r row, field, oldValue
 		tenantID).Scan(&seq); err != nil {
 		return 0, err
 	}
-	_, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_history (tenant_id, seq, task_id, field, old_value, new_value, actor, time_ms, category, project_id, period_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`), tenantID, seq, r.ID, field, oldValue, newValue, actor(ctx), t.millis(), r.Category, r.ProjectID, r.PeriodID)
+	_, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_history (tenant_id, seq, task_id, field, old_value, new_value, actor, time_ms, category, project_id, period_id, automation)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`), tenantID, seq, r.ID, field, oldValue, newValue, actor(ctx), t.millis(), r.Category, r.ProjectID, r.PeriodID, automation(ctx))
 	return seq, err
 }
 
@@ -625,6 +633,9 @@ func (t *Tracker) Update(ctx context.Context, idOrKey string, p Patch) (Task, er
 		}
 		out.Task = tasks[0]
 		if err := t.emitTask(ctx, tx, tenantID, "task.updated", out.Task, changes(u.before, out.Task)); err != nil {
+			return err
+		}
+		if err := t.raiseChange(ctx, tx, u.before, out.Task); err != nil {
 			return err
 		}
 		if err := t.hideParents(ctx, tx, tenantID, tasks, t.checks(tx)); err != nil {
@@ -951,7 +962,7 @@ func (t *Tracker) History(ctx context.Context, idOrKey string) ([]Change, error)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := t.db.QueryContext(ctx, t.q(`SELECT seq, field, old_value, new_value, actor, time_ms, category, project_id, period_id FROM tracker_history
+	rows, err := t.db.QueryContext(ctx, t.q(`SELECT seq, field, old_value, new_value, actor, time_ms, category, project_id, period_id, automation FROM tracker_history
 WHERE tenant_id = $1 AND task_id = $2 ORDER BY seq`), tenantID, r.ID)
 	if err != nil {
 		return nil, err
@@ -960,7 +971,7 @@ WHERE tenant_id = $1 AND task_id = $2 ORDER BY seq`), tenantID, r.ID)
 	for rows.Next() {
 		c := Change{TaskID: r.ID}
 		var ms int64
-		if err := rows.Scan(&c.Seq, &c.Field, &c.Old, &c.New, &c.Actor, &ms, &c.Category, &c.ProjectID, &c.PeriodID); err != nil {
+		if err := rows.Scan(&c.Seq, &c.Field, &c.Old, &c.New, &c.Actor, &ms, &c.Category, &c.ProjectID, &c.PeriodID, &c.Automation); err != nil {
 			_ = rows.Close()
 			return nil, err
 		}

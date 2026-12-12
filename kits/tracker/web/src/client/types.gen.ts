@@ -144,6 +144,10 @@ export type BoardViewDto = {
 
 export type ChangeDto = {
   actor: string;
+  /**
+   * The automation that did it, in that user's name
+   */
+  automation?: string;
   category: string;
   field: string;
   new: string;
@@ -159,6 +163,10 @@ export type ColumnDto = {
 
 export type CommentDto = {
   author: string;
+  /**
+   * The automation that did it, in that user's name
+   */
+  automation?: string;
   /**
    * markdown; empty once deleted
    */

@@ -755,7 +755,8 @@ function Activity(props: {
           <div className="tl-ev">
             <Avatar id={h.actor} name={name(h.actor)} />
             <span>
-              <b>{name(h.actor) || t`System`}</b> <Did h={h} label={label} fieldName={fieldName} person={name} /> · <time dateTime={h.time}>{when(h.time)}</time>
+              <Who name={name(h.actor) || t`System`} automation={h.automation} /> <Did h={h} label={label} fieldName={fieldName} person={name} /> ·{" "}
+              <time dateTime={h.time}>{when(h.time)}</time>
             </span>
           </div>
         ),
@@ -793,6 +794,18 @@ function Activity(props: {
   );
 }
 
+// Who did it. What an automation does, it does in its owner's name.
+function Who({ name, automation }: { name: string; automation?: string }) {
+  if (!automation) return <b>{name}</b>;
+  return (
+    <span title={name}>
+      <Trans>
+        The automation <b>{automation}</b>
+      </Trans>
+    </span>
+  );
+}
+
 function CommentBody({
   c,
   name,
@@ -817,7 +830,7 @@ function CommentBody({
     <>
       <div className="comment-head">
         {small && <Avatar id={c.author} name={name(c.author)} />}
-        <b>{name(c.author)}</b>
+        <Who name={name(c.author)} automation={c.automation} />
         <span className="muted">
           {when(c.created)}
           {c.edited && (

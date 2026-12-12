@@ -20,15 +20,16 @@ func orEmpty(s []string) []string {
 type (
 	// CommentDTO is a comment on a task.
 	CommentDTO struct {
-		ID       string     `json:"id"`
-		TaskID   string     `json:"taskId"`
-		ParentID string     `json:"parentId" doc:"the top-level comment this replies to, or empty"`
-		Author   string     `json:"author"`
-		Body     string     `json:"body" doc:"markdown; empty once deleted"`
-		HTML     string     `json:"html" doc:"rendered for the caller"`
-		Created  time.Time  `json:"created"`
-		Edited   *time.Time `json:"edited,omitempty"`
-		Deleted  bool       `json:"deleted"`
+		ID         string     `json:"id"`
+		TaskID     string     `json:"taskId"`
+		ParentID   string     `json:"parentId" doc:"the top-level comment this replies to, or empty"`
+		Author     string     `json:"author"`
+		Automation string     `json:"automation,omitempty" doc:"The automation that did it, in that user's name"`
+		Body       string     `json:"body" doc:"markdown; empty once deleted"`
+		HTML       string     `json:"html" doc:"rendered for the caller"`
+		Created    time.Time  `json:"created"`
+		Edited     *time.Time `json:"edited,omitempty"`
+		Deleted    bool       `json:"deleted"`
 	}
 	commentOut  struct{ Body CommentDTO }
 	commentsOut struct{ Body []CommentDTO }
@@ -56,7 +57,7 @@ type (
 )
 
 func commentDTO(c Comment) CommentDTO {
-	d := CommentDTO{ID: c.ID, TaskID: c.TaskID, ParentID: c.ParentID, Author: c.Author, Body: c.Body, HTML: c.HTML, Created: c.Created, Deleted: c.Deleted}
+	d := CommentDTO{ID: c.ID, TaskID: c.TaskID, ParentID: c.ParentID, Author: c.Author, Automation: c.Automation, Body: c.Body, HTML: c.HTML, Created: c.Created, Deleted: c.Deleted}
 	if !c.Edited.IsZero() {
 		d.Edited = &c.Edited
 	}

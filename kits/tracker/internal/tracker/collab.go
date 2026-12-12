@@ -56,7 +56,7 @@ func (t *Tracker) notify(ctx context.Context, tx *sql.Tx, r row, kind string, re
 	if t.inbox == nil {
 		return nil
 	}
-	me := actor(ctx)
+	me := doer(ctx)
 	var to []string
 	for _, u := range recipients {
 		if u != "" && u != me && !slices.Contains(to, u) {
@@ -67,7 +67,7 @@ func (t *Tracker) notify(ctx context.Context, tx *sql.Tx, r row, kind string, re
 		return nil
 	}
 	return t.inbox.Notify(ctx, tx, inbox.Notification{
-		Recipients: to, Kind: kind, Ref: "task:" + r.ID, Perm: PermView, Scope: projectScope(r.ProjectID), Group: "task:" + r.ID, Actor: me,
+		Recipients: to, Kind: kind, Ref: "task:" + r.ID, Perm: PermView, Scope: projectScope(r.ProjectID), Group: "task:" + r.ID, Actor: actor(ctx),
 	})
 }
 
@@ -104,7 +104,7 @@ func (t *Tracker) watchers(ctx context.Context, q querier, tenantID, taskID stri
 
 // created watches and notifies for a new task.
 func (t *Tracker) created(ctx context.Context, tx *sql.Tx, tenantID string, r row) error {
-	if err := t.watch(ctx, tx, tenantID, r.ID, actor(ctx), r.AssigneeID); err != nil {
+	if err := t.watch(ctx, tx, tenantID, r.ID, doer(ctx), r.AssigneeID); err != nil {
 		return err
 	}
 	if err := t.notify(ctx, tx, r, KindMention, t.md.Parse(r.Description).Mentions); err != nil {
@@ -192,6 +192,7 @@ func (t *Tracker) Watching(ctx context.Context, idOrKey string) (bool, error) {
 // replies stay) with an empty body.
 type Comment struct {
 	ID, TaskID, ParentID, Author string
+	Automation                   string // the one that wrote it, in Author's name
 	Body                         string // markdown
 	HTML                         string // rendered for the caller
 	Created, Edited              time.Time
@@ -255,8 +256,8 @@ func (t *Tracker) AddComment(ctx context.Context, idOrKey string, nc NewComment)
 		if err := tx.QueryRowContext(ctx, t.q(`SELECT COALESCE(MAX(created_ms), 0) FROM tracker_comments WHERE tenant_id = $1 AND task_id = $2`), tenantID, r.ID).Scan(&last); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_comments (tenant_id, id, task_id, parent_id, author, body, created_ms) VALUES ($1, $2, $3, $4, $5, $6, $7)`),
-			tenantID, id, r.ID, nc.ParentID, actor(ctx), body, max(t.millis(), last+1)); err != nil {
+		if _, err := tx.ExecContext(ctx, t.q(`INSERT INTO tracker_comments (tenant_id, id, task_id, parent_id, author, body, created_ms, automation) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`),
+			tenantID, id, r.ID, nc.ParentID, actor(ctx), body, max(t.millis(), last+1), automation(ctx)); err != nil {
 			return err
 		}
 		mentions := t.md.Parse(body).Mentions
@@ -264,7 +265,7 @@ func (t *Tracker) AddComment(ctx context.Context, idOrKey string, nc NewComment)
 		if err != nil {
 			return err
 		}
-		if err := t.watch(ctx, tx, tenantID, r.ID, actor(ctx)); err != nil {
+		if err := t.watch(ctx, tx, tenantID, r.ID, doer(ctx)); err != nil {
 			return err
 		}
 		if err := t.notify(ctx, tx, r, KindMention, mentions); err != nil {
@@ -274,6 +275,9 @@ func (t *Tracker) AddComment(ctx context.Context, idOrKey string, nc NewComment)
 			return err
 		}
 		if err := t.announceComments(ctx, tx, r); err != nil {
+			return err
+		}
+		if err := t.raiseID(ctx, tx, tenantID, eventCommented, r.ID, r.ProjectID); err != nil {
 			return err
 		}
 		return t.emit(ctx, tx, tenantID, "comment.created", r.ProjectID, HookCommentEvent{
@@ -345,14 +349,14 @@ func (t *Tracker) ownComment(ctx context.Context, id string, manage bool, fn fun
 	})
 }
 
-const commentColumns = `id, task_id, parent_id, author, body, created_ms, edited_ms, deleted_ms`
+const commentColumns = `id, task_id, parent_id, author, body, created_ms, edited_ms, deleted_ms, automation`
 
 // scanComment reads a comment without rendering it: rendering queries
 // the pool, so it must not run while rows hold a connection.
 func scanComment(s scanner) (Comment, error) {
 	var c Comment
 	var created, edited, deleted int64
-	if err := s.Scan(&c.ID, &c.TaskID, &c.ParentID, &c.Author, &c.Body, &created, &edited, &deleted); err != nil {
+	if err := s.Scan(&c.ID, &c.TaskID, &c.ParentID, &c.Author, &c.Body, &created, &edited, &deleted, &c.Automation); err != nil {
 		return c, err
 	}
 	c.Created = time.UnixMilli(created)
