@@ -95,3 +95,5 @@ replace github.com/iszla/tegel/modules/db => ../db
 replace github.com/iszla/tegel/modules/db/sqlite => ../db/sqlite
 
 replace github.com/iszla/tegel/modules/db/postgres => ../db/postgres
+
+replace github.com/iszla/tegel/modules/migrate => ../migrate
