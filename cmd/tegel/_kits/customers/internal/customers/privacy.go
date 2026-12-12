@@ -95,14 +95,20 @@ func (c *Customers) Erase(ctx context.Context, customer, contact string) error {
 			if err := c.execAll(ctx, tx, []string{`DELETE FROM customers_contacts WHERE tenant_id = $1 AND id = $2`}, tenantOf(ctx), contact); err != nil {
 				return err
 			}
-			return c.reindexContacts(ctx, tx, customer)
+			if err := c.reindexContacts(ctx, tx, customer); err != nil {
+				return err
+			}
+			return c.changed(ctx, tx, customer, x.Name, Updated)
 		}
-		return c.execAll(ctx, tx, []string{
+		if err := c.execAll(ctx, tx, []string{
 			`DELETE FROM customers_contacts WHERE tenant_id = $1 AND customer_id = $2`,
 			`DELETE FROM customers_tags WHERE tenant_id = $1 AND customer_id = $2`,
 			`DELETE FROM customers_values WHERE tenant_id = $1 AND customer_id = $2`,
 			`DELETE FROM customers WHERE tenant_id = $1 AND id = $2`,
-		}, tenantOf(ctx), customer)
+		}, tenantOf(ctx), customer); err != nil {
+			return err
+		}
+		return c.changed(ctx, tx, customer, x.Name, Erased)
 	})
 	if err == nil {
 		c.record(ctx, "customers.erased", target(customer, contact), nil) // ids only: the log is kept

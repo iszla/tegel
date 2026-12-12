@@ -3,7 +3,7 @@ import { client } from "../client/client.gen";
 import type { WorkspaceChoicesDto, WorkspaceMeDto, WorkspaceRoleDto, WorkspaceSettingsDto } from "../client";
 import { tenantPrefix } from "./nav";
 
-export type { WorkspaceCompanyDto as Company, WorkspaceGroupDto as SearchGroup, WorkspaceMemberDto as Member, WorkspaceMeDto as Me, WorkspacePersonDto as Person } from "../client";
+export type { WorkspaceCompanyDto as Company, WorkspaceGroupDto as SearchGroup, WorkspaceMemberDto as Member, WorkspaceMeDto as Me, WorkspaceNoticeDto as Notice, WorkspacePersonDto as Person } from "../client";
 export type Role = WorkspaceRoleDto["role"];
 
 const prefix = tenantPrefix();
@@ -39,6 +39,11 @@ export const api = {
   removeMember: (id: string) => unwrap(sdk.workspaceRemoveMember({ path: { id } })),
   findUsers: (q: string) => unwrap(sdk.workspaceFindUsers({ query: { q } })),
   search: (q: string, signal: AbortSignal) => unwrap(sdk.workspaceSearch({ query: { q }, signal })),
+
+  notices: () => unwrap(sdk.workspaceInbox()),
+  unread: () => unwrap(sdk.workspaceUnread()),
+  markRead: (id: string) => unwrap(sdk.workspaceRead({ path: { id } })),
+  markAllRead: () => unwrap(sdk.workspaceReadAll()),
 
   // signInUrl is where to sign in with the OpenID provider, coming back to
   // this page; "" when the service has its own usernames and passwords.

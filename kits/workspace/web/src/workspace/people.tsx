@@ -11,14 +11,14 @@ export function useMembers() {
   return { members, name: (id: string) => (data ? members.find((m) => m.id === id)?.name || t`Former user` : "") };
 }
 
-// MemberSelect chooses a member, or nobody.
-export function MemberSelect({ id, name, value, label, none, onChange }: { id?: string; name?: string; value: string; label?: string; none: string; onChange: (id: string) => void }) {
+// MemberSelect chooses a member, or nobody when none has a text.
+export function MemberSelect({ id, name, value, label, none, onChange }: { id?: string; name?: string; value: string; label?: string; none?: string; onChange: (id: string) => void }) {
   const { me } = useWorkspace();
   const { members, name: nameOf } = useMembers();
   const others = members.filter((m) => m.id !== me.id && m.name);
   return (
     <select id={id} name={name} aria-label={label} className="input" value={value} onChange={(e) => onChange(e.target.value)}>
-      <option value="">{none}</option>
+      {none && <option value="">{none}</option>}
       <option value={me.id}>{me.name}</option>
       {others.map((m) => (
         <option key={m.id} value={m.id}>

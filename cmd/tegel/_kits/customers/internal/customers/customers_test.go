@@ -475,6 +475,40 @@ func TestOtherKitsRecords(t *testing.T) {
 	}
 }
 
+// Another kit hears of every change inside its transaction, and can stop it.
+func TestChangesAreAnnounced(t *testing.T) {
+	e := start(t)
+	ctx := as(a, "olle")
+	var heard []string
+	var stop error
+	e.c.OnChange(func(_ context.Context, _ *sql.Tx, ch customers.Change) error {
+		heard = append(heard, ch.Action+" "+ch.Name)
+		return stop
+	})
+	id := e.add(ctx, customers.Customer{Name: "Acme"})
+	con, err := e.c.SetContact(ctx, id, customers.Contact{Name: "Ali"})
+	must(t, err)
+	must(t, e.c.Erase(ctx, id, con))
+	x := e.get(ctx, id)
+	x.Name = "Acme 2"
+	must(t, e.c.Update(ctx, x))
+	must(t, e.c.Archive(ctx, id, true))
+	must(t, e.c.Archive(ctx, id, false))
+	if names, err := e.c.Names(ctx, []string{id, "nope"}); err != nil || !maps.Equal(names, map[string]string{id: "Acme 2"}) {
+		t.Fatalf("%v %v", names, err)
+	}
+	stop = errors.New("no")
+	if err := e.c.Erase(ctx, id, ""); !errors.Is(err, stop) {
+		t.Fatal(err)
+	}
+	e.get(ctx, id)
+	stop = nil
+	must(t, e.c.Erase(ctx, id, ""))
+	if want := []string{"created Acme", "updated Acme", "updated Acme", "updated Acme 2", "archived Acme 2", "restored Acme 2", "erased Acme 2", "erased Acme 2"}; !slices.Equal(heard, want) {
+		t.Fatalf("%q", heard)
+	}
+}
+
 func BenchmarkCustomers(bench *testing.B) {
 	e := start(bench)
 	ctx := as(a, "olle")

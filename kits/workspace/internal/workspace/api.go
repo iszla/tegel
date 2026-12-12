@@ -35,6 +35,7 @@ type (
 		Languages       []string              `json:"languages" nullable:"false" doc:"languages to choose from"`
 		ChosenLanguage  string                `json:"chosenLanguage" doc:"empty: the company's"`
 		Theme           string                `json:"theme" enum:",light,dark" doc:"empty: the system's"`
+		Email           string                `json:"email" doc:"where they get reminders"`
 		Permissions     []string              `json:"permissions" nullable:"false"`
 		Company         workspaceCompanyDTO   `json:"company"`
 		CompanyLanguage string                `json:"companyLanguage" doc:"empty: the service's default"`
@@ -44,6 +45,7 @@ type (
 	workspaceChoicesDTO struct {
 		Language string `json:"language" doc:"empty: the company's"`
 		Theme    string `json:"theme" enum:",light,dark" doc:"empty: the system's"`
+		Email    string `json:"email" maxLength:"200" doc:"where they get reminders, and answers to what they send"`
 	}
 	// workspaceSettingsDTO is the company's settings.
 	workspaceSettingsDTO struct {
@@ -197,7 +199,7 @@ func (w *Workspace) me(ctx context.Context) (*body[workspaceMeDTO], error) {
 		return nil, err
 	}
 	me := workspaceMeDTO{
-		ID: id, Name: people[id].Name, Language: w.Texts.For(ctx).Lang(), Languages: w.Texts.Languages(), ChosenLanguage: choices.Language, Theme: choices.Theme,
+		ID: id, Name: people[id].Name, Language: w.Texts.For(ctx).Lang(), Languages: w.Texts.Languages(), ChosenLanguage: choices.Language, Theme: choices.Theme, Email: choices.Email,
 		Permissions: perms, Company: w.companyDTO(company), CompanyLanguage: company.Language, Companies: []workspaceCompanyDTO{},
 	}
 	for _, c := range companies {
@@ -241,6 +243,7 @@ func (w *Workspace) registerAPI(api *openapi.API) {
 		}
 		return &body[[]workspacePersonDTO]{out}, err
 	}))
+	w.registerInbox(api)
 	huma.Register(api, op("Search", http.MethodGet, "/search", "Search everything the caller may see"), Handle(w, func(ctx context.Context, in *queryIn) (*body[[]workspaceGroupDTO], error) {
 		groups, err := w.Find(ctx, in.Q)
 		out := make([]workspaceGroupDTO, len(groups))

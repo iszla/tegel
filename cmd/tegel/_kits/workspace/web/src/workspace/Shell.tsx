@@ -4,6 +4,7 @@ import { Check, ChevronDown, ChevronRight, House, LogOut, Menu as MenuIcon, Plus
 import { api, type Company } from "./api";
 import type { MenuItem } from "./area";
 import { useWorkspace } from "./context";
+import { Inbox } from "./Inbox";
 import { link, usePath } from "./nav";
 import { Avatar, Menu } from "./ui";
 
@@ -76,6 +77,7 @@ export function Shell({ crumb, onSearch, onCreate, children }: { crumb: string; 
             </span>
             <span className="kbd desk-only">Ctrl K</span>
           </button>
+          <Inbox />
           {create.length > 0 && (
             <Menu
               className="btn btn-primary"

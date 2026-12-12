@@ -52,7 +52,7 @@ Modules add their own files:
 
 ## Kits
 
-A kit is a feature area (a blog, later CRM or social) copied into the service as source that the service then owns (ADR-0012). It has no version and gets no updates; fixes that must reach every service live in modules.
+A kit is a feature area (a blog, a CRM) copied into the service as source that the service then owns (ADR-0012). It has no version and gets no updates; fixes that must reach every service live in modules.
 
 - The kit's files land in the service's own layout (`internal/<kit>/`, `views/templates/<kit>/`, `web/src/<kit>/`), with Go imports rewritten to the service's module.
 - Its migrations are renumbered after the service's highest version, so there is one migration history.
@@ -65,6 +65,7 @@ What each kit serves (see `internal/<kit>/README.md` in the service for the rest
 |---|---|
 | `blog` | public pages at `/blog`, `/blog/{slug}`, `/blog/tags/{tag}`; RSS at `/blog/rss.xml`; the editor at `/admin/blog` |
 | `tracker` | the app at `/tracker` |
+| `crm` | deals, follow-ups and reports, at `/app` (adds `customers` and `workspace`) |
 | `customers` | companies and people, at `/app/customers` (adds `workspace`) |
 | `workspace` | the app at `/app`, which the business kits add their pages to |
 

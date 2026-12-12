@@ -41,7 +41,7 @@ msgstr "{0} · {1, plural, one {# rad} other {# rader}}"
 #. placeholder {0}: f.number(offset + 1)
 #. placeholder {1}: f.number(Math.min(offset + PAGE, total))
 #. placeholder {2}: f.number(total)
-#: src/customers/List.tsx:150
+#: src/customers/List.tsx:161
 msgid "{0}–{1} of {2}"
 msgstr "{0}–{1} av {2}"
 
@@ -49,7 +49,7 @@ msgstr "{0}–{1} av {2}"
 msgid "{hidden, plural, one {and # more} other {and # more}}"
 msgstr "{hidden, plural, one {och # till} other {och # till}}"
 
-#: src/customers/List.tsx:32
+#: src/customers/List.tsx:33
 msgid "{total, plural, one {# customer} other {# customers}}"
 msgstr "{total, plural, one {# kund} other {# kunder}}"
 
@@ -57,7 +57,7 @@ msgstr "{total, plural, one {# kund} other {# kunder}}"
 msgid "A field keeps its type."
 msgstr "Ett fält behåller sin typ."
 
-#: src/customers/CustomerPage.tsx:203
+#: src/customers/CustomerPage.tsx:205
 msgid "Add"
 msgstr "Lägg till"
 
@@ -65,29 +65,29 @@ msgstr "Lägg till"
 msgid "Add a field"
 msgstr "Lägg till ett fält"
 
-#: src/customers/List.tsx:83
+#: src/customers/List.tsx:84
 msgid "Add the first one, or import a list you already have."
 msgstr "Lägg till den första, eller importera en lista du redan har."
 
-#: src/customers/CustomerPage.tsx:182
+#: src/customers/CustomerPage.tsx:184
 msgid "Added"
 msgstr "Tillagd"
 
 #: src/customers/CustomerForm.tsx:104
-#: src/customers/CustomerPage.tsx:157
+#: src/customers/CustomerPage.tsx:159
 #: src/customers/Import.tsx:160
 msgid "Address"
 msgstr "Adress"
 
-#: src/customers/List.tsx:58
+#: src/customers/List.tsx:59
 msgid "All"
 msgstr "Alla"
 
-#: src/customers/List.tsx:67
+#: src/customers/List.tsx:68
 msgid "All tags"
 msgstr "Alla taggar"
 
-#: src/customers/CustomerPage.tsx:51
+#: src/customers/CustomerPage.tsx:52
 msgid "Archive"
 msgstr "Arkivera"
 
@@ -96,7 +96,7 @@ msgid "archived"
 msgstr "arkiverad"
 
 #: src/customers/CustomerPage.tsx:30
-#: src/customers/List.tsx:75
+#: src/customers/List.tsx:76
 msgid "Archived"
 msgstr "Arkiverade"
 
@@ -108,12 +108,12 @@ msgstr "Tillbaka"
 msgid "Back among your customers"
 msgstr "Tillbaka bland dina kunder"
 
-#: src/customers/CustomerPage.tsx:51
-#: src/customers/CustomerPage.tsx:75
+#: src/customers/CustomerPage.tsx:52
+#: src/customers/CustomerPage.tsx:76
 msgid "Bring back"
 msgstr "Ta tillbaka"
 
-#: src/customers/List.tsx:108
+#: src/customers/List.tsx:114
 msgid "Changed"
 msgstr "Ändrad"
 
@@ -133,17 +133,21 @@ msgstr "Val"
 msgid "Choose a CSV file, or drop it here"
 msgstr "Välj en CSV-fil, eller släpp den här"
 
+#: src/customers/CustomerPick.tsx:38
+msgid "Choose another customer"
+msgstr "Välj en annan kund"
+
 #: src/customers/Import.tsx:48
 msgid "Choose file"
 msgstr "Välj fil"
 
 #: src/customers/CustomerForm.tsx:107
 #: src/customers/Import.tsx:162
-#: src/customers/List.tsx:102
+#: src/customers/List.tsx:103
 msgid "City"
 msgstr "Ort"
 
-#: src/customers/List.tsx:59
+#: src/customers/List.tsx:60
 msgid "Companies"
 msgstr "Företag"
 
@@ -153,13 +157,13 @@ msgid "Company"
 msgstr "Företag"
 
 #: src/customers/CustomerForm.tsx:91
-#: src/customers/CustomerPage.tsx:158
+#: src/customers/CustomerPage.tsx:160
 #: src/customers/Import.tsx:155
 msgid "Company number"
 msgstr "Organisationsnummer"
 
-#: src/customers/CustomerPage.tsx:197
-#: src/customers/index.ts:25
+#: src/customers/CustomerPage.tsx:199
+#: src/customers/index.ts:31
 msgid "Contact people"
 msgstr "Kontaktpersoner"
 
@@ -191,13 +195,14 @@ msgstr "Land (två bokstäver)"
 msgid "Customer added"
 msgstr "Kunden är tillagd"
 
-#: src/customers/index.ts:22
+#: src/customers/index.ts:28
 msgid "Customer fields"
 msgstr "Kundfält"
 
-#: src/customers/index.ts:15
-#: src/customers/index.ts:24
-#: src/customers/List.tsx:32
+#: src/customers/CustomerPick.tsx:82
+#: src/customers/index.ts:21
+#: src/customers/index.ts:30
+#: src/customers/List.tsx:33
 msgid "Customers"
 msgstr "Kunder"
 
@@ -205,13 +210,13 @@ msgstr "Kunder"
 msgid "Date"
 msgstr "Datum"
 
-#: src/customers/CustomerPage.tsx:57
-#: src/customers/CustomerPage.tsx:232
+#: src/customers/CustomerPage.tsx:58
+#: src/customers/CustomerPage.tsx:234
 msgid "Download everything about them"
 msgstr "Ladda ner allt om kunden"
 
-#: src/customers/CustomerPage.tsx:43
-#: src/customers/CustomerPage.tsx:226
+#: src/customers/CustomerPage.tsx:44
+#: src/customers/CustomerPage.tsx:228
 msgid "Edit"
 msgstr "Ändra"
 
@@ -225,27 +230,27 @@ msgid "Edit customer"
 msgstr "Ändra kund"
 
 #: src/customers/CustomerForm.tsx:96
-#: src/customers/CustomerPage.tsx:147
-#: src/customers/CustomerPage.tsx:264
+#: src/customers/CustomerPage.tsx:149
+#: src/customers/CustomerPage.tsx:266
 #: src/customers/Import.tsx:157
 msgid "Email"
 msgstr "E-post"
 
-#: src/customers/CustomerPage.tsx:63
-#: src/customers/CustomerPage.tsx:93
+#: src/customers/CustomerPage.tsx:64
+#: src/customers/CustomerPage.tsx:95
 msgid "Erase"
 msgstr "Radera"
 
 #. placeholder {0}: c.name
-#: src/customers/CustomerPage.tsx:92
+#: src/customers/CustomerPage.tsx:94
 msgid "Erase {0}?"
 msgstr "Radera {0}?"
 
-#: src/customers/CustomerPage.tsx:97
+#: src/customers/CustomerPage.tsx:99
 msgid "Erased"
 msgstr "Raderad"
 
-#: src/customers/List.tsx:64
+#: src/customers/List.tsx:65
 msgid "Everyone's"
 msgstr "Allas"
 
@@ -257,11 +262,11 @@ msgstr "Exempel"
 msgid "Excel and other spreadsheet programs can save as CSV. The first row must name the columns."
 msgstr "Excel och andra kalkylprogram kan spara som CSV. Första raden ska ha kolumnernas namn."
 
-#: src/customers/List.tsx:42
+#: src/customers/List.tsx:43
 msgid "Export"
 msgstr "Exportera"
 
-#: src/customers/List.tsx:186
+#: src/customers/List.tsx:197
 msgid "Find customers"
 msgstr "Sök kunder"
 
@@ -270,7 +275,7 @@ msgid "Goes to"
 msgstr "Hamnar i"
 
 #: src/customers/Import.tsx:15
-#: src/customers/List.tsx:36
+#: src/customers/List.tsx:37
 msgid "Import"
 msgstr "Importera"
 
@@ -278,7 +283,7 @@ msgstr "Importera"
 msgid "Import customers"
 msgstr "Importera kunder"
 
-#: src/customers/CustomerPage.tsx:160
+#: src/customers/CustomerPage.tsx:162
 msgid "Language"
 msgstr "Språk"
 
@@ -295,12 +300,12 @@ msgstr "Liknar {0}"
 msgid "Match columns"
 msgstr "Matcha kolumner"
 
-#: src/customers/CustomerPage.tsx:47
+#: src/customers/CustomerPage.tsx:48
 msgid "More"
 msgstr "Mer"
 
 #. placeholder {0}: p.name
-#: src/customers/CustomerPage.tsx:222
+#: src/customers/CustomerPage.tsx:224
 msgid "More about {0}"
 msgstr "Mer om {0}"
 
@@ -319,26 +324,26 @@ msgid "Move {0} up"
 msgstr "Flytta upp {0}"
 
 #: src/customers/CustomerForm.tsx:67
-#: src/customers/CustomerPage.tsx:261
+#: src/customers/CustomerPage.tsx:263
 #: src/customers/Fields.tsx:84
 #: src/customers/Import.tsx:153
 #: src/customers/Import.tsx:242
-#: src/customers/List.tsx:99
+#: src/customers/List.tsx:100
 msgid "Name"
 msgstr "Namn"
 
-#: src/customers/List.tsx:186
+#: src/customers/List.tsx:197
 msgid "Name, number, email…"
 msgstr "Namn, nummer, e-post…"
 
-#: src/customers/CustomerPage.tsx:253
+#: src/customers/CustomerPage.tsx:255
 msgid "New contact person"
 msgstr "Ny kontaktperson"
 
 #: src/customers/CustomerForm.tsx:57
-#: src/customers/index.ts:21
-#: src/customers/List.tsx:48
-#: src/customers/List.tsx:87
+#: src/customers/index.ts:27
+#: src/customers/List.tsx:49
+#: src/customers/List.tsx:88
 msgid "New customer"
 msgstr "Ny kund"
 
@@ -347,15 +352,16 @@ msgid "New field"
 msgstr "Nytt fält"
 
 #: src/customers/Import.tsx:91
-#: src/customers/List.tsx:158
+#: src/customers/List.tsx:169
 msgid "Next"
 msgstr "Nästa"
 
-#: src/customers/List.tsx:80
+#: src/customers/CustomerPick.tsx:99
+#: src/customers/List.tsx:81
 msgid "No customers match"
 msgstr "Inga kunder matchar"
 
-#: src/customers/List.tsx:80
+#: src/customers/List.tsx:81
 msgid "No customers yet"
 msgstr "Inga kunder än"
 
@@ -367,7 +373,7 @@ msgstr "Inga egna fält än"
 msgid "Nobody"
 msgstr "Ingen"
 
-#: src/customers/CustomerPage.tsx:248
+#: src/customers/CustomerPage.tsx:250
 msgid "Nobody yet."
 msgstr "Ingen än."
 
@@ -384,13 +390,13 @@ msgstr "Ett på varje rad."
 msgid "Person"
 msgstr "Privatperson"
 
-#: src/customers/List.tsx:60
+#: src/customers/List.tsx:61
 msgid "Persons"
 msgstr "Privatpersoner"
 
 #: src/customers/CustomerForm.tsx:97
-#: src/customers/CustomerPage.tsx:148
-#: src/customers/CustomerPage.tsx:265
+#: src/customers/CustomerPage.tsx:150
+#: src/customers/CustomerPage.tsx:267
 #: src/customers/Import.tsx:158
 msgid "Phone"
 msgstr "Telefon"
@@ -400,12 +406,12 @@ msgstr "Telefon"
 msgid "Postcode"
 msgstr "Postnummer"
 
-#: src/customers/List.tsx:155
+#: src/customers/List.tsx:166
 msgid "Previous"
 msgstr "Föregående"
 
-#: src/customers/CustomerPage.tsx:238
-#: src/customers/CustomerPage.tsx:273
+#: src/customers/CustomerPage.tsx:240
+#: src/customers/CustomerPage.tsx:275
 #: src/customers/Fields.tsx:65
 msgid "Remove"
 msgstr "Ta bort"
@@ -416,15 +422,15 @@ msgid "Remove {0}"
 msgstr "Ta bort {0}"
 
 #. placeholder {0}: removing.name
-#: src/customers/CustomerPage.tsx:272
+#: src/customers/CustomerPage.tsx:274
 #: src/customers/Fields.tsx:65
 msgid "Remove {0}?"
 msgstr "Ta bort {0}?"
 
 #: src/customers/CustomerForm.tsx:126
-#: src/customers/CustomerPage.tsx:139
-#: src/customers/List.tsx:64
-#: src/customers/List.tsx:111
+#: src/customers/CustomerPage.tsx:141
+#: src/customers/List.tsx:65
+#: src/customers/List.tsx:117
 msgid "Responsible"
 msgstr "Ansvarig"
 
@@ -448,14 +454,14 @@ msgstr "Visa kunderna"
 msgid "Skip"
 msgstr "Hoppa över"
 
-#: src/customers/List.tsx:66
+#: src/customers/List.tsx:67
 msgid "Tag"
 msgstr "Tagg"
 
 #: src/customers/CustomerForm.tsx:128
-#: src/customers/CustomerPage.tsx:162
+#: src/customers/CustomerPage.tsx:164
 #: src/customers/Import.tsx:164
-#: src/customers/List.tsx:105
+#: src/customers/List.tsx:106
 msgid "Tags"
 msgstr "Taggar"
 
@@ -467,7 +473,7 @@ msgstr "Text"
 msgid "The company's"
 msgstr "Företagets"
 
-#: src/customers/CustomerPage.tsx:102
+#: src/customers/CustomerPage.tsx:104
 msgid "The customer and everything about it is deleted for good. To only hide it, archive it instead."
 msgstr "Kunden och allt om den raderas för gott. Arkivera den i stället om du bara vill dölja den."
 
@@ -479,11 +485,11 @@ msgstr "Kunden kan inte visas"
 msgid "The file is too large. Split it and import the parts."
 msgstr "Filen är för stor. Dela den och importera delarna."
 
-#: src/customers/CustomerPage.tsx:281
+#: src/customers/CustomerPage.tsx:283
 msgid "Their contact details are deleted for good."
 msgstr "Personens kontaktuppgifter raderas för gott."
 
-#: src/customers/CustomerPage.tsx:72
+#: src/customers/CustomerPage.tsx:73
 msgid "This customer is archived and left out of lists and searches."
 msgstr "Kunden är arkiverad och visas inte i listor och sökningar."
 
@@ -491,25 +497,25 @@ msgstr "Kunden är arkiverad och visas inte i listor och sökningar."
 msgid "This looks like a customer you already have:"
 msgstr "Det här liknar en kund du redan har:"
 
-#: src/customers/CustomerPage.tsx:262
+#: src/customers/CustomerPage.tsx:264
 msgid "Title or role"
 msgstr "Titel eller roll"
 
 #: src/customers/CustomerForm.tsx:59
 #: src/customers/Fields.tsx:85
 #: src/customers/Import.tsx:154
-#: src/customers/List.tsx:55
+#: src/customers/List.tsx:56
 msgid "Type"
 msgstr "Typ"
 
 #: src/customers/CustomerForm.tsx:92
-#: src/customers/CustomerPage.tsx:159
+#: src/customers/CustomerPage.tsx:161
 #: src/customers/Import.tsx:156
 msgid "VAT number"
 msgstr "Momsnummer"
 
 #: src/customers/CustomerForm.tsx:125
-#: src/customers/CustomerPage.tsx:150
+#: src/customers/CustomerPage.tsx:152
 #: src/customers/Import.tsx:159
 msgid "Website"
 msgstr "Webbplats"
@@ -526,6 +532,10 @@ msgstr "Det som står i fältet raderas från alla kunder."
 #: src/customers/Import.tsx:200
 msgid "Where {0} goes"
 msgstr "Var {0} hamnar"
+
+#: src/customers/CustomerPick.tsx:62
+msgid "Write a name"
+msgstr "Skriv ett namn"
 
 #: src/customers/Import.tsx:182
 msgid "Your column"

@@ -47,3 +47,7 @@ cust.Hold(customers.Records{
 ```
 
 Every kit that stores something about a customer must call `Hold`.
+
+`cust.OnChange(fn)` runs `fn` in the transaction of every change to a customer, and `cust.Names(ctx, ids)` gives many names at once.
+
+In React, `CustomerPick` is a field for choosing a customer. Kits add to the customers' screens with slots: `customer.actions` (buttons), `customer.main` (sections of the page) and `customers.column` (columns of the list).

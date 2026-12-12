@@ -41,7 +41,7 @@ msgstr "{0} · {1, plural, one {# row} other {# rows}}"
 #. placeholder {0}: f.number(offset + 1)
 #. placeholder {1}: f.number(Math.min(offset + PAGE, total))
 #. placeholder {2}: f.number(total)
-#: src/customers/List.tsx:150
+#: src/customers/List.tsx:161
 msgid "{0}–{1} of {2}"
 msgstr "{0}–{1} of {2}"
 
@@ -49,7 +49,7 @@ msgstr "{0}–{1} of {2}"
 msgid "{hidden, plural, one {and # more} other {and # more}}"
 msgstr "{hidden, plural, one {and # more} other {and # more}}"
 
-#: src/customers/List.tsx:32
+#: src/customers/List.tsx:33
 msgid "{total, plural, one {# customer} other {# customers}}"
 msgstr "{total, plural, one {# customer} other {# customers}}"
 
@@ -57,7 +57,7 @@ msgstr "{total, plural, one {# customer} other {# customers}}"
 msgid "A field keeps its type."
 msgstr "A field keeps its type."
 
-#: src/customers/CustomerPage.tsx:203
+#: src/customers/CustomerPage.tsx:205
 msgid "Add"
 msgstr "Add"
 
@@ -65,29 +65,29 @@ msgstr "Add"
 msgid "Add a field"
 msgstr "Add a field"
 
-#: src/customers/List.tsx:83
+#: src/customers/List.tsx:84
 msgid "Add the first one, or import a list you already have."
 msgstr "Add the first one, or import a list you already have."
 
-#: src/customers/CustomerPage.tsx:182
+#: src/customers/CustomerPage.tsx:184
 msgid "Added"
 msgstr "Added"
 
 #: src/customers/CustomerForm.tsx:104
-#: src/customers/CustomerPage.tsx:157
+#: src/customers/CustomerPage.tsx:159
 #: src/customers/Import.tsx:160
 msgid "Address"
 msgstr "Address"
 
-#: src/customers/List.tsx:58
+#: src/customers/List.tsx:59
 msgid "All"
 msgstr "All"
 
-#: src/customers/List.tsx:67
+#: src/customers/List.tsx:68
 msgid "All tags"
 msgstr "All tags"
 
-#: src/customers/CustomerPage.tsx:51
+#: src/customers/CustomerPage.tsx:52
 msgid "Archive"
 msgstr "Archive"
 
@@ -96,7 +96,7 @@ msgid "archived"
 msgstr "archived"
 
 #: src/customers/CustomerPage.tsx:30
-#: src/customers/List.tsx:75
+#: src/customers/List.tsx:76
 msgid "Archived"
 msgstr "Archived"
 
@@ -108,12 +108,12 @@ msgstr "Back"
 msgid "Back among your customers"
 msgstr "Back among your customers"
 
-#: src/customers/CustomerPage.tsx:51
-#: src/customers/CustomerPage.tsx:75
+#: src/customers/CustomerPage.tsx:52
+#: src/customers/CustomerPage.tsx:76
 msgid "Bring back"
 msgstr "Bring back"
 
-#: src/customers/List.tsx:108
+#: src/customers/List.tsx:114
 msgid "Changed"
 msgstr "Changed"
 
@@ -133,17 +133,21 @@ msgstr "Choices"
 msgid "Choose a CSV file, or drop it here"
 msgstr "Choose a CSV file, or drop it here"
 
+#: src/customers/CustomerPick.tsx:38
+msgid "Choose another customer"
+msgstr "Choose another customer"
+
 #: src/customers/Import.tsx:48
 msgid "Choose file"
 msgstr "Choose file"
 
 #: src/customers/CustomerForm.tsx:107
 #: src/customers/Import.tsx:162
-#: src/customers/List.tsx:102
+#: src/customers/List.tsx:103
 msgid "City"
 msgstr "City"
 
-#: src/customers/List.tsx:59
+#: src/customers/List.tsx:60
 msgid "Companies"
 msgstr "Companies"
 
@@ -153,13 +157,13 @@ msgid "Company"
 msgstr "Company"
 
 #: src/customers/CustomerForm.tsx:91
-#: src/customers/CustomerPage.tsx:158
+#: src/customers/CustomerPage.tsx:160
 #: src/customers/Import.tsx:155
 msgid "Company number"
 msgstr "Company number"
 
-#: src/customers/CustomerPage.tsx:197
-#: src/customers/index.ts:25
+#: src/customers/CustomerPage.tsx:199
+#: src/customers/index.ts:31
 msgid "Contact people"
 msgstr "Contact people"
 
@@ -191,13 +195,14 @@ msgstr "Country (two letters)"
 msgid "Customer added"
 msgstr "Customer added"
 
-#: src/customers/index.ts:22
+#: src/customers/index.ts:28
 msgid "Customer fields"
 msgstr "Customer fields"
 
-#: src/customers/index.ts:15
-#: src/customers/index.ts:24
-#: src/customers/List.tsx:32
+#: src/customers/CustomerPick.tsx:82
+#: src/customers/index.ts:21
+#: src/customers/index.ts:30
+#: src/customers/List.tsx:33
 msgid "Customers"
 msgstr "Customers"
 
@@ -205,13 +210,13 @@ msgstr "Customers"
 msgid "Date"
 msgstr "Date"
 
-#: src/customers/CustomerPage.tsx:57
-#: src/customers/CustomerPage.tsx:232
+#: src/customers/CustomerPage.tsx:58
+#: src/customers/CustomerPage.tsx:234
 msgid "Download everything about them"
 msgstr "Download everything about them"
 
-#: src/customers/CustomerPage.tsx:43
-#: src/customers/CustomerPage.tsx:226
+#: src/customers/CustomerPage.tsx:44
+#: src/customers/CustomerPage.tsx:228
 msgid "Edit"
 msgstr "Edit"
 
@@ -225,27 +230,27 @@ msgid "Edit customer"
 msgstr "Edit customer"
 
 #: src/customers/CustomerForm.tsx:96
-#: src/customers/CustomerPage.tsx:147
-#: src/customers/CustomerPage.tsx:264
+#: src/customers/CustomerPage.tsx:149
+#: src/customers/CustomerPage.tsx:266
 #: src/customers/Import.tsx:157
 msgid "Email"
 msgstr "Email"
 
-#: src/customers/CustomerPage.tsx:63
-#: src/customers/CustomerPage.tsx:93
+#: src/customers/CustomerPage.tsx:64
+#: src/customers/CustomerPage.tsx:95
 msgid "Erase"
 msgstr "Erase"
 
 #. placeholder {0}: c.name
-#: src/customers/CustomerPage.tsx:92
+#: src/customers/CustomerPage.tsx:94
 msgid "Erase {0}?"
 msgstr "Erase {0}?"
 
-#: src/customers/CustomerPage.tsx:97
+#: src/customers/CustomerPage.tsx:99
 msgid "Erased"
 msgstr "Erased"
 
-#: src/customers/List.tsx:64
+#: src/customers/List.tsx:65
 msgid "Everyone's"
 msgstr "Everyone's"
 
@@ -257,11 +262,11 @@ msgstr "Example"
 msgid "Excel and other spreadsheet programs can save as CSV. The first row must name the columns."
 msgstr "Excel and other spreadsheet programs can save as CSV. The first row must name the columns."
 
-#: src/customers/List.tsx:42
+#: src/customers/List.tsx:43
 msgid "Export"
 msgstr "Export"
 
-#: src/customers/List.tsx:186
+#: src/customers/List.tsx:197
 msgid "Find customers"
 msgstr "Find customers"
 
@@ -270,7 +275,7 @@ msgid "Goes to"
 msgstr "Goes to"
 
 #: src/customers/Import.tsx:15
-#: src/customers/List.tsx:36
+#: src/customers/List.tsx:37
 msgid "Import"
 msgstr "Import"
 
@@ -278,7 +283,7 @@ msgstr "Import"
 msgid "Import customers"
 msgstr "Import customers"
 
-#: src/customers/CustomerPage.tsx:160
+#: src/customers/CustomerPage.tsx:162
 msgid "Language"
 msgstr "Language"
 
@@ -295,12 +300,12 @@ msgstr "Looks like {0}"
 msgid "Match columns"
 msgstr "Match columns"
 
-#: src/customers/CustomerPage.tsx:47
+#: src/customers/CustomerPage.tsx:48
 msgid "More"
 msgstr "More"
 
 #. placeholder {0}: p.name
-#: src/customers/CustomerPage.tsx:222
+#: src/customers/CustomerPage.tsx:224
 msgid "More about {0}"
 msgstr "More about {0}"
 
@@ -319,26 +324,26 @@ msgid "Move {0} up"
 msgstr "Move {0} up"
 
 #: src/customers/CustomerForm.tsx:67
-#: src/customers/CustomerPage.tsx:261
+#: src/customers/CustomerPage.tsx:263
 #: src/customers/Fields.tsx:84
 #: src/customers/Import.tsx:153
 #: src/customers/Import.tsx:242
-#: src/customers/List.tsx:99
+#: src/customers/List.tsx:100
 msgid "Name"
 msgstr "Name"
 
-#: src/customers/List.tsx:186
+#: src/customers/List.tsx:197
 msgid "Name, number, email…"
 msgstr "Name, number, email…"
 
-#: src/customers/CustomerPage.tsx:253
+#: src/customers/CustomerPage.tsx:255
 msgid "New contact person"
 msgstr "New contact person"
 
 #: src/customers/CustomerForm.tsx:57
-#: src/customers/index.ts:21
-#: src/customers/List.tsx:48
-#: src/customers/List.tsx:87
+#: src/customers/index.ts:27
+#: src/customers/List.tsx:49
+#: src/customers/List.tsx:88
 msgid "New customer"
 msgstr "New customer"
 
@@ -347,15 +352,16 @@ msgid "New field"
 msgstr "New field"
 
 #: src/customers/Import.tsx:91
-#: src/customers/List.tsx:158
+#: src/customers/List.tsx:169
 msgid "Next"
 msgstr "Next"
 
-#: src/customers/List.tsx:80
+#: src/customers/CustomerPick.tsx:99
+#: src/customers/List.tsx:81
 msgid "No customers match"
 msgstr "No customers match"
 
-#: src/customers/List.tsx:80
+#: src/customers/List.tsx:81
 msgid "No customers yet"
 msgstr "No customers yet"
 
@@ -367,7 +373,7 @@ msgstr "No fields of your own yet"
 msgid "Nobody"
 msgstr "Nobody"
 
-#: src/customers/CustomerPage.tsx:248
+#: src/customers/CustomerPage.tsx:250
 msgid "Nobody yet."
 msgstr "Nobody yet."
 
@@ -384,13 +390,13 @@ msgstr "One on each line."
 msgid "Person"
 msgstr "Person"
 
-#: src/customers/List.tsx:60
+#: src/customers/List.tsx:61
 msgid "Persons"
 msgstr "Persons"
 
 #: src/customers/CustomerForm.tsx:97
-#: src/customers/CustomerPage.tsx:148
-#: src/customers/CustomerPage.tsx:265
+#: src/customers/CustomerPage.tsx:150
+#: src/customers/CustomerPage.tsx:267
 #: src/customers/Import.tsx:158
 msgid "Phone"
 msgstr "Phone"
@@ -400,12 +406,12 @@ msgstr "Phone"
 msgid "Postcode"
 msgstr "Postcode"
 
-#: src/customers/List.tsx:155
+#: src/customers/List.tsx:166
 msgid "Previous"
 msgstr "Previous"
 
-#: src/customers/CustomerPage.tsx:238
-#: src/customers/CustomerPage.tsx:273
+#: src/customers/CustomerPage.tsx:240
+#: src/customers/CustomerPage.tsx:275
 #: src/customers/Fields.tsx:65
 msgid "Remove"
 msgstr "Remove"
@@ -416,15 +422,15 @@ msgid "Remove {0}"
 msgstr "Remove {0}"
 
 #. placeholder {0}: removing.name
-#: src/customers/CustomerPage.tsx:272
+#: src/customers/CustomerPage.tsx:274
 #: src/customers/Fields.tsx:65
 msgid "Remove {0}?"
 msgstr "Remove {0}?"
 
 #: src/customers/CustomerForm.tsx:126
-#: src/customers/CustomerPage.tsx:139
-#: src/customers/List.tsx:64
-#: src/customers/List.tsx:111
+#: src/customers/CustomerPage.tsx:141
+#: src/customers/List.tsx:65
+#: src/customers/List.tsx:117
 msgid "Responsible"
 msgstr "Responsible"
 
@@ -448,14 +454,14 @@ msgstr "Show customers"
 msgid "Skip"
 msgstr "Skip"
 
-#: src/customers/List.tsx:66
+#: src/customers/List.tsx:67
 msgid "Tag"
 msgstr "Tag"
 
 #: src/customers/CustomerForm.tsx:128
-#: src/customers/CustomerPage.tsx:162
+#: src/customers/CustomerPage.tsx:164
 #: src/customers/Import.tsx:164
-#: src/customers/List.tsx:105
+#: src/customers/List.tsx:106
 msgid "Tags"
 msgstr "Tags"
 
@@ -467,7 +473,7 @@ msgstr "Text"
 msgid "The company's"
 msgstr "The company's"
 
-#: src/customers/CustomerPage.tsx:102
+#: src/customers/CustomerPage.tsx:104
 msgid "The customer and everything about it is deleted for good. To only hide it, archive it instead."
 msgstr "The customer and everything about it is deleted for good. To only hide it, archive it instead."
 
@@ -479,11 +485,11 @@ msgstr "The customer can't be shown"
 msgid "The file is too large. Split it and import the parts."
 msgstr "The file is too large. Split it and import the parts."
 
-#: src/customers/CustomerPage.tsx:281
+#: src/customers/CustomerPage.tsx:283
 msgid "Their contact details are deleted for good."
 msgstr "Their contact details are deleted for good."
 
-#: src/customers/CustomerPage.tsx:72
+#: src/customers/CustomerPage.tsx:73
 msgid "This customer is archived and left out of lists and searches."
 msgstr "This customer is archived and left out of lists and searches."
 
@@ -491,25 +497,25 @@ msgstr "This customer is archived and left out of lists and searches."
 msgid "This looks like a customer you already have:"
 msgstr "This looks like a customer you already have:"
 
-#: src/customers/CustomerPage.tsx:262
+#: src/customers/CustomerPage.tsx:264
 msgid "Title or role"
 msgstr "Title or role"
 
 #: src/customers/CustomerForm.tsx:59
 #: src/customers/Fields.tsx:85
 #: src/customers/Import.tsx:154
-#: src/customers/List.tsx:55
+#: src/customers/List.tsx:56
 msgid "Type"
 msgstr "Type"
 
 #: src/customers/CustomerForm.tsx:92
-#: src/customers/CustomerPage.tsx:159
+#: src/customers/CustomerPage.tsx:161
 #: src/customers/Import.tsx:156
 msgid "VAT number"
 msgstr "VAT number"
 
 #: src/customers/CustomerForm.tsx:125
-#: src/customers/CustomerPage.tsx:150
+#: src/customers/CustomerPage.tsx:152
 #: src/customers/Import.tsx:159
 msgid "Website"
 msgstr "Website"
@@ -526,6 +532,10 @@ msgstr "What is written in it is deleted from every customer."
 #: src/customers/Import.tsx:200
 msgid "Where {0} goes"
 msgstr "Where {0} goes"
+
+#: src/customers/CustomerPick.tsx:62
+msgid "Write a name"
+msgstr "Write a name"
 
 #: src/customers/Import.tsx:182
 msgid "Your column"

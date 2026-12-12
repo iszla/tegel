@@ -18,9 +18,17 @@ export type Area = {
   home?: { place: "top" | "main" | "side"; perm?: string; Part: ComponentType }[];
   // settings are sections of the settings page.
   settings?: { path: string; label: MessageDescriptor; perm?: string; Section: ComponentType }[];
-  // kinds are the headings and icons of what the kit's search finds.
+  // slots are parts of pages that belong to other kits, by the name the
+  // page gives the place (see Slot).
+  slots?: SlotPart[];
+  // kinds are the headings and icons of what the kit's search finds, and of
+  // its notifications.
   kinds?: Record<string, { label: MessageDescriptor; icon: LucideIcon }>;
 };
+
+// A SlotPart gets the props the page gives its slot. label is for places
+// with headings, such as a table's columns.
+export type SlotPart = { name: string; perm?: string; label?: MessageDescriptor; Part: ComponentType<any> };
 
 export type MenuItem = {
   path: string;

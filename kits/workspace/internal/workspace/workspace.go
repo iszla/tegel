@@ -26,6 +26,8 @@ import (
 	"github.com/iszla/tegel/modules/authz"
 	"github.com/iszla/tegel/modules/db"
 	"github.com/iszla/tegel/modules/i18n"
+	"github.com/iszla/tegel/modules/inbox"
+	"github.com/iszla/tegel/modules/live"
 	"github.com/iszla/tegel/modules/openapi"
 	"github.com/iszla/tegel/modules/tenant"
 )
@@ -82,6 +84,10 @@ type Deps struct {
 	Texts *i18n.I18n
 	// API gets the endpoints under /api/workspace.
 	API *openapi.API
+	// Inbox and Live are for the bell with notifications, and for screens
+	// that follow each other's changes. Optional.
+	Inbox *inbox.Inbox
+	Live  *live.Live
 	// Audit records changes to the company.
 	Audit *audit.Log
 }
@@ -152,6 +158,29 @@ func UserID(ctx context.Context) string {
 		return p.Subject
 	}
 	return ""
+}
+
+// Person is a member, for what is made while they aren't there.
+type Person struct {
+	ID, Name string
+	// Email is "" when they haven't given one.
+	Email string
+	// Texts are in their language.
+	Texts *i18n.Printer
+}
+
+// Person looks up a user in the company of ctx.
+func (w *Workspace) Person(ctx context.Context, id string) (Person, error) {
+	ctx = auth.WithPrincipal(ctx, &auth.Principal{Subject: id})
+	people, err := w.People.People(ctx, []string{id})
+	if err != nil {
+		return Person{}, err
+	}
+	c, err := w.Choices(ctx)
+	if err != nil {
+		return Person{}, err
+	}
+	return Person{ID: id, Name: people[id].Name, Email: c.Email, Texts: w.Texts.For(ctx)}, nil
 }
 
 var placeholder = regexp.MustCompile(`\$\d+`)

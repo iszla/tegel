@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Archive, ArchiveRestore, Building2, Download, Ellipsis, Pencil, Plus, Trash2, User } from "lucide-react";
-import { Avatar, Empty, Failure, Field, FormDialog, go, languageName, Menu, PageHead, useCrumb, useFormat, useLoad, useMembers, useToast, useWorkspace } from "../workspace";
+import { Avatar, Empty, Failure, Field, FormDialog, Slot, go, languageName, Menu, PageHead, useCrumb, useFormat, useLoad, useMembers, useToast, useWorkspace } from "../workspace";
 import { api, type Contact, type Customer } from "./api";
 import { CustomerDialog } from "./CustomerForm";
 
@@ -37,6 +37,7 @@ export function CustomerPage({ params }: { params: Record<string, string> }) {
       <div className="with-icon">
         <span className="ci big">{c.kind === "person" ? <User className="ic" /> : <Building2 className="ic" />}</span>
         <PageHead title={c.name} sub={[c.city, c.kind === "person" ? t`Person` : t`Company`].filter(Boolean).join(" · ")}>
+          <Slot name="customer.actions" props={{ customer: c }} />
           {edit && (
             <button type="button" className="btn" onClick={() => setOpen("edit")}>
               <Pencil className="ic" />
@@ -79,10 +80,11 @@ export function CustomerPage({ params }: { params: Record<string, string> }) {
       )}
       <div className="record">
         <div>
-          <Contacts customer={c} edit={edit} erase={erase} reload={reload} />
+          <Slot name="customer.main" props={{ customer: c }} />
         </div>
         <aside className="record-side">
           <Details customer={c} />
+          <Contacts customer={c} edit={edit} erase={erase} reload={reload} />
         </aside>
       </div>
       {open === "edit" && <CustomerDialog customer={c} onClose={() => setOpen(undefined)} onSaved={reload} />}

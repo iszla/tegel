@@ -308,3 +308,21 @@ func TestOwnersOnlyPermission(t *testing.T) {
 		}
 	}
 }
+
+// What is made while somebody is away, such as a reminder, is in their
+// language and goes to the address they gave.
+func TestPerson(t *testing.T) {
+	e := start(t)
+	anna := as(tenanttest.TenantA, "anna")
+	must(t, e.ws.SetChoices(anna, workspace.Choices{Language: "sv", Email: "anna@a.example"}))
+	p, err := e.ws.Person(as(tenanttest.TenantA, "olle"), "anna")
+	if err != nil || p.Name != "Anna" || p.Email != "anna@a.example" || p.Texts.T("hello") != "Hej" {
+		t.Fatalf("%+v %v", p, err)
+	}
+	if p, err := e.ws.Person(as(tenanttest.TenantB, "olle"), "anna"); err != nil || p.Email != "" {
+		t.Fatalf("another company's address: %+v %v", p, err)
+	}
+	if err := e.ws.SetChoices(anna, workspace.Choices{Email: "Anna <a@b.example>"}); !errors.Is(err, workspace.ErrInvalid) {
+		t.Fatal(err)
+	}
+}

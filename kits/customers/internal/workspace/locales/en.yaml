@@ -1,3 +1,4 @@
+workspace.email: This isn't an email address.
 workspace.last_owner: A company needs an owner.
 workspace.name_length: The name must be 1 to {{.Max}} characters.
 workspace.no_such_user: There is no such user.

@@ -249,7 +249,10 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $
 			return err
 		}
 	}
-	return c.writeParts(ctx, tx, x)
+	if err := c.writeParts(ctx, tx, x); err != nil {
+		return err
+	}
+	return c.changed(ctx, tx, x.ID, x.Name, Created)
 }
 
 // writeParts replaces a customer's tags and own fields, and what a search
@@ -312,15 +315,18 @@ func (c *Customers) Update(ctx context.Context, x Customer) error {
 WHERE tenant_id = $16 AND id = $17 AND version = $18`),
 			x.Kind, x.Name, x.Number, x.VATNumber, x.Email, x.Phone, x.Website, x.Address, x.Postcode, x.City, x.Country, x.Language, x.Owner, sortKey(x.Name), c.now().UnixMilli(),
 			tenantOf(ctx), x.ID, x.Version)
-		if err := changed(res, err); err != nil {
+		if err := conflict(res, err); err != nil {
 			return err
 		}
-		return c.writeParts(ctx, tx, &x)
+		if err := c.writeParts(ctx, tx, &x); err != nil {
+			return err
+		}
+		return c.changed(ctx, tx, x.ID, x.Name, Updated)
 	})
 }
 
-// changed turns an update that found no row with its version into a refusal.
-func changed(res sql.Result, err error) error {
+// conflict turns an update that found no row with its version into a refusal.
+func conflict(res sql.Result, err error) error {
 	if err != nil {
 		return err
 	}
@@ -336,18 +342,21 @@ func (c *Customers) Archive(ctx context.Context, id string, archived bool) error
 	if err := c.ws.Can(ctx, PermEdit); err != nil {
 		return err
 	}
-	var at int64
-	if archived {
-		at = c.now().UnixMilli()
-	}
-	res, err := c.db.ExecContext(ctx, c.q(`UPDATE customers SET archived_ms = $1, version = version + 1 WHERE tenant_id = $2 AND id = $3`), at, tenantOf(ctx), id)
+	x, err := c.get(ctx, id)
 	if err != nil {
 		return err
 	}
-	if n, err := res.RowsAffected(); err != nil || n == 0 {
-		return errors.Join(err, workspace.ErrNotFound)
+	var at int64
+	action := Restored
+	if archived {
+		at, action = c.now().UnixMilli(), Archived
 	}
-	return nil
+	return c.db.Tx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, c.q(`UPDATE customers SET archived_ms = $1, version = version + 1 WHERE tenant_id = $2 AND id = $3`), at, tenantOf(ctx), id); err != nil {
+			return err
+		}
+		return c.changed(ctx, tx, id, x.Name, action)
+	})
 }
 
 func (c *Customers) insertContact(ctx context.Context, tx *sql.Tx, customer string, p Contact) error {
@@ -365,10 +374,11 @@ func (c *Customers) SetContact(ctx context.Context, customer string, p Contact) 
 	if err := checkContact(&p); err != nil {
 		return "", err
 	}
-	if _, err := c.get(ctx, customer); err != nil {
+	x, err := c.get(ctx, customer)
+	if err != nil {
 		return "", err
 	}
-	err := c.db.Tx(ctx, func(tx *sql.Tx) error {
+	err = c.db.Tx(ctx, func(tx *sql.Tx) error {
 		if p.ID == "" {
 			p.ID = newID("con_")
 			if err := c.insertContact(ctx, tx, customer, p); err != nil {
@@ -384,7 +394,10 @@ func (c *Customers) SetContact(ctx context.Context, customer string, p Contact) 
 				return errors.Join(err, workspace.ErrNotFound)
 			}
 		}
-		return c.reindexContacts(ctx, tx, customer)
+		if err := c.reindexContacts(ctx, tx, customer); err != nil {
+			return err
+		}
+		return c.changed(ctx, tx, customer, x.Name, Updated)
 	})
 	return p.ID, err
 }

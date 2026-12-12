@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { WorkspaceFindUsersData, WorkspaceFindUsersErrors, WorkspaceFindUsersResponses, WorkspaceMeData, WorkspaceMeErrors, WorkspaceMembersData, WorkspaceMembersErrors, WorkspaceMembersResponses, WorkspaceMeResponses, WorkspaceRemoveMemberData, WorkspaceRemoveMemberErrors, WorkspaceRemoveMemberResponses, WorkspaceSearchData, WorkspaceSearchErrors, WorkspaceSearchResponses, WorkspaceSetChoicesData, WorkspaceSetChoicesErrors, WorkspaceSetChoicesResponses, WorkspaceSetCompanyData, WorkspaceSetCompanyErrors, WorkspaceSetCompanyResponses, WorkspaceSetMemberData, WorkspaceSetMemberErrors, WorkspaceSetMemberResponses, WorkspaceSignInData, WorkspaceSignInErrors, WorkspaceSignInResponses } from './types.gen';
+import type { WorkspaceFindUsersData, WorkspaceFindUsersErrors, WorkspaceFindUsersResponses, WorkspaceInboxData, WorkspaceInboxErrors, WorkspaceInboxResponses, WorkspaceMeData, WorkspaceMeErrors, WorkspaceMembersData, WorkspaceMembersErrors, WorkspaceMembersResponses, WorkspaceMeResponses, WorkspaceReadAllData, WorkspaceReadAllErrors, WorkspaceReadAllResponses, WorkspaceReadData, WorkspaceReadErrors, WorkspaceReadResponses, WorkspaceRemoveMemberData, WorkspaceRemoveMemberErrors, WorkspaceRemoveMemberResponses, WorkspaceSearchData, WorkspaceSearchErrors, WorkspaceSearchResponses, WorkspaceSetChoicesData, WorkspaceSetChoicesErrors, WorkspaceSetChoicesResponses, WorkspaceSetCompanyData, WorkspaceSetCompanyErrors, WorkspaceSetCompanyResponses, WorkspaceSetMemberData, WorkspaceSetMemberErrors, WorkspaceSetMemberResponses, WorkspaceSignInData, WorkspaceSignInErrors, WorkspaceSignInResponses, WorkspaceUnreadData, WorkspaceUnreadErrors, WorkspaceUnreadResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
   /**
@@ -29,6 +29,26 @@ export const workspaceSetCompany = <ThrowOnError extends boolean = false>(option
     ...options.headers
   }
 });
+
+/**
+ * Your notifications, newest first
+ */
+export const workspaceInbox = <ThrowOnError extends boolean = false>(options?: Options<WorkspaceInboxData, ThrowOnError>): RequestResult<WorkspaceInboxResponses, WorkspaceInboxErrors, ThrowOnError> => (options?.client ?? client).get<WorkspaceInboxResponses, WorkspaceInboxErrors, ThrowOnError>({ url: '/api/workspace/inbox', ...options });
+
+/**
+ * Mark all your notifications read
+ */
+export const workspaceReadAll = <ThrowOnError extends boolean = false>(options?: Options<WorkspaceReadAllData, ThrowOnError>): RequestResult<WorkspaceReadAllResponses, WorkspaceReadAllErrors, ThrowOnError> => (options?.client ?? client).post<WorkspaceReadAllResponses, WorkspaceReadAllErrors, ThrowOnError>({ url: '/api/workspace/inbox/read', ...options });
+
+/**
+ * How many of your notifications are unread
+ */
+export const workspaceUnread = <ThrowOnError extends boolean = false>(options?: Options<WorkspaceUnreadData, ThrowOnError>): RequestResult<WorkspaceUnreadResponses, WorkspaceUnreadErrors, ThrowOnError> => (options?.client ?? client).get<WorkspaceUnreadResponses, WorkspaceUnreadErrors, ThrowOnError>({ url: '/api/workspace/inbox/unread', ...options });
+
+/**
+ * Mark a notification read
+ */
+export const workspaceRead = <ThrowOnError extends boolean = false>(options: Options<WorkspaceReadData, ThrowOnError>): RequestResult<WorkspaceReadResponses, WorkspaceReadErrors, ThrowOnError> => (options.client ?? client).post<WorkspaceReadResponses, WorkspaceReadErrors, ThrowOnError>({ url: '/api/workspace/inbox/{id}/read', ...options });
 
 /**
  * The signed-in person

@@ -9,6 +9,12 @@ import { Import } from "./Import";
 import { List } from "./List";
 import "./customers.css";
 
+export type { Customer } from "./api";
+export { CustomerPick, type Picked } from "./CustomerPick";
+
+// Other kits add to these screens with slots: "customer.actions" (buttons)
+// and "customer.main" on a customer's page, and "customers.column" in the
+// list, which has a label. Each Part gets { customer }.
 export const customers: Area = {
   id: "customers",
   messages: (lang) => import(`./locales/${lang}.po`),

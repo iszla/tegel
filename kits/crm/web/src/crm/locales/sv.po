@@ -1,0 +1,945 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-12 19:43+0100\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: sv\n"
+
+#. placeholder {0}: x.count
+#: src/crm/Home.tsx:29
+msgid "{0, plural, one {# deal} other {# deals}}"
+msgstr "{0, plural, one {# affär} other {# affärer}}"
+
+#. placeholder {0}: board.lost
+#. placeholder {0}: board.won
+#: src/crm/Deals.tsx:168
+#: src/crm/Deals.tsx:175
+msgid "{0, plural, one {# this month} other {# this month}}"
+msgstr "{0, plural, one {# den här månaden} other {# den här månaden}}"
+
+#. placeholder {0}: data.length
+#: src/crm/FollowUps.tsx:166
+msgid "{0, plural, one {# to do} other {# to do}}"
+msgstr "{0, plural, one {# att göra} other {# att göra}}"
+
+#. placeholder {0}: s.probability
+#: src/crm/Reports.tsx:131
+msgid "{0} % probable"
+msgstr "{0} % sannolikhet"
+
+#. placeholder {0}: f.money(x.sum.value, r.currency, true)
+#: src/crm/Reports.tsx:161
+msgid "{0} if all are won"
+msgstr "{0} om alla vinns"
+
+#. placeholder {0}: f.number(offset + 1)
+#. placeholder {1}: f.number(Math.min(offset + PAGE, data.total))
+#. placeholder {2}: f.number(data.total)
+#: src/crm/Deals.tsx:324
+msgid "{0}–{1} of {2}"
+msgstr "{0}–{1} av {2}"
+
+#: src/crm/Reports.tsx:87
+msgid "{n, plural, one {# deal} other {# deals}}"
+msgstr "{n, plural, one {# affär} other {# affärer}}"
+
+#: src/crm/Timeline.tsx:202
+msgid "{name} added files"
+msgstr "{name} lade till filer"
+
+#: src/crm/Timeline.tsx:221
+msgid "{name} added the customer"
+msgstr "{name} lade till kunden"
+
+#: src/crm/Timeline.tsx:207
+msgid "{name} added the deal {deal}"
+msgstr "{name} lade till affären {deal}"
+
+#: src/crm/Timeline.tsx:223
+msgid "{name} archived the customer"
+msgstr "{name} arkiverade kunden"
+
+#: src/crm/Timeline.tsx:225
+msgid "{name} brought the customer back"
+msgstr "{name} tog tillbaka kunden"
+
+#: src/crm/Timeline.tsx:200
+msgid "{name} called"
+msgstr "{name} ringde"
+
+#. placeholder {0}: money(from)
+#. placeholder {1}: money(to)
+#: src/crm/Timeline.tsx:219
+msgid "{name} changed the value of {deal} from {0} to {1}"
+msgstr "{name} ändrade värdet på {deal} från {0} till {1}"
+
+#: src/crm/Timeline.tsx:209
+msgid "{name} deleted the deal {deal}"
+msgstr "{name} tog bort affären {deal}"
+
+#. placeholder {0}: e.data.to
+#: src/crm/Timeline.tsx:203
+msgid "{name} emailed {0}"
+msgstr "{name} mejlade {0}"
+
+#: src/crm/Timeline.tsx:201
+msgid "{name} had a meeting"
+msgstr "{name} hade ett möte"
+
+#. placeholder {0}: reason(e.data.reason)
+#: src/crm/Timeline.tsx:217
+msgid "{name} lost {deal}: {0}"
+msgstr "{name} förlorade {deal}: {0}"
+
+#: src/crm/Timeline.tsx:211
+msgid "{name} moved {deal} from {from} to {to}"
+msgstr "{name} flyttade {deal} från {from} till {to}"
+
+#: src/crm/Timeline.tsx:213
+msgid "{name} opened {deal} again, in {to}"
+msgstr "{name} öppnade {deal} igen, i {to}"
+
+#: src/crm/Timeline.tsx:215
+msgid "{name} won {deal}"
+msgstr "{name} vann {deal}"
+
+#: src/crm/Timeline.tsx:199
+msgid "{name} wrote"
+msgstr "{name} skrev"
+
+#: src/crm/Timeline.tsx:111
+msgid "About the files (optional)"
+msgstr "Om filerna (valfritt)"
+
+#: src/crm/Customer.tsx:61
+#: src/crm/Customer.tsx:82
+#: src/crm/DealPanel.tsx:179
+msgid "Add"
+msgstr "Lägg till"
+
+#: src/crm/Settings.tsx:86
+msgid "Add a stage"
+msgstr "Lägg till ett steg"
+
+#: src/crm/Settings.tsx:137
+msgid "Add a template"
+msgstr "Lägg till en mall"
+
+#: src/crm/Settings.tsx:217
+msgid "Add a webhook"
+msgstr "Lägg till en webhook"
+
+#: src/crm/FollowUps.tsx:196
+msgid "Add follow-ups to your deals and customers, and you are reminded the same morning."
+msgstr "Lägg till uppföljningar på dina affärer och kunder, så får du en påminnelse samma morgon."
+
+#: src/crm/DealPanel.tsx:166
+msgid "Added"
+msgstr "Tillagd"
+
+#: src/crm/Settings.tsx:232
+msgid "Address"
+msgstr "Adress"
+
+#: src/crm/Deals.tsx:265
+msgid "All"
+msgstr "Alla"
+
+#. placeholder {0}: me.email
+#: src/crm/Email.tsx:83
+msgid "Answers go to {0}."
+msgstr "Svaren går till {0}."
+
+#: src/crm/Email.tsx:83
+msgid "Answers go to the company's address. To get them yourself, write your own in Settings."
+msgstr "Svaren går till företagets adress. Skriv din egen i Inställningar om du vill få dem själv."
+
+#: src/crm/Deals.tsx:40
+msgid "Board"
+msgstr "Tavla"
+
+#: src/crm/Timeline.tsx:138
+msgid "Call"
+msgstr "Samtal"
+
+#: src/crm/DealPanel.tsx:133
+#: src/crm/FollowUps.tsx:105
+#: src/crm/Timeline.tsx:302
+msgid "Change"
+msgstr "Ändra"
+
+#. placeholder {0}: x.name
+#: src/crm/Settings.tsx:124
+msgid "Change {0}"
+msgstr "Ändra {0}"
+
+#: src/crm/DealForm.tsx:20
+msgid "Change deal"
+msgstr "Ändra affär"
+
+#: src/crm/FollowUps.tsx:20
+msgid "Change follow-up"
+msgstr "Ändra uppföljning"
+
+#: src/crm/Timeline.tsx:313
+msgid "Change text"
+msgstr "Ändra text"
+
+#: src/crm/Reports.tsx:46
+msgid "Chart"
+msgstr "Diagram"
+
+#: src/crm/DealForm.tsx:33
+#: src/crm/FollowUps.tsx:24
+msgid "Choose a customer."
+msgstr "Välj en kund."
+
+#: src/crm/Settings.tsx:226
+msgid "Choose at least one."
+msgstr "Välj minst en."
+
+#: src/crm/Timeline.tsx:157
+msgid "Choose files, or drop them here"
+msgstr "Välj filer, eller släpp dem här"
+
+#: src/crm/Timeline.tsx:157
+msgid "Choose others"
+msgstr "Välj andra"
+
+#: src/crm/DealForm.tsx:81
+msgid "Chose someone else"
+msgstr "Valde någon annan"
+
+#: src/crm/DealPanel.tsx:41
+msgid "Close"
+msgstr "Stäng"
+
+#: src/crm/FollowUps.tsx:137
+msgid "Coming up"
+msgstr "Kommande"
+
+#: src/crm/DealForm.tsx:51
+#: src/crm/Reports.tsx:36
+msgid "Currency"
+msgstr "Valuta"
+
+#: src/crm/DealForm.tsx:41
+#: src/crm/Deals.tsx:281
+#: src/crm/FollowUps.tsx:32
+msgid "Customer"
+msgstr "Kund"
+
+#: src/crm/Settings.tsx:175
+msgid "Customers"
+msgstr "Kunder"
+
+#: src/crm/DealPanel.tsx:47
+#: src/crm/Deals.tsx:278
+msgid "Deal"
+msgstr "Affär"
+
+#: src/crm/DealForm.tsx:35
+msgid "Deal added"
+msgstr "Affären är tillagd"
+
+#: src/crm/index.ts:50
+#: src/crm/Settings.tsx:40
+msgid "Deal stages"
+msgstr "Steg för affärer"
+
+#: src/crm/Customer.tsx:76
+#: src/crm/Deals.tsx:22
+#: src/crm/index.ts:31
+#: src/crm/index.ts:61
+#: src/crm/Reports.tsx:116
+#: src/crm/Reports.tsx:145
+#: src/crm/Reports.tsx:175
+#: src/crm/Settings.tsx:175
+msgid "Deals"
+msgstr "Affärer"
+
+#: src/crm/Home.tsx:81
+msgid "Deals closing this month"
+msgstr "Affärer som avslutas den här månaden"
+
+#: src/crm/DealPanel.tsx:138
+#: src/crm/DealPanel.tsx:224
+#: src/crm/FollowUps.tsx:120
+#: src/crm/Timeline.tsx:307
+#: src/crm/Timeline.tsx:327
+msgid "Delete"
+msgstr "Ta bort"
+
+#. placeholder {0}: d.name
+#: src/crm/DealPanel.tsx:223
+msgid "Delete {0}?"
+msgstr "Ta bort {0}?"
+
+#: src/crm/Timeline.tsx:326
+msgid "Delete this from the timeline?"
+msgstr "Ta bort det här från tidslinjen?"
+
+#: src/crm/DealPanel.tsx:228
+#: src/crm/FollowUps.tsx:113
+msgid "Deleted"
+msgstr "Borttagen"
+
+#: src/crm/FollowUps.tsx:189
+msgid "Done"
+msgstr "Klart"
+
+#. placeholder {0}: f.what
+#. placeholder {0}: x.what
+#: src/crm/FollowUps.tsx:60
+#: src/crm/FollowUps.tsx:84
+msgid "Done: {0}"
+msgstr "Klart: {0}"
+
+#: src/crm/Customer.tsx:22
+msgid "Email"
+msgstr "E-post"
+
+#. placeholder {0}: c.name
+#: src/crm/Email.tsx:36
+msgid "Email {0}"
+msgstr "Mejla {0}"
+
+#: src/crm/index.ts:51
+#: src/crm/Settings.tsx:110
+msgid "Email templates"
+msgstr "E-postmallar"
+
+#: src/crm/Settings.tsx:144
+msgid "Email that has been sent isn't affected."
+msgstr "Mejl som redan är skickade påverkas inte."
+
+#: src/crm/Deals.tsx:27
+#: src/crm/FollowUps.tsx:180
+#: src/crm/Reports.tsx:34
+msgid "Everyone's"
+msgstr "Allas"
+
+#: src/crm/Timeline.tsx:29
+msgid "Everything"
+msgstr "Allt"
+
+#: src/crm/Reports.tsx:116
+#: src/crm/Reports.tsx:145
+msgid "Expected"
+msgstr "Väntat"
+
+#: src/crm/DealForm.tsx:55
+#: src/crm/DealPanel.tsx:151
+#: src/crm/Deals.tsx:290
+msgid "Expected close"
+msgstr "Väntat avslut"
+
+#: src/crm/Reports.tsx:29
+#: src/crm/Reports.tsx:153
+msgid "Expected income"
+msgstr "Väntade intäkter"
+
+#: src/crm/Home.tsx:19
+msgid "Expected this month"
+msgstr "Väntat den här månaden"
+
+#: src/crm/Timeline.tsx:140
+msgid "File"
+msgstr "Fil"
+
+#: src/crm/Customer.tsx:26
+msgid "Follow up"
+msgstr "Följ upp"
+
+#: src/crm/index.ts:63
+msgid "Follow-up due"
+msgstr "Uppföljning att göra"
+
+#: src/crm/index.ts:62
+msgid "Follow-up given to you"
+msgstr "Uppföljning till dig"
+
+#: src/crm/Customer.tsx:55
+#: src/crm/DealPanel.tsx:173
+#: src/crm/FollowUps.tsx:166
+#: src/crm/index.ts:30
+#: src/crm/Settings.tsx:175
+msgid "Follow-ups"
+msgstr "Uppföljningar"
+
+#: src/crm/FollowUps.tsx:42
+msgid "In a month"
+msgstr "Om en månad"
+
+#: src/crm/FollowUps.tsx:41
+msgid "In a week"
+msgstr "Om en vecka"
+
+#: src/crm/Timeline.tsx:288
+msgid "It couldn't be sent."
+msgstr "Det gick inte att skicka."
+
+#: src/crm/Timeline.tsx:334
+msgid "It is gone for good, with any files."
+msgstr "Det försvinner för gott, med eventuella filer."
+
+#: src/crm/Settings.tsx:162
+msgid "Language"
+msgstr "Språk"
+
+#. placeholder {0}: languageName(language)
+#: src/crm/Email.tsx:80
+msgid "Language of the templates: {0}."
+msgstr "Mallarnas språk: {0}."
+
+#: src/crm/index.ts:58
+msgid "Last contact"
+msgstr "Senaste kontakt"
+
+#: src/crm/FollowUps.tsx:135
+msgid "Late"
+msgstr "Försenade"
+
+#: src/crm/Deals.tsx:47
+msgid "List"
+msgstr "Lista"
+
+#: src/crm/Deals.tsx:173
+#: src/crm/Deals.tsx:238
+msgid "Lost"
+msgstr "Förlorad"
+
+#: src/crm/Deals.tsx:264
+#: src/crm/Reports.tsx:200
+#: src/crm/Reports.tsx:218
+#: src/crm/Reports.tsx:232
+msgctxt "several deals"
+msgid "Lost"
+msgstr "Förlorade"
+
+#. placeholder {0}: d.closed && f.date(d.closed)
+#. placeholder {1}: reason(d.reason)
+#: src/crm/DealPanel.tsx:109
+msgid "Lost {0}: {1}"
+msgstr "Förlorad {0}: {1}"
+
+#: src/crm/DealForm.tsx:93
+#: src/crm/DealPanel.tsx:127
+msgid "Mark as lost"
+msgstr "Markera som förlorad"
+
+#: src/crm/DealPanel.tsx:123
+msgid "Mark as won"
+msgstr "Markera som vunnen"
+
+#: src/crm/DealForm.tsx:97
+msgid "Marked as lost"
+msgstr "Markerad som förlorad"
+
+#: src/crm/Timeline.tsx:139
+msgid "Meeting"
+msgstr "Möte"
+
+#: src/crm/Deals.tsx:28
+#: src/crm/FollowUps.tsx:179
+msgid "Mine"
+msgstr "Mina"
+
+#: src/crm/Reports.tsx:145
+#: src/crm/Reports.tsx:200
+msgid "Month"
+msgstr "Månad"
+
+#: src/crm/DealPanel.tsx:135
+#: src/crm/Timeline.tsx:298
+msgid "More"
+msgstr "Mer"
+
+#. placeholder {0}: x.what
+#: src/crm/FollowUps.tsx:102
+msgid "More about {0}"
+msgstr "Mer om {0}"
+
+#. placeholder {0}: s.name
+#: src/crm/Settings.tsx:70
+msgid "Move {0} down"
+msgstr "Flytta ner {0}"
+
+#. placeholder {0}: s.name
+#: src/crm/Settings.tsx:67
+msgid "Move {0} up"
+msgstr "Flytta upp {0}"
+
+#: src/crm/Home.tsx:49
+msgid "My follow-ups"
+msgstr "Mina uppföljningar"
+
+#: src/crm/Settings.tsx:63
+#: src/crm/Settings.tsx:161
+msgid "Name"
+msgstr "Namn"
+
+#: src/crm/Customer.tsx:134
+msgid "Never"
+msgstr "Aldrig"
+
+#: src/crm/Customer.tsx:30
+#: src/crm/DealForm.tsx:20
+#: src/crm/Deals.tsx:56
+#: src/crm/Deals.tsx:136
+#: src/crm/index.ts:40
+msgid "New deal"
+msgstr "Ny affär"
+
+#: src/crm/FollowUps.tsx:20
+#: src/crm/FollowUps.tsx:170
+#: src/crm/index.ts:41
+msgid "New follow-up"
+msgstr "Ny uppföljning"
+
+#: src/crm/Settings.tsx:160
+msgid "New template"
+msgstr "Ny mall"
+
+#: src/crm/Settings.tsx:222
+msgid "New webhook"
+msgstr "Ny webhook"
+
+#: src/crm/Deals.tsx:332
+msgid "Next"
+msgstr "Nästa"
+
+#: src/crm/DealForm.tsx:81
+msgid "No answer"
+msgstr "Inget svar"
+
+#: src/crm/Reports.tsx:143
+msgid "No date"
+msgstr "Inget datum"
+
+#: src/crm/Reports.tsx:196
+msgid "No deals decided in the last 12 months"
+msgstr "Inga avgjorda affärer de senaste 12 månaderna"
+
+#: src/crm/Deals.tsx:271
+msgid "No deals here"
+msgstr "Inga affärer här"
+
+#: src/crm/Customer.tsx:89
+msgid "No deals yet."
+msgstr "Inga affärer än."
+
+#: src/crm/DealForm.tsx:81
+msgid "No longer needed"
+msgstr "Behovet försvann"
+
+#: src/crm/Reports.tsx:174
+msgid "No lost deals in the last 12 months"
+msgstr "Inga förlorade affärer de senaste 12 månaderna"
+
+#: src/crm/Deals.tsx:132
+#: src/crm/Reports.tsx:112
+#: src/crm/Reports.tsx:142
+msgid "No open deals"
+msgstr "Inga öppna affärer"
+
+#: src/crm/Email.tsx:69
+msgid "None"
+msgstr "Ingen"
+
+#: src/crm/Timeline.tsx:137
+msgid "Note"
+msgstr "Anteckning"
+
+#: src/crm/Settings.tsx:175
+msgid "Notes, calls, meetings and email"
+msgstr "Anteckningar, samtal, möten och mejl"
+
+#: src/crm/FollowUps.tsx:196
+msgid "Nothing done yet"
+msgstr "Inget är klart än"
+
+#: src/crm/Deals.tsx:220
+msgid "Nothing planned"
+msgstr "Inget planerat"
+
+#: src/crm/Customer.tsx:68
+#: src/crm/DealPanel.tsx:186
+msgid "Nothing planned."
+msgstr "Inget planerat."
+
+#: src/crm/FollowUps.tsx:196
+msgid "Nothing to follow up"
+msgstr "Inget att följa upp"
+
+#: src/crm/Home.tsx:59
+msgid "Nothing to follow up."
+msgstr "Inget att följa upp."
+
+#: src/crm/Reports.tsx:179
+msgid "Number of deals lost in the last 12 months."
+msgstr "Antal förlorade affärer de senaste 12 månaderna."
+
+#: src/crm/Timeline.tsx:283
+msgid "On its way"
+msgstr "På väg"
+
+#: src/crm/Deals.tsx:262
+msgctxt "several deals"
+msgid "Open"
+msgstr "Öppna"
+
+#: src/crm/DealPanel.tsx:112
+msgid "Open again"
+msgstr "Öppna igen"
+
+#: src/crm/Home.tsx:18
+#: src/crm/index.ts:57
+msgid "Open deals"
+msgstr "Öppna affärer"
+
+#: src/crm/Reports.tsx:27
+#: src/crm/Reports.tsx:123
+msgid "Open deals by stage"
+msgstr "Öppna affärer per steg"
+
+#: src/crm/Deals.tsx:329
+msgid "Previous"
+msgstr "Föregående"
+
+#: src/crm/Reports.tsx:116
+msgid "Probability"
+msgstr "Sannolikhet"
+
+#: src/crm/Settings.tsx:65
+msgid "Probability, percent"
+msgstr "Sannolikhet, procent"
+
+#: src/crm/FollowUps.tsx:36
+msgid "Quick dates"
+msgstr "Snabbval av datum"
+
+#: src/crm/Reports.tsx:175
+msgid "Reason"
+msgstr "Orsak"
+
+#: src/crm/Home.tsx:113
+msgid "Recent activity"
+msgstr "Senaste händelser"
+
+#: src/crm/Settings.tsx:142
+#: src/crm/Settings.tsx:260
+msgid "Remove"
+msgstr "Ta bort"
+
+#. placeholder {0}: h.url
+#. placeholder {0}: s.name
+#. placeholder {0}: x.name
+#: src/crm/Settings.tsx:73
+#: src/crm/Settings.tsx:127
+#: src/crm/Settings.tsx:207
+msgid "Remove {0}"
+msgstr "Ta bort {0}"
+
+#. placeholder {0}: data[removing].name
+#: src/crm/Settings.tsx:142
+msgid "Remove {0}?"
+msgstr "Ta bort {0}?"
+
+#: src/crm/Settings.tsx:259
+msgid "Remove the webhook?"
+msgstr "Ta bort webhooken?"
+
+#: src/crm/Reports.tsx:24
+msgid "Report"
+msgstr "Rapport"
+
+#: src/crm/index.ts:32
+#: src/crm/Reports.tsx:21
+msgid "Reports"
+msgstr "Rapporter"
+
+#: src/crm/DealForm.tsx:71
+#: src/crm/DealPanel.tsx:157
+#: src/crm/Deals.tsx:293
+#: src/crm/Reports.tsx:34
+msgid "Responsible"
+msgstr "Ansvarig"
+
+#: src/crm/Settings.tsx:82
+#: src/crm/Timeline.tsx:177
+msgid "Save"
+msgstr "Spara"
+
+#: src/crm/DealForm.tsx:31
+#: src/crm/FollowUps.tsx:26
+#: src/crm/Settings.tsx:31
+#: src/crm/Settings.tsx:104
+msgid "Saved"
+msgstr "Sparat"
+
+#: src/crm/Email.tsx:37
+msgid "Send"
+msgstr "Skicka"
+
+#: src/crm/Email.tsx:47
+msgid "Sending email isn't set up for this service yet."
+msgstr "Tjänsten är inte inställd för att skicka e-post än."
+
+#: src/crm/Email.tsx:41
+msgid "Sent"
+msgstr "Skickat"
+
+#: src/crm/Home.tsx:53
+msgid "Show all"
+msgstr "Visa alla"
+
+#: src/crm/Deals.tsx:33
+#: src/crm/Reports.tsx:43
+msgid "Show as"
+msgstr "Visa som"
+
+#: src/crm/Timeline.tsx:79
+msgid "Show more"
+msgstr "Visa fler"
+
+#: src/crm/Timeline.tsx:227
+msgid "something changed"
+msgstr "något ändrades"
+
+#: src/crm/DealForm.tsx:81
+msgid "Something else"
+msgstr "Något annat"
+
+#: src/crm/DealForm.tsx:59
+#: src/crm/DealPanel.tsx:92
+#: src/crm/Deals.tsx:284
+#: src/crm/Reports.tsx:116
+msgid "Stage"
+msgstr "Steg"
+
+#: src/crm/Settings.tsx:204
+msgid "Stopped: it didn't answer"
+msgstr "Stoppad: den svarade inte"
+
+#: src/crm/Email.tsx:79
+#: src/crm/Settings.tsx:163
+msgid "Subject"
+msgstr "Ämne"
+
+#: src/crm/Reports.tsx:47
+msgid "Table"
+msgstr "Tabell"
+
+#: src/crm/Settings.tsx:188
+msgid "Tell another system when something happens, such as a deal being won."
+msgstr "Berätta för ett annat system när något händer, till exempel när en affär vinns."
+
+#: src/crm/Settings.tsx:235
+msgid "Tell it about"
+msgstr "Berätta om"
+
+#: src/crm/Email.tsx:66
+msgid "Template"
+msgstr "Mall"
+
+#: src/crm/Email.tsx:80
+#: src/crm/Settings.tsx:164
+#: src/crm/Timeline.tsx:320
+msgid "Text"
+msgstr "Text"
+
+#: src/crm/Settings.tsx:113
+msgid "Texts to start from when you email a customer, in the customer's language."
+msgstr "Texter att utgå från när du mejlar en kund, på kundens språk."
+
+#: src/crm/Settings.tsx:43
+msgid "The columns of the board. The probability is used for expected income. A stage with open deals can't be removed."
+msgstr "Tavlans kolumner. Sannolikheten används för väntade intäkter. Ett steg med öppna affärer kan inte tas bort."
+
+#: src/crm/DealForm.tsx:25
+msgid "The currency must be three letters, such as SEK."
+msgstr "Valutan ska vara tre bokstäver, till exempel SEK."
+
+#: src/crm/DealPanel.tsx:233
+msgid "The deal is gone for good. Its follow-ups and timeline stay with the customer. If you didn't get it, mark it as lost instead."
+msgstr "Affären försvinner för gott. Uppföljningarna och tidslinjen finns kvar hos kunden. Markera den som förlorad i stället om ni inte fick den."
+
+#: src/crm/Timeline.tsx:334
+msgid "The email stays sent. Only the trace of it here is deleted."
+msgstr "Mejlet är fortfarande skickat. Det är bara spåret av det här som tas bort."
+
+#: src/crm/DealForm.tsx:81
+msgid "The price"
+msgstr "Priset"
+
+#: src/crm/Settings.tsx:250
+msgid "The receiver uses it to check that a message is from here. Copy it now; it isn't shown again."
+msgstr "Mottagaren använder den för att kontrollera att ett meddelande kommer härifrån. Kopiera den nu, den visas inte igen."
+
+#: src/crm/Reports.tsx:150
+msgid "The value of open deals times the probability of their stage, in the month they are expected to close."
+msgstr "Värdet på öppna affärer gånger sannolikheten i deras steg, den månad de väntas avslutas."
+
+#: src/crm/Settings.tsx:247
+#: src/crm/Settings.tsx:252
+msgid "The webhook's secret"
+msgstr "Webhookens hemlighet"
+
+#. placeholder {0}: "{contact}"
+#. placeholder {1}: "{customer}"
+#. placeholder {2}: "{me}"
+#: src/crm/Settings.tsx:164
+msgid "These are filled in: {0} with the first name of who it is to, {1} and {2}."
+msgstr "De här fylls i: {0} med mottagarens förnamn, {1} (kunden) och {2} (ditt namn)."
+
+#: src/crm/Customer.tsx:110
+#: src/crm/DealPanel.tsx:203
+msgid "Timeline"
+msgstr "Tidslinje"
+
+#: src/crm/Email.tsx:51
+msgid "To"
+msgstr "Till"
+
+#: src/crm/FollowUps.tsx:188
+msgid "To do"
+msgstr "Att göra"
+
+#: src/crm/FollowUps.tsx:39
+#: src/crm/FollowUps.tsx:136
+msgid "Today"
+msgstr "I dag"
+
+#: src/crm/FollowUps.tsx:40
+msgid "Tomorrow"
+msgstr "I morgon"
+
+#: src/crm/Timeline.tsx:291
+msgid "Try again"
+msgstr "Försök igen"
+
+#: src/crm/DealPanel.tsx:145
+#: src/crm/Deals.tsx:287
+#: src/crm/Reports.tsx:116
+#: src/crm/Reports.tsx:145
+#: src/crm/Reports.tsx:175
+msgid "Value"
+msgstr "Värde"
+
+#: src/crm/Reports.tsx:200
+msgid "Value lost"
+msgstr "Förlorat värde"
+
+#: src/crm/DealForm.tsx:47
+msgid "Value without VAT"
+msgstr "Värde utan moms"
+
+#: src/crm/Reports.tsx:200
+msgid "Value won"
+msgstr "Vunnet värde"
+
+#: src/crm/index.ts:52
+#: src/crm/Settings.tsx:185
+msgid "Webhooks"
+msgstr "Webhookar"
+
+#: src/crm/DealForm.tsx:43
+#: src/crm/FollowUps.tsx:31
+msgid "What"
+msgstr "Vad"
+
+#: src/crm/DealForm.tsx:43
+msgid "What it is about, such as “New windows”."
+msgstr "Vad det gäller, till exempel ”Nya fönster”."
+
+#: src/crm/Timeline.tsx:134
+msgid "What to write"
+msgstr "Vad du skriver"
+
+#: src/crm/Timeline.tsx:111
+msgid "What was decided?"
+msgstr "Vad bestämdes?"
+
+#: src/crm/Timeline.tsx:111
+msgid "What was said?"
+msgstr "Vad sades?"
+
+#: src/crm/FollowUps.tsx:34
+msgid "When"
+msgstr "När"
+
+#: src/crm/Deals.tsx:259
+#: src/crm/FollowUps.tsx:185
+#: src/crm/Timeline.tsx:26
+msgid "Which"
+msgstr "Vilka"
+
+#: src/crm/FollowUps.tsx:47
+msgid "Who"
+msgstr "Vem"
+
+#: src/crm/Deals.tsx:24
+#: src/crm/FollowUps.tsx:176
+msgid "Whose"
+msgstr "Vems"
+
+#: src/crm/Reports.tsx:30
+#: src/crm/Reports.tsx:181
+msgid "Why deals are lost"
+msgstr "Varför affärer förloras"
+
+#: src/crm/DealForm.tsx:92
+#: src/crm/DealForm.tsx:103
+msgid "Why was it lost?"
+msgstr "Varför förlorades den?"
+
+#: src/crm/Deals.tsx:166
+#: src/crm/Deals.tsx:232
+msgid "Won"
+msgstr "Vunnen"
+
+#: src/crm/Deals.tsx:263
+#: src/crm/Reports.tsx:200
+#: src/crm/Reports.tsx:214
+#: src/crm/Reports.tsx:232
+msgctxt "several deals"
+msgid "Won"
+msgstr "Vunna"
+
+#. placeholder {0}: d.closed && f.date(d.closed)
+#: src/crm/DealPanel.tsx:109
+msgid "Won {0}"
+msgstr "Vunnen {0}"
+
+#: src/crm/Reports.tsx:28
+#: src/crm/Reports.tsx:221
+msgid "Won and lost"
+msgstr "Vunnet och förlorat"
+
+#: src/crm/Home.tsx:20
+msgid "Won this month"
+msgstr "Vunnet den här månaden"
+
+#. placeholder {0}: d.name
+#: src/crm/Deals.tsx:104
+msgid "Won: {0}"
+msgstr "Vunnen: {0}"
+
+#: src/crm/Timeline.tsx:111
+msgid "Write a note…"
+msgstr "Skriv en anteckning…"
+
+#: src/crm/DealForm.tsx:27
+msgid "Write the value as a number, such as 12 500."
+msgstr "Skriv värdet som ett tal, till exempel 12 500."
+
+#: src/crm/Timeline.tsx:30
+msgid "Written and sent"
+msgstr "Skrivet och skickat"
+
+#: src/crm/Deals.tsx:132
+msgid "You have no open deals"
+msgstr "Du har inga öppna affärer"

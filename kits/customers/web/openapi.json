@@ -655,6 +655,11 @@
       "WorkspaceChoicesDTO": {
         "additionalProperties": false,
         "properties": {
+          "email": {
+            "description": "where they get reminders, and answers to what they send",
+            "maxLength": 200,
+            "type": "string"
+          },
           "language": {
             "description": "empty: the company's",
             "type": "string"
@@ -671,7 +676,8 @@
         },
         "required": [
           "language",
-          "theme"
+          "theme",
+          "email"
         ],
         "type": "object"
       },
@@ -737,6 +743,31 @@
         ],
         "type": "object"
       },
+      "WorkspaceInboxDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "next": {
+            "description": "empty on the last page",
+            "type": "string"
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceNoticeDTO"
+            },
+            "type": "array"
+          },
+          "unread": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "notices",
+          "unread",
+          "next"
+        ],
+        "type": "object"
+      },
       "WorkspaceMeDTO": {
         "additionalProperties": false,
         "properties": {
@@ -756,6 +787,10 @@
           },
           "companyLanguage": {
             "description": "empty: the service's default",
+            "type": "string"
+          },
+          "email": {
+            "description": "where they get reminders",
             "type": "string"
           },
           "id": {
@@ -798,6 +833,7 @@
           "languages",
           "chosenLanguage",
           "theme",
+          "email",
           "permissions",
           "company",
           "companyLanguage",
@@ -824,6 +860,56 @@
           "id",
           "name",
           "role"
+        ],
+        "type": "object"
+      },
+      "WorkspaceNoticeDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "description": "name of who caused it",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "count": {
+            "description": "how many it stands for",
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "path": {
+            "description": "its page inside the workspace",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "title": {
+            "description": "empty when what it is about is gone",
+            "type": "string"
+          },
+          "unread": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "text",
+          "path",
+          "actor",
+          "count",
+          "at",
+          "unread"
         ],
         "type": "object"
       },
@@ -888,6 +974,19 @@
         },
         "required": [
           "url"
+        ],
+        "type": "object"
+      },
+      "WorkspaceUnreadDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "unread": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "unread"
         ],
         "type": "object"
       }
@@ -1776,6 +1875,136 @@
           }
         },
         "summary": "Change the company's settings (admins)",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/workspace/inbox": {
+      "get": {
+        "operationId": "workspaceInbox",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceInboxDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Your notifications, newest first",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/workspace/inbox/read": {
+      "post": {
+        "operationId": "workspaceReadAll",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Mark all your notifications read",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/workspace/inbox/unread": {
+      "get": {
+        "operationId": "workspaceUnread",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceUnreadDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "How many of your notifications are unread",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/workspace/inbox/{id}/read": {
+      "post": {
+        "operationId": "workspaceRead",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Mark a notification read",
         "tags": [
           "workspace"
         ]

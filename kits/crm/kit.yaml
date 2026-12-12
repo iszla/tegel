@@ -1,0 +1,15 @@
+id: crm
+title: CRM
+description: Deals on a board, a timeline per customer, follow-ups with reminders, email with templates, and reports.
+requires:
+  modules: [jobs, mail, storage, keyring, webhooks]
+  kits: [customers]
+copy:
+  - internal/crm
+  - web/src/crm
+imports: ["{{.Module}}/internal/crm"]
+wire: |
+  crm.New(app, crm.Deps{Workspace: ws, Customers: cust, Jobs: j, Mail: mailer, Files: store.Dir("crm"), Webhooks: hooks})
+area:
+  export: crm
+  from: ./crm

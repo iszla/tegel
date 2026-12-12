@@ -7,6 +7,7 @@
 - **`modules/se`** (new): checks Swedish company and personal numbers, and EU VAT numbers.
 - **`workspace` kit** (new): the frame around the business kits at `/app`, with menu, search across kits, members and roles, settings, company switcher, and English and Swedish.
 - **`customers` kit** (new): companies and people with contact people, tags and own fields, CSV import and export, and download or erasure of everything about a person.
+- **`crm` kit** (new): deals on a drag-and-drop board, follow-ups with reminders, a timeline for each customer with notes, calls, files and sent email, reports, and webhooks. Adds `customers` and `workspace`.
 - Kits can require other kits; `tegel new --kit` adds those too, and wires their parts into the workspace.
 - `cmd/tegel`: services with `i18n` and `spa` get Lingui for the React app's texts, and `task texts`, which lists missing translations.
 - `modules/tenant`: `Resolver.Base` is where a tenant's pages start, for links between tenants.

@@ -8,6 +8,7 @@ use (
 	./examples/todo
 	./examples/tracker-app
 	./kits/blog
+	./kits/crm
 	./kits/customers
 	./kits/tracker
 	./kits/workspace

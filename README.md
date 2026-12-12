@@ -92,7 +92,7 @@ modules/<name>/  optional modules, one go.mod each (nested allowed: modules/db/p
 tegeltest/       test harness for tegel apps (+ tegeltest/containers: Postgres, NATS)
 cmd/tegel/       CLI: `tegel new` scaffolds a service, `tegel add kit` adds a kit
 cmd/tegel/catalog/   per-module templates: imports, wiring, config, files
-kits/<id>/       kits: feature areas (blog, tracker, workspace, customers) copied into services as source; `task kits:sync` after changing one
+kits/<id>/       kits: feature areas (blog, tracker, workspace, customers, crm) copied into services as source; `task kits:sync` after changing one
 examples/        runnable example apps (also e2e tests)
 tools/repo/      monorepo tooling: module discovery, affected modules, releases
 tools/task/, tools/lint/   pinned tool versions (outside go.work)

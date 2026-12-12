@@ -8,25 +8,25 @@ msgstr ""
 "Language: sv\n"
 
 #. placeholder {0}: name(me.company)
-#: src/workspace/Shell.tsx:171
+#: src/workspace/Shell.tsx:173
 msgid "{0}, switch company"
 msgstr "{0}, byt företag"
 
-#: src/workspace/Settings.tsx:134
+#: src/workspace/Settings.tsx:149
 msgid "Accountant"
 msgstr "Redovisning"
 
-#: src/workspace/Settings.tsx:238
+#: src/workspace/Settings.tsx:253
 msgid "Add"
 msgstr "Lägg till"
 
-#: src/workspace/Settings.tsx:189
-#: src/workspace/Settings.tsx:237
+#: src/workspace/Settings.tsx:204
+#: src/workspace/Settings.tsx:252
 msgid "Add a member"
 msgstr "Lägg till en medlem"
 
-#: src/workspace/Settings.tsx:85
-#: src/workspace/Settings.tsx:88
+#: src/workspace/Settings.tsx:87
+#: src/workspace/Settings.tsx:90
 msgid "Appearance"
 msgstr "Utseende"
 
@@ -38,7 +38,7 @@ msgstr "Be någon av ägarna att lägga till dig."
 msgid "Cancel"
 msgstr "Avbryt"
 
-#: src/workspace/Settings.tsx:241
+#: src/workspace/Settings.tsx:256
 msgid "Choose a person from the list."
 msgstr "Välj en person i listan."
 
@@ -46,7 +46,7 @@ msgstr "Välj en person i listan."
 msgid "Close"
 msgstr "Stäng"
 
-#: src/workspace/Shell.tsx:32
+#: src/workspace/Shell.tsx:33
 msgid "Close menu"
 msgstr "Stäng menyn"
 
@@ -54,24 +54,24 @@ msgstr "Stäng menyn"
 msgid "Continue to sign in"
 msgstr "Fortsätt till inloggningen"
 
-#: src/workspace/Settings.tsx:93
+#: src/workspace/Settings.tsx:95
 msgid "Dark"
 msgstr "Mörkt"
 
-#: src/workspace/Settings.tsx:105
+#: src/workspace/Settings.tsx:120
 msgid "For people who haven't chosen their own, and for new customers."
 msgstr "För den som inte har valt eget språk, och för nya kunder."
 
-#: src/workspace/Settings.tsx:102
+#: src/workspace/Settings.tsx:117
 msgid "For the company"
 msgstr "För företaget"
 
-#: src/workspace/Settings.tsx:70
+#: src/workspace/Settings.tsx:72
 msgid "For you"
 msgstr "För dig"
 
 #: src/workspace/people.tsx:11
-#: src/workspace/Settings.tsx:163
+#: src/workspace/Settings.tsx:178
 msgid "Former user"
 msgstr "Tidigare användare"
 
@@ -103,46 +103,54 @@ msgstr "Hej"
 msgid "Hello, {name}"
 msgstr "Hej, {name}"
 
-#: src/workspace/Shell.tsx:23
-#: src/workspace/Shell.tsx:37
-#: src/workspace/Shell.tsx:107
+#: src/workspace/Shell.tsx:24
+#: src/workspace/Shell.tsx:38
+#: src/workspace/Shell.tsx:109
 msgid "Home"
 msgstr "Hem"
 
-#: src/workspace/Settings.tsx:74
-#: src/workspace/Settings.tsx:77
-#: src/workspace/Settings.tsx:105
+#: src/workspace/Settings.tsx:76
+#: src/workspace/Settings.tsx:79
+#: src/workspace/Settings.tsx:120
 msgid "Language"
 msgstr "Språk"
 
-#: src/workspace/Settings.tsx:92
+#: src/workspace/Settings.tsx:94
 msgid "Light"
 msgstr "Ljust"
+
+#: src/workspace/Inbox.tsx:68
+msgid "Mark all as read"
+msgstr "Markera alla som lästa"
 
 #: src/workspace/Settings.tsx:17
 msgid "Members"
 msgstr "Medlemmar"
 
-#: src/workspace/Shell.tsx:29
+#: src/workspace/Shell.tsx:30
 msgid "Menu"
 msgstr "Meny"
 
-#: src/workspace/Settings.tsx:104
-#: src/workspace/Settings.tsx:246
+#: src/workspace/Settings.tsx:119
+#: src/workspace/Settings.tsx:261
 msgid "Name"
 msgstr "Namn"
 
-#: src/workspace/Shell.tsx:82
-#: src/workspace/Shell.tsx:87
+#: src/workspace/Shell.tsx:84
+#: src/workspace/Shell.tsx:89
 msgid "New"
 msgstr "Nytt"
 
-#: src/workspace/Settings.tsx:167
-#: src/workspace/Settings.tsx:179
+#: src/workspace/Inbox.tsx:85
+msgid "No longer there"
+msgstr "Finns inte längre"
+
+#: src/workspace/Settings.tsx:182
+#: src/workspace/Settings.tsx:194
 msgid "No role"
 msgstr "Ingen roll"
 
-#: src/workspace/Settings.tsx:271
+#: src/workspace/Settings.tsx:286
 msgid "Nobody found"
 msgstr "Ingen hittades"
 
@@ -154,16 +162,30 @@ msgstr "Inget hittades"
 msgid "Nothing to show yet"
 msgstr "Inget att visa än"
 
-#: src/workspace/Shell.tsx:58
+#: src/workspace/Inbox.tsx:76
+msgid "Nothing yet."
+msgstr "Inget än."
+
+#: src/workspace/Inbox.tsx:38
+#: src/workspace/Inbox.tsx:60
+#: src/workspace/Inbox.tsx:63
+msgid "Notifications"
+msgstr "Aviseringar"
+
+#: src/workspace/Inbox.tsx:38
+msgid "Notifications, {unread} unread"
+msgstr "Aviseringar, {unread} olästa"
+
+#: src/workspace/Shell.tsx:59
 msgid "Open menu"
 msgstr "Öppna menyn"
 
-#: src/workspace/Settings.tsx:132
+#: src/workspace/Settings.tsx:147
 msgid "Owner"
 msgstr "Ägare"
 
 #: src/workspace/Search.tsx:59
-#: src/workspace/Shell.tsx:105
+#: src/workspace/Shell.tsx:107
 msgid "Pages"
 msgstr "Sidor"
 
@@ -171,51 +193,52 @@ msgstr "Sidor"
 msgid "Password"
 msgstr "Lösenord"
 
-#: src/workspace/Settings.tsx:262
+#: src/workspace/Settings.tsx:277
 msgid "People"
 msgstr "Personer"
 
-#: src/workspace/Settings.tsx:197
+#: src/workspace/Settings.tsx:212
 msgid "Remove"
 msgstr "Ta bort"
 
 #. placeholder {0}: m.name
-#: src/workspace/Settings.tsx:174
+#: src/workspace/Settings.tsx:189
 msgid "Remove {0}"
 msgstr "Ta bort {0}"
 
 #. placeholder {0}: removing.name
-#: src/workspace/Settings.tsx:196
+#: src/workspace/Settings.tsx:211
 msgid "Remove {0}?"
 msgstr "Ta bort {0}?"
 
-#: src/workspace/Settings.tsx:276
+#: src/workspace/Settings.tsx:291
 msgid "Role"
 msgstr "Roll"
 
 #. placeholder {0}: m.name
-#: src/workspace/Settings.tsx:166
+#: src/workspace/Settings.tsx:181
 msgid "Role of {0}"
 msgstr "Roll för {0}"
 
-#: src/workspace/Settings.tsx:91
+#: src/workspace/Settings.tsx:93
 msgid "Same as the system"
 msgstr "Samma som systemet"
 
-#: src/workspace/Settings.tsx:119
+#: src/workspace/Settings.tsx:134
 #: src/workspace/ui.tsx:149
 msgid "Save"
 msgstr "Spara"
 
-#: src/workspace/Settings.tsx:61
+#: src/workspace/Settings.tsx:63
+#: src/workspace/Settings.tsx:109
 msgid "Saved"
 msgstr "Sparat"
 
 #: src/workspace/Search.tsx:72
 #: src/workspace/Search.tsx:97
 #: src/workspace/Search.tsx:101
-#: src/workspace/Shell.tsx:72
-#: src/workspace/Shell.tsx:75
+#: src/workspace/Shell.tsx:73
+#: src/workspace/Shell.tsx:76
 msgid "Search"
 msgstr "Sök"
 
@@ -225,8 +248,8 @@ msgstr "Sök överallt"
 
 #: src/workspace/Settings.tsx:23
 #: src/workspace/Settings.tsx:25
-#: src/workspace/Shell.tsx:23
-#: src/workspace/Shell.tsx:44
+#: src/workspace/Shell.tsx:24
+#: src/workspace/Shell.tsx:45
 msgid "Settings"
 msgstr "Inställningar"
 
@@ -235,25 +258,25 @@ msgstr "Inställningar"
 msgid "Sign in"
 msgstr "Logga in"
 
-#: src/workspace/Shell.tsx:49
-#: src/workspace/Shell.tsx:49
+#: src/workspace/Shell.tsx:50
+#: src/workspace/Shell.tsx:50
 #: src/workspace/Workspace.tsx:54
 msgid "Sign out"
 msgstr "Logga ut"
 
-#: src/workspace/Settings.tsx:246
+#: src/workspace/Settings.tsx:261
 msgid "Somebody who already has an account. If nobody is found, try the whole name."
 msgstr "Någon som redan har ett konto. Skriv hela namnet om ingen hittas."
 
-#: src/workspace/Settings.tsx:133
+#: src/workspace/Settings.tsx:148
 msgid "Staff"
 msgstr "Medarbetare"
 
-#: src/workspace/Settings.tsx:79
+#: src/workspace/Settings.tsx:81
 msgid "The company's"
 msgstr "Företagets"
 
-#: src/workspace/Settings.tsx:108
+#: src/workspace/Settings.tsx:123
 msgid "The reader's"
 msgstr "Läsarens"
 
@@ -261,7 +284,7 @@ msgstr "Läsarens"
 msgid "The server didn't answer"
 msgstr "Servern svarade inte"
 
-#: src/workspace/Settings.tsx:205
+#: src/workspace/Settings.tsx:220
 msgid "They can no longer see anything of the company. What they have written stays."
 msgstr "Personen kan inte längre se något av företaget. Det personen har skrivit finns kvar."
 
@@ -281,6 +304,10 @@ msgstr "Ångra"
 msgid "Username"
 msgstr "Användarnamn"
 
+#: src/workspace/Settings.tsx:100
+msgid "Where you get reminders, and answers to email you send from here."
+msgstr "Hit går påminnelser, och svar på mejl du skickar härifrån."
+
 #: src/workspace/SignIn.tsx:19
 msgid "Wrong username or password."
 msgstr "Fel användarnamn eller lösenord."
@@ -289,10 +316,14 @@ msgstr "Fel användarnamn eller lösenord."
 msgid "You aren't a member of this company"
 msgstr "Du är inte medlem i det här företaget"
 
-#: src/workspace/Shell.tsx:154
+#: src/workspace/Shell.tsx:156
 msgid "Your company"
 msgstr "Ditt företag"
 
 #: src/workspace/Home.tsx:21
 msgid "Your company's customers, deals and other work show up here."
 msgstr "Här visas företagets kunder, affärer och annat arbete."
+
+#: src/workspace/Settings.tsx:100
+msgid "Your email"
+msgstr "Din e-post"

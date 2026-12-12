@@ -9,7 +9,7 @@ export type Filter = { q?: string; kind?: "company" | "person"; tag?: string; ow
 export const PAGE = 50;
 
 export const api = {
-  list: (f: Filter, offset: number) => unwrap(sdk.customersList({ query: { ...f, offset, limit: PAGE } })),
+  list: (f: Filter, offset: number, limit = PAGE) => unwrap(sdk.customersList({ query: { ...f, offset, limit } })),
   get: (id: string) => unwrap(sdk.customersGet({ path: { id } })),
   create: (body: CustomersNewDto) => unwrap(sdk.customersCreate({ body })),
   update: (id: string, body: CustomersChangeDto) => unwrap(sdk.customersUpdate({ path: { id }, body })),

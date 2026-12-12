@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -73,6 +74,20 @@ type Records struct {
 	Erase func(ctx context.Context, tx *sql.Tx, customer, contact string) error
 }
 
+// What happened to a customer.
+const (
+	Created  = "created"
+	Updated  = "updated" // also its contacts
+	Archived = "archived"
+	Restored = "restored"
+	Erased   = "erased"
+)
+
+// Change is something that happened to a customer.
+type Change struct {
+	Customer, Name, Action string
+}
+
 // Customers is the wired kit.
 type Customers struct {
 	ws      *workspace.Workspace
@@ -80,6 +95,7 @@ type Customers struct {
 	log     *slog.Logger
 	now     func() time.Time
 	records []Records
+	watch   []func(ctx context.Context, tx *sql.Tx, ch Change) error
 }
 
 //go:embed locales/*.yaml
@@ -102,6 +118,43 @@ func New(app *core.App, ws *workspace.Workspace) *Customers {
 
 // Hold adds another kit's records. Call it from the kit's New.
 func (c *Customers) Hold(r Records) { c.records = append(c.records, r) }
+
+// OnChange calls fn inside the transaction of every change to a customer; an
+// error undoes the change. Call it from the kit's New.
+func (c *Customers) OnChange(fn func(ctx context.Context, tx *sql.Tx, ch Change) error) {
+	c.watch = append(c.watch, fn)
+}
+
+func (c *Customers) changed(ctx context.Context, tx *sql.Tx, id, name, action string) error {
+	for _, fn := range c.watch {
+		if err := fn(ctx, tx, Change{Customer: id, Name: name, Action: action}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Names returns the names of customers, for another kit's lists. The caller
+// has checked what the reader may see. Unknown ids are left out.
+func (c *Customers) Names(ctx context.Context, ids []string) (map[string]string, error) {
+	out := map[string]string{}
+	for part := range slices.Chunk(ids, 500) {
+		args, marks := []any{tenantOf(ctx)}, []string{}
+		for _, id := range part {
+			args = append(args, id)
+			marks = append(marks, c.db.Dialect().Placeholder(len(args)))
+		}
+		if err := c.scan(ctx, `SELECT id, name FROM customers WHERE tenant_id = $1 AND id IN (`+strings.Join(marks, ", ")+`)`, args, func(rows *sql.Rows) error {
+			var id, name string
+			err := rows.Scan(&id, &name)
+			out[id] = name
+			return err
+		}); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
 
 var placeholder = regexp.MustCompile(`\$\d+`)
 

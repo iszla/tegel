@@ -42,13 +42,15 @@ function General() {
   const { me, can, reload } = useWorkspace();
   const toast = useToast();
   const [error, setError] = useState("");
-  const save = async (change: { language?: string; theme?: typeof me.theme }) => {
+  const save = async (change: { language?: string; theme?: typeof me.theme; email?: string }) => {
     setError("");
     try {
-      await api.setChoices({ language: me.chosenLanguage, theme: me.theme, ...change });
+      await api.setChoices({ language: me.chosenLanguage, theme: me.theme, email: me.email, ...change });
       await reload();
+      return true;
     } catch (e) {
       setError((e as Error).message);
+      return false;
     }
   };
   async function saveCompany(e: FormEvent<HTMLFormElement>) {
@@ -95,6 +97,19 @@ function General() {
             onChange={(theme) => void save({ theme })}
           />
         </div>
+        <Field label={t`Your email`} help={t`Where you get reminders, and answers to email you send from here.`}>
+          {(id) => (
+            <input
+              id={id}
+              className="input"
+              type="email"
+              autoComplete="email"
+              maxLength={200}
+              defaultValue={me.email}
+              onBlur={(e) => e.target.value.trim() !== me.email && void save({ email: e.target.value.trim() }).then((ok) => ok && toast(t`Saved`))}
+            />
+          )}
+        </Field>
       </section>
       {can("workspace.admin") && (
         <form className="stack" onSubmit={saveCompany}>

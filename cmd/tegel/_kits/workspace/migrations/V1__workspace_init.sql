@@ -14,6 +14,7 @@ CREATE TABLE workspace_people (
     user_id    TEXT NOT NULL,
     language   TEXT NOT NULL DEFAULT '', -- '': the company's
     theme      TEXT NOT NULL DEFAULT '', -- '': the system's, or light, dark
+    email      TEXT NOT NULL DEFAULT '', -- where they get reminders, and answers to what they send
     updated_ms BIGINT NOT NULL,
     PRIMARY KEY (tenant_id, user_id)
 );

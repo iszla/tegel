@@ -1,0 +1,4450 @@
+{
+  "components": {
+    "schemas": {
+      "CrmAboutDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "customer": {
+            "type": "string"
+          },
+          "lastContact": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "open": {
+            "additionalProperties": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "description": "value of the open deals, by currency",
+            "type": "object"
+          }
+        },
+        "required": [
+          "customer",
+          "open"
+        ],
+        "type": "object"
+      },
+      "CrmBoardDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "deals": {
+            "items": {
+              "$ref": "#/components/schemas/CrmDealDTO"
+            },
+            "type": "array"
+          },
+          "lost": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/CrmStageDTO"
+            },
+            "type": "array"
+          },
+          "won": {
+            "description": "how many were won this month",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "stages",
+          "deals",
+          "won",
+          "lost"
+        ],
+        "type": "object"
+      },
+      "CrmChangeDealDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "closes": {
+            "description": "expected date, 2026-12-31, or empty",
+            "type": "string"
+          },
+          "currency": {
+            "description": "empty: the configured one",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner": {
+            "description": "id of the member; empty: you, or as it was",
+            "type": "string"
+          },
+          "value": {
+            "description": "in the currency's smallest unit (öre)",
+            "format": "int64",
+            "type": "integer"
+          },
+          "version": {
+            "description": "the version the change was made from",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "name",
+          "value",
+          "currency",
+          "closes",
+          "owner"
+        ],
+        "type": "object"
+      },
+      "CrmCountDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "type": "object"
+      },
+      "CrmDealDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "closed": {
+            "description": "when it was won or lost",
+            "format": "date-time",
+            "type": "string"
+          },
+          "closes": {
+            "description": "expected date, 2026-12-31, or empty",
+            "type": "string"
+          },
+          "created": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "currency": {
+            "description": "empty: the configured one",
+            "type": "string"
+          },
+          "customer": {
+            "type": "string"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "more": {
+            "description": "how many other follow-ups there are",
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "next": {
+            "$ref": "#/components/schemas/CrmFollowUpDTO",
+            "description": "the follow-up due first"
+          },
+          "owner": {
+            "description": "id of the member; empty: you, or as it was",
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "stage": {
+            "description": "the last one it was in while open",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "won",
+              "lost"
+            ],
+            "type": "string"
+          },
+          "updated": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "value": {
+            "description": "in the currency's smallest unit (öre)",
+            "format": "int64",
+            "type": "integer"
+          },
+          "version": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "customer",
+          "customerName",
+          "status",
+          "stage",
+          "reason",
+          "version",
+          "created",
+          "updated",
+          "more",
+          "name",
+          "value",
+          "currency",
+          "closes",
+          "owner"
+        ],
+        "type": "object"
+      },
+      "CrmDealsDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "deals": {
+            "items": {
+              "$ref": "#/components/schemas/CrmDealDTO"
+            },
+            "type": "array"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "deals",
+          "total"
+        ],
+        "type": "object"
+      },
+      "CrmDoneDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "done": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "done"
+        ],
+        "type": "object"
+      },
+      "CrmEmailDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "contact": {
+            "description": "the contact person it is to",
+            "type": "string"
+          },
+          "customer": {
+            "type": "string"
+          },
+          "deal": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "to",
+          "subject",
+          "text"
+        ],
+        "type": "object"
+      },
+      "CrmEntriesDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/CrmEntryDTO"
+            },
+            "type": "array"
+          },
+          "next": {
+            "description": "empty on the last page",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entries",
+          "next"
+        ],
+        "type": "object"
+      },
+      "CrmEntryDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "contact": {
+            "type": "string"
+          },
+          "customer": {
+            "type": "string"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "data": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "an email's to and subject, or what a change was",
+            "type": "object"
+          },
+          "deal": {
+            "type": "string"
+          },
+          "dealName": {
+            "type": "string"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/CrmFileDTO"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "note",
+              "call",
+              "meeting",
+              "file",
+              "email",
+              "change"
+            ],
+            "type": "string"
+          },
+          "mail": {
+            "description": "how far an email has come: queued, sent, failed or unknown (empty)",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "customer",
+          "customerName",
+          "deal",
+          "dealName",
+          "contact",
+          "kind",
+          "text",
+          "author",
+          "data",
+          "at",
+          "files",
+          "mail"
+        ],
+        "type": "object"
+      },
+      "CrmEntryWriteDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "description": "when it happened; empty: now",
+            "format": "date-time",
+            "type": "string"
+          },
+          "contact": {
+            "type": "string"
+          },
+          "customer": {
+            "description": "when there is no deal",
+            "type": "string"
+          },
+          "deal": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "note",
+              "call",
+              "meeting"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text"
+        ],
+        "type": "object"
+      },
+      "CrmFileDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "size"
+        ],
+        "type": "object"
+      },
+      "CrmFollowUpDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "customer": {
+            "type": "string"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "deal": {
+            "type": "string"
+          },
+          "dealName": {
+            "type": "string"
+          },
+          "done": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "due": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "person": {
+            "type": "string"
+          },
+          "what": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "customer",
+          "customerName",
+          "deal",
+          "dealName",
+          "what",
+          "due",
+          "person"
+        ],
+        "type": "object"
+      },
+      "CrmFollowUpWriteDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "customer": {
+            "description": "for a new one without a deal",
+            "type": "string"
+          },
+          "deal": {
+            "description": "for a new one",
+            "type": "string"
+          },
+          "due": {
+            "description": "2026-12-31",
+            "type": "string"
+          },
+          "person": {
+            "description": "who does it; empty: you",
+            "type": "string"
+          },
+          "what": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "what",
+          "due"
+        ],
+        "type": "object"
+      },
+      "CrmForecastDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "expected": {
+            "description": "value times the stage's probability",
+            "format": "int64",
+            "type": "integer"
+          },
+          "month": {
+            "description": "empty: no date",
+            "type": "string"
+          },
+          "sum": {
+            "$ref": "#/components/schemas/CrmSumDTO"
+          }
+        },
+        "required": [
+          "month",
+          "expected",
+          "sum"
+        ],
+        "type": "object"
+      },
+      "CrmHookDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "description": "false when it has failed for too long",
+            "type": "boolean"
+          },
+          "events": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "events",
+          "enabled"
+        ],
+        "type": "object"
+      },
+      "CrmIDDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "CrmMonthDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "lost": {
+            "$ref": "#/components/schemas/CrmSumDTO"
+          },
+          "month": {
+            "type": "string"
+          },
+          "won": {
+            "$ref": "#/components/schemas/CrmSumDTO"
+          }
+        },
+        "required": [
+          "month",
+          "won",
+          "lost"
+        ],
+        "type": "object"
+      },
+      "CrmMoveDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "description": "for lost",
+            "type": "string"
+          },
+          "stage": {
+            "description": "for open",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "won",
+              "lost"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "CrmNewDealDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "closes": {
+            "description": "expected date, 2026-12-31, or empty",
+            "type": "string"
+          },
+          "currency": {
+            "description": "empty: the configured one",
+            "type": "string"
+          },
+          "customer": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner": {
+            "description": "id of the member; empty: you, or as it was",
+            "type": "string"
+          },
+          "stage": {
+            "description": "empty: the first",
+            "type": "string"
+          },
+          "value": {
+            "description": "in the currency's smallest unit (öre)",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "customer",
+          "name",
+          "value",
+          "currency",
+          "closes",
+          "owner"
+        ],
+        "type": "object"
+      },
+      "CrmNewHookDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "description": "deal.won, or deal.* for all about deals",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "events"
+        ],
+        "type": "object"
+      },
+      "CrmReasonDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "sum": {
+            "$ref": "#/components/schemas/CrmSumDTO"
+          }
+        },
+        "required": [
+          "reason",
+          "sum"
+        ],
+        "type": "object"
+      },
+      "CrmReportDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "currencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "forecast": {
+            "items": {
+              "$ref": "#/components/schemas/CrmForecastDTO"
+            },
+            "type": "array"
+          },
+          "months": {
+            "description": "the last twelve, the latest last",
+            "items": {
+              "$ref": "#/components/schemas/CrmMonthDTO"
+            },
+            "type": "array"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/CrmReasonDTO"
+            },
+            "type": "array"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/CrmStageSumDTO"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "currency",
+          "currencies",
+          "stages",
+          "months",
+          "reasons",
+          "forecast"
+        ],
+        "type": "object"
+      },
+      "CrmSecretDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "secret": {
+            "description": "shown only now",
+            "type": "string"
+          }
+        },
+        "required": [
+          "secret"
+        ],
+        "type": "object"
+      },
+      "CrmSetupDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "description": "of new deals",
+            "type": "string"
+          },
+          "mail": {
+            "description": "whether email can be sent",
+            "type": "boolean"
+          },
+          "reasons": {
+            "description": "why a deal can be lost",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/CrmStageDTO"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "stages",
+          "currency",
+          "mail",
+          "reasons"
+        ],
+        "type": "object"
+      },
+      "CrmStageDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "empty for a new one",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "probability": {
+            "description": "percent of deals here that are won",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "probability"
+        ],
+        "type": "object"
+      },
+      "CrmStageSumDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "probability": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sum": {
+            "$ref": "#/components/schemas/CrmSumDTO"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "probability",
+          "sum"
+        ],
+        "type": "object"
+      },
+      "CrmSumDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "value": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "value",
+          "count"
+        ],
+        "type": "object"
+      },
+      "CrmTemplateDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "texts": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/CrmTemplateTextDTO"
+            },
+            "description": "by language; {contact}, {customer} and {me} are replaced by the screen",
+            "type": "object"
+          }
+        },
+        "required": [
+          "name",
+          "texts"
+        ],
+        "type": "object"
+      },
+      "CrmTemplateTextDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "subject": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "text"
+        ],
+        "type": "object"
+      },
+      "CrmTextDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "CustomersArchivedDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "archived"
+        ],
+        "type": "object"
+      },
+      "CustomersChangeDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "country": {
+            "description": "two letters; empty is SE",
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "company",
+              "person"
+            ],
+            "type": "string"
+          },
+          "language": {
+            "description": "of what they are sent; empty: the company's",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "number": {
+            "description": "company number; Swedish ones are checked",
+            "type": "string"
+          },
+          "owner": {
+            "description": "id of the member who looks after them",
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "postcode": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "the company's own fields, by field id",
+            "type": "object"
+          },
+          "vatNumber": {
+            "type": "string"
+          },
+          "version": {
+            "description": "the version the change was made from",
+            "format": "int64",
+            "type": "integer"
+          },
+          "website": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "kind",
+          "name",
+          "number",
+          "vatNumber",
+          "email",
+          "phone",
+          "website",
+          "address",
+          "postcode",
+          "city",
+          "country",
+          "language",
+          "owner",
+          "tags",
+          "values"
+        ],
+        "type": "object"
+      },
+      "CustomersColumnDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "example": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "to": {
+            "description": "where it looks like it goes; empty: nowhere",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "example",
+          "to"
+        ],
+        "type": "object"
+      },
+      "CustomersColumnsDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/CustomersColumnDTO"
+            },
+            "type": "array"
+          },
+          "places": {
+            "description": "where a column can go, besides field:\u003cid\u003e",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "rows": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "columns",
+          "rows",
+          "places"
+        ],
+        "type": "object"
+      },
+      "CustomersContactDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "phone": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "title",
+          "email",
+          "phone"
+        ],
+        "type": "object"
+      },
+      "CustomersCustomerDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "city": {
+            "type": "string"
+          },
+          "contacts": {
+            "description": "empty in lists",
+            "items": {
+              "$ref": "#/components/schemas/CustomersContactDTO"
+            },
+            "type": "array"
+          },
+          "country": {
+            "description": "two letters; empty is SE",
+            "type": "string"
+          },
+          "created": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "company",
+              "person"
+            ],
+            "type": "string"
+          },
+          "language": {
+            "description": "of what they are sent; empty: the company's",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "number": {
+            "description": "company number; Swedish ones are checked",
+            "type": "string"
+          },
+          "owner": {
+            "description": "id of the member who looks after them",
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "postcode": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "updated": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "the company's own fields, by field id",
+            "type": "object"
+          },
+          "vatNumber": {
+            "type": "string"
+          },
+          "version": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "website": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "contacts",
+          "version",
+          "archived",
+          "created",
+          "updated",
+          "kind",
+          "name",
+          "number",
+          "vatNumber",
+          "email",
+          "phone",
+          "website",
+          "address",
+          "postcode",
+          "city",
+          "country",
+          "language",
+          "owner",
+          "tags",
+          "values"
+        ],
+        "type": "object"
+      },
+      "CustomersFieldDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "description": "empty for a new one",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "text",
+              "number",
+              "date",
+              "choice"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "choices"
+        ],
+        "type": "object"
+      },
+      "CustomersFileDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "file": {
+            "description": "the CSV file's text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "type": "object"
+      },
+      "CustomersIDDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "CustomersImportDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "duplicates": {
+            "description": "also add customers that look like one there is",
+            "type": "boolean"
+          },
+          "file": {
+            "type": "string"
+          },
+          "to": {
+            "description": "where each column goes; empty skips it",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "try": {
+            "description": "only say what would happen",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "file",
+          "to",
+          "duplicates",
+          "try"
+        ],
+        "type": "object"
+      },
+      "CustomersImportedDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "added": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "duplicates": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "problems": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "rows": {
+            "description": "the first problems and duplicates",
+            "items": {
+              "$ref": "#/components/schemas/CustomersRowDTO"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "added",
+          "problems",
+          "duplicates",
+          "rows"
+        ],
+        "type": "object"
+      },
+      "CustomersLikeDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "city": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "city",
+          "archived"
+        ],
+        "type": "object"
+      },
+      "CustomersNewDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "contacts": {
+            "items": {
+              "$ref": "#/components/schemas/CustomersContactDTO"
+            },
+            "maxItems": 50,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "country": {
+            "description": "two letters; empty is SE",
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "company",
+              "person"
+            ],
+            "type": "string"
+          },
+          "language": {
+            "description": "of what they are sent; empty: the company's",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "number": {
+            "description": "company number; Swedish ones are checked",
+            "type": "string"
+          },
+          "owner": {
+            "description": "id of the member who looks after them",
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "postcode": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "the company's own fields, by field id",
+            "type": "object"
+          },
+          "vatNumber": {
+            "type": "string"
+          },
+          "website": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "number",
+          "vatNumber",
+          "email",
+          "phone",
+          "website",
+          "address",
+          "postcode",
+          "city",
+          "country",
+          "language",
+          "owner",
+          "tags",
+          "values"
+        ],
+        "type": "object"
+      },
+      "CustomersPageDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "customers": {
+            "items": {
+              "$ref": "#/components/schemas/CustomersCustomerDTO"
+            },
+            "type": "array"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "customers",
+          "total"
+        ],
+        "type": "object"
+      },
+      "CustomersRowDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "problem": {
+            "description": "empty for a duplicate",
+            "type": "string"
+          },
+          "row": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "same": {
+            "description": "the customer it looks like",
+            "type": "string"
+          }
+        },
+        "required": [
+          "row",
+          "name",
+          "problem",
+          "same"
+        ],
+        "type": "object"
+      },
+      "ErrorDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "location": {
+            "description": "Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id'",
+            "type": "string"
+          },
+          "message": {
+            "description": "Error message text",
+            "type": "string"
+          },
+          "value": {
+            "description": "The value at the given location"
+          }
+        },
+        "type": "object"
+      },
+      "ErrorModel": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "description": "A human-readable explanation specific to this occurrence of the problem.",
+            "examples": [
+              "Property foo is required but is missing."
+            ],
+            "type": "string"
+          },
+          "errors": {
+            "description": "Optional list of individual error details",
+            "items": {
+              "$ref": "#/components/schemas/ErrorDetail"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "instance": {
+            "description": "A URI reference that identifies the specific occurrence of the problem.",
+            "examples": [
+              "https://example.com/error-log/abc123"
+            ],
+            "format": "uri",
+            "type": "string"
+          },
+          "status": {
+            "description": "HTTP status code",
+            "examples": [
+              400
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "title": {
+            "description": "A short, human-readable summary of the problem type. This value should not change between occurrences of the error.",
+            "examples": [
+              "Bad Request"
+            ],
+            "type": "string"
+          },
+          "type": {
+            "default": "about:blank",
+            "description": "A URI reference to human-readable documentation for the error.",
+            "examples": [
+              "https://example.com/errors/example"
+            ],
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WorkspaceChoicesDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "description": "where they get reminders, and answers to what they send",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "language": {
+            "description": "empty: the company's",
+            "type": "string"
+          },
+          "theme": {
+            "description": "empty: the system's",
+            "enum": [
+              "",
+              "light",
+              "dark"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "language",
+          "theme",
+          "email"
+        ],
+        "type": "object"
+      },
+      "WorkspaceCompanyDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "base": {
+            "description": "where its pages start: empty, /acme or //acme.example",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "description": "empty until an owner has written one",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "base"
+        ],
+        "type": "object"
+      },
+      "WorkspaceGroupDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceHitDTO"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "hits"
+        ],
+        "type": "object"
+      },
+      "WorkspaceHitDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "path": {
+            "description": "its page inside the workspace",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "detail",
+          "path"
+        ],
+        "type": "object"
+      },
+      "WorkspaceInboxDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "next": {
+            "description": "empty on the last page",
+            "type": "string"
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceNoticeDTO"
+            },
+            "type": "array"
+          },
+          "unread": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "notices",
+          "unread",
+          "next"
+        ],
+        "type": "object"
+      },
+      "WorkspaceMeDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "chosenLanguage": {
+            "description": "empty: the company's",
+            "type": "string"
+          },
+          "companies": {
+            "description": "the companies they are a member of",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceCompanyDTO"
+            },
+            "type": "array"
+          },
+          "company": {
+            "$ref": "#/components/schemas/WorkspaceCompanyDTO"
+          },
+          "companyLanguage": {
+            "description": "empty: the service's default",
+            "type": "string"
+          },
+          "email": {
+            "description": "where they get reminders",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "language": {
+            "description": "what to show: their choice, the company's, or the browser's",
+            "type": "string"
+          },
+          "languages": {
+            "description": "languages to choose from",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "theme": {
+            "description": "empty: the system's",
+            "enum": [
+              "",
+              "light",
+              "dark"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "language",
+          "languages",
+          "chosenLanguage",
+          "theme",
+          "email",
+          "permissions",
+          "company",
+          "companyLanguage",
+          "companies"
+        ],
+        "type": "object"
+      },
+      "WorkspaceMemberDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "description": "empty when they are no longer a user",
+            "type": "string"
+          },
+          "role": {
+            "description": "owner, staff, accountant, or empty",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role"
+        ],
+        "type": "object"
+      },
+      "WorkspaceNoticeDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "description": "name of who caused it",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "count": {
+            "description": "how many it stands for",
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "path": {
+            "description": "its page inside the workspace",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "title": {
+            "description": "empty when what it is about is gone",
+            "type": "string"
+          },
+          "unread": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "text",
+          "path",
+          "actor",
+          "count",
+          "at",
+          "unread"
+        ],
+        "type": "object"
+      },
+      "WorkspacePersonDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "WorkspaceRoleDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "enum": [
+              "owner",
+              "staff",
+              "accountant"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "role"
+        ],
+        "type": "object"
+      },
+      "WorkspaceSettingsDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "language": {
+            "description": "empty: the service's default",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "language"
+        ],
+        "type": "object"
+      },
+      "WorkspaceSignInDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "description": "where to go to sign in, with return_to; empty: post username and password to /auth/login",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": "object"
+      },
+      "WorkspaceUnreadDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "unread": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "unread"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "crm",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/crm/board": {
+      "get": {
+        "operationId": "crmBoard",
+        "parameters": [
+          {
+            "description": "empty: everybody",
+            "explode": false,
+            "in": "query",
+            "name": "owner",
+            "schema": {
+              "description": "empty: everybody",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrmBoardDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "The open deals by stage",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/crm/customers": {
+      "get": {
+        "operationId": "crmCustomers",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "ids",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 200,
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CrmAboutDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Open deals and last contact of some customers",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/crm/deals": {
+      "get": {
+        "operationId": "crmDeals",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "open",
+                "won",
+                "lost"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "stage",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "owner",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "customer",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "expected by this date",
+            "explode": false,
+            "in": "query",
+            "name": "closesBy",
+            "schema": {
+              "description": "expected by this date",
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "format": "int64",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrmDealsDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Find deals",
+        "tags": [
+          "crm"
+        ]
+      },
+      "post": {
+        "operationId": "crmCreateDeal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrmNewDealDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrmIDDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Add a deal",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/crm/deals/{id}": {
+      "delete": {
+        "operationId": "crmDeleteDeal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete a deal; its timeline and follow-ups stay with the customer",
+        "tags": [
+          "crm"
+        ]
+      },
+      "get": {
+        "operationId": "crmDeal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrmDealDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "A deal",
+        "tags": [
+          "crm"
+        ]
+      },
+      "put": {
+        "operationId": "crmUpdateDeal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrmChangeDealDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change a deal",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/crm/deals/{id}/move": {
+      "post": {
+        "operationId": "crmMoveDeal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrmMoveDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Put a deal in a stage, or mark it as won or lost",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/crm/email": {
+      "post": {
+        "operationId": "crmSendEmail",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrmEmailDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrmIDDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Send an email to a customer",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/crm/entries": {
+      "get": {
+        "operationId": "crmEntries",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "customer",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "deal",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "only what people wrote or sent",
+            "explode": false,
+            "in": "query",
+            "name": "written",
+            "schema": {
+              "description": "only what people wrote or sent",
+              "type": "boolean"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 30,
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrmEntriesDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "A timeline, the latest first (add files with a multipart POST to /api/crm/files)",
+        "tags": [
+          "crm"
+        ]
+      },
+      "post": {
+        "operationId": "crmWrite",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrmEntryWriteDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrmIDDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Write a note, call or meeting",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/crm/entries/{id}": {
+      "delete": {
+        "operationId": "crmDeleteEntry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete something you wrote, and its files",
+        "tags": [
+          "crm"
+        ]
+      },
+      "put": {
+        "operationId": "crmRewrite",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrmTextDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change a text you wrote",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/crm/entries/{id}/retry": {
+      "post": {
+        "operationId": "crmRetryEmail",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Send an email that failed again",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/crm/followups": {
+      "get": {
+        "operationId": "crmFollowUps",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "person",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "customer",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "deal",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "those that are done instead",
+            "explode": false,
+            "in": "query",
+            "name": "done",
+            "schema": {
+              "description": "those that are done instead",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CrmFollowUpDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Follow-ups by when they are due",
+        "tags": [
+          "crm"
+        ]
+      },
+      "post": {
+        "operationId": "crmAddFollowUp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrmFollowUpWriteDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrmIDDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Add a follow-up to a deal or customer",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/crm/followups/due": {
+      "get": {
+        "operationId": "crmDueCount",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrmCountDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "How many of yours are due today or late",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/crm/followups/{id}": {
+      "delete": {
+        "operationId": "crmDeleteFollowUp",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete a follow-up",
+        "tags": [
+          "crm"
+        ]
+      },
+      "put": {
+        "operationId": "crmChangeFollowUp",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrmFollowUpWriteDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change a follow-up's text, date or person",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/crm/followups/{id}/done": {
+      "post": {
+        "operationId": "crmSetDone",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrmDoneDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Mark a follow-up as done, or not",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/crm/report": {
+      "get": {
+        "operationId": "crmReport",
+        "parameters": [
+          {
+            "description": "empty: everybody",
+            "explode": false,
+            "in": "query",
+            "name": "owner",
+            "schema": {
+              "description": "empty: everybody",
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "currency",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrmReportDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Sums of the deals",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/crm/setup": {
+      "get": {
+        "operationId": "crmSetup",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrmSetupDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "The stages and other settings",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/crm/stages": {
+      "put": {
+        "operationId": "crmSetStages",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/CrmStageDTO"
+                },
+                "type": [
+                  "array",
+                  "null"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Replace the stages",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/crm/templates": {
+      "get": {
+        "operationId": "crmTemplates",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CrmTemplateDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Texts for email",
+        "tags": [
+          "crm"
+        ]
+      },
+      "put": {
+        "operationId": "crmSetTemplates",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/CrmTemplateDTO"
+                },
+                "type": [
+                  "array",
+                  "null"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Replace the texts for email",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/crm/webhooks": {
+      "get": {
+        "operationId": "crmWebhooks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CrmHookDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Addresses that are told about events",
+        "tags": [
+          "crm"
+        ]
+      },
+      "post": {
+        "operationId": "crmAddWebhook",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrmNewHookDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrmSecretDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Tell an address about events",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/crm/webhooks/{id}": {
+      "delete": {
+        "operationId": "crmDeleteWebhook",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Stop telling an address",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/customers": {
+      "get": {
+        "operationId": "customersList",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "enum": [
+                "company",
+                "person"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "tag",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "owner",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "archived",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "enum": [
+                "name",
+                "updated",
+                "created"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "format": "int64",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomersPageDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Find customers",
+        "tags": [
+          "customers"
+        ]
+      },
+      "post": {
+        "operationId": "customersCreate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomersNewDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomersIDDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Add a customer",
+        "tags": [
+          "customers"
+        ]
+      }
+    },
+    "/api/customers/export": {
+      "get": {
+        "operationId": "customersExport",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "enum": [
+                "company",
+                "person"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "tag",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "owner",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "archived",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "enum": [
+                "name",
+                "updated",
+                "created"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Customers as CSV",
+        "tags": [
+          "customers"
+        ]
+      }
+    },
+    "/api/customers/fields": {
+      "get": {
+        "operationId": "customersFields",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CustomersFieldDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "The company's own fields",
+        "tags": [
+          "customers"
+        ]
+      },
+      "put": {
+        "operationId": "customersSetFields",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/CustomersFieldDTO"
+                },
+                "type": [
+                  "array",
+                  "null"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Replace the company's own fields (admins)",
+        "tags": [
+          "customers"
+        ]
+      }
+    },
+    "/api/customers/import": {
+      "post": {
+        "operationId": "customersImport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomersImportDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomersImportedDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Add customers from a CSV file",
+        "tags": [
+          "customers"
+        ]
+      }
+    },
+    "/api/customers/import/columns": {
+      "post": {
+        "operationId": "customersReadColumns",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomersFileDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomersColumnsDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "What a CSV file has",
+        "tags": [
+          "customers"
+        ]
+      }
+    },
+    "/api/customers/like": {
+      "get": {
+        "operationId": "customersLike",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "name",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "number",
+            "schema": {
+              "maxLength": 50,
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "email",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CustomersLikeDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Find customers that may be the same as a new one",
+        "tags": [
+          "customers"
+        ]
+      }
+    },
+    "/api/customers/tags": {
+      "get": {
+        "operationId": "customersTags",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "The tags in use, the most used first",
+        "tags": [
+          "customers"
+        ]
+      }
+    },
+    "/api/customers/{id}": {
+      "delete": {
+        "operationId": "customersErase",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Erase a customer and everything about it (owners)",
+        "tags": [
+          "customers"
+        ]
+      },
+      "get": {
+        "operationId": "customersGet",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomersCustomerDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "A customer",
+        "tags": [
+          "customers"
+        ]
+      },
+      "put": {
+        "operationId": "customersUpdate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomersChangeDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change a customer",
+        "tags": [
+          "customers"
+        ]
+      }
+    },
+    "/api/customers/{id}/about": {
+      "get": {
+        "operationId": "customersAbout",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "contact",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Everything held about a customer or one contact (owners)",
+        "tags": [
+          "customers"
+        ]
+      }
+    },
+    "/api/customers/{id}/archived": {
+      "put": {
+        "operationId": "customersArchive",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomersArchivedDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Archive a customer or bring it back",
+        "tags": [
+          "customers"
+        ]
+      }
+    },
+    "/api/customers/{id}/contacts": {
+      "post": {
+        "operationId": "customersAddContact",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomersContactDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomersIDDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Add a person at a customer",
+        "tags": [
+          "customers"
+        ]
+      }
+    },
+    "/api/customers/{id}/contacts/{contact}": {
+      "delete": {
+        "operationId": "customersEraseContact",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "contact",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Remove a person at a customer, and everything about them",
+        "tags": [
+          "customers"
+        ]
+      },
+      "put": {
+        "operationId": "customersUpdateContact",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "contact",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomersContactDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change a person at a customer",
+        "tags": [
+          "customers"
+        ]
+      }
+    },
+    "/api/workspace/company": {
+      "put": {
+        "operationId": "workspaceSetCompany",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceSettingsDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change the company's settings (admins)",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/workspace/inbox": {
+      "get": {
+        "operationId": "workspaceInbox",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceInboxDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Your notifications, newest first",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/workspace/inbox/read": {
+      "post": {
+        "operationId": "workspaceReadAll",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Mark all your notifications read",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/workspace/inbox/unread": {
+      "get": {
+        "operationId": "workspaceUnread",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceUnreadDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "How many of your notifications are unread",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/workspace/inbox/{id}/read": {
+      "post": {
+        "operationId": "workspaceRead",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Mark a notification read",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/workspace/me": {
+      "get": {
+        "operationId": "workspaceMe",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceMeDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "The signed-in person",
+        "tags": [
+          "workspace"
+        ]
+      },
+      "put": {
+        "operationId": "workspaceSetChoices",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceChoicesDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Choose language and theme",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/workspace/members": {
+      "get": {
+        "operationId": "workspaceMembers",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorkspaceMemberDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "The company's members",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/workspace/members/{id}": {
+      "delete": {
+        "operationId": "workspaceRemoveMember",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Remove a member (admins)",
+        "tags": [
+          "workspace"
+        ]
+      },
+      "put": {
+        "operationId": "workspaceSetMember",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceRoleDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Add a member or change their role (admins)",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/workspace/search": {
+      "get": {
+        "operationId": "workspaceSearch",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorkspaceGroupDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Search everything the caller may see",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/workspace/signin": {
+      "get": {
+        "operationId": "workspaceSignIn",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceSignInDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "How to sign in (public)",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/workspace/users": {
+      "get": {
+        "operationId": "workspaceFindUsers",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorkspacePersonDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Find users to add as members (admins)",
+        "tags": [
+          "workspace"
+        ]
+      }
+    }
+  }
+}

@@ -269,6 +269,10 @@ export type ErrorModel = {
 
 export type WorkspaceChoicesDto = {
   /**
+   * where they get reminders, and answers to what they send
+   */
+  email: string;
+  /**
    * empty: the company's
    */
   language: string;
@@ -304,6 +308,15 @@ export type WorkspaceHitDto = {
   title: string;
 };
 
+export type WorkspaceInboxDto = {
+  /**
+   * empty on the last page
+   */
+  next: string;
+  notices: Array<WorkspaceNoticeDto>;
+  unread: number;
+};
+
 export type WorkspaceMeDto = {
   /**
    * empty: the company's
@@ -318,6 +331,10 @@ export type WorkspaceMeDto = {
    * empty: the service's default
    */
   companyLanguage: string;
+  /**
+   * where they get reminders
+   */
+  email: string;
   id: string;
   /**
    * what to show: their choice, the company's, or the browser's
@@ -347,6 +364,30 @@ export type WorkspaceMemberDto = {
   role: string;
 };
 
+export type WorkspaceNoticeDto = {
+  /**
+   * name of who caused it
+   */
+  actor: string;
+  at: string;
+  /**
+   * how many it stands for
+   */
+  count: number;
+  id: string;
+  kind: string;
+  /**
+   * its page inside the workspace
+   */
+  path: string;
+  text: string;
+  /**
+   * empty when what it is about is gone
+   */
+  title: string;
+  unread: boolean;
+};
+
 export type WorkspacePersonDto = {
   id: string;
   name: string;
@@ -369,6 +410,10 @@ export type WorkspaceSignInDto = {
    * where to go to sign in, with return_to; empty: post username and password to /auth/login
    */
   url: string;
+};
+
+export type WorkspaceUnreadDto = {
+  unread: number;
 };
 
 export type CustomersListData = {
@@ -860,6 +905,110 @@ export type WorkspaceSetCompanyResponses = {
 };
 
 export type WorkspaceSetCompanyResponse = WorkspaceSetCompanyResponses[keyof WorkspaceSetCompanyResponses];
+
+export type WorkspaceInboxData = {
+  body?: never;
+  path?: never;
+  query?: {
+    after?: string;
+  };
+  url: '/api/workspace/inbox';
+};
+
+export type WorkspaceInboxErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceInboxError = WorkspaceInboxErrors[keyof WorkspaceInboxErrors];
+
+export type WorkspaceInboxResponses = {
+  /**
+   * OK
+   */
+  200: WorkspaceInboxDto;
+};
+
+export type WorkspaceInboxResponse = WorkspaceInboxResponses[keyof WorkspaceInboxResponses];
+
+export type WorkspaceReadAllData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/workspace/inbox/read';
+};
+
+export type WorkspaceReadAllErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceReadAllError = WorkspaceReadAllErrors[keyof WorkspaceReadAllErrors];
+
+export type WorkspaceReadAllResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type WorkspaceReadAllResponse = WorkspaceReadAllResponses[keyof WorkspaceReadAllResponses];
+
+export type WorkspaceUnreadData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/workspace/inbox/unread';
+};
+
+export type WorkspaceUnreadErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceUnreadError = WorkspaceUnreadErrors[keyof WorkspaceUnreadErrors];
+
+export type WorkspaceUnreadResponses = {
+  /**
+   * OK
+   */
+  200: WorkspaceUnreadDto;
+};
+
+export type WorkspaceUnreadResponse = WorkspaceUnreadResponses[keyof WorkspaceUnreadResponses];
+
+export type WorkspaceReadData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/workspace/inbox/{id}/read';
+};
+
+export type WorkspaceReadErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceReadError = WorkspaceReadErrors[keyof WorkspaceReadErrors];
+
+export type WorkspaceReadResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type WorkspaceReadResponse = WorkspaceReadResponses[keyof WorkspaceReadResponses];
 
 export type WorkspaceMeData = {
   body?: never;

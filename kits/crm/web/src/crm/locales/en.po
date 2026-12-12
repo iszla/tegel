@@ -1,0 +1,945 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-12 19:43+0100\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#. placeholder {0}: x.count
+#: src/crm/Home.tsx:29
+msgid "{0, plural, one {# deal} other {# deals}}"
+msgstr "{0, plural, one {# deal} other {# deals}}"
+
+#. placeholder {0}: board.lost
+#. placeholder {0}: board.won
+#: src/crm/Deals.tsx:168
+#: src/crm/Deals.tsx:175
+msgid "{0, plural, one {# this month} other {# this month}}"
+msgstr "{0, plural, one {# this month} other {# this month}}"
+
+#. placeholder {0}: data.length
+#: src/crm/FollowUps.tsx:166
+msgid "{0, plural, one {# to do} other {# to do}}"
+msgstr "{0, plural, one {# to do} other {# to do}}"
+
+#. placeholder {0}: s.probability
+#: src/crm/Reports.tsx:131
+msgid "{0} % probable"
+msgstr "{0} % probable"
+
+#. placeholder {0}: f.money(x.sum.value, r.currency, true)
+#: src/crm/Reports.tsx:161
+msgid "{0} if all are won"
+msgstr "{0} if all are won"
+
+#. placeholder {0}: f.number(offset + 1)
+#. placeholder {1}: f.number(Math.min(offset + PAGE, data.total))
+#. placeholder {2}: f.number(data.total)
+#: src/crm/Deals.tsx:324
+msgid "{0}–{1} of {2}"
+msgstr "{0}–{1} of {2}"
+
+#: src/crm/Reports.tsx:87
+msgid "{n, plural, one {# deal} other {# deals}}"
+msgstr "{n, plural, one {# deal} other {# deals}}"
+
+#: src/crm/Timeline.tsx:202
+msgid "{name} added files"
+msgstr "{name} added files"
+
+#: src/crm/Timeline.tsx:221
+msgid "{name} added the customer"
+msgstr "{name} added the customer"
+
+#: src/crm/Timeline.tsx:207
+msgid "{name} added the deal {deal}"
+msgstr "{name} added the deal {deal}"
+
+#: src/crm/Timeline.tsx:223
+msgid "{name} archived the customer"
+msgstr "{name} archived the customer"
+
+#: src/crm/Timeline.tsx:225
+msgid "{name} brought the customer back"
+msgstr "{name} brought the customer back"
+
+#: src/crm/Timeline.tsx:200
+msgid "{name} called"
+msgstr "{name} called"
+
+#. placeholder {0}: money(from)
+#. placeholder {1}: money(to)
+#: src/crm/Timeline.tsx:219
+msgid "{name} changed the value of {deal} from {0} to {1}"
+msgstr "{name} changed the value of {deal} from {0} to {1}"
+
+#: src/crm/Timeline.tsx:209
+msgid "{name} deleted the deal {deal}"
+msgstr "{name} deleted the deal {deal}"
+
+#. placeholder {0}: e.data.to
+#: src/crm/Timeline.tsx:203
+msgid "{name} emailed {0}"
+msgstr "{name} emailed {0}"
+
+#: src/crm/Timeline.tsx:201
+msgid "{name} had a meeting"
+msgstr "{name} had a meeting"
+
+#. placeholder {0}: reason(e.data.reason)
+#: src/crm/Timeline.tsx:217
+msgid "{name} lost {deal}: {0}"
+msgstr "{name} lost {deal}: {0}"
+
+#: src/crm/Timeline.tsx:211
+msgid "{name} moved {deal} from {from} to {to}"
+msgstr "{name} moved {deal} from {from} to {to}"
+
+#: src/crm/Timeline.tsx:213
+msgid "{name} opened {deal} again, in {to}"
+msgstr "{name} opened {deal} again, in {to}"
+
+#: src/crm/Timeline.tsx:215
+msgid "{name} won {deal}"
+msgstr "{name} won {deal}"
+
+#: src/crm/Timeline.tsx:199
+msgid "{name} wrote"
+msgstr "{name} wrote"
+
+#: src/crm/Timeline.tsx:111
+msgid "About the files (optional)"
+msgstr "About the files (optional)"
+
+#: src/crm/Customer.tsx:61
+#: src/crm/Customer.tsx:82
+#: src/crm/DealPanel.tsx:179
+msgid "Add"
+msgstr "Add"
+
+#: src/crm/Settings.tsx:86
+msgid "Add a stage"
+msgstr "Add a stage"
+
+#: src/crm/Settings.tsx:137
+msgid "Add a template"
+msgstr "Add a template"
+
+#: src/crm/Settings.tsx:217
+msgid "Add a webhook"
+msgstr "Add a webhook"
+
+#: src/crm/FollowUps.tsx:196
+msgid "Add follow-ups to your deals and customers, and you are reminded the same morning."
+msgstr "Add follow-ups to your deals and customers, and you are reminded the same morning."
+
+#: src/crm/DealPanel.tsx:166
+msgid "Added"
+msgstr "Added"
+
+#: src/crm/Settings.tsx:232
+msgid "Address"
+msgstr "Address"
+
+#: src/crm/Deals.tsx:265
+msgid "All"
+msgstr "All"
+
+#. placeholder {0}: me.email
+#: src/crm/Email.tsx:83
+msgid "Answers go to {0}."
+msgstr "Answers go to {0}."
+
+#: src/crm/Email.tsx:83
+msgid "Answers go to the company's address. To get them yourself, write your own in Settings."
+msgstr "Answers go to the company's address. To get them yourself, write your own in Settings."
+
+#: src/crm/Deals.tsx:40
+msgid "Board"
+msgstr "Board"
+
+#: src/crm/Timeline.tsx:138
+msgid "Call"
+msgstr "Call"
+
+#: src/crm/DealPanel.tsx:133
+#: src/crm/FollowUps.tsx:105
+#: src/crm/Timeline.tsx:302
+msgid "Change"
+msgstr "Change"
+
+#. placeholder {0}: x.name
+#: src/crm/Settings.tsx:124
+msgid "Change {0}"
+msgstr "Change {0}"
+
+#: src/crm/DealForm.tsx:20
+msgid "Change deal"
+msgstr "Change deal"
+
+#: src/crm/FollowUps.tsx:20
+msgid "Change follow-up"
+msgstr "Change follow-up"
+
+#: src/crm/Timeline.tsx:313
+msgid "Change text"
+msgstr "Change text"
+
+#: src/crm/Reports.tsx:46
+msgid "Chart"
+msgstr "Chart"
+
+#: src/crm/DealForm.tsx:33
+#: src/crm/FollowUps.tsx:24
+msgid "Choose a customer."
+msgstr "Choose a customer."
+
+#: src/crm/Settings.tsx:226
+msgid "Choose at least one."
+msgstr "Choose at least one."
+
+#: src/crm/Timeline.tsx:157
+msgid "Choose files, or drop them here"
+msgstr "Choose files, or drop them here"
+
+#: src/crm/Timeline.tsx:157
+msgid "Choose others"
+msgstr "Choose others"
+
+#: src/crm/DealForm.tsx:81
+msgid "Chose someone else"
+msgstr "Chose someone else"
+
+#: src/crm/DealPanel.tsx:41
+msgid "Close"
+msgstr "Close"
+
+#: src/crm/FollowUps.tsx:137
+msgid "Coming up"
+msgstr "Coming up"
+
+#: src/crm/DealForm.tsx:51
+#: src/crm/Reports.tsx:36
+msgid "Currency"
+msgstr "Currency"
+
+#: src/crm/DealForm.tsx:41
+#: src/crm/Deals.tsx:281
+#: src/crm/FollowUps.tsx:32
+msgid "Customer"
+msgstr "Customer"
+
+#: src/crm/Settings.tsx:175
+msgid "Customers"
+msgstr "Customers"
+
+#: src/crm/DealPanel.tsx:47
+#: src/crm/Deals.tsx:278
+msgid "Deal"
+msgstr "Deal"
+
+#: src/crm/DealForm.tsx:35
+msgid "Deal added"
+msgstr "Deal added"
+
+#: src/crm/index.ts:50
+#: src/crm/Settings.tsx:40
+msgid "Deal stages"
+msgstr "Deal stages"
+
+#: src/crm/Customer.tsx:76
+#: src/crm/Deals.tsx:22
+#: src/crm/index.ts:31
+#: src/crm/index.ts:61
+#: src/crm/Reports.tsx:116
+#: src/crm/Reports.tsx:145
+#: src/crm/Reports.tsx:175
+#: src/crm/Settings.tsx:175
+msgid "Deals"
+msgstr "Deals"
+
+#: src/crm/Home.tsx:81
+msgid "Deals closing this month"
+msgstr "Deals closing this month"
+
+#: src/crm/DealPanel.tsx:138
+#: src/crm/DealPanel.tsx:224
+#: src/crm/FollowUps.tsx:120
+#: src/crm/Timeline.tsx:307
+#: src/crm/Timeline.tsx:327
+msgid "Delete"
+msgstr "Delete"
+
+#. placeholder {0}: d.name
+#: src/crm/DealPanel.tsx:223
+msgid "Delete {0}?"
+msgstr "Delete {0}?"
+
+#: src/crm/Timeline.tsx:326
+msgid "Delete this from the timeline?"
+msgstr "Delete this from the timeline?"
+
+#: src/crm/DealPanel.tsx:228
+#: src/crm/FollowUps.tsx:113
+msgid "Deleted"
+msgstr "Deleted"
+
+#: src/crm/FollowUps.tsx:189
+msgid "Done"
+msgstr "Done"
+
+#. placeholder {0}: f.what
+#. placeholder {0}: x.what
+#: src/crm/FollowUps.tsx:60
+#: src/crm/FollowUps.tsx:84
+msgid "Done: {0}"
+msgstr "Done: {0}"
+
+#: src/crm/Customer.tsx:22
+msgid "Email"
+msgstr "Email"
+
+#. placeholder {0}: c.name
+#: src/crm/Email.tsx:36
+msgid "Email {0}"
+msgstr "Email {0}"
+
+#: src/crm/index.ts:51
+#: src/crm/Settings.tsx:110
+msgid "Email templates"
+msgstr "Email templates"
+
+#: src/crm/Settings.tsx:144
+msgid "Email that has been sent isn't affected."
+msgstr "Email that has been sent isn't affected."
+
+#: src/crm/Deals.tsx:27
+#: src/crm/FollowUps.tsx:180
+#: src/crm/Reports.tsx:34
+msgid "Everyone's"
+msgstr "Everyone's"
+
+#: src/crm/Timeline.tsx:29
+msgid "Everything"
+msgstr "Everything"
+
+#: src/crm/Reports.tsx:116
+#: src/crm/Reports.tsx:145
+msgid "Expected"
+msgstr "Expected"
+
+#: src/crm/DealForm.tsx:55
+#: src/crm/DealPanel.tsx:151
+#: src/crm/Deals.tsx:290
+msgid "Expected close"
+msgstr "Expected close"
+
+#: src/crm/Reports.tsx:29
+#: src/crm/Reports.tsx:153
+msgid "Expected income"
+msgstr "Expected income"
+
+#: src/crm/Home.tsx:19
+msgid "Expected this month"
+msgstr "Expected this month"
+
+#: src/crm/Timeline.tsx:140
+msgid "File"
+msgstr "File"
+
+#: src/crm/Customer.tsx:26
+msgid "Follow up"
+msgstr "Follow up"
+
+#: src/crm/index.ts:63
+msgid "Follow-up due"
+msgstr "Follow-up due"
+
+#: src/crm/index.ts:62
+msgid "Follow-up given to you"
+msgstr "Follow-up given to you"
+
+#: src/crm/Customer.tsx:55
+#: src/crm/DealPanel.tsx:173
+#: src/crm/FollowUps.tsx:166
+#: src/crm/index.ts:30
+#: src/crm/Settings.tsx:175
+msgid "Follow-ups"
+msgstr "Follow-ups"
+
+#: src/crm/FollowUps.tsx:42
+msgid "In a month"
+msgstr "In a month"
+
+#: src/crm/FollowUps.tsx:41
+msgid "In a week"
+msgstr "In a week"
+
+#: src/crm/Timeline.tsx:288
+msgid "It couldn't be sent."
+msgstr "It couldn't be sent."
+
+#: src/crm/Timeline.tsx:334
+msgid "It is gone for good, with any files."
+msgstr "It is gone for good, with any files."
+
+#: src/crm/Settings.tsx:162
+msgid "Language"
+msgstr "Language"
+
+#. placeholder {0}: languageName(language)
+#: src/crm/Email.tsx:80
+msgid "Language of the templates: {0}."
+msgstr "Language of the templates: {0}."
+
+#: src/crm/index.ts:58
+msgid "Last contact"
+msgstr "Last contact"
+
+#: src/crm/FollowUps.tsx:135
+msgid "Late"
+msgstr "Late"
+
+#: src/crm/Deals.tsx:47
+msgid "List"
+msgstr "List"
+
+#: src/crm/Deals.tsx:173
+#: src/crm/Deals.tsx:238
+msgid "Lost"
+msgstr "Lost"
+
+#: src/crm/Deals.tsx:264
+#: src/crm/Reports.tsx:200
+#: src/crm/Reports.tsx:218
+#: src/crm/Reports.tsx:232
+msgctxt "several deals"
+msgid "Lost"
+msgstr "Lost"
+
+#. placeholder {0}: d.closed && f.date(d.closed)
+#. placeholder {1}: reason(d.reason)
+#: src/crm/DealPanel.tsx:109
+msgid "Lost {0}: {1}"
+msgstr "Lost {0}: {1}"
+
+#: src/crm/DealForm.tsx:93
+#: src/crm/DealPanel.tsx:127
+msgid "Mark as lost"
+msgstr "Mark as lost"
+
+#: src/crm/DealPanel.tsx:123
+msgid "Mark as won"
+msgstr "Mark as won"
+
+#: src/crm/DealForm.tsx:97
+msgid "Marked as lost"
+msgstr "Marked as lost"
+
+#: src/crm/Timeline.tsx:139
+msgid "Meeting"
+msgstr "Meeting"
+
+#: src/crm/Deals.tsx:28
+#: src/crm/FollowUps.tsx:179
+msgid "Mine"
+msgstr "Mine"
+
+#: src/crm/Reports.tsx:145
+#: src/crm/Reports.tsx:200
+msgid "Month"
+msgstr "Month"
+
+#: src/crm/DealPanel.tsx:135
+#: src/crm/Timeline.tsx:298
+msgid "More"
+msgstr "More"
+
+#. placeholder {0}: x.what
+#: src/crm/FollowUps.tsx:102
+msgid "More about {0}"
+msgstr "More about {0}"
+
+#. placeholder {0}: s.name
+#: src/crm/Settings.tsx:70
+msgid "Move {0} down"
+msgstr "Move {0} down"
+
+#. placeholder {0}: s.name
+#: src/crm/Settings.tsx:67
+msgid "Move {0} up"
+msgstr "Move {0} up"
+
+#: src/crm/Home.tsx:49
+msgid "My follow-ups"
+msgstr "My follow-ups"
+
+#: src/crm/Settings.tsx:63
+#: src/crm/Settings.tsx:161
+msgid "Name"
+msgstr "Name"
+
+#: src/crm/Customer.tsx:134
+msgid "Never"
+msgstr "Never"
+
+#: src/crm/Customer.tsx:30
+#: src/crm/DealForm.tsx:20
+#: src/crm/Deals.tsx:56
+#: src/crm/Deals.tsx:136
+#: src/crm/index.ts:40
+msgid "New deal"
+msgstr "New deal"
+
+#: src/crm/FollowUps.tsx:20
+#: src/crm/FollowUps.tsx:170
+#: src/crm/index.ts:41
+msgid "New follow-up"
+msgstr "New follow-up"
+
+#: src/crm/Settings.tsx:160
+msgid "New template"
+msgstr "New template"
+
+#: src/crm/Settings.tsx:222
+msgid "New webhook"
+msgstr "New webhook"
+
+#: src/crm/Deals.tsx:332
+msgid "Next"
+msgstr "Next"
+
+#: src/crm/DealForm.tsx:81
+msgid "No answer"
+msgstr "No answer"
+
+#: src/crm/Reports.tsx:143
+msgid "No date"
+msgstr "No date"
+
+#: src/crm/Reports.tsx:196
+msgid "No deals decided in the last 12 months"
+msgstr "No deals decided in the last 12 months"
+
+#: src/crm/Deals.tsx:271
+msgid "No deals here"
+msgstr "No deals here"
+
+#: src/crm/Customer.tsx:89
+msgid "No deals yet."
+msgstr "No deals yet."
+
+#: src/crm/DealForm.tsx:81
+msgid "No longer needed"
+msgstr "No longer needed"
+
+#: src/crm/Reports.tsx:174
+msgid "No lost deals in the last 12 months"
+msgstr "No lost deals in the last 12 months"
+
+#: src/crm/Deals.tsx:132
+#: src/crm/Reports.tsx:112
+#: src/crm/Reports.tsx:142
+msgid "No open deals"
+msgstr "No open deals"
+
+#: src/crm/Email.tsx:69
+msgid "None"
+msgstr "None"
+
+#: src/crm/Timeline.tsx:137
+msgid "Note"
+msgstr "Note"
+
+#: src/crm/Settings.tsx:175
+msgid "Notes, calls, meetings and email"
+msgstr "Notes, calls, meetings and email"
+
+#: src/crm/FollowUps.tsx:196
+msgid "Nothing done yet"
+msgstr "Nothing done yet"
+
+#: src/crm/Deals.tsx:220
+msgid "Nothing planned"
+msgstr "Nothing planned"
+
+#: src/crm/Customer.tsx:68
+#: src/crm/DealPanel.tsx:186
+msgid "Nothing planned."
+msgstr "Nothing planned."
+
+#: src/crm/FollowUps.tsx:196
+msgid "Nothing to follow up"
+msgstr "Nothing to follow up"
+
+#: src/crm/Home.tsx:59
+msgid "Nothing to follow up."
+msgstr "Nothing to follow up."
+
+#: src/crm/Reports.tsx:179
+msgid "Number of deals lost in the last 12 months."
+msgstr "Number of deals lost in the last 12 months."
+
+#: src/crm/Timeline.tsx:283
+msgid "On its way"
+msgstr "On its way"
+
+#: src/crm/Deals.tsx:262
+msgctxt "several deals"
+msgid "Open"
+msgstr "Open"
+
+#: src/crm/DealPanel.tsx:112
+msgid "Open again"
+msgstr "Open again"
+
+#: src/crm/Home.tsx:18
+#: src/crm/index.ts:57
+msgid "Open deals"
+msgstr "Open deals"
+
+#: src/crm/Reports.tsx:27
+#: src/crm/Reports.tsx:123
+msgid "Open deals by stage"
+msgstr "Open deals by stage"
+
+#: src/crm/Deals.tsx:329
+msgid "Previous"
+msgstr "Previous"
+
+#: src/crm/Reports.tsx:116
+msgid "Probability"
+msgstr "Probability"
+
+#: src/crm/Settings.tsx:65
+msgid "Probability, percent"
+msgstr "Probability, percent"
+
+#: src/crm/FollowUps.tsx:36
+msgid "Quick dates"
+msgstr "Quick dates"
+
+#: src/crm/Reports.tsx:175
+msgid "Reason"
+msgstr "Reason"
+
+#: src/crm/Home.tsx:113
+msgid "Recent activity"
+msgstr "Recent activity"
+
+#: src/crm/Settings.tsx:142
+#: src/crm/Settings.tsx:260
+msgid "Remove"
+msgstr "Remove"
+
+#. placeholder {0}: h.url
+#. placeholder {0}: s.name
+#. placeholder {0}: x.name
+#: src/crm/Settings.tsx:73
+#: src/crm/Settings.tsx:127
+#: src/crm/Settings.tsx:207
+msgid "Remove {0}"
+msgstr "Remove {0}"
+
+#. placeholder {0}: data[removing].name
+#: src/crm/Settings.tsx:142
+msgid "Remove {0}?"
+msgstr "Remove {0}?"
+
+#: src/crm/Settings.tsx:259
+msgid "Remove the webhook?"
+msgstr "Remove the webhook?"
+
+#: src/crm/Reports.tsx:24
+msgid "Report"
+msgstr "Report"
+
+#: src/crm/index.ts:32
+#: src/crm/Reports.tsx:21
+msgid "Reports"
+msgstr "Reports"
+
+#: src/crm/DealForm.tsx:71
+#: src/crm/DealPanel.tsx:157
+#: src/crm/Deals.tsx:293
+#: src/crm/Reports.tsx:34
+msgid "Responsible"
+msgstr "Responsible"
+
+#: src/crm/Settings.tsx:82
+#: src/crm/Timeline.tsx:177
+msgid "Save"
+msgstr "Save"
+
+#: src/crm/DealForm.tsx:31
+#: src/crm/FollowUps.tsx:26
+#: src/crm/Settings.tsx:31
+#: src/crm/Settings.tsx:104
+msgid "Saved"
+msgstr "Saved"
+
+#: src/crm/Email.tsx:37
+msgid "Send"
+msgstr "Send"
+
+#: src/crm/Email.tsx:47
+msgid "Sending email isn't set up for this service yet."
+msgstr "Sending email isn't set up for this service yet."
+
+#: src/crm/Email.tsx:41
+msgid "Sent"
+msgstr "Sent"
+
+#: src/crm/Home.tsx:53
+msgid "Show all"
+msgstr "Show all"
+
+#: src/crm/Deals.tsx:33
+#: src/crm/Reports.tsx:43
+msgid "Show as"
+msgstr "Show as"
+
+#: src/crm/Timeline.tsx:79
+msgid "Show more"
+msgstr "Show more"
+
+#: src/crm/Timeline.tsx:227
+msgid "something changed"
+msgstr "something changed"
+
+#: src/crm/DealForm.tsx:81
+msgid "Something else"
+msgstr "Something else"
+
+#: src/crm/DealForm.tsx:59
+#: src/crm/DealPanel.tsx:92
+#: src/crm/Deals.tsx:284
+#: src/crm/Reports.tsx:116
+msgid "Stage"
+msgstr "Stage"
+
+#: src/crm/Settings.tsx:204
+msgid "Stopped: it didn't answer"
+msgstr "Stopped: it didn't answer"
+
+#: src/crm/Email.tsx:79
+#: src/crm/Settings.tsx:163
+msgid "Subject"
+msgstr "Subject"
+
+#: src/crm/Reports.tsx:47
+msgid "Table"
+msgstr "Table"
+
+#: src/crm/Settings.tsx:188
+msgid "Tell another system when something happens, such as a deal being won."
+msgstr "Tell another system when something happens, such as a deal being won."
+
+#: src/crm/Settings.tsx:235
+msgid "Tell it about"
+msgstr "Tell it about"
+
+#: src/crm/Email.tsx:66
+msgid "Template"
+msgstr "Template"
+
+#: src/crm/Email.tsx:80
+#: src/crm/Settings.tsx:164
+#: src/crm/Timeline.tsx:320
+msgid "Text"
+msgstr "Text"
+
+#: src/crm/Settings.tsx:113
+msgid "Texts to start from when you email a customer, in the customer's language."
+msgstr "Texts to start from when you email a customer, in the customer's language."
+
+#: src/crm/Settings.tsx:43
+msgid "The columns of the board. The probability is used for expected income. A stage with open deals can't be removed."
+msgstr "The columns of the board. The probability is used for expected income. A stage with open deals can't be removed."
+
+#: src/crm/DealForm.tsx:25
+msgid "The currency must be three letters, such as SEK."
+msgstr "The currency must be three letters, such as SEK."
+
+#: src/crm/DealPanel.tsx:233
+msgid "The deal is gone for good. Its follow-ups and timeline stay with the customer. If you didn't get it, mark it as lost instead."
+msgstr "The deal is gone for good. Its follow-ups and timeline stay with the customer. If you didn't get it, mark it as lost instead."
+
+#: src/crm/Timeline.tsx:334
+msgid "The email stays sent. Only the trace of it here is deleted."
+msgstr "The email stays sent. Only the trace of it here is deleted."
+
+#: src/crm/DealForm.tsx:81
+msgid "The price"
+msgstr "The price"
+
+#: src/crm/Settings.tsx:250
+msgid "The receiver uses it to check that a message is from here. Copy it now; it isn't shown again."
+msgstr "The receiver uses it to check that a message is from here. Copy it now; it isn't shown again."
+
+#: src/crm/Reports.tsx:150
+msgid "The value of open deals times the probability of their stage, in the month they are expected to close."
+msgstr "The value of open deals times the probability of their stage, in the month they are expected to close."
+
+#: src/crm/Settings.tsx:247
+#: src/crm/Settings.tsx:252
+msgid "The webhook's secret"
+msgstr "The webhook's secret"
+
+#. placeholder {0}: "{contact}"
+#. placeholder {1}: "{customer}"
+#. placeholder {2}: "{me}"
+#: src/crm/Settings.tsx:164
+msgid "These are filled in: {0} with the first name of who it is to, {1} and {2}."
+msgstr "These are filled in: {0} with the first name of who it is to, {1} and {2}."
+
+#: src/crm/Customer.tsx:110
+#: src/crm/DealPanel.tsx:203
+msgid "Timeline"
+msgstr "Timeline"
+
+#: src/crm/Email.tsx:51
+msgid "To"
+msgstr "To"
+
+#: src/crm/FollowUps.tsx:188
+msgid "To do"
+msgstr "To do"
+
+#: src/crm/FollowUps.tsx:39
+#: src/crm/FollowUps.tsx:136
+msgid "Today"
+msgstr "Today"
+
+#: src/crm/FollowUps.tsx:40
+msgid "Tomorrow"
+msgstr "Tomorrow"
+
+#: src/crm/Timeline.tsx:291
+msgid "Try again"
+msgstr "Try again"
+
+#: src/crm/DealPanel.tsx:145
+#: src/crm/Deals.tsx:287
+#: src/crm/Reports.tsx:116
+#: src/crm/Reports.tsx:145
+#: src/crm/Reports.tsx:175
+msgid "Value"
+msgstr "Value"
+
+#: src/crm/Reports.tsx:200
+msgid "Value lost"
+msgstr "Value lost"
+
+#: src/crm/DealForm.tsx:47
+msgid "Value without VAT"
+msgstr "Value without VAT"
+
+#: src/crm/Reports.tsx:200
+msgid "Value won"
+msgstr "Value won"
+
+#: src/crm/index.ts:52
+#: src/crm/Settings.tsx:185
+msgid "Webhooks"
+msgstr "Webhooks"
+
+#: src/crm/DealForm.tsx:43
+#: src/crm/FollowUps.tsx:31
+msgid "What"
+msgstr "What"
+
+#: src/crm/DealForm.tsx:43
+msgid "What it is about, such as “New windows”."
+msgstr "What it is about, such as “New windows”."
+
+#: src/crm/Timeline.tsx:134
+msgid "What to write"
+msgstr "What to write"
+
+#: src/crm/Timeline.tsx:111
+msgid "What was decided?"
+msgstr "What was decided?"
+
+#: src/crm/Timeline.tsx:111
+msgid "What was said?"
+msgstr "What was said?"
+
+#: src/crm/FollowUps.tsx:34
+msgid "When"
+msgstr "When"
+
+#: src/crm/Deals.tsx:259
+#: src/crm/FollowUps.tsx:185
+#: src/crm/Timeline.tsx:26
+msgid "Which"
+msgstr "Which"
+
+#: src/crm/FollowUps.tsx:47
+msgid "Who"
+msgstr "Who"
+
+#: src/crm/Deals.tsx:24
+#: src/crm/FollowUps.tsx:176
+msgid "Whose"
+msgstr "Whose"
+
+#: src/crm/Reports.tsx:30
+#: src/crm/Reports.tsx:181
+msgid "Why deals are lost"
+msgstr "Why deals are lost"
+
+#: src/crm/DealForm.tsx:92
+#: src/crm/DealForm.tsx:103
+msgid "Why was it lost?"
+msgstr "Why was it lost?"
+
+#: src/crm/Deals.tsx:166
+#: src/crm/Deals.tsx:232
+msgid "Won"
+msgstr "Won"
+
+#: src/crm/Deals.tsx:263
+#: src/crm/Reports.tsx:200
+#: src/crm/Reports.tsx:214
+#: src/crm/Reports.tsx:232
+msgctxt "several deals"
+msgid "Won"
+msgstr "Won"
+
+#. placeholder {0}: d.closed && f.date(d.closed)
+#: src/crm/DealPanel.tsx:109
+msgid "Won {0}"
+msgstr "Won {0}"
+
+#: src/crm/Reports.tsx:28
+#: src/crm/Reports.tsx:221
+msgid "Won and lost"
+msgstr "Won and lost"
+
+#: src/crm/Home.tsx:20
+msgid "Won this month"
+msgstr "Won this month"
+
+#. placeholder {0}: d.name
+#: src/crm/Deals.tsx:104
+msgid "Won: {0}"
+msgstr "Won: {0}"
+
+#: src/crm/Timeline.tsx:111
+msgid "Write a note…"
+msgstr "Write a note…"
+
+#: src/crm/DealForm.tsx:27
+msgid "Write the value as a number, such as 12 500."
+msgstr "Write the value as a number, such as 12 500."
+
+#: src/crm/Timeline.tsx:30
+msgid "Written and sent"
+msgstr "Written and sent"
+
+#: src/crm/Deals.tsx:132
+msgid "You have no open deals"
+msgstr "You have no open deals"

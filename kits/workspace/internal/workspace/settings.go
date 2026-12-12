@@ -3,6 +3,7 @@ package workspace
 import (
 	"context"
 	"fmt"
+	"net/mail"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -23,6 +24,9 @@ type Company struct {
 type Choices struct {
 	Language string // "": the company's
 	Theme    string // "": the system's, "light" or "dark"
+	// Email is where they get reminders, and answers to email they send.
+	// The directory of users doesn't know it.
+	Email string
 }
 
 // Company returns the company of ctx.
@@ -79,8 +83,8 @@ func (w *Workspace) Companies(ctx context.Context) ([]Company, error) {
 // Choices returns what the caller has chosen.
 func (w *Workspace) Choices(ctx context.Context) (Choices, error) {
 	var c Choices
-	err := w.DB.QueryRowContext(ctx, w.q(`SELECT language, theme FROM workspace_people WHERE tenant_id = $1 AND user_id = $2`),
-		tenant.From(ctx), UserID(ctx)).Scan(&c.Language, &c.Theme)
+	err := w.DB.QueryRowContext(ctx, w.q(`SELECT language, theme, email FROM workspace_people WHERE tenant_id = $1 AND user_id = $2`),
+		tenant.From(ctx), UserID(ctx)).Scan(&c.Language, &c.Theme, &c.Email)
 	return c, none(err)
 }
 
@@ -92,9 +96,14 @@ func (w *Workspace) SetChoices(ctx context.Context, c Choices) error {
 	if !slices.Contains([]string{"", "light", "dark"}, c.Theme) {
 		return fmt.Errorf("%w: theme must be light, dark or empty", ErrInvalid)
 	}
-	_, err := w.DB.ExecContext(ctx, w.q(`INSERT INTO workspace_people (tenant_id, user_id, language, theme, updated_ms) VALUES ($1, $2, $3, $4, $5)
-ON CONFLICT (tenant_id, user_id) DO UPDATE SET language = excluded.language, theme = excluded.theme, updated_ms = excluded.updated_ms`),
-		tenant.From(ctx), UserID(ctx), c.Language, c.Theme, w.now().UnixMilli())
+	if c.Email = strings.TrimSpace(c.Email); c.Email != "" {
+		if a, err := mail.ParseAddress(c.Email); err != nil || a.Address != c.Email {
+			return Refuse(ErrInvalid, "workspace.email")
+		}
+	}
+	_, err := w.DB.ExecContext(ctx, w.q(`INSERT INTO workspace_people (tenant_id, user_id, language, theme, email, updated_ms) VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (tenant_id, user_id) DO UPDATE SET language = excluded.language, theme = excluded.theme, email = excluded.email, updated_ms = excluded.updated_ms`),
+		tenant.From(ctx), UserID(ctx), c.Language, c.Theme, c.Email, w.now().UnixMilli())
 	return err
 }
 

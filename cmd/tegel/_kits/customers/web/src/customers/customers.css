@@ -11,6 +11,16 @@
   .more summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--accent-text); }
   .more-in { display: flex; flex-direction: column; gap: 16px; padding-top: 16px; }
   .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .record-side > section { margin-top: 28px; }
+  .record:has(> div:first-child:empty) { grid-template-columns: minmax(0, 720px); }
+  .record:has(> div:first-child:empty) .record-side { border-left: 0; padding-left: 0; }
+  .record > div:empty { display: none; }
+  .picked { display: flex; align-items: center; padding-right: 0; }
+  .picked span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pick { position: relative; width: 100%; }
+  .pick-list { margin-top: 4px; padding: 4px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); box-shadow: var(--shadow); }
+  .pick-list > div { display: flex; align-items: center; min-height: 34px; padding: 0 8px; border-radius: var(--r-sm); cursor: pointer; }
+  .pick-list > .on { background: var(--accent-soft); }
   .steps { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 0; margin: 0 0 20px; }
   .steps li { display: flex; align-items: center; gap: 8px; color: var(--muted); font-weight: 500; }
   .steps span { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: var(--surface-2); }

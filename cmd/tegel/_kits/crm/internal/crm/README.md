@@ -1,0 +1,54 @@
+# crm (kit)
+
+Deals, follow-ups and a timeline for the customers of a small business, in the workspace at `/app`. It adds to the `customers` kit's pages and brings that kit and `workspace` with it. It was copied into this service by `tegel new --kit crm`, and is this service's own code now. Change anything; there are no updates to merge.
+
+## Where things are
+
+| | |
+|---|---|
+| `internal/crm/` | Go: config and wiring (`crm.go`), stages and email templates (`stages.go`), deals and the board (`deals.go`), timeline and files (`timeline.go`), follow-ups and reminders (`followups.go`), email (`email.go`), reports (`reports.go`), webhooks (`webhooks.go`), the API (`api.go`), texts (`locales/`) |
+| `migrations/V<n>__crm_init.sql` | the tables, numbered after this service's migrations |
+| `web/src/crm/` | the screens (React): first page, follow-ups, board and list, the deal's panel, reports, settings, and what it adds to a customer's page (`Customer.tsx`); texts (`locales/*.po`) |
+
+## How it works
+
+- **Deals** belong to a customer and have a value without VAT, an expected closing date and somebody responsible. A deal is open in one of the stages, won, or lost with a reason. An owner sets the stages and how likely each is to lead to a win; a stage with open deals can't be removed.
+- **The board** moves deals by drag and drop, and from the deal's panel by keyboard or phone. Other people's changes show at once.
+- **Follow-ups** are things to do: what, by whom, on which day. A deal or a customer can have any number. A card on the board shows the next one and how many more there are.
+- **Reminders** come once for each due date, in the notifications, and by email to people who have written their address under Settings.
+- **The timeline** holds notes, calls, meetings, files and sent email, and what happened to the deals. What somebody wrote can be changed or removed; what happened can't.
+- **Email** is sent from a customer's page, with templates in each language. Answers go to the sender's own address: mailboxes aren't read. An email that couldn't be sent says so in the timeline and can be sent again.
+- **Reports:** open deals by stage, won and lost by month, expected income (value times the stage's likelihood), and why deals are lost. Each is for one currency; amounts in different currencies are never added up.
+- **Personal data:** "Download everything about them" and "Erase" on the customer's page include deals, timeline, files and follow-ups.
+
+## Who may do what
+
+| | owner | staff | accountant |
+|---|---|---|---|
+| `crm.view`: see deals, follow-ups, timeline and reports | yes | yes | |
+| `crm.edit`: change them, send email | yes | yes | |
+| stages, templates, webhooks (`workspace.admin`) | yes | | |
+
+## Configuration
+
+| Key | Default | |
+|---|---|---|
+| `crm.currency` | `SEK` | of new deals, and what reports start with |
+| `crm.time_zone` | `Europe/Stockholm` | decides when a day begins |
+| `crm.remind_at` | `7` | the hour reminders of the day's follow-ups start |
+| `crm.url` | | where the service is reached, `https://crm.example.com`, for links in email. In tenant host mode the tenant's host is used |
+
+Email needs `modules/mail` set up (`mail.*`). In development it lands in Mailpit, http://localhost:8025.
+
+## Webhooks
+
+An owner adds addresses under Settings. They are signed (`modules/webhooks`) and sent after the change is saved.
+
+| Events | |
+|---|---|
+| `deal.created`, `deal.updated`, `deal.moved`, `deal.won`, `deal.lost`, `deal.reopened`, `deal.deleted` | |
+| `followup.created`, `followup.updated`, `followup.done`, `followup.reopened`, `followup.deleted` | |
+| `activity.created` | a note, call, meeting, file or email |
+| `customer.created`, `customer.updated`, `customer.archived`, `customer.restored`, `customer.erased` | |
+
+A subscription takes names or groups (`deal.*`).

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Building2, Download, Plus, Upload, User } from "lucide-react";
-import { Avatar, Choice, Empty, Failure, link, MemberSelect, PageHead, useFormat, useLoad, useMembers, useQuery, useWorkspace } from "../workspace";
+import { Avatar, Choice, Empty, Failure, link, MemberSelect, PageHead, useFormat, useLoad, useMembers, useQuery, useSlot, useWorkspace } from "../workspace";
 import { api, exportUrl, PAGE, type Filter } from "./api";
 import { CustomerDialog } from "./CustomerForm";
 
@@ -18,6 +18,7 @@ export function List() {
     owner: query.get("owner") ?? "",
     archived: query.has("archived"),
   };
+  const columns = useSlot("customers.column");
   const offset = Number(query.get("from")) || 0;
   const { data, error, reload } = useLoad(() => api.list(filter, offset), query.toString());
   const { data: tags } = useLoad(api.tags);
@@ -104,7 +105,12 @@ export function List() {
                 <th className="desk-only">
                   <Trans>Tags</Trans>
                 </th>
-                <th className="desk-only">
+                {columns.map((s, i) => (
+                  <th key={i} className="desk-only r">
+                    {s.label && t(s.label)}
+                  </th>
+                ))}
+                <th className="desk-only r">
                   <Trans>Changed</Trans>
                 </th>
                 <th>
@@ -131,7 +137,12 @@ export function List() {
                       ))}
                     </span>
                   </td>
-                  <td className="desk-only muted">{f.shortDate(c.updated)}</td>
+                  {columns.map(({ Part }, i) => (
+                    <td key={i} className="desk-only r">
+                      <Part customer={c} />
+                    </td>
+                  ))}
+                  <td className="desk-only r muted">{f.shortDate(c.updated)}</td>
                   <td>
                     {c.owner && (
                       <>
