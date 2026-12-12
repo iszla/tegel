@@ -28,7 +28,7 @@ func ids(ms []catalog.Module) []string {
 
 func TestCatalogListsModulesInWiringOrder(t *testing.T) {
 	got := ids(cat(t).Modules)
-	want := []string{"telemetry", "markdown", "sqlite", "postgres", "images", "migrate", "keyring", "audit", "storage", "tenant", "session", "auth-local", "auth-tokens", "auth-totp", "auth", "authz", "openapi", "live", "inbox", "jobs", "webhooks", "ssr", "spa"}
+	want := []string{"telemetry", "markdown", "sqlite", "postgres", "images", "migrate", "keyring", "audit", "storage", "tenant", "session", "auth-local", "auth-oidc", "auth-tokens", "auth-totp", "auth", "authz", "openapi", "live", "inbox", "jobs", "webhooks", "ssr", "spa"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("got %v want %v", got, want)
 	}
@@ -48,6 +48,8 @@ func TestResolvePullsInDependenciesAndOrders(t *testing.T) {
 		"migrate,postgres":        "postgres,migrate",
 		"OpenAPI, SQLite , ":      "sqlite,migrate,openapi", //nolint:gocritic // the whitespace is what is tested
 		"auth-totp":               "sqlite,migrate,keyring,session,auth-local,auth-totp,auth",
+		"group:users":             "sqlite,migrate,session,auth-local,auth",
+		"auth-oidc,group:users":   "sqlite,migrate,session,auth-oidc,auth",
 		"group:database":          "sqlite,migrate",                           // a kit's requirement: the group's default; module tables need migrate
 		"postgres,group:database": "postgres,migrate",                         // or the module already picked
 		"authz":                   "sqlite,migrate,tenant,session,auth,authz", // authz needs a request tenant

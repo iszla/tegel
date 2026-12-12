@@ -2,6 +2,8 @@ id: auth-local
 title: Local users
 description: Password users (argon2id) in your database, login throttling and a `users` command.
 path: modules/auth/local
+group: users
+default: true
 requires: ["group:database", "auth"]
 order: 26
 imports:

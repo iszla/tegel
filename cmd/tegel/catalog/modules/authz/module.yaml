@@ -7,9 +7,10 @@ order: 29
 imports:
   - github.com/iszla/tegel/modules/authz
 wire: |
-  az := authz.New(app, db{{if .Has "audit"}}, authz.WithAudit(auditLog){{end}}{{if .Has "auth-local"}}, authz.WithBootstrapRole("admin"){{end}}, authz.WithTenants(tenants))
+  az := authz.New(app, db{{if .Has "audit"}}, authz.WithAudit(auditLog){{end}}{{if or (.Has "auth-local") (.Has "auth-oidc")}}, authz.WithBootstrapRole("admin"){{end}}, authz.WithTenants(tenants))
   _ = az // az.PutRole(ctx, authz.Role{...}); r.With(az.Require("task.edit", scopeFn)); az.Can(ctx, perm, scope)
 config: |
   # authz:
   #   bootstrap_role: admin   # the first user with this auth role to use a tenant becomes its owner
+  #   auto_join_tenants: [default]   # everyone who signs in becomes a member of these
   #   bootstrap_tenants: [default]   # only these tenants; others: `app authz grant-owner <tenant> <user-id>`

@@ -26,6 +26,7 @@ func cases() map[string]scaffold.Options {
 		"sqlite-full":  {Name: "shop", Module: "github.com/acme/shop", Modules: []string{"openapi", "spa", "migrate", "telemetry"}},
 		"postgres-api": {Name: "orders", Module: "github.com/acme/orders", Modules: []string{"openapi", "postgres", "migrate", "session"}},
 		"identity":     {Name: "gate", Module: "github.com/acme/gate", Modules: []string{"openapi", "spa", "migrate", "auth-totp", "audit", "storage", "images", "tenant", "jobs", "ssr"}},
+		"oidc":         {Name: "portal", Module: "github.com/acme/portal", Modules: []string{"openapi", "spa", "auth-oidc", "authz"}},
 		"access":       {Name: "desk", Module: "github.com/acme/desk", Modules: []string{"openapi", "migrate", "tenant", "auth-local", "audit", "authz", "markdown", "live", "inbox", "webhooks"}},
 	}
 }

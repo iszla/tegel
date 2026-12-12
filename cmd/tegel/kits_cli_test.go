@@ -152,3 +152,56 @@ func TestEmbeddedBlogKitRenders(t *testing.T) {
 		t.Errorf("tegel new wires App.tsx itself, nothing to do by hand:\n%s", out)
 	}
 }
+
+// Both kits take their users from whichever module signs them in.
+func TestKitsWithOpenIDConnect(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "svc")
+	out, err := runCLI(t, "new", dir, "--module", "example.com/svc", "--with", "auth-oidc", "--kit", "blog,tracker", "--skip-install")
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	main, _ := os.ReadFile(filepath.Join(dir, "main.go"))
+	for _, want := range []string{"users := oidc.New(", "blog.UserAuthors(users,", "tracker.UserPeople(users)", "users.SignInURL()", `authz.WithBootstrapRole("admin")`, "CheckSubjects(users.Active)"} {
+		if !bytes.Contains(main, []byte(want)) {
+			t.Errorf("main.go lacks %q:\n%s", want, main)
+		}
+	}
+	if bytes.Contains(main, []byte("local.New(")) {
+		t.Error("main.go has local users too")
+	}
+	if _, err := runCLI(t, "new", filepath.Join(t.TempDir(), "x"), "--module", "example.com/x", "--with", "auth-oidc,auth-totp", "--skip-install"); err == nil || !strings.Contains(err.Error(), "auth-oidc") {
+		t.Errorf("second factors belong to local users: %v", err)
+	}
+}
+
+// Kits in one service share one OpenAPI document, and Huma panics when two
+// types there have the same schema name.
+func TestKitSchemaNamesAreUnique(t *testing.T) {
+	owner := map[string]string{}
+	for _, id := range []string{"blog", "tracker"} {
+		b, err := os.ReadFile(filepath.Join("..", "..", "kits", id, "web", "openapi.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var doc struct {
+			Components struct {
+				Schemas map[string]json.RawMessage `json:"schemas"`
+			} `json:"components"`
+		}
+		if err := json.Unmarshal(b, &doc); err != nil {
+			t.Fatal(err)
+		}
+		if len(doc.Components.Schemas) == 0 {
+			t.Fatalf("%s: no schemas", id)
+		}
+		for name := range doc.Components.Schemas {
+			if name == "ErrorModel" || name == "ErrorDetail" { // Huma's own
+				continue
+			}
+			if other, dup := owner[name]; dup {
+				t.Errorf("%s and %s both have a schema %s", other, id, name)
+			}
+			owner[name] = id
+		}
+	}
+}

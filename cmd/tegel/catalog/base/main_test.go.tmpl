@@ -27,9 +27,15 @@ const testKey = "dGVnZWwgdGVzdCBrZXksIG5vdCBmb3IgcHJvZCB1c2U"
 // start runs the whole service in-process on random ports.
 func start(t *testing.T) *tegeltest.Server {
 	t.Helper()
-{{- if .Has "keyring"}}
+{{- if or (.Has "keyring") (.Has "auth-oidc")}}
 	app := tegeltest.New(t, tegeltest.WithEnv(
+{{- if .Has "keyring"}}
 		"TEGEL_KEYRING_KEYS=test="+testKey,
+{{- end}}
+{{- if .Has "auth-oidc"}}
+		"TEGEL_OIDC_ISSUER=http://127.0.0.1:1", // no provider: sign-in answers 503
+		"TEGEL_OIDC_CLIENT_ID=test",
+{{- end}}
 {{- if .Has "sqlite"}}
 		"TEGEL_DB_PATH="+filepath.Join(t.TempDir(), "test.db"),
 {{- else if .Has "postgres"}}

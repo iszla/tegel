@@ -45,14 +45,20 @@ func TestNewWithBlogKit(t *testing.T) { newWithRealKit(t, "blog") }
 // TestNewWithTrackerKit does the same for the tracker kit.
 func TestNewWithTrackerKit(t *testing.T) { newWithRealKit(t, "tracker") }
 
-func newWithRealKit(t *testing.T, id string) {
+// TestNewWithBothKitsAndOpenIDConnect runs both kits in one service, with
+// users from an OpenID provider.
+func TestNewWithBothKitsAndOpenIDConnect(t *testing.T) {
+	newWithRealKit(t, "blog,tracker", "--with", "auth-oidc")
+}
+
+func newWithRealKit(t *testing.T, ids string, flags ...string) {
 	t.Helper()
 	repo, err := filepath.Abs("../..")
 	if err != nil {
 		t.Fatal(err)
 	}
 	dir := filepath.Join(t.TempDir(), "svc")
-	out, err := runCLI(t, "new", dir, "--module", "github.com/acme/svc", "--local", repo, "--kit", id)
+	out, err := runCLI(t, append([]string{"new", dir, "--module", "github.com/acme/svc", "--local", repo, "--kit", ids}, flags...)...)
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}

@@ -1,0 +1,19 @@
+id: auth-oidc
+title: OpenID Connect sign-in
+description: Sign-in with an OpenID provider (Keycloak, Entra ID, Auth0, Zitadel, …); keeps a list of who has signed in.
+path: modules/auth/oidc
+group: users
+requires: ["group:database", "auth"]
+order: 26
+imports:
+  - github.com/iszla/tegel/modules/auth/oidc
+wire: |
+  users := oidc.New(app, oidc.WithSession(sm), oidc.WithUserStore(db)) // JWTs for API clients: add users.Bearer() to auth.New
+  _ = users // users.Get(ctx, id), users.SearchPeople(ctx, "anna", 10)
+config: |
+  # Register https://<your domain>/auth/callback as redirect URI at the provider.
+  oidc:
+    issuer: https://login.example.com   # or TEGEL_OIDC_ISSUER
+    client_id: {{.Name}}
+    # client_secret: from TEGEL_OIDC_CLIENT_SECRET_FILE
+    # roles_claim: groups   # where the roles are in the ID token, e.g. realm_access.roles (default: roles)

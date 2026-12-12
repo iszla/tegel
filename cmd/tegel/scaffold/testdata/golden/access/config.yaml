@@ -35,6 +35,7 @@ app:
 
 # authz:
 #   bootstrap_role: admin   # the first user with this auth role to use a tenant becomes its owner
+#   auto_join_tenants: [default]   # everyone who signs in becomes a member of these
 #   bootstrap_tenants: [default]   # only these tenants; others: `app authz grant-owner <tenant> <user-id>`
 
 openapi:

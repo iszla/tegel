@@ -13,6 +13,11 @@ services:
       TEGEL_KEYRING_KEYS_FILE: /run/secrets/keyring
     secrets: [keyring]
 {{- end}}
+{{- if .Has "auth-oidc"}}
+      TEGEL_OIDC_ISSUER: ${OIDC_ISSUER:?set OIDC_ISSUER}
+      TEGEL_OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?set OIDC_CLIENT_SECRET}
+      TEGEL_OIDC_REDIRECT_URL: https://${DOMAIN:-localhost}/auth/callback
+{{- end}}
 {{- if .Has "postgres"}}
       # The password goes into the URL unescaped: use hex (openssl rand -hex 32).
       TEGEL_DB_URL: postgres://app:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/app?sslmode=disable

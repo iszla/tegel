@@ -1,0 +1,43 @@
+# portal configuration. Precedence: defaults → this file → --config files →
+# env (TEGEL_<SECTION>_<KEY>, with _FILE to read secrets from files).
+# `go run . config print` shows every effective value and where it came from.
+app:
+  name: portal
+
+# log:
+#   level: info
+#   format: json            # json | text | pretty
+#   levels: { db: debug }
+
+# db:
+#   path: data/app.db
+
+# migrate:
+#   on_start: true
+
+# tenant:
+#   mode: single           # or host (hosts: {blog.acme.com: acme}) or path (tenants: [acme])
+
+# session:
+#   idle_timeout: 168h
+#   csrf:
+#     trusted_origins: [https://admin.example.com]
+
+# Register https://<your domain>/auth/callback as redirect URI at the provider.
+oidc:
+  issuer: https://login.example.com   # or TEGEL_OIDC_ISSUER
+  client_id: portal
+  # client_secret: from TEGEL_OIDC_CLIENT_SECRET_FILE
+  # roles_claim: groups   # where the roles are in the ID token, e.g. realm_access.roles (default: roles)
+
+# authz:
+#   bootstrap_role: admin   # the first user with this auth role to use a tenant becomes its owner
+#   auto_join_tenants: [default]   # everyone who signs in becomes a member of these
+#   bootstrap_tenants: [default]   # only these tenants; others: `app authz grant-owner <tenant> <user-id>`
+
+openapi:
+  title: portal API
+  version: 0.1.0
+
+# spa:
+#   dev_proxy: http://localhost:5173   # during development: proxy to `npm run dev`

@@ -97,8 +97,7 @@ func dispatch(args []string, stdin io.Reader, stdout, stderr io.Writer, tty cons
 		for _, m := range c.Modules {
 			fmt.Fprintf(tw, "%s\t%s\t%s\n", m.ID, m.Title, m.Description)
 			if len(m.Requires) > 0 {
-				// --with adds these; group:database is sqlite unless postgres is chosen.
-				fmt.Fprintf(tw, "\t\tneeds: %s\n", strings.ReplaceAll(strings.Join(m.Requires, ","), "group:database", "a database"))
+				fmt.Fprintf(tw, "\t\tneeds: %s\n", needs(m.Requires))
 			}
 		}
 		return tw.Flush()
@@ -111,7 +110,7 @@ func dispatch(args []string, stdin io.Reader, stdout, stderr io.Writer, tty cons
 		for _, id := range ks.IDs() {
 			k, _ := ks.Get(id)
 			fmt.Fprintf(tw, "%s\t%s\t%s\n", k.ID, k.Title, k.Description)
-			fmt.Fprintf(tw, "\t\tneeds: %s\n", strings.Join(k.Requires.Modules, ","))
+			fmt.Fprintf(tw, "\t\tneeds: %s\n", needs(k.Requires.Modules))
 		}
 		return tw.Flush()
 	case "new":
@@ -369,4 +368,10 @@ func runAddKit(c *catalog.Catalog, args []string, stdout, stderr io.Writer, tty 
 		fmt.Fprintf(stdout, "\n%s", w)
 	}
 	return nil
+}
+
+// needs lists module requirements for people. --with and --kit add them; a
+// group is its default (sqlite, auth-local) unless another one is chosen.
+func needs(requires []string) string {
+	return strings.NewReplacer("group:database", "a database", "group:users", "users (auth-local or auth-oidc)").Replace(strings.Join(requires, ","))
 }
