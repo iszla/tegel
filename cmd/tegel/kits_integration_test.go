@@ -73,6 +73,12 @@ func TestNewWithCRMAndTrackerKits(t *testing.T) {
 	newWithTest(t, "crm_tracker_test.go.txt", "crm,tracker")
 }
 
+// TestNewWithAllBusinessKitsOnPostgres is the whole workspace on the other
+// database.
+func TestNewWithAllBusinessKitsOnPostgres(t *testing.T) {
+	newWithRealKit(t, "crm,tracker", "--with", "postgres")
+}
+
 func newWithRealKit(t *testing.T, ids string, flags ...string) {
 	t.Helper()
 	newWithTest(t, "", ids, flags...)
