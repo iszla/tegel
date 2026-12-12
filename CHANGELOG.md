@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.8.0 — 2026-12-12
+
 - **`modules/mail`** (new): email over SMTP, queued in the caller's transaction, retried, and logged per tenant. `tegel new --with mail` adds Mailpit to the development setup.
 - **`modules/i18n`** (new): texts in several languages for mail, documents and public pages, with dates, numbers and amounts. Missing translations show in English; `i18n missing` lists them.
 - **`modules/se`** (new): checks Swedish company and personal numbers, and EU VAT numbers.
@@ -11,6 +13,7 @@
 - Kits can require other kits; `tegel new --kit` adds those too, and wires their parts into the workspace.
 - `cmd/tegel`: services with `i18n` and `spa` get Lingui for the React app's texts, and `task texts`, which lists missing translations.
 - `modules/tenant`: `Resolver.Base` is where a tenant's pages start, for links between tenants.
+- Fixed: the kits didn't compile from a fresh clone of this repo. `tegel add kit` now says to regenerate the web client.
 
 ## v0.7.0 — 2026-12-12
 
