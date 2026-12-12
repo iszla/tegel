@@ -33,6 +33,13 @@ huma.Register(api, op, workspace.Handle(ws, fn))              // 401, 403 and er
 return workspace.Refuse(workspace.ErrConflict, "customers.has_invoices", "Name", c.Name) // in the reader's language
 ```
 
+**Postings:** a kit whose changes belong in the books says so in the same transaction, and the bookkeeping kit books them. Lines name roles, never accounts; without that kit it does nothing.
+
+```go
+ws.PostingRoles(workspace.PostingRole{ID: "bank", Label: "invoicing.role_bank", Kind: "asset"}, …) // in New
+err := ws.Post(ctx, tx, workspace.Posting{ID: "payment:" + id, Settles: "invoice:" + invoice, Date: day, Text: text, Path: "invoices/" + invoice, Lines: …})
+```
+
 **Automations:** the kit says what can happen to which records, what can be done, and ideas to start from. Labels are ids of the server's texts.
 
 ```go

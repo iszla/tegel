@@ -104,6 +104,8 @@ type Workspace struct {
 	sources []Source
 	records map[string]func(context.Context, []string) (map[string]Hit, error) // by subject of automations
 	ideas   []Idea
+	roles   []PostingRole
+	books   []func(context.Context, *sql.Tx, Posting) error
 	ready   sync.Map // tenant → true once its roles are up to date
 }
 
