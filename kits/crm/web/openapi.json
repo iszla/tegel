@@ -1934,7 +1934,7 @@
         "operationId": "crmCustomers",
         "parameters": [
           {
-            "explode": false,
+            "explode": true,
             "in": "query",
             "name": "ids",
             "schema": {

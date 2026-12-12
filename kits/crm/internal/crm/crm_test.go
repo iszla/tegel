@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -1060,16 +1061,98 @@ func TestCompaniesWithTheSameIDs(t *testing.T) {
 	untouched("erasing a customer")
 }
 
+// The sample data is written as if the company had used the CRM for a year.
+func TestSample(t *testing.T) {
+	e := start(t)
+	ctx := as(a, "olle")
+	must(t, e.ws.SetCompany(as(b, "olle"), "Lindö", "sv"))
+	n, err := e.c.Sample(tenant.With(context.Background(), a))
+	if err != nil || n < 10 {
+		t.Fatalf("%d %v", n, err)
+	}
+	board, err := e.c.Board(ctx, "")
+	must(t, err)
+	in, overdue, planned := map[string]int{}, 0, 0
+	for _, d := range board.Deals {
+		in[d.Stage]++
+		if d.Closes != "" && d.Closes < "2026-12-10" {
+			overdue++
+		}
+		if d.Next != nil {
+			planned++
+		}
+	}
+	if len(in) != 4 || overdue == 0 || planned < 3 || planned == len(board.Deals) {
+		t.Fatalf("%v %d %d", in, overdue, planned)
+	}
+	r, err := e.c.Report(ctx, "", "")
+	must(t, err)
+	for _, m := range r.Months {
+		if m.Won.Count+m.Lost.Count == 0 {
+			t.Errorf("nothing decided in %s", m.Month)
+		}
+	}
+	if len(r.Reasons) < 3 || len(r.Forecast) < 2 {
+		t.Errorf("%+v", r)
+	}
+	if n, err := e.c.DueCount(ctx); err != nil || n < 2 {
+		t.Errorf("due: %d %v", n, err)
+	}
+	// Nothing is from the future, and everybody who works here has a part.
+	kinds, owners := map[string]bool{}, map[string]bool{}
+	entries, _, err := e.c.Entries(ctx, crm.Timeline{Limit: 100})
+	must(t, err)
+	for _, x := range entries {
+		kinds[x.Kind] = true
+		if x.At.After(e.clock.now()) {
+			t.Errorf("%+v", x)
+		}
+	}
+	for _, k := range []string{crm.Note, crm.Call, crm.Meeting, crm.Email, crm.Event} {
+		if !kinds[k] {
+			t.Errorf("no %s", k)
+		}
+	}
+	for _, d := range board.Deals {
+		owners[d.Owner] = true
+	}
+	if !owners["olle"] || !owners["anna"] || owners["elin"] {
+		t.Errorf("owners: %v", owners)
+	}
+	if m := e.mail.Messages(); len(m) != 0 {
+		t.Errorf("sent %v", m)
+	}
+	// Only into an empty CRM.
+	if _, err := e.c.Sample(tenant.With(context.Background(), a)); err == nil {
+		t.Error("written twice")
+	}
+	// In the company's language.
+	_, err = e.c.Sample(tenant.With(context.Background(), b))
+	must(t, err)
+	if hits, _, err := e.c.Deals(as(b, "olle"), crm.DealFilter{Q: "fönster"}); err != nil || len(hits) == 0 {
+		t.Errorf("%v %v", hits, err)
+	}
+	if hits, _, err := e.c.Deals(ctx, crm.DealFilter{Q: "fönster"}); err != nil || len(hits) != 0 {
+		t.Errorf("%v %v", hits, err)
+	}
+}
+
 // BenchmarkCRM has 50,000 customers, each with a deal (2,000 of them open),
 // four entries and a follow-up (5,000 of them not done).
-func BenchmarkCRM(bench *testing.B) {
-	e := start(bench)
+func BenchmarkCRM(b *testing.B) { start(b).measure(b) }
+
+func (e *env) measure(bench *testing.B) {
 	ctx := as(a, "olle")
 	first := e.customer(ctx, "Customer 0")
 	stages := e.stages(ctx)
 	ids := []string{first}
 	must(bench, e.db.Tx(ctx, func(tx *sql.Tx) error {
 		exec := func(query string, args ...any) {
+			if e.db.Dialect() == db.Postgres {
+				for i := range args {
+					query = strings.Replace(query, "?", "$"+strconv.Itoa(i+1), 1)
+				}
+			}
 			_, err := tx.ExecContext(ctx, query, args...)
 			must(bench, err)
 		}
@@ -1096,6 +1179,10 @@ func BenchmarkCRM(bench *testing.B) {
 		}
 		return nil
 	}))
+	if e.db.Dialect() == db.Postgres { // as autovacuum does after a while
+		_, err := e.db.ExecContext(ctx, "ANALYZE")
+		must(bench, err)
+	}
 	for name, fn := range map[string]func() error{
 		"board":     func() error { _, err := e.c.Board(ctx, ""); return err },
 		"deals":     func() error { _, _, err := e.c.Deals(ctx, crm.DealFilter{Status: crm.Won}); return err },

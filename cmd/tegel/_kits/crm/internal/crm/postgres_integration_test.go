@@ -15,3 +15,8 @@ func TestPostgres(t *testing.T) {
 	app := tegeltest.New(t, settings(t, "TEGEL_DB_URL="+containers.Postgres(t)))
 	startOn(t, app, postgres.New(app)).every()
 }
+
+func BenchmarkPostgres(b *testing.B) {
+	app := tegeltest.New(b, settings(b, "TEGEL_DB_URL="+containers.Postgres(b)))
+	startOn(b, app, postgres.New(app)).measure(b)
+}

@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/iszla/tegel/core"
 	"github.com/iszla/tegel/kits/customers/internal/customers"
@@ -480,12 +481,16 @@ func TestChangesAreAnnounced(t *testing.T) {
 	e := start(t)
 	ctx := as(a, "olle")
 	var heard []string
+	var at time.Time
 	var stop error
 	e.c.OnChange(func(_ context.Context, _ *sql.Tx, ch customers.Change) error {
-		heard = append(heard, ch.Action+" "+ch.Name)
+		heard, at = append(heard, ch.Action+" "+ch.Name), ch.At
 		return stop
 	})
-	id := e.add(ctx, customers.Customer{Name: "Acme"})
+	id := e.add(ctx, customers.Customer{Name: "Acme", Created: time.UnixMilli(1_700_000_000_000)})
+	if x := e.get(ctx, id); x.Created.UnixMilli() != 1_700_000_000_000 || !at.Equal(x.Created) {
+		t.Fatalf("added earlier: %v %v", x.Created, at)
+	}
 	con, err := e.c.SetContact(ctx, id, customers.Contact{Name: "Ali"})
 	must(t, err)
 	must(t, e.c.Erase(ctx, id, con))
@@ -509,8 +514,9 @@ func TestChangesAreAnnounced(t *testing.T) {
 	}
 }
 
-func BenchmarkCustomers(bench *testing.B) {
-	e := start(bench)
+func BenchmarkCustomers(b *testing.B) { start(b).measure(b) }
+
+func (e *env) measure(bench *testing.B) {
 	ctx := as(a, "olle")
 	for part := range 5 {
 		var file strings.Builder

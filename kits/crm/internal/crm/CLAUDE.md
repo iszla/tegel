@@ -14,3 +14,4 @@
 - **A customer's page belongs to the customers kit.** Add to it with the slots in `web/src/crm/index.ts`.
 - **Schema changes** are new migrations (`V<next>__crm_<what>.sql`); never edit an applied one.
 - **Speed:** `BenchmarkCRM` has 50,000 customers. Lists and reports should stay under 100 ms.
+- **Lists in a query string** need `query:"ids,explode"`: the generated client sends `ids=a&ids=b`, and without it Huma reads only the first.

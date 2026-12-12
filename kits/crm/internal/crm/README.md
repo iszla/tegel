@@ -6,7 +6,7 @@ Deals, follow-ups and a timeline for the customers of a small business, in the w
 
 | | |
 |---|---|
-| `internal/crm/` | Go: config and wiring (`crm.go`), stages and email templates (`stages.go`), deals and the board (`deals.go`), timeline and files (`timeline.go`), follow-ups and reminders (`followups.go`), email (`email.go`), reports (`reports.go`), webhooks (`webhooks.go`), the API (`api.go`), texts (`locales/`) |
+| `internal/crm/` | Go: config and wiring (`crm.go`), stages and email templates (`stages.go`), deals and the board (`deals.go`), timeline and files (`timeline.go`), follow-ups and reminders (`followups.go`), email (`email.go`), made-up sample data (`sample.go`), reports (`reports.go`), webhooks (`webhooks.go`), the API (`api.go`), texts (`locales/`) |
 | `migrations/V<n>__crm_init.sql` | the tables, numbered after this service's migrations |
 | `web/src/crm/` | the screens (React): first page, follow-ups, board and list, the deal's panel, reports, settings, and what it adds to a customer's page (`Customer.tsx`); texts (`locales/*.po`) |
 
@@ -20,6 +20,10 @@ Deals, follow-ups and a timeline for the customers of a small business, in the w
 - **Email** is sent from a customer's page, with templates in each language. Answers go to the sender's own address: mailboxes aren't read. An email that couldn't be sent says so in the timeline and can be sent again.
 - **Reports:** open deals by stage, won and lost by month, expected income (value times the stage's likelihood), and why deals are lost. Each is for one currency; amounts in different currencies are never added up.
 - **Personal data:** "Download everything about them" and "Erase" on the customer's page include deals, timeline, files and follow-ups.
+
+## Trying it out
+
+Sign in at `/app` as a user with the role `admin`, then run `go run . crm sample`. It fills the empty company with a made-up window maker's customers and a year of deals, with dates relative to today, in the company's language. In a service with several companies, name one: `go run . crm sample <tenant>`.
 
 ## Who may do what
 

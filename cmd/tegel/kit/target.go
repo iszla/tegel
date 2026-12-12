@@ -295,6 +295,9 @@ func (k *Kit) Wiring(svcModule string) (string, error) {
 	if a := k.Area; a != nil {
 		fmt.Fprintf(&b, "\nweb/src/App.tsx, last in the Promise.all that loads the workspace:\n\t%s,\n", a.load())
 	}
+	if k.Web != nil || k.Area != nil {
+		b.WriteString("\nThen run task web:api: the screens use the API client generated from main.go.\n")
+	}
 	fmt.Fprintf(&b, "\nSee internal/%s/README.md.\n", k.ID)
 	return b.String(), nil
 }

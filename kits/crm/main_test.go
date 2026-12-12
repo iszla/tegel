@@ -138,7 +138,7 @@ func TestOverHTTP(t *testing.T) {
 	has(do("PUT", "/api/crm/stages", `[{"id":"","name":"Ny","probability":5}]`, 409), "Offert skickad")
 	do("POST", "/api/crm/deals/"+deal+"/move", `{"status":"lost","reason":"price"}`, 204)
 	has(do("GET", "/api/crm/report", "", 200), `"reason":"price"`, `"months":[`)
-	has(do("GET", "/api/crm/customers?ids="+cust+",cus_x", "", 200), `"customer":"cus_x"`)
+	has(do("GET", "/api/crm/customers?ids="+cust+"&ids=cus_x", "", 200), `"customer":"cus_x"`)
 	has(do("POST", "/api/crm/webhooks", `{"url":"https://x.example/hook","events":["deal.*"]}`, 200), `"secret":"`)
 	has(do("GET", "/api/crm/webhooks", "", 200), `"events":["deal.*"]`)
 	has(do("GET", "/api/workspace/search?q=tak", "", 200), `"kind":"deal"`)

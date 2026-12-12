@@ -95,7 +95,11 @@ func (c *CRM) happened(ctx context.Context, tx *sql.Tx, d Deal, data map[string]
 // and tells webhooks about all of them.
 func (c *CRM) customerChanged(ctx context.Context, tx *sql.Tx, ch customers.Change) error {
 	if slices.Contains([]string{customers.Created, customers.Archived, customers.Restored}, ch.Action) {
-		if err := c.insertEntry(ctx, tx, Entry{ID: newID("ent_"), Customer: ch.Customer, Kind: Event, Data: map[string]string{"what": "customer_" + ch.Action}, Author: workspace.UserID(ctx), At: c.now()}); err != nil {
+		at := c.now()
+		if ch.At.Before(at) {
+			at = ch.At // added earlier, in another system
+		}
+		if err := c.insertEntry(ctx, tx, Entry{ID: newID("ent_"), Customer: ch.Customer, Kind: Event, Data: map[string]string{"what": "customer_" + ch.Action}, Author: workspace.UserID(ctx), At: at}); err != nil {
 			return err
 		}
 	}

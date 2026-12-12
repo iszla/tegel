@@ -282,7 +282,7 @@ type (
 		Currency string `query:"currency"`
 	}
 	customersIn struct {
-		IDs []string `query:"ids" maxItems:"200"`
+		IDs []string `query:"ids,explode" maxItems:"200"`
 	}
 )
 

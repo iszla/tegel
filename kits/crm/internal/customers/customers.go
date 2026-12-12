@@ -86,6 +86,7 @@ const (
 // Change is something that happened to a customer.
 type Change struct {
 	Customer, Name, Action string
+	At                     time.Time
 }
 
 // Customers is the wired kit.
@@ -125,9 +126,9 @@ func (c *Customers) OnChange(fn func(ctx context.Context, tx *sql.Tx, ch Change)
 	c.watch = append(c.watch, fn)
 }
 
-func (c *Customers) changed(ctx context.Context, tx *sql.Tx, id, name, action string) error {
+func (c *Customers) changed(ctx context.Context, tx *sql.Tx, ch Change) error {
 	for _, fn := range c.watch {
-		if err := fn(ctx, tx, Change{Customer: id, Name: name, Action: action}); err != nil {
+		if err := fn(ctx, tx, ch); err != nil {
 			return err
 		}
 	}

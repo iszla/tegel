@@ -210,7 +210,8 @@ func (c *Customers) Like(ctx context.Context, x Customer) ([]Customer, error) {
 	return out, err
 }
 
-// Create adds a customer with its contacts and returns its id.
+// Create adds a customer with its contacts and returns its id. Set x.Created
+// for one that was added earlier, in another system.
 func (c *Customers) Create(ctx context.Context, x Customer) (string, error) {
 	if err := c.ws.Can(ctx, PermEdit); err != nil {
 		return "", err
@@ -236,11 +237,14 @@ func (c *Customers) Create(ctx context.Context, x Customer) (string, error) {
 
 func (c *Customers) insert(ctx context.Context, tx *sql.Tx, x *Customer) error {
 	x.ID = newID("cus_")
-	now := c.now().UnixMilli()
+	if now := c.now(); x.Created.IsZero() || x.Created.After(now) {
+		x.Created = now
+	}
+	at := x.Created.UnixMilli()
 	if _, err := tx.ExecContext(ctx, c.q(`INSERT INTO customers (tenant_id, id, kind, name, number, vat_number, email, phone, website, address, postcode, city, country, language, owner_id, sort_key, search, version, created_ms, updated_ms)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, 1, $18, $19)`),
 		tenantOf(ctx), x.ID, x.Kind, x.Name, x.Number, x.VATNumber, x.Email, x.Phone, x.Website, x.Address, x.Postcode, x.City, x.Country, x.Language, x.Owner,
-		sortKey(x.Name), "", now, now); err != nil {
+		sortKey(x.Name), "", at, at); err != nil {
 		return err
 	}
 	for i := range x.Contacts {
@@ -252,7 +256,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $
 	if err := c.writeParts(ctx, tx, x); err != nil {
 		return err
 	}
-	return c.changed(ctx, tx, x.ID, x.Name, Created)
+	return c.changed(ctx, tx, Change{Customer: x.ID, Name: x.Name, Action: Created, At: x.Created})
 }
 
 // writeParts replaces a customer's tags and own fields, and what a search
@@ -321,7 +325,7 @@ WHERE tenant_id = $16 AND id = $17 AND version = $18`),
 		if err := c.writeParts(ctx, tx, &x); err != nil {
 			return err
 		}
-		return c.changed(ctx, tx, x.ID, x.Name, Updated)
+		return c.changed(ctx, tx, Change{Customer: x.ID, Name: x.Name, Action: Updated, At: c.now()})
 	})
 }
 
@@ -355,7 +359,7 @@ func (c *Customers) Archive(ctx context.Context, id string, archived bool) error
 		if _, err := tx.ExecContext(ctx, c.q(`UPDATE customers SET archived_ms = $1, version = version + 1 WHERE tenant_id = $2 AND id = $3`), at, tenantOf(ctx), id); err != nil {
 			return err
 		}
-		return c.changed(ctx, tx, id, x.Name, action)
+		return c.changed(ctx, tx, Change{Customer: id, Name: x.Name, Action: action, At: c.now()})
 	})
 }
 
@@ -397,7 +401,7 @@ func (c *Customers) SetContact(ctx context.Context, customer string, p Contact) 
 		if err := c.reindexContacts(ctx, tx, customer); err != nil {
 			return err
 		}
-		return c.changed(ctx, tx, customer, x.Name, Updated)
+		return c.changed(ctx, tx, Change{Customer: customer, Name: x.Name, Action: Updated, At: c.now()})
 	})
 	return p.ID, err
 }

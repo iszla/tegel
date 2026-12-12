@@ -139,7 +139,7 @@ func TestWiring(t *testing.T) {
 		"// The greeting at /hello, loaded only there",
 		`const Greet = lazy(() => import("./greet").then((m) => ({ default: m.Greet })));`,
 		`if (/^\/hello(\/|$)/.test(window.location.pathname)) {`,
-		"<Greet />",
+		"<Greet />", "task web:api",
 	} {
 		if !strings.Contains(w, want) {
 			t.Fatalf("missing %q in:\n%s", want, w)

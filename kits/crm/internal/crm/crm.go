@@ -143,6 +143,9 @@ func New(app *core.App, d Deps, opts ...Option) *CRM {
 	c.cust.Hold(customers.Records{Name: "crm", Export: c.about, Erase: c.erase})
 	d.Jobs.Every("crm.remind", 10*time.Minute, c.Remind)
 	d.Jobs.Every("crm.clean-files", 6*time.Hour, c.CleanFiles)
+	app.Command(core.Command{Name: "crm", Usage: "crm sample [<tenant>]: fill an empty CRM with made-up customers and deals", WithHooks: true, Run: func(ctx context.Context, args []string) error {
+		return c.command(ctx, app.Stdout(), args)
+	}})
 	if c.ws.API != nil {
 		c.registerAPI(c.ws.API)
 		app.Routes(c.uploadRoute)

@@ -61,6 +61,12 @@ func TestNewWithCustomersKit(t *testing.T) { newWithRealKit(t, "customers") }
 // TestNewWithCRMKit adds three kits, two of them required.
 func TestNewWithCRMKit(t *testing.T) { newWithRealKit(t, "crm") }
 
+// TestNewWithCRMKitOnPostgresAndOpenIDConnect is the same service with the
+// other database and users from an OpenID provider.
+func TestNewWithCRMKitOnPostgresAndOpenIDConnect(t *testing.T) {
+	newWithRealKit(t, "crm", "--with", "postgres,auth-oidc")
+}
+
 func newWithRealKit(t *testing.T, ids string, flags ...string) {
 	t.Helper()
 	repo, err := filepath.Abs("../..")
