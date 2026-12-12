@@ -91,14 +91,16 @@ type TokenSpec struct {
 
 // TokenInfo describes an issued token, without the token itself.
 type TokenInfo struct {
-	ID       string    `json:"id"`
-	Subject  string    `json:"subject"`
-	Label    string    `json:"label"`
-	Tenant   string    `json:"tenant,omitempty"`
-	Roles    []string  `json:"roles,omitempty"`
-	Created  time.Time `json:"created"`
-	Expires  time.Time `json:"expires,omitzero"`
-	LastUsed time.Time `json:"last_used,omitzero"`
+	ID      string   `json:"id"`
+	Subject string   `json:"subject"`
+	Label   string   `json:"label"`
+	Tenant  string   `json:"tenant,omitempty"`
+	Roles   []string `json:"roles,omitempty"`
+	// Attrs are the principal's.
+	Attrs    map[string]string `json:"attrs,omitempty"`
+	Created  time.Time         `json:"created"`
+	Expires  time.Time         `json:"expires,omitzero"`
+	LastUsed time.Time         `json:"last_used,omitzero"`
 }
 
 func random(n int) []byte {
@@ -143,7 +145,7 @@ func (t *Tokens) Issue(ctx context.Context, spec TokenSpec) (string, TokenInfo, 
 	}
 	tok := t.prefix + base64.RawURLEncoding.EncodeToString(random(32))
 	info := TokenInfo{
-		ID: hex.EncodeToString(random(12)), Subject: p.Subject, Label: spec.Label, Tenant: spec.Tenant, Roles: p.Roles,
+		ID: hex.EncodeToString(random(12)), Subject: p.Subject, Label: spec.Label, Tenant: spec.Tenant, Roles: p.Roles, Attrs: p.Attrs,
 		Created: t.now().UTC(), Expires: spec.Expires,
 	}
 	_, err = t.db.ExecContext(ctx, t.q(`INSERT INTO tegel_api_tokens (id, hash, subject, label, principal, created_ms, expires_ms, last_used_ms, tenant_id)
@@ -178,7 +180,7 @@ func (t *Tokens) List(ctx context.Context, subject string) ([]TokenInfo, error) 
 		if err := json.Unmarshal([]byte(principal), &p); err != nil {
 			return nil, err
 		}
-		info.Subject, info.Roles = subject, p.Roles
+		info.Subject, info.Roles, info.Attrs = subject, p.Roles, p.Attrs
 		info.Created, info.Expires, info.LastUsed = fromMillis(created), fromMillis(expires), fromMillis(used)
 		out = append(out, info)
 	}

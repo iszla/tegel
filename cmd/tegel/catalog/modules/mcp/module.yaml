@@ -1,0 +1,11 @@
+id: mcp
+title: Assistants (MCP)
+description: A Model Context Protocol server at /mcp, so that AI assistants such as Claude can use the service with a key of their person's.
+path: modules/mcp
+requires: ["auth-tokens"]
+order: 39
+imports:
+  - github.com/iszla/tegel/modules/mcp
+wire: |
+  assistants := mcp.New(app, tokens)
+  _ = assistants // mcp.Add(assistants, mcp.Tool{...}, fn), assistants.Allow(...)
