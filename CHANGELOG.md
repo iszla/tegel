@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: `tegel new` wrote a `compose.yaml` Docker refuses for services with a keyring and OpenID Connect or Postgres. In a service already generated, move `secrets: [keyring]` below the last line of `environment`.
+
 ## v0.6.0 — 2026-12-12
 
 - **OpenID Connect for both kits.** `tegel new --with auth-oidc --kit blog,tracker`: people sign in at your provider instead of with a username and password here, and both web UIs send them there and back. Roles come from the provider's claim (`oidc.roles_claim`).

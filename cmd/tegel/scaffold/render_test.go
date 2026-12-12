@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 
+	"gopkg.in/yaml.v3"
+
 	"github.com/iszla/tegel/cmd/tegel/catalog"
 	"github.com/iszla/tegel/cmd/tegel/kit"
 	"github.com/iszla/tegel/cmd/tegel/scaffold"
@@ -412,6 +414,43 @@ func TestPostgresPasswordAdviceIsURLSafe(t *testing.T) {
 	for _, name := range []string{"compose.yaml", "README.md"} {
 		if !strings.Contains(string(files[name]), "openssl rand -hex 32") {
 			t.Errorf("%s doesn't ask for a hex password:\n%s", name, files[name])
+		}
+	}
+}
+
+// Optional blocks must land under the right key, in any combination.
+func TestComposeFilesAreValid(t *testing.T) {
+	all := cases()
+	for name, with := range map[string][]string{
+		"keyring+postgres":      {"keyring", "postgres"},
+		"keyring+oidc+postgres": {"keyring", "auth-oidc", "postgres"},
+	} {
+		all[name] = scaffold.Options{Name: "svc", Module: "example.com/svc", Modules: with}
+	}
+	for name, o := range all {
+		for p, b := range render(t, o) {
+			if !strings.HasSuffix(p, ".yaml") && !strings.HasSuffix(p, ".yml") {
+				continue
+			}
+			var doc struct {
+				Services map[string]struct {
+					Environment map[string]string
+					Secrets     []string
+				}
+			}
+			if err := yaml.Unmarshal(b, &doc); err != nil {
+				t.Errorf("%s: %s: %v", name, p, err)
+				continue
+			}
+			if p != "compose.yaml" {
+				continue
+			}
+			app := doc.Services["app"]
+			for _, key := range []string{"TEGEL_KEYRING_KEYS_FILE", "TEGEL_OIDC_ISSUER", "TEGEL_DB_URL"} {
+				if _, ok := app.Environment[key]; ok != bytes.Contains(b, []byte(key)) {
+					t.Errorf("%s: %s is not in the app's environment", name, key)
+				}
+			}
 		}
 	}
 }
