@@ -3,6 +3,7 @@ import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Bell, Zap } from "lucide-react";
 import { api, type Notice } from "./api";
+import type { Area } from "./area";
 import { useWorkspace } from "./context";
 import { useFormat } from "./format";
 import { useLive } from "./live";
@@ -45,13 +46,59 @@ export function Inbox() {
   );
 }
 
+function noticeKinds(areas: Area[]): NonNullable<Area["kinds"]> {
+  const own = { "workspace.automation_problem": { label: msg`An automation doesn't work`, icon: Zap }, "workspace.automation_message": { label: msg`Automation`, icon: Zap } };
+  return Object.assign(own, ...areas.map((a) => a.kinds));
+}
+
+// NoticeSettings is the settings section for which notifications to get.
+export function NoticeSettings() {
+  const { t } = useLingui();
+  const { areas } = useWorkspace();
+  const { data, error, reload } = useLoad(api.noticeKinds);
+  const [refused, setRefused] = useState("");
+  const kinds = noticeKinds(areas);
+  return (
+    <div className="stack">
+      <div>
+        <h2>
+          <Trans>Notifications</Trans>
+        </h2>
+        <p className="help">
+          <Trans>What you are told about, behind the bell.</Trans>
+        </p>
+      </div>
+      {data && (
+        <div className="list">
+          {data.map((k) => (
+            <label key={k.id} className="row">
+              <span className="title">{kinds[k.id] ? t(kinds[k.id].label) : k.name}</span>
+              <input
+                type="checkbox"
+                role="switch"
+                className="switch"
+                checked={k.on}
+                onChange={(e) => {
+                  setRefused("");
+                  api.setNoticeKind(k.id, e.target.checked).then(reload, (err: Error) => setRefused(err.message));
+                }}
+              />
+            </label>
+          ))}
+        </div>
+      )}
+      <Failure>{refused || error}</Failure>
+    </div>
+  );
+}
+
 function Notices({ onClose, changed }: { onClose: () => void; changed: () => Promise<void> }) {
   const { t } = useLingui();
   const f = useFormat();
   const { me, areas } = useWorkspace();
   const { data, error, reload } = useLoad(api.notices);
   useLive(`user:${me.id}`, () => void reload());
-  const kinds = Object.assign({ "workspace.automation_problem": { label: msg`An automation doesn't work`, icon: Zap }, "workspace.automation_message": { label: msg`Automation`, icon: Zap } }, ...areas.map((a) => a.kinds)) as NonNullable<(typeof areas)[number]["kinds"]>;
+  const kinds = noticeKinds(areas);
   const open = async (n: Notice) => {
     onClose();
     if (n.path) go(n.path);

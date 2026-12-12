@@ -5,6 +5,7 @@ import { Trash2, UserPlus } from "lucide-react";
 import { Automations } from "./Automations";
 import { api, type Member, type Person, type Role } from "./api";
 import { useToast, useWorkspace } from "./context";
+import { NoticeSettings } from "./Inbox";
 import { languageName } from "./language";
 import { link } from "./nav";
 import { Avatar, Choice, Failure, Field, FormDialog, PageHead, useLoad } from "./ui";
@@ -16,6 +17,7 @@ export function Settings({ section }: { section: string }) {
   const sections = [
     { path: "", label: msg`General`, perm: undefined, Section: General },
     { path: "members", label: msg`Members`, perm: undefined, Section: Members },
+    { path: "notifications", label: msg`Notifications`, perm: undefined, Section: NoticeSettings },
     ...(me.automates ? [{ path: "automations", label: msg`Automations`, perm: undefined, Section: Automations }] : []),
     ...areas.flatMap((a) => a.settings ?? []),
   ].filter((s) => can(s.perm));

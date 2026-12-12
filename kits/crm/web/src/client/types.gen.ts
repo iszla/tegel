@@ -627,6 +627,10 @@ export type ErrorModel = {
   type?: string;
 };
 
+export type NoticeKindInBody = {
+  on: boolean;
+};
+
 export type WorkspaceActionDto = {
   id: string;
   label: string;
@@ -802,6 +806,15 @@ export type WorkspaceNoticeDto = {
    */
   title: string;
   unread: boolean;
+};
+
+export type WorkspaceNoticeKindDto = {
+  id: string;
+  /**
+   * in English; the screens have their own
+   */
+  name: string;
+  on: boolean;
 };
 
 export type WorkspaceOptionDto = {
@@ -2429,6 +2442,58 @@ export type WorkspaceInboxResponses = {
 };
 
 export type WorkspaceInboxResponse = WorkspaceInboxResponses[keyof WorkspaceInboxResponses];
+
+export type WorkspaceNoticeKindsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/workspace/inbox/kinds';
+};
+
+export type WorkspaceNoticeKindsErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceNoticeKindsError = WorkspaceNoticeKindsErrors[keyof WorkspaceNoticeKindsErrors];
+
+export type WorkspaceNoticeKindsResponses = {
+  /**
+   * OK
+   */
+  200: Array<WorkspaceNoticeKindDto> | null;
+};
+
+export type WorkspaceNoticeKindsResponse = WorkspaceNoticeKindsResponses[keyof WorkspaceNoticeKindsResponses];
+
+export type WorkspaceSetNoticeKindData = {
+  body: NoticeKindInBody;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/workspace/inbox/kinds/{id}';
+};
+
+export type WorkspaceSetNoticeKindErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceSetNoticeKindError = WorkspaceSetNoticeKindErrors[keyof WorkspaceSetNoticeKindErrors];
+
+export type WorkspaceSetNoticeKindResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type WorkspaceSetNoticeKindResponse = WorkspaceSetNoticeKindResponses[keyof WorkspaceSetNoticeKindResponses];
 
 export type WorkspaceReadAllData = {
   body?: never;

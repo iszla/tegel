@@ -34,6 +34,19 @@ type (
 	workspaceUnreadDTO struct {
 		Unread int `json:"unread"`
 	}
+	// workspaceNoticeKindDTO is a kind of notification, and whether the
+	// caller gets it.
+	workspaceNoticeKindDTO struct {
+		ID   string `json:"id"`
+		Name string `json:"name" doc:"in English; the screens have their own"`
+		On   bool   `json:"on"`
+	}
+	noticeKindIn struct {
+		ID   string `path:"id"`
+		Body struct {
+			On bool `json:"on"`
+		}
+	}
 	inboxIn struct {
 		After string `query:"after"`
 	}
@@ -72,5 +85,16 @@ func (w *Workspace) registerInbox(api *openapi.API) {
 	}))
 	huma.Register(api, noContent(op("ReadAll", http.MethodPost, "/inbox/read", "Mark all your notifications read")), Handle(w, func(ctx context.Context, _ *struct{}) (*struct{}, error) {
 		return nil, w.Inbox.MarkAllRead(ctx)
+	}))
+	huma.Register(api, op("NoticeKinds", http.MethodGet, "/inbox/kinds", "The kinds of notifications and which you get"), Handle(w, func(ctx context.Context, _ *struct{}) (*body[[]workspaceNoticeKindDTO], error) {
+		prefs, err := w.Inbox.Prefs(ctx)
+		out := make([]workspaceNoticeKindDTO, len(prefs))
+		for i, p := range prefs {
+			out[i] = workspaceNoticeKindDTO(p)
+		}
+		return &body[[]workspaceNoticeKindDTO]{out}, err
+	}))
+	huma.Register(api, noContent(op("SetNoticeKind", http.MethodPut, "/inbox/kinds/{id}", "Turn a kind of notification on or off")), Handle(w, func(ctx context.Context, in *noticeKindIn) (*struct{}, error) {
+		return nil, w.Inbox.SetPref(ctx, in.ID, in.Body.On)
 	}))
 }

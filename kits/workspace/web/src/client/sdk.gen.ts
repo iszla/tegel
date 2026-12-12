@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { WorkspaceAddAutomationData, WorkspaceAddAutomationErrors, WorkspaceAddAutomationResponses, WorkspaceAutomationData, WorkspaceAutomationErrors, WorkspaceAutomationFormData, WorkspaceAutomationFormErrors, WorkspaceAutomationFormResponses, WorkspaceAutomationResponses, WorkspaceAutomationRunsData, WorkspaceAutomationRunsErrors, WorkspaceAutomationRunsResponses, WorkspaceAutomationsData, WorkspaceAutomationsErrors, WorkspaceAutomationsResponses, WorkspaceDeleteAutomationData, WorkspaceDeleteAutomationErrors, WorkspaceDeleteAutomationResponses, WorkspaceFindUsersData, WorkspaceFindUsersErrors, WorkspaceFindUsersResponses, WorkspaceInboxData, WorkspaceInboxErrors, WorkspaceInboxResponses, WorkspaceMeData, WorkspaceMeErrors, WorkspaceMembersData, WorkspaceMembersErrors, WorkspaceMembersResponses, WorkspaceMeResponses, WorkspaceReadAllData, WorkspaceReadAllErrors, WorkspaceReadAllResponses, WorkspaceReadData, WorkspaceReadErrors, WorkspaceReadResponses, WorkspaceRemoveMemberData, WorkspaceRemoveMemberErrors, WorkspaceRemoveMemberResponses, WorkspaceSearchData, WorkspaceSearchErrors, WorkspaceSearchResponses, WorkspaceSetAutomationData, WorkspaceSetAutomationErrors, WorkspaceSetAutomationResponses, WorkspaceSetChoicesData, WorkspaceSetChoicesErrors, WorkspaceSetChoicesResponses, WorkspaceSetCompanyData, WorkspaceSetCompanyErrors, WorkspaceSetCompanyResponses, WorkspaceSetMemberData, WorkspaceSetMemberErrors, WorkspaceSetMemberResponses, WorkspaceSignInData, WorkspaceSignInErrors, WorkspaceSignInResponses, WorkspaceSwitchAutomationData, WorkspaceSwitchAutomationErrors, WorkspaceSwitchAutomationResponses, WorkspaceUnreadData, WorkspaceUnreadErrors, WorkspaceUnreadResponses } from './types.gen';
+import type { WorkspaceAddAutomationData, WorkspaceAddAutomationErrors, WorkspaceAddAutomationResponses, WorkspaceAutomationData, WorkspaceAutomationErrors, WorkspaceAutomationFormData, WorkspaceAutomationFormErrors, WorkspaceAutomationFormResponses, WorkspaceAutomationResponses, WorkspaceAutomationRunsData, WorkspaceAutomationRunsErrors, WorkspaceAutomationRunsResponses, WorkspaceAutomationsData, WorkspaceAutomationsErrors, WorkspaceAutomationsResponses, WorkspaceDeleteAutomationData, WorkspaceDeleteAutomationErrors, WorkspaceDeleteAutomationResponses, WorkspaceFindUsersData, WorkspaceFindUsersErrors, WorkspaceFindUsersResponses, WorkspaceInboxData, WorkspaceInboxErrors, WorkspaceInboxResponses, WorkspaceMeData, WorkspaceMeErrors, WorkspaceMembersData, WorkspaceMembersErrors, WorkspaceMembersResponses, WorkspaceMeResponses, WorkspaceNoticeKindsData, WorkspaceNoticeKindsErrors, WorkspaceNoticeKindsResponses, WorkspaceReadAllData, WorkspaceReadAllErrors, WorkspaceReadAllResponses, WorkspaceReadData, WorkspaceReadErrors, WorkspaceReadResponses, WorkspaceRemoveMemberData, WorkspaceRemoveMemberErrors, WorkspaceRemoveMemberResponses, WorkspaceSearchData, WorkspaceSearchErrors, WorkspaceSearchResponses, WorkspaceSetAutomationData, WorkspaceSetAutomationErrors, WorkspaceSetAutomationResponses, WorkspaceSetChoicesData, WorkspaceSetChoicesErrors, WorkspaceSetChoicesResponses, WorkspaceSetCompanyData, WorkspaceSetCompanyErrors, WorkspaceSetCompanyResponses, WorkspaceSetMemberData, WorkspaceSetMemberErrors, WorkspaceSetMemberResponses, WorkspaceSetNoticeKindData, WorkspaceSetNoticeKindErrors, WorkspaceSetNoticeKindResponses, WorkspaceSignInData, WorkspaceSignInErrors, WorkspaceSignInResponses, WorkspaceSwitchAutomationData, WorkspaceSwitchAutomationErrors, WorkspaceSwitchAutomationResponses, WorkspaceUnreadData, WorkspaceUnreadErrors, WorkspaceUnreadResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
   /**
@@ -95,6 +95,23 @@ export const workspaceSetCompany = <ThrowOnError extends boolean = false>(option
  * Your notifications, newest first
  */
 export const workspaceInbox = <ThrowOnError extends boolean = false>(options?: Options<WorkspaceInboxData, ThrowOnError>): RequestResult<WorkspaceInboxResponses, WorkspaceInboxErrors, ThrowOnError> => (options?.client ?? client).get<WorkspaceInboxResponses, WorkspaceInboxErrors, ThrowOnError>({ url: '/api/workspace/inbox', ...options });
+
+/**
+ * The kinds of notifications and which you get
+ */
+export const workspaceNoticeKinds = <ThrowOnError extends boolean = false>(options?: Options<WorkspaceNoticeKindsData, ThrowOnError>): RequestResult<WorkspaceNoticeKindsResponses, WorkspaceNoticeKindsErrors, ThrowOnError> => (options?.client ?? client).get<WorkspaceNoticeKindsResponses, WorkspaceNoticeKindsErrors, ThrowOnError>({ url: '/api/workspace/inbox/kinds', ...options });
+
+/**
+ * Turn a kind of notification on or off
+ */
+export const workspaceSetNoticeKind = <ThrowOnError extends boolean = false>(options: Options<WorkspaceSetNoticeKindData, ThrowOnError>): RequestResult<WorkspaceSetNoticeKindResponses, WorkspaceSetNoticeKindErrors, ThrowOnError> => (options.client ?? client).put<WorkspaceSetNoticeKindResponses, WorkspaceSetNoticeKindErrors, ThrowOnError>({
+  url: '/api/workspace/inbox/kinds/{id}',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
+});
 
 /**
  * Mark all your notifications read

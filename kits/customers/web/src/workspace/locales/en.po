@@ -8,7 +8,7 @@ msgstr ""
 "Language: en\n"
 
 #. placeholder {0}: name(me.company)
-#: src/workspace/Shell.tsx:174
+#: src/workspace/Shell.tsx:182
 msgid "{0}, switch company"
 msgstr "{0}, switch company"
 
@@ -24,11 +24,11 @@ msgstr "{start}, wait {wait}, check again and then {then}."
 msgid "{start}: {then}."
 msgstr "{start}: {then}."
 
-#: src/workspace/Settings.tsx:151
+#: src/workspace/Settings.tsx:153
 msgid "Accountant"
 msgstr "Accountant"
 
-#: src/workspace/Settings.tsx:255
+#: src/workspace/Settings.tsx:257
 msgid "Add"
 msgstr "Add"
 
@@ -36,8 +36,8 @@ msgstr "Add"
 msgid "Add a condition"
 msgstr "Add a condition"
 
-#: src/workspace/Settings.tsx:206
-#: src/workspace/Settings.tsx:254
+#: src/workspace/Settings.tsx:208
+#: src/workspace/Settings.tsx:256
 msgid "Add a member"
 msgstr "Add a member"
 
@@ -53,12 +53,12 @@ msgstr "All of them must match."
 msgid "Always"
 msgstr "Always"
 
-#: src/workspace/Inbox.tsx:54
+#: src/workspace/Inbox.tsx:50
 msgid "An automation doesn't work"
 msgstr "An automation doesn't work"
 
-#: src/workspace/Settings.tsx:89
-#: src/workspace/Settings.tsx:92
+#: src/workspace/Settings.tsx:91
+#: src/workspace/Settings.tsx:94
 msgid "Appearance"
 msgstr "Appearance"
 
@@ -67,14 +67,14 @@ msgid "Ask one of its owners to add you."
 msgstr "Ask one of its owners to add you."
 
 #: src/workspace/Automations.tsx:171
-#: src/workspace/Inbox.tsx:54
+#: src/workspace/Inbox.tsx:50
 msgid "Automation"
 msgstr "Automation"
 
 #: src/workspace/Automations.tsx:36
 #: src/workspace/Automations.tsx:37
 #: src/workspace/Automations.tsx:400
-#: src/workspace/Settings.tsx:19
+#: src/workspace/Settings.tsx:21
 msgid "Automations"
 msgstr "Automations"
 
@@ -83,7 +83,7 @@ msgstr "Automations"
 msgid "Cancel"
 msgstr "Cancel"
 
-#: src/workspace/Settings.tsx:258
+#: src/workspace/Settings.tsx:260
 msgid "Choose a person from the list."
 msgstr "Choose a person from the list."
 
@@ -111,7 +111,7 @@ msgstr "contains"
 msgid "Continue to sign in"
 msgstr "Continue to sign in"
 
-#: src/workspace/Settings.tsx:97
+#: src/workspace/Settings.tsx:99
 msgid "Dark"
 msgstr "Dark"
 
@@ -151,24 +151,24 @@ msgstr "Field"
 msgid "For a while"
 msgstr "For a while"
 
-#: src/workspace/Settings.tsx:122
+#: src/workspace/Settings.tsx:124
 msgid "For people who haven't chosen their own, and for new customers."
 msgstr "For people who haven't chosen their own, and for new customers."
 
-#: src/workspace/Settings.tsx:119
+#: src/workspace/Settings.tsx:121
 msgid "For the company"
 msgstr "For the company"
 
-#: src/workspace/Settings.tsx:74
+#: src/workspace/Settings.tsx:76
 msgid "For you"
 msgstr "For you"
 
 #: src/workspace/people.tsx:11
-#: src/workspace/Settings.tsx:180
+#: src/workspace/Settings.tsx:182
 msgid "Former user"
 msgstr "Former user"
 
-#: src/workspace/Settings.tsx:17
+#: src/workspace/Settings.tsx:18
 msgid "General"
 msgstr "General"
 
@@ -198,7 +198,7 @@ msgstr "Hello, {name}"
 
 #: src/workspace/Shell.tsx:24
 #: src/workspace/Shell.tsx:39
-#: src/workspace/Shell.tsx:110
+#: src/workspace/Shell.tsx:118
 msgid "Home"
 msgstr "Home"
 
@@ -262,9 +262,9 @@ msgstr "It happened again, so the wait started over"
 msgid "It ran too many times in an hour, and was turned off"
 msgstr "It ran too many times in an hour, and was turned off"
 
-#: src/workspace/Settings.tsx:78
-#: src/workspace/Settings.tsx:81
-#: src/workspace/Settings.tsx:122
+#: src/workspace/Settings.tsx:80
+#: src/workspace/Settings.tsx:83
+#: src/workspace/Settings.tsx:124
 msgid "Language"
 msgstr "Language"
 
@@ -276,7 +276,7 @@ msgstr "Latest"
 msgid "Let reminders, email and other routine things happen by themselves."
 msgstr "Let reminders, email and other routine things happen by themselves."
 
-#: src/workspace/Settings.tsx:96
+#: src/workspace/Settings.tsx:98
 msgid "Light"
 msgstr "Light"
 
@@ -284,11 +284,11 @@ msgstr "Light"
 msgid "Log"
 msgstr "Log"
 
-#: src/workspace/Inbox.tsx:69
+#: src/workspace/Inbox.tsx:116
 msgid "Mark all as read"
 msgstr "Mark all as read"
 
-#: src/workspace/Settings.tsx:18
+#: src/workspace/Settings.tsx:19
 msgid "Members"
 msgstr "Members"
 
@@ -302,8 +302,8 @@ msgstr "minutes"
 
 #: src/workspace/Automations.tsx:435
 #: src/workspace/Automations.tsx:435
-#: src/workspace/Settings.tsx:121
-#: src/workspace/Settings.tsx:263
+#: src/workspace/Settings.tsx:123
+#: src/workspace/Settings.tsx:265
 msgid "Name"
 msgstr "Name"
 
@@ -311,8 +311,8 @@ msgstr "Name"
 msgid "Never run"
 msgstr "Never run"
 
-#: src/workspace/Shell.tsx:85
-#: src/workspace/Shell.tsx:90
+#: src/workspace/Shell.tsx:93
+#: src/workspace/Shell.tsx:98
 msgid "New"
 msgstr "New"
 
@@ -329,12 +329,12 @@ msgstr "No automations yet"
 #: src/workspace/Automations.tsx:246
 #: src/workspace/Automations.tsx:644
 #: src/workspace/Automations.tsx:688
-#: src/workspace/Inbox.tsx:86
+#: src/workspace/Inbox.tsx:133
 msgid "No longer there"
 msgstr "No longer there"
 
-#: src/workspace/Settings.tsx:184
-#: src/workspace/Settings.tsx:196
+#: src/workspace/Settings.tsx:186
+#: src/workspace/Settings.tsx:198
 msgid "No role"
 msgstr "No role"
 
@@ -342,7 +342,7 @@ msgstr "No role"
 msgid "No, at once"
 msgstr "No, at once"
 
-#: src/workspace/Settings.tsx:288
+#: src/workspace/Settings.tsx:290
 msgid "Nobody found"
 msgstr "Nobody found"
 
@@ -358,17 +358,19 @@ msgstr "Nothing here"
 msgid "Nothing to show yet"
 msgstr "Nothing to show yet"
 
-#: src/workspace/Inbox.tsx:77
+#: src/workspace/Inbox.tsx:124
 msgid "Nothing yet."
 msgstr "Nothing yet."
 
-#: src/workspace/Inbox.tsx:39
-#: src/workspace/Inbox.tsx:61
-#: src/workspace/Inbox.tsx:64
+#: src/workspace/Inbox.tsx:40
+#: src/workspace/Inbox.tsx:65
+#: src/workspace/Inbox.tsx:108
+#: src/workspace/Inbox.tsx:111
+#: src/workspace/Settings.tsx:20
 msgid "Notifications"
 msgstr "Notifications"
 
-#: src/workspace/Inbox.tsx:39
+#: src/workspace/Inbox.tsx:40
 msgid "Notifications, {unread} unread"
 msgstr "Notifications, {unread} unread"
 
@@ -380,16 +382,16 @@ msgstr "Off. What was waiting is cancelled."
 msgid "On"
 msgstr "On"
 
-#: src/workspace/Shell.tsx:60
+#: src/workspace/Shell.tsx:68
 msgid "Open menu"
 msgstr "Open menu"
 
-#: src/workspace/Settings.tsx:149
+#: src/workspace/Settings.tsx:151
 msgid "Owner"
 msgstr "Owner"
 
 #: src/workspace/Search.tsx:59
-#: src/workspace/Shell.tsx:108
+#: src/workspace/Shell.tsx:116
 msgid "Pages"
 msgstr "Pages"
 
@@ -401,7 +403,7 @@ msgstr "Password"
 msgid "Paused: it ran too many times in an hour. Turn it on again when you have checked it."
 msgstr "Paused: it ran too many times in an hour. Turn it on again when you have checked it."
 
-#: src/workspace/Settings.tsx:279
+#: src/workspace/Settings.tsx:281
 msgid "People"
 msgstr "People"
 
@@ -413,19 +415,19 @@ msgstr "Ran {0}"
 #: src/workspace/Automations.tsx:519
 #: src/workspace/Automations.tsx:532
 #: src/workspace/Automations.tsx:696
-#: src/workspace/Settings.tsx:214
+#: src/workspace/Settings.tsx:216
 msgid "Remove"
 msgstr "Remove"
 
 #. placeholder {0}: m.name
-#: src/workspace/Settings.tsx:191
+#: src/workspace/Settings.tsx:193
 msgid "Remove {0}"
 msgstr "Remove {0}"
 
 #. placeholder {0}: removing.name
 #. placeholder {0}: saved.name
 #: src/workspace/Automations.tsx:531
-#: src/workspace/Settings.tsx:213
+#: src/workspace/Settings.tsx:215
 msgid "Remove {0}?"
 msgstr "Remove {0}?"
 
@@ -437,12 +439,12 @@ msgstr "Remove the condition"
 msgid "Result"
 msgstr "Result"
 
-#: src/workspace/Settings.tsx:293
+#: src/workspace/Settings.tsx:295
 msgid "Role"
 msgstr "Role"
 
 #. placeholder {0}: m.name
-#: src/workspace/Settings.tsx:183
+#: src/workspace/Settings.tsx:185
 msgid "Role of {0}"
 msgstr "Role of {0}"
 
@@ -452,12 +454,12 @@ msgstr "Role of {0}"
 msgid "Runs on {0} at {1}, if it still matches"
 msgstr "Runs on {0} at {1}, if it still matches"
 
-#: src/workspace/Settings.tsx:95
+#: src/workspace/Settings.tsx:97
 msgid "Same as the system"
 msgstr "Same as the system"
 
 #: src/workspace/Automations.tsx:511
-#: src/workspace/Settings.tsx:136
+#: src/workspace/Settings.tsx:138
 #: src/workspace/ui.tsx:149
 msgid "Save"
 msgstr "Save"
@@ -467,8 +469,8 @@ msgid "Save and turn on"
 msgstr "Save and turn on"
 
 #: src/workspace/Automations.tsx:419
-#: src/workspace/Settings.tsx:65
-#: src/workspace/Settings.tsx:111
+#: src/workspace/Settings.tsx:67
+#: src/workspace/Settings.tsx:113
 msgid "Saved"
 msgstr "Saved"
 
@@ -479,8 +481,8 @@ msgstr "Saved, but still off"
 #: src/workspace/Search.tsx:72
 #: src/workspace/Search.tsx:97
 #: src/workspace/Search.tsx:101
-#: src/workspace/Shell.tsx:74
-#: src/workspace/Shell.tsx:77
+#: src/workspace/Shell.tsx:82
+#: src/workspace/Shell.tsx:85
 msgid "Search"
 msgstr "Search"
 
@@ -492,10 +494,10 @@ msgstr "Search everything"
 msgid "See what it can do"
 msgstr "See what it can do"
 
-#: src/workspace/Settings.tsx:25
 #: src/workspace/Settings.tsx:27
+#: src/workspace/Settings.tsx:29
 #: src/workspace/Shell.tsx:24
-#: src/workspace/Shell.tsx:46
+#: src/workspace/Shell.tsx:54
 msgid "Settings"
 msgstr "Settings"
 
@@ -508,8 +510,8 @@ msgstr "Show more"
 msgid "Sign in"
 msgstr "Sign in"
 
-#: src/workspace/Shell.tsx:51
-#: src/workspace/Shell.tsx:51
+#: src/workspace/Shell.tsx:59
+#: src/workspace/Shell.tsx:59
 #: src/workspace/Workspace.tsx:55
 msgid "Sign out"
 msgstr "Sign out"
@@ -518,7 +520,7 @@ msgstr "Sign out"
 msgid "Skipped"
 msgstr "Skipped"
 
-#: src/workspace/Settings.tsx:263
+#: src/workspace/Settings.tsx:265
 msgid "Somebody who already has an account. If nobody is found, try the whole name."
 msgstr "Somebody who already has an account. If nobody is found, try the whole name."
 
@@ -526,7 +528,7 @@ msgstr "Somebody who already has an account. If nobody is found, try the whole n
 msgid "Something went wrong, also when it was tried again"
 msgstr "Something went wrong, also when it was tried again"
 
-#: src/workspace/Settings.tsx:150
+#: src/workspace/Settings.tsx:152
 msgid "Staff"
 msgstr "Staff"
 
@@ -554,7 +556,7 @@ msgstr "The automation was removed"
 msgid "The automation was turned off"
 msgstr "The automation was turned off"
 
-#: src/workspace/Settings.tsx:83
+#: src/workspace/Settings.tsx:85
 msgid "The company's"
 msgstr "The company's"
 
@@ -570,7 +572,7 @@ msgstr "The conditions no longer matched after the wait"
 msgid "The member who made the automation isn't allowed to see this"
 msgstr "The member who made the automation isn't allowed to see this"
 
-#: src/workspace/Settings.tsx:125
+#: src/workspace/Settings.tsx:127
 msgid "The reader's"
 msgstr "The reader's"
 
@@ -586,7 +588,7 @@ msgstr "The service can't do this any more"
 msgid "Then"
 msgstr "Then"
 
-#: src/workspace/Settings.tsx:222
+#: src/workspace/Settings.tsx:224
 msgid "They can no longer see anything of the company. What they have written stays."
 msgstr "They can no longer see anything of the company. What they have written stays."
 
@@ -639,6 +641,10 @@ msgstr "What the automations do is shown here."
 msgid "What to do"
 msgstr "What to do"
 
+#: src/workspace/Inbox.tsx:68
+msgid "What you are told about, behind the bell."
+msgstr "What you are told about, behind the bell."
+
 #: src/workspace/Automations.tsx:438
 #: src/workspace/Automations.tsx:441
 msgid "When"
@@ -652,7 +658,7 @@ msgstr "When {what}"
 msgid "When {what}, if {match}"
 msgstr "When {what}, if {match}"
 
-#: src/workspace/Settings.tsx:102
+#: src/workspace/Settings.tsx:104
 msgid "Where you get reminders, and answers to email you send from here."
 msgstr "Where you get reminders, and answers to email you send from here."
 
@@ -668,7 +674,7 @@ msgstr "Wrong username or password."
 msgid "You aren't a member of this company"
 msgstr "You aren't a member of this company"
 
-#: src/workspace/Shell.tsx:157
+#: src/workspace/Shell.tsx:165
 msgid "Your company"
 msgstr "Your company"
 
@@ -676,6 +682,6 @@ msgstr "Your company"
 msgid "Your company's customers, deals and other work show up here."
 msgstr "Your company's customers, deals and other work show up here."
 
-#: src/workspace/Settings.tsx:102
+#: src/workspace/Settings.tsx:104
 msgid "Your email"
 msgstr "Your email"

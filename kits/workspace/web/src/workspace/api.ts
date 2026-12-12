@@ -43,6 +43,8 @@ export const api = {
   notices: () => unwrap(sdk.workspaceInbox()),
   unread: () => unwrap(sdk.workspaceUnread()),
   markRead: (id: string) => unwrap(sdk.workspaceRead({ path: { id } })),
+  noticeKinds: () => unwrap(sdk.workspaceNoticeKinds()),
+  setNoticeKind: (id: string, on: boolean) => unwrap(sdk.workspaceSetNoticeKind({ path: { id }, body: { on } })),
   markAllRead: () => unwrap(sdk.workspaceReadAll()),
 
   automationForm: () => unwrap(sdk.workspaceAutomationForm()),

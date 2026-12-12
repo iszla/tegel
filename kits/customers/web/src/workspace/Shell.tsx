@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { useLingui, Trans } from "@lingui/react/macro";
 import { Check, ChevronDown, ChevronRight, House, LogOut, Menu as MenuIcon, Plus, Search as SearchIcon, Settings, X, type LucideIcon } from "lucide-react";
 import { api, type Company } from "./api";
@@ -38,8 +38,16 @@ export function Shell({ crumb, onSearch, onCreate, children }: { crumb: Crumb; o
         <Link path="" icon={House} on={on("")}>
           <Trans>Home</Trans>
         </Link>
-        {items.map((m) => (
-          <ItemLink key={m.path} item={m} on={on(m.path)} />
+        {areas.map((a) => (
+          <Fragment key={a.id}>
+            {a.label && <div className="side-head">{t(a.label)}</div>}
+            {(a.menu ?? [])
+              .filter((m) => can(m.perm))
+              .map((m) => (
+                <ItemLink key={m.path} item={m} on={on(m.path)} />
+              ))}
+            {a.Side && <a.Side />}
+          </Fragment>
         ))}
         <div className="side-foot">
           <Link path="settings" icon={Settings} on={on("settings")}>

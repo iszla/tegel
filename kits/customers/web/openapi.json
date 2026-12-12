@@ -652,6 +652,18 @@
         },
         "type": "object"
       },
+      "NoticeKindInBody": {
+        "additionalProperties": false,
+        "properties": {
+          "on": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on"
+        ],
+        "type": "object"
+      },
       "WorkspaceActionDTO": {
         "additionalProperties": false,
         "properties": {
@@ -1108,6 +1120,27 @@
           "count",
           "at",
           "unread"
+        ],
+        "type": "object"
+      },
+      "WorkspaceNoticeKindDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "description": "in English; the screens have their own",
+            "type": "string"
+          },
+          "on": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "on"
         ],
         "type": "object"
       },
@@ -2749,6 +2782,87 @@
           }
         },
         "summary": "Your notifications, newest first",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/workspace/inbox/kinds": {
+      "get": {
+        "operationId": "workspaceNoticeKinds",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorkspaceNoticeKindDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "The kinds of notifications and which you get",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/workspace/inbox/kinds/{id}": {
+      "put": {
+        "operationId": "workspaceSetNoticeKind",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoticeKindInBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Turn a kind of notification on or off",
         "tags": [
           "workspace"
         ]

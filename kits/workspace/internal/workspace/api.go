@@ -10,6 +10,7 @@ import (
 
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/authz"
+	"github.com/iszla/tegel/modules/inbox"
 	"github.com/iszla/tegel/modules/openapi"
 	"github.com/iszla/tegel/modules/tenant"
 )
@@ -107,11 +108,11 @@ func (w *Workspace) APIError(ctx context.Context, err error) error {
 	switch {
 	case err == nil:
 		return nil
-	case errors.Is(err, ErrNotFound):
+	case errors.Is(err, ErrNotFound), errors.Is(err, inbox.ErrNotFound):
 		return huma.Error404NotFound("not found")
 	case errors.Is(err, ErrForbidden):
 		return huma.Error403Forbidden("not allowed")
-	case errors.Is(err, ErrInvalid):
+	case errors.Is(err, ErrInvalid), errors.Is(err, inbox.ErrInvalid):
 		return huma.Error422UnprocessableEntity(text)
 	case errors.Is(err, ErrConflict):
 		return huma.Error409Conflict(text)

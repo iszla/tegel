@@ -89,6 +89,48 @@ func TestMeOverHTTP(t *testing.T) {
 	}
 }
 
+// People choose which notifications they get.
+func TestNotificationChoices(t *testing.T) {
+	srv := serve(t)
+	do := func(method, path, body string, want int) string {
+		t.Helper()
+		req := srv.NewRequest(method, path, strings.NewReader(body))
+		req.Header.Set("Test-User", "olle")
+		req.Header.Set("Test-Roles", "admin")
+		req.Header.Set("Content-Type", "application/json")
+		res := srv.Do(req)
+		if res.Status != want {
+			t.Fatalf("%s %s: %d %s", method, path, res.Status, res.Body)
+		}
+		return res.Body
+	}
+	const kind = "workspace.automation_message"
+	type choice struct {
+		ID string
+		On bool
+	}
+	on := func() bool {
+		var kinds []choice
+		if err := json.Unmarshal([]byte(do("GET", "/api/workspace/inbox/kinds", "", 200)), &kinds); err != nil {
+			t.Fatal(err)
+		}
+		i := slices.IndexFunc(kinds, func(k choice) bool { return k.ID == kind })
+		if i < 0 {
+			t.Fatalf("%s isn't among %+v", kind, kinds)
+		}
+		return kinds[i].On
+	}
+	if !on() {
+		t.Fatal("off from the start")
+	}
+	do("PUT", "/api/workspace/inbox/kinds/"+kind, `{"on":false}`, 204)
+	if on() {
+		t.Fatal("still on")
+	}
+	do("PUT", "/api/workspace/inbox/kinds/nope", `{"on":false}`, 422)
+	do("POST", "/api/workspace/inbox/nope/read", "", 404)
+}
+
 func TestTenantPaths(t *testing.T) {
 	srv := serve(t, "TEGEL_TENANT_MODE="+tenant.Path, "TEGEL_TENANT_TENANTS=acme,beta")
 	if res := srv.Get("/acme/app/settings"); res.Status != http.StatusOK || !strings.Contains(res.Body, "root") {

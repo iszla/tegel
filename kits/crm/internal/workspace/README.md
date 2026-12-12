@@ -17,7 +17,7 @@ The frame around the business kits: one signed-in app at `/app` (`/<tenant>/app`
 - **Language.** What a person has chosen, else the company's, else the browser's. The server's texts (`modules/i18n`) follow the same choice. A missing translation shows in English and never fails a build; `task texts` lists them.
 - **Search** (Ctrl+K) asks every kit the person has permission for. One that fails is logged and left out.
 
-- **Notifications** are behind the bell: what kits put in `modules/inbox` for the person. Somebody who writes their email address under Settings can get email from the kits too.
+- **Notifications** are behind the bell: what kits put in `modules/inbox` for the person. Under Settings everybody chooses which kinds they get. Somebody who writes their email address under Settings can get email from the kits too.
 - **Automations** (Settings, owners only) are rules people make in a form: when something happens, if it matches, after a while, do things (`modules/automations`). Shown when a kit has registered something that can happen. A rule runs with the rights of whoever saved it last; they are told when it fails or is paused. The log shows what each run did.
 
 ## Adding a kit, or your own pages
@@ -66,6 +66,8 @@ export const customers: Area = {
   ],
 };
 ```
+
+With `label` the area's menu items get a heading, and `Side` is a component shown below them, such as a list of projects. An area with its own components and styles wraps its pages in an element with the class `own-styles`, where the workspace's styles end; the colours and fonts in `tokens.css` still apply.
 
 An area can also add to the New button (`create`), the first page (`home`), Settings (`settings`) the headings of search results and icons of notifications (`kinds`), and the icons of its automations' actions (`actions`, by the action's id).
 
