@@ -1,0 +1,5 @@
+id: se
+title: Swedish numbers
+description: Checks and formats Swedish company and personal numbers, and EU VAT numbers.
+path: modules/se
+order: 3
