@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.7.0 — 2026-12-12
 
 - **Back-channel logout** in `modules/auth/oidc`, on by default at `/auth/backchannel-logout`: register that URI at the provider, and signing out, disabling or deleting a user there ends their sessions here at once. Providers that send RISC/CAEP events with it also block API tokens of disabled users and update roles; `OnDelete` runs for deleted ones (`users.OnDelete(tokens.RevokeSubject)`).
 - `modules/auth/oidc`: `User.Status`, shown by `users list`; `SearchPeople` leaves out deleted users. `modules/auth`: `Tokens.RevokeSubject`.
