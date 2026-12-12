@@ -42,6 +42,7 @@ type (
 		CompanyLanguage string                `json:"companyLanguage" doc:"empty: the service's default"`
 		Companies       []workspaceCompanyDTO `json:"companies" nullable:"false" doc:"the companies they are a member of"`
 		Automates       bool                  `json:"automates" doc:"whether they can make automations"`
+		Assists         bool                  `json:"assists" doc:"AI assistants can be connected"`
 	}
 	// workspaceChoicesDTO is what a person chooses for themselves.
 	workspaceChoicesDTO struct {
@@ -205,8 +206,8 @@ func (w *Workspace) me(ctx context.Context) (*body[workspaceMeDTO], error) {
 		return nil, err
 	}
 	me := workspaceMeDTO{
-		Automates: automates,
-		ID:        id, Name: people[id].Name, Language: w.Texts.For(ctx).Lang(), Languages: w.Texts.Languages(), ChosenLanguage: choices.Language, Theme: choices.Theme, Email: choices.Email,
+		Automates: automates, Assists: w.MCP != nil,
+		ID: id, Name: people[id].Name, Language: w.Texts.For(ctx).Lang(), Languages: w.Texts.Languages(), ChosenLanguage: choices.Language, Theme: choices.Theme, Email: choices.Email,
 		Permissions: perms, Company: w.companyDTO(company), CompanyLanguage: company.Language, Companies: []workspaceCompanyDTO{},
 	}
 	for _, c := range companies {
@@ -252,6 +253,7 @@ func (w *Workspace) registerAPI(api *openapi.API) {
 	}))
 	w.registerInbox(api)
 	w.registerAutomations(api)
+	w.registerAssistants(api)
 	huma.Register(api, op("Search", http.MethodGet, "/search", "Search everything the caller may see"), Handle(w, func(ctx context.Context, in *queryIn) (*body[[]workspaceGroupDTO], error) {
 		groups, err := w.Find(ctx, in.Q)
 		out := make([]workspaceGroupDTO, len(groups))

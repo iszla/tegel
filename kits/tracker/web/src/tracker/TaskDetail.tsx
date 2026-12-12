@@ -794,9 +794,16 @@ function Activity(props: {
   );
 }
 
-// Who did it. What an automation does, it does in its owner's name.
+// Who did it. What an automation does, it does in its owner's name, and an
+// AI assistant in its person's.
 function Who({ name, automation }: { name: string; automation?: string }) {
   if (!automation) return <b>{name}</b>;
+  if (automation === "mcp:assistant")
+    return (
+      <Trans>
+        <b>{name}</b> through an AI assistant
+      </Trans>
+    );
   return (
     <span title={name}>
       <Trans>

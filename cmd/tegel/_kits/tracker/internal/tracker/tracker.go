@@ -147,6 +147,7 @@ func New(app *core.App, d Deps) *Tracker {
 	t.ws.Allow(workspace.Staff, PermCreateProject)
 	t.wireSearch()
 	t.wireAutomations()
+	t.wireTools()
 	if t.ws.API != nil {
 		t.registerAPI(t.ws.API)
 		if d.Attachments != nil {

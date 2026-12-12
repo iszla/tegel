@@ -30,6 +30,10 @@ The companies and people a business deals with, in the workspace at `/app/custom
 | `customers.erase`: download or erase everything about a customer | yes | | |
 | own fields (`workspace.admin`) | yes | | |
 
+## Assistants
+
+`tools.go` is what people's AI assistants can do: find, read, add, change and archive customers, and their contacts. They can't erase. A tool in another kit that takes a customer finds it with `Named`.
+
 ## Personal data
 
 "Download everything about them" gives a person what the service holds about them, and "Erase" deletes it, in every kit that has registered its records. A kit that must keep its records, such as invoices, can refuse, and then nothing is deleted. Text somebody wrote elsewhere that mentions the person isn't found.

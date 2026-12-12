@@ -29,6 +29,7 @@ import (
 	"github.com/iszla/tegel/modules/i18n"
 	"github.com/iszla/tegel/modules/inbox"
 	"github.com/iszla/tegel/modules/live"
+	"github.com/iszla/tegel/modules/mcp"
 	"github.com/iszla/tegel/modules/openapi"
 	"github.com/iszla/tegel/modules/tenant"
 )
@@ -91,6 +92,8 @@ type Deps struct {
 	Live  *live.Live
 	// Rules are for automations: what the kits add with Automate. Optional.
 	Rules *automations.Automations
+	// MCP is for AI assistants: what the kits add with AddTool. Optional.
+	MCP *mcp.Server
 	// Audit records changes to the company.
 	Audit *audit.Log
 }
@@ -124,6 +127,7 @@ func New(app *core.App, d Deps) *Workspace {
 		d.Texts.Ask(w.userLanguage, w.companyLanguage)
 	}
 	w.wireAutomations()
+	w.wireAssistants()
 	if d.API != nil {
 		w.registerAPI(d.API)
 	}

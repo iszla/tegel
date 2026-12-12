@@ -24,6 +24,7 @@ import (
 	"github.com/iszla/tegel/modules/db/sqlite"
 	"github.com/iszla/tegel/modules/i18n"
 	"github.com/iszla/tegel/modules/jobs"
+	"github.com/iszla/tegel/modules/mcp"
 	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/tenant"
 	"github.com/iszla/tegel/modules/tenant/tenanttest"
@@ -58,11 +59,13 @@ func (people) SignInURL() string { return "" }
 const a, b = tenanttest.TenantA, tenanttest.TenantB
 
 type env struct {
-	t  testing.TB
-	db *db.DB
-	au *automations.Automations
-	ws *workspace.Workspace
-	c  *customers.Customers
+	mcp *mcp.Server
+	srv *tegeltest.Server
+	t   testing.TB
+	db  *db.DB
+	au  *automations.Automations
+	ws  *workspace.Workspace
+	c   *customers.Customers
 }
 
 // as is user in a company.
@@ -93,12 +96,16 @@ func startOn(t testing.TB, app *core.App, d *db.DB) *env {
 	e := &env{t: t, db: d}
 	az := authz.New(app, d)
 	e.au = automations.New(app, d, jobs.New(app, jobs.WithTenant(tenant.Lookup, tenant.With)), az, automations.WithQueueOptions(jobs.PollInterval(5*time.Millisecond)))
+	tenants := tenant.New(app)
+	tokens := auth.NewTokens(app, d)
+	auth.New(app, tokens)
+	e.mcp = mcp.New(app, tokens)
 	e.ws = workspace.New(app, workspace.Deps{
-		DB: d, Authz: az, Tenants: tenant.New(app), Texts: i18n.New(app, locales.FS), Rules: e.au,
+		MCP: e.mcp, DB: d, Authz: az, Tenants: tenants, Texts: i18n.New(app, locales.FS), Rules: e.au,
 		People: people{"olle": "Olle", "anna": "Anna", "elin": "Elin"},
 	})
 	e.c = customers.New(app, e.ws)
-	tegeltest.Start(t, app)
+	e.srv = tegeltest.Start(t, app)
 	for _, company := range []string{a, b} {
 		ctx := tenant.With(context.Background(), company)
 		must(t, az.AddMember(ctx, "olle"))

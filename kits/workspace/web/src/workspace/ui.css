@@ -604,4 +604,9 @@ body:has(> * > .ws) { margin: 0; }
   }
   .more summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--accent-text); }
   .more-in { display: flex; flex-direction: column; gap: 16px; padding-top: 16px; }
+
+  /* A key or an address to copy. */
+  .copied { display: flex; gap: 8px; align-items: flex-start; }
+  .copied .input { font-family: ui-monospace, "Cascadia Mono", Menlo, monospace; font-size: 13px; }
+  .copied textarea { resize: none; overflow-wrap: anywhere; word-break: break-all; }
 }

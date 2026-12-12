@@ -1,4 +1,5 @@
 workspace.action_notify: "Meddela någon"
+workspace.assistant_name: "Ge assistenten ett namn på 1 till {{.Max}} tecken."
 workspace.automation_forbidden: "Den som gjorde automatiseringen får inte göra det här."
 workspace.automation_gone: "Det finns inte längre."
 workspace.automation_limit: "Pausad: den kördes för många gånger på en timme."

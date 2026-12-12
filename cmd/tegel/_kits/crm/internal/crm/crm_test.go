@@ -36,6 +36,7 @@ import (
 	"github.com/iszla/tegel/modules/live"
 	"github.com/iszla/tegel/modules/mail"
 	"github.com/iszla/tegel/modules/mail/mailtest"
+	"github.com/iszla/tegel/modules/mcp"
 	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/storage"
 	"github.com/iszla/tegel/modules/tenant"
@@ -86,6 +87,8 @@ func (c *clock) set(s string) {
 }
 
 type env struct {
+	mcp   *mcp.Server
+	srv   *tegeltest.Server
 	t     testing.TB
 	db    *db.DB
 	az    *authz.Authz
@@ -145,13 +148,17 @@ func startOn(t testing.TB, app *core.App, d *db.DB) *env {
 	mailer := mail.New(app, d, j, mail.WithSender(e.mail))
 	hooks := webhooks.New(app, d, j, keyring.New(app), webhooks.AuthzAccess(az, "webhooks.receive"))
 	e.files = storage.New(app).Dir("crm")
+	tenants := tenant.New(app)
+	tokens := auth.NewTokens(app, d)
+	auth.New(app, tokens)
+	e.mcp = mcp.New(app, tokens)
 	e.ws = workspace.New(app, workspace.Deps{
-		DB: d, Authz: az, Tenants: tenant.New(app), Texts: i18n.New(app, locales.FS), Rules: e.au, Inbox: e.ib, Live: e.lv,
+		MCP: e.mcp, DB: d, Authz: az, Tenants: tenants, Texts: i18n.New(app, locales.FS), Rules: e.au, Inbox: e.ib, Live: e.lv,
 		People: people{"olle": "Olle", "anna": "Anna", "elin": "Elin"},
 	})
 	e.cust = customers.New(app, e.ws)
 	e.c = crm.New(app, crm.Deps{Workspace: e.ws, Customers: e.cust, Jobs: j, Mail: mailer, Files: e.files, Webhooks: hooks}, crm.WithClock(e.clock.now))
-	tegeltest.Start(t, app)
+	e.srv = tegeltest.Start(t, app)
 	for _, company := range []string{a, b} {
 		ctx := tenant.With(context.Background(), company)
 		must(t, az.AddMember(ctx, "olle"))

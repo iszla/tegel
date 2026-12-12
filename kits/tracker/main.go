@@ -17,6 +17,7 @@ import (
 	"github.com/iszla/tegel/modules/jobs"
 	"github.com/iszla/tegel/modules/keyring"
 	"github.com/iszla/tegel/modules/live"
+	"github.com/iszla/tegel/modules/mcp"
 	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/openapi"
 	"github.com/iszla/tegel/modules/session"
@@ -62,6 +63,7 @@ func wire(app *core.App, frontend fs.FS) {
 	hooks := webhooks.New(app, db, j, keys, webhooks.AuthzAccess(az, "webhooks.receive"))
 	store := storage.New(app)
 	tr := i18n.New(app, locales.FS)
-	ws := workspace.New(app, workspace.Deps{DB: db, Authz: az, People: users, Tenants: tenants, Texts: tr, API: api, Inbox: ib, Live: lv, Rules: rules, Audit: auditLog})
+	assistants := mcp.New(app, tokens)
+	ws := workspace.New(app, workspace.Deps{DB: db, Authz: az, People: users, Tenants: tenants, Texts: tr, API: api, Inbox: ib, Live: lv, Rules: rules, MCP: assistants, Audit: auditLog})
 	tracker.New(app, tracker.Deps{Workspace: ws, Jobs: j, Attachments: store.Dir("attachments"), Tokens: tokens, Webhooks: hooks})
 }

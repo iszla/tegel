@@ -84,6 +84,18 @@ An area can also add to the New button (`create`), the first page (`home`), Sett
 
 Hiding something in the app is only for show; the server checks every permission itself.
 
+## Tools for AI assistants
+
+With `modules/mcp` in `Deps.MCP`, members connect an AI assistant under Settings, and it works with their rights (ADR-0028). A kit gives it tools from its `New`:
+
+```go
+ws.ExplainTools("Tools that start with booking_ are the calendar. …")
+workspace.AddTool(ws, mcp.Tool{Name: "booking_find", Title: "Find bookings", Perm: PermView,
+	Description: "Finds bookings by day and customer."}, b.toolFind)
+```
+
+Take names as well as ids (`Pick`, `PickMember`), write amounts in whole units (`Units`, `FromUnits`), give links with `PageURL`, and leave what can't be undone to people.
+
 ## Another language
 
 Add `locales/<language>.yaml` next to each `en.yaml` on the server, and the language to `locales` in `web/lingui.config.ts` and `languages` in `web/src/workspace/language.ts`. Then run `task texts` and fill in the new `.po` files.

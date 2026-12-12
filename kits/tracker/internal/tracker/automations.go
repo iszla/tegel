@@ -11,6 +11,7 @@ import (
 	"github.com/iszla/tegel/kits/tracker/internal/workspace"
 	"github.com/iszla/tegel/modules/automations"
 	"github.com/iszla/tegel/modules/i18n"
+	"github.com/iszla/tegel/modules/mcp"
 	"github.com/iszla/tegel/modules/tenant"
 )
 
@@ -264,8 +265,15 @@ func (t *Tracker) taskHits(ctx context.Context, ids []string) (map[string]worksp
 	return out, err
 }
 
+// byAssistant is written instead of an automation's name for what an AI
+// assistant did for somebody. The screens know it.
+const byAssistant = "mcp:assistant"
+
 // automation is the name of the one at work in ctx, or "".
 func automation(ctx context.Context) string {
+	if mcp.Assistant(ctx) {
+		return byAssistant
+	}
 	_, name, _ := automations.FromContext(ctx)
 	return name
 }

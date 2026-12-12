@@ -34,6 +34,10 @@ Sign in at `/app` as a user with the role `admin`, then run `go run . crm sample
 | `crm.edit`: change them, send email | yes | yes | |
 | stages, templates, webhooks (`workspace.admin`) | yes | | |
 
+## Assistants
+
+`tools.go` is what people's AI assistants can do: read deals, timelines, follow-ups and reports, add and move deals, write notes and plan follow-ups. They can't send email to customers.
+
 ## Configuration
 
 | Key | Default | |

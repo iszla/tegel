@@ -71,6 +71,10 @@ Under `/api/tracker` (see `/docs`): types, statuses, projects (+ `/key`, `/archi
 
 A filter is a tree: leaves `{"field": "...", "values": [...]}` (any value matches) on `project`, `type`, `status`, `category`, `assignee` (`""` is unassigned), `reporter`, `parent` (`""` is top level), `descendant_of`, `id`, `label`, `period` (`""` is no period), `field:<id>` (`""` matches empty) and `text` (every word must appear in the title or description, case-insensitively, with `LIKE`), combined with `{"op": "and" | "or" | "not", "children": [...]}`. Limits: 8 levels deep, 500 values per leaf, and per tree 100 nodes, 1,000 values (outside `text`) and 20 text words; larger filters are refused.
 
+## Assistants
+
+People connect an AI assistant under Settings → AI assistants (ADR-0028). `tools.go` is what it can do, as them: find and read tasks, add, change, comment on, link and archive them, read and add boards, projects and periods, read the roadmap, a period's plan and reports, and log time. Tools take names ("In progress", "Anna", "current") where the API takes ids. A task's history says when an assistant did something.
+
 ## Performance
 
 `go test -run '^$' -bench . ./internal/tracker/` seeds a board of 2,000 cards and a project of 100,000 tasks (SQLite, temp file). On a laptop: the board view takes about 11 ms; a text search over all 100,000 tasks takes 45-100 ms (it scans `search_text` with `LIKE`, so it grows with the tenant's task count). Reports over all 100,000 tasks with 90 days of history: flow about 430 ms, completions about 400 ms, aging about 120 ms (`BenchmarkReports100k`). The app adds no client-side virtualisation library: cards off screen skip layout through `content-visibility`.

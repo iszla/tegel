@@ -695,6 +695,52 @@
         ],
         "type": "object"
       },
+      "WorkspaceAssistantDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "created": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expires": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "used": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "writes": {
+            "description": "it may change things, not only look",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "writes",
+          "created"
+        ],
+        "type": "object"
+      },
+      "WorkspaceAssistantKeyDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
       "WorkspaceAutomationFormDTO": {
         "additionalProperties": false,
         "properties": {
@@ -976,6 +1022,10 @@
       "WorkspaceMeDTO": {
         "additionalProperties": false,
         "properties": {
+          "assists": {
+            "description": "AI assistants can be connected",
+            "type": "boolean"
+          },
           "automates": {
             "description": "whether they can make automations",
             "type": "boolean"
@@ -1047,7 +1097,8 @@
           "company",
           "companyLanguage",
           "companies",
-          "automates"
+          "automates",
+          "assists"
         ],
         "type": "object"
       },
@@ -1070,6 +1121,31 @@
           "id",
           "name",
           "role"
+        ],
+        "type": "object"
+      },
+      "WorkspaceNewAssistantDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "description": "how long the key works; 0: until it is taken back",
+            "format": "int64",
+            "maximum": 3650,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "writes": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "writes",
+          "days"
         ],
         "type": "object"
       },
@@ -2363,6 +2439,116 @@
         "summary": "Change a person at a customer",
         "tags": [
           "customers"
+        ]
+      }
+    },
+    "/api/workspace/assistants": {
+      "get": {
+        "operationId": "workspaceAssistants",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorkspaceAssistantDTO"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "The caller's assistants",
+        "tags": [
+          "workspace"
+        ]
+      },
+      "post": {
+        "operationId": "workspaceAddAssistant",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceNewAssistantDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceAssistantKeyDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Make a key for an assistant",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/workspace/assistants/{id}": {
+      "delete": {
+        "operationId": "workspaceRemoveAssistant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Take back an assistant's key",
+        "tags": [
+          "workspace"
         ]
       }
     },

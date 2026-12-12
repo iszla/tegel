@@ -1,9 +1,9 @@
 import * as sdk from "../client";
 import { client } from "../client/client.gen";
-import type { WorkspaceAutomationRunsData, WorkspaceChoicesDto, WorkspaceMeDto, WorkspaceRoleDto, WorkspaceRuleDto, WorkspaceSettingsDto } from "../client";
+import type { WorkspaceAutomationRunsData, WorkspaceChoicesDto, WorkspaceMeDto, WorkspaceNewAssistantDto, WorkspaceRoleDto, WorkspaceRuleDto, WorkspaceSettingsDto } from "../client";
 import { tenantPrefix } from "./nav";
 
-export type { WorkspaceAutomationFormDto as AutomationForm, WorkspaceCompanyDto as Company, WorkspaceGroupDto as SearchGroup, WorkspaceMemberDto as Member, WorkspaceMeDto as Me, WorkspaceNoticeDto as Notice, WorkspacePersonDto as Person, WorkspaceRuleDto as AutomationRule, WorkspaceRunDto as Run, WorkspaceSavedRuleDto as SavedRule } from "../client";
+export type { WorkspaceAssistantDto as Assistant, WorkspaceAutomationFormDto as AutomationForm, WorkspaceCompanyDto as Company, WorkspaceGroupDto as SearchGroup, WorkspaceMemberDto as Member, WorkspaceMeDto as Me, WorkspaceNoticeDto as Notice, WorkspacePersonDto as Person, WorkspaceRuleDto as AutomationRule, WorkspaceRunDto as Run, WorkspaceSavedRuleDto as SavedRule } from "../client";
 export type Role = WorkspaceRoleDto["role"];
 
 const prefix = tenantPrefix();
@@ -46,6 +46,12 @@ export const api = {
   noticeKinds: () => unwrap(sdk.workspaceNoticeKinds()),
   setNoticeKind: (id: string, on: boolean) => unwrap(sdk.workspaceSetNoticeKind({ path: { id }, body: { on } })),
   markAllRead: () => unwrap(sdk.workspaceReadAll()),
+
+  assistants: () => unwrap(sdk.workspaceAssistants()),
+  addAssistant: (body: WorkspaceNewAssistantDto) => unwrap(sdk.workspaceAddAssistant({ body })),
+  removeAssistant: (id: string) => unwrap(sdk.workspaceRemoveAssistant({ path: { id } })),
+  // assistantUrl is where an assistant connects to this company.
+  assistantUrl: `${window.location.origin}${prefix}/mcp`,
 
   automationForm: () => unwrap(sdk.workspaceAutomationForm()),
   automations: () => unwrap(sdk.workspaceAutomations()),

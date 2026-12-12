@@ -427,9 +427,8 @@ var labelPattern = regexp.MustCompile(`^[\p{Ll}\p{N}][\p{Ll}\p{N}._:/-]{0,39}$`)
 
 const maxLabels = 20
 
-// SetLabels replaces a task's labels. The caller needs PermEdit on its
-// project. Labels are lowercased and de-duplicated.
-func (t *Tracker) SetLabels(ctx context.Context, idOrKey string, labels []string) error {
+// checkLabels returns labels in lowercase, sorted and each once.
+func checkLabels(labels []string) ([]string, error) {
 	var clean []string
 	for _, l := range labels {
 		l = strings.ToLower(strings.TrimSpace(l))
@@ -437,14 +436,24 @@ func (t *Tracker) SetLabels(ctx context.Context, idOrKey string, labels []string
 			continue
 		}
 		if !labelPattern.MatchString(l) {
-			return refuse("label", "Label", l)
+			return nil, refuse("label", "Label", l)
 		}
 		clean = append(clean, l)
 	}
 	if len(clean) > maxLabels {
-		return refuse("labels", "Max", maxLabels)
+		return nil, refuse("labels", "Max", maxLabels)
 	}
 	slices.Sort(clean)
+	return clean, nil
+}
+
+// SetLabels replaces a task's labels. The caller needs PermEdit on its
+// project. Labels are lowercased and de-duplicated.
+func (t *Tracker) SetLabels(ctx context.Context, idOrKey string, labels []string) error {
+	clean, err := checkLabels(labels)
+	if err != nil {
+		return err
+	}
 	return t.tx(ctx, func(tx *sql.Tx, tenantID string) error {
 		r, err := t.visible(ctx, tx, tenantID, idOrKey)
 		if err != nil {

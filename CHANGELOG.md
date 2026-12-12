@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **`modules/mcp`** (new) **and AI assistants in every business kit:** people connect an assistant such as Claude under Settings → AI assistants, and it works in the tracker, customers and CRM with their rights, or only reads. The tracker's history says when an assistant did something (ADR-0028). A service that gets a kit with `tegel add kit` needs the module first: `go get github.com/iszla/tegel/modules/mcp`, and `mcp.New(app, tokens)` in `main.go` (with `auth.NewTokens` passed to `auth.New`).
+- `modules/auth`: `TokenInfo.Attrs` has what a token was issued with.
 - `modules/se`: payment references (OCR), bankgiro and plusgiro numbers, the VAT on food by date, reference rates and late interest.
 - `workspace` kit: `Post` and `OnPost` hand what should be booked from one kit to another. Form and table styles are shared by all kits.
 - `cmd/tegel`: new services keep the mail folder in a variable, `mailFiles := store.Dir("mail")`, so kits can share it.

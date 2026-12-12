@@ -1,4 +1,5 @@
 workspace.action_notify: "Notify somebody"
+workspace.assistant_name: "Name the assistant: 1 to {{.Max}} characters."
 workspace.automation_forbidden: "Whoever made the automation isn't allowed to do this."
 workspace.automation_gone: "It no longer exists."
 workspace.automation_limit: "Paused: it ran too many times in an hour."

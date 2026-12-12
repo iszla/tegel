@@ -10,6 +10,7 @@ import (
 	"testing/fstest"
 
 	"github.com/iszla/tegel/modules/auth"
+	"github.com/iszla/tegel/modules/mcp/mcptest"
 	"github.com/iszla/tegel/modules/tenant"
 	"github.com/iszla/tegel/tegeltest"
 )
@@ -143,5 +144,66 @@ func TestTenantPaths(t *testing.T) {
 	req.Header.Set("Test-User", "stranger")
 	if res := srv.Do(req); res.Status != http.StatusForbidden {
 		t.Fatalf("somebody who isn't a member: %d", res.Status)
+	}
+}
+
+// Olle connects an assistant, which sees the company with Olle's eyes.
+func TestAssistants(t *testing.T) {
+	srv := serve(t, "TEGEL_TENANT_MODE=path", "TEGEL_TENANT_TENANTS=lindo,other", "TEGEL_AUTHZ_BOOTSTRAP_TENANTS=lindo")
+	do := func(method, path, body string, want int) string {
+		t.Helper()
+		req := srv.NewRequest(method, "/lindo/api/workspace"+path, strings.NewReader(body))
+		req.Header.Set("Test-User", "olle")
+		req.Header.Set("Test-Roles", "admin")
+		req.Header.Set("Content-Type", "application/json")
+		res := srv.Do(req)
+		if res.Status != want {
+			t.Fatalf("%s %s: %d %s", method, path, res.Status, res.Body)
+		}
+		return res.Body
+	}
+	if me := do("GET", "/me", "", 200); !strings.Contains(me, `"assists":true`) {
+		t.Fatal(me)
+	}
+	do("PUT", "/company", `{"name":"Lindö Fönster","language":"sv"}`, 204)
+	do("POST", "/assistants", `{"name":" ","writes":false,"days":0}`, 422)
+	var made struct{ Key string }
+	if err := json.Unmarshal([]byte(do("POST", "/assistants", `{"name":"Claude","writes":false,"days":90}`, 200)), &made); err != nil {
+		t.Fatal(err)
+	}
+	a, err := mcptest.Connect(t, srv, "/lindo", made.Key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(a.Instructions(), "workspace_about") {
+		t.Fatal(a.Instructions())
+	}
+	var about struct {
+		Company, Language, URL string
+		You                    struct{ ID, Role string }
+		Members                []struct{ ID string }
+	}
+	a.Call("workspace_about", nil, &about)
+	if about.Company != "Lindö Fönster" || about.Language != "sv" || about.You.ID != "olle" || about.You.Role != "owner" || len(about.Members) != 1 || !strings.HasPrefix(about.URL, "http://") || !strings.HasSuffix(about.URL, "/lindo/app") {
+		t.Fatalf("%+v", about)
+	}
+	if got := a.Call("workspace_search", map[string]any{"text": "xyz"}, nil); got != "[]" {
+		t.Fatal(got)
+	}
+
+	var list []struct {
+		ID, Name, Used, Expires string
+		Writes                  bool
+	}
+	if err := json.Unmarshal([]byte(do("GET", "/assistants", "", 200)), &list); err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 1 || list[0].Name != "Claude" || list[0].Writes || list[0].Used == "" || list[0].Expires == "" {
+		t.Fatalf("%+v", list)
+	}
+	do("DELETE", "/assistants/"+list[0].ID, "", 204)
+	do("DELETE", "/assistants/"+list[0].ID, "", 404)
+	if _, err := a.Try("workspace_about", nil); err == nil {
+		t.Fatal("the key still works")
 	}
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Trash2, UserPlus } from "lucide-react";
+import { Assistants } from "./Assistants";
 import { Automations } from "./Automations";
 import type { Area } from "./area";
 import { api, type Member, type Person, type Role } from "./api";
@@ -20,6 +21,7 @@ export function Settings({ section }: { section: string }) {
     { path: "members", label: msg`Members`, Section: Members },
     { path: "notifications", label: msg`Notifications`, Section: NoticeSettings },
   ];
+  if (me.assists) own.push({ path: "assistants", label: msg`AI assistants`, Section: Assistants });
   if (me.automates) own.push({ path: "automations", label: msg`Automations`, wide: true, Section: Automations });
   const sections = [...own, ...areas.flatMap((a) => a.settings ?? [])].filter((s) => can(s.perm));
   const current = sections.find((s) => s.path === section.split("/")[0]) ?? sections[0];

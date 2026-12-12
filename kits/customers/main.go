@@ -16,6 +16,7 @@ import (
 	"github.com/iszla/tegel/modules/inbox"
 	"github.com/iszla/tegel/modules/jobs"
 	"github.com/iszla/tegel/modules/live"
+	"github.com/iszla/tegel/modules/mcp"
 	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/openapi"
 	"github.com/iszla/tegel/modules/session"
@@ -42,7 +43,8 @@ func wire(app *core.App, frontend fs.FS) {
 	tenants := tenant.New(app)
 	sm := session.New(app, session.WithStore(session.NewSQLStore(db)))
 	users := local.New(app, db, local.WithSessionRoutes())
-	authn := auth.New(app, auth.Session(sm))
+	tokens := auth.NewTokens(app, db)
+	authn := auth.New(app, auth.Session(sm), tokens)
 	authn.CheckSubjects(users.Active)
 	auditLog := audit.New(app, db)
 	az := authz.New(app, db, authz.WithAudit(auditLog), authz.WithBootstrapRole("admin"), authz.WithTenants(tenants))
@@ -54,6 +56,7 @@ func wire(app *core.App, frontend fs.FS) {
 	j := jobs.New(app, jobs.WithStore(jobs.NewSQLStore(db)), jobs.WithTenant(tenant.Lookup, tenant.With))
 	rules := automations.New(app, db, j, az)
 	tr := i18n.New(app, locales.FS)
-	ws := workspace.New(app, workspace.Deps{DB: db, Authz: az, People: users, Tenants: tenants, Texts: tr, API: api, Inbox: ib, Live: lv, Rules: rules, Audit: auditLog})
+	assistants := mcp.New(app, tokens)
+	ws := workspace.New(app, workspace.Deps{DB: db, Authz: az, People: users, Tenants: tenants, Texts: tr, API: api, Inbox: ib, Live: lv, Rules: rules, MCP: assistants, Audit: auditLog})
 	customers.New(app, ws)
 }

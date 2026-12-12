@@ -281,6 +281,22 @@ export type WorkspaceActionDto = {
   subjects: Array<string>;
 };
 
+export type WorkspaceAssistantDto = {
+  created: string;
+  expires?: string;
+  id: string;
+  name: string;
+  used?: string;
+  /**
+   * it may change things, not only look
+   */
+  writes: boolean;
+};
+
+export type WorkspaceAssistantKeyDto = {
+  key: string;
+};
+
 export type WorkspaceAutomationFormDto = {
   actions: Array<WorkspaceActionDto>;
   events: Array<WorkspaceEventDto>;
@@ -375,6 +391,10 @@ export type WorkspaceInboxDto = {
 
 export type WorkspaceMeDto = {
   /**
+   * AI assistants can be connected
+   */
+  assists: boolean;
+  /**
    * whether they can make automations
    */
   automates: boolean;
@@ -422,6 +442,15 @@ export type WorkspaceMemberDto = {
    * owner, staff, accountant, or empty
    */
   role: string;
+};
+
+export type WorkspaceNewAssistantDto = {
+  /**
+   * how long the key works; 0: until it is taken back
+   */
+  days: number;
+  name: string;
+  writes: boolean;
 };
 
 export type WorkspaceNoticeDto = {
@@ -1051,6 +1080,83 @@ export type CustomersUpdateContactResponses = {
 };
 
 export type CustomersUpdateContactResponse = CustomersUpdateContactResponses[keyof CustomersUpdateContactResponses];
+
+export type WorkspaceAssistantsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/workspace/assistants';
+};
+
+export type WorkspaceAssistantsErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceAssistantsError = WorkspaceAssistantsErrors[keyof WorkspaceAssistantsErrors];
+
+export type WorkspaceAssistantsResponses = {
+  /**
+   * OK
+   */
+  200: Array<WorkspaceAssistantDto> | null;
+};
+
+export type WorkspaceAssistantsResponse = WorkspaceAssistantsResponses[keyof WorkspaceAssistantsResponses];
+
+export type WorkspaceAddAssistantData = {
+  body: WorkspaceNewAssistantDto;
+  path?: never;
+  query?: never;
+  url: '/api/workspace/assistants';
+};
+
+export type WorkspaceAddAssistantErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceAddAssistantError = WorkspaceAddAssistantErrors[keyof WorkspaceAddAssistantErrors];
+
+export type WorkspaceAddAssistantResponses = {
+  /**
+   * OK
+   */
+  200: WorkspaceAssistantKeyDto;
+};
+
+export type WorkspaceAddAssistantResponse = WorkspaceAddAssistantResponses[keyof WorkspaceAddAssistantResponses];
+
+export type WorkspaceRemoveAssistantData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/workspace/assistants/{id}';
+};
+
+export type WorkspaceRemoveAssistantErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type WorkspaceRemoveAssistantError = WorkspaceRemoveAssistantErrors[keyof WorkspaceRemoveAssistantErrors];
+
+export type WorkspaceRemoveAssistantResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type WorkspaceRemoveAssistantResponse = WorkspaceRemoveAssistantResponses[keyof WorkspaceRemoveAssistantResponses];
 
 export type WorkspaceAutomationFormData = {
   body?: never;

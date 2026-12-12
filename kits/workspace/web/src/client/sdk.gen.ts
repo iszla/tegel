@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { WorkspaceAddAutomationData, WorkspaceAddAutomationErrors, WorkspaceAddAutomationResponses, WorkspaceAutomationData, WorkspaceAutomationErrors, WorkspaceAutomationFormData, WorkspaceAutomationFormErrors, WorkspaceAutomationFormResponses, WorkspaceAutomationResponses, WorkspaceAutomationRunsData, WorkspaceAutomationRunsErrors, WorkspaceAutomationRunsResponses, WorkspaceAutomationsData, WorkspaceAutomationsErrors, WorkspaceAutomationsResponses, WorkspaceDeleteAutomationData, WorkspaceDeleteAutomationErrors, WorkspaceDeleteAutomationResponses, WorkspaceFindUsersData, WorkspaceFindUsersErrors, WorkspaceFindUsersResponses, WorkspaceInboxData, WorkspaceInboxErrors, WorkspaceInboxResponses, WorkspaceMeData, WorkspaceMeErrors, WorkspaceMembersData, WorkspaceMembersErrors, WorkspaceMembersResponses, WorkspaceMeResponses, WorkspaceNoticeKindsData, WorkspaceNoticeKindsErrors, WorkspaceNoticeKindsResponses, WorkspaceReadAllData, WorkspaceReadAllErrors, WorkspaceReadAllResponses, WorkspaceReadData, WorkspaceReadErrors, WorkspaceReadResponses, WorkspaceRemoveMemberData, WorkspaceRemoveMemberErrors, WorkspaceRemoveMemberResponses, WorkspaceSearchData, WorkspaceSearchErrors, WorkspaceSearchResponses, WorkspaceSetAutomationData, WorkspaceSetAutomationErrors, WorkspaceSetAutomationResponses, WorkspaceSetChoicesData, WorkspaceSetChoicesErrors, WorkspaceSetChoicesResponses, WorkspaceSetCompanyData, WorkspaceSetCompanyErrors, WorkspaceSetCompanyResponses, WorkspaceSetMemberData, WorkspaceSetMemberErrors, WorkspaceSetMemberResponses, WorkspaceSetNoticeKindData, WorkspaceSetNoticeKindErrors, WorkspaceSetNoticeKindResponses, WorkspaceSignInData, WorkspaceSignInErrors, WorkspaceSignInResponses, WorkspaceSwitchAutomationData, WorkspaceSwitchAutomationErrors, WorkspaceSwitchAutomationResponses, WorkspaceUnreadData, WorkspaceUnreadErrors, WorkspaceUnreadResponses } from './types.gen';
+import type { WorkspaceAddAssistantData, WorkspaceAddAssistantErrors, WorkspaceAddAssistantResponses, WorkspaceAddAutomationData, WorkspaceAddAutomationErrors, WorkspaceAddAutomationResponses, WorkspaceAssistantsData, WorkspaceAssistantsErrors, WorkspaceAssistantsResponses, WorkspaceAutomationData, WorkspaceAutomationErrors, WorkspaceAutomationFormData, WorkspaceAutomationFormErrors, WorkspaceAutomationFormResponses, WorkspaceAutomationResponses, WorkspaceAutomationRunsData, WorkspaceAutomationRunsErrors, WorkspaceAutomationRunsResponses, WorkspaceAutomationsData, WorkspaceAutomationsErrors, WorkspaceAutomationsResponses, WorkspaceDeleteAutomationData, WorkspaceDeleteAutomationErrors, WorkspaceDeleteAutomationResponses, WorkspaceFindUsersData, WorkspaceFindUsersErrors, WorkspaceFindUsersResponses, WorkspaceInboxData, WorkspaceInboxErrors, WorkspaceInboxResponses, WorkspaceMeData, WorkspaceMeErrors, WorkspaceMembersData, WorkspaceMembersErrors, WorkspaceMembersResponses, WorkspaceMeResponses, WorkspaceNoticeKindsData, WorkspaceNoticeKindsErrors, WorkspaceNoticeKindsResponses, WorkspaceReadAllData, WorkspaceReadAllErrors, WorkspaceReadAllResponses, WorkspaceReadData, WorkspaceReadErrors, WorkspaceReadResponses, WorkspaceRemoveAssistantData, WorkspaceRemoveAssistantErrors, WorkspaceRemoveAssistantResponses, WorkspaceRemoveMemberData, WorkspaceRemoveMemberErrors, WorkspaceRemoveMemberResponses, WorkspaceSearchData, WorkspaceSearchErrors, WorkspaceSearchResponses, WorkspaceSetAutomationData, WorkspaceSetAutomationErrors, WorkspaceSetAutomationResponses, WorkspaceSetChoicesData, WorkspaceSetChoicesErrors, WorkspaceSetChoicesResponses, WorkspaceSetCompanyData, WorkspaceSetCompanyErrors, WorkspaceSetCompanyResponses, WorkspaceSetMemberData, WorkspaceSetMemberErrors, WorkspaceSetMemberResponses, WorkspaceSetNoticeKindData, WorkspaceSetNoticeKindErrors, WorkspaceSetNoticeKindResponses, WorkspaceSignInData, WorkspaceSignInErrors, WorkspaceSignInResponses, WorkspaceSwitchAutomationData, WorkspaceSwitchAutomationErrors, WorkspaceSwitchAutomationResponses, WorkspaceUnreadData, WorkspaceUnreadErrors, WorkspaceUnreadResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
   /**
@@ -17,6 +17,28 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
    */
   meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
+
+/**
+ * The caller's assistants
+ */
+export const workspaceAssistants = <ThrowOnError extends boolean = false>(options?: Options<WorkspaceAssistantsData, ThrowOnError>): RequestResult<WorkspaceAssistantsResponses, WorkspaceAssistantsErrors, ThrowOnError> => (options?.client ?? client).get<WorkspaceAssistantsResponses, WorkspaceAssistantsErrors, ThrowOnError>({ url: '/api/workspace/assistants', ...options });
+
+/**
+ * Make a key for an assistant
+ */
+export const workspaceAddAssistant = <ThrowOnError extends boolean = false>(options: Options<WorkspaceAddAssistantData, ThrowOnError>): RequestResult<WorkspaceAddAssistantResponses, WorkspaceAddAssistantErrors, ThrowOnError> => (options.client ?? client).post<WorkspaceAddAssistantResponses, WorkspaceAddAssistantErrors, ThrowOnError>({
+  url: '/api/workspace/assistants',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
+});
+
+/**
+ * Take back an assistant's key
+ */
+export const workspaceRemoveAssistant = <ThrowOnError extends boolean = false>(options: Options<WorkspaceRemoveAssistantData, ThrowOnError>): RequestResult<WorkspaceRemoveAssistantResponses, WorkspaceRemoveAssistantErrors, ThrowOnError> => (options.client ?? client).delete<WorkspaceRemoveAssistantResponses, WorkspaceRemoveAssistantErrors, ThrowOnError>({ url: '/api/workspace/assistants/{id}', ...options });
 
 /**
  * What automations can be made of (admins)
