@@ -4,7 +4,7 @@ go 1.27
 
 require (
 	github.com/iszla/tegel/core v0.4.0
-	github.com/iszla/tegel/modules/authz v0.3.0
+	github.com/iszla/tegel/modules/authz v0.3.1
 	github.com/iszla/tegel/modules/db v0.3.1
 	github.com/iszla/tegel/modules/db/postgres v0.2.3
 	github.com/iszla/tegel/modules/db/sqlite v0.4.1
@@ -42,7 +42,7 @@ require (
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/iszla/tegel/modules/audit v0.4.1 // indirect
-	github.com/iszla/tegel/modules/auth v0.5.0 // indirect
+	github.com/iszla/tegel/modules/auth v0.6.0 // indirect
 	github.com/iszla/tegel/modules/session v0.4.1 // indirect
 	github.com/jackc/pgpassfile v1.0.0 // indirect
 	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect

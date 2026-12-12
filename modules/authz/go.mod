@@ -6,7 +6,7 @@ require (
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/iszla/tegel/core v0.4.0
 	github.com/iszla/tegel/modules/audit v0.4.1
-	github.com/iszla/tegel/modules/auth v0.5.0
+	github.com/iszla/tegel/modules/auth v0.6.0
 	github.com/iszla/tegel/modules/db v0.3.1
 	github.com/iszla/tegel/modules/db/postgres v0.2.3
 	github.com/iszla/tegel/modules/db/sqlite v0.4.1
