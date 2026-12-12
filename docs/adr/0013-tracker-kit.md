@@ -52,7 +52,7 @@ Teams plan in levels (initiative → epic → task → sub-task), but how deep t
 
 ## Identity and access
 
-- `People` (implemented by the service) answers only "who is this user": look up and search. A `LocalPeople(users)` adapter covers `auth/local`.
+- `People` (implemented by the service) answers only "who is this user": look up and search. A `UserPeople(users)` adapter covers `auth/local` and `auth/oidc` (ADR-0021).
 - **Tenant membership**, groups, roles, grants per project, private projects and field groups use `modules/authz` (ADR-0014), and the kit uses them from its first milestone. The kit declares its permission names and its scopes (`project:<id>`, `*`). A public project is granted to the built-in `everyone` group, which means the tenant's members.
 - The kit wires `authz.OnChange` to `live`, so changes to grants reach open streams. Neither module imports the other.
 - View preferences belong to the kit, keyed by user id.

@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- **OpenID Connect for both kits.** `tegel new --with auth-oidc --kit blog,tracker`: people sign in at your provider instead of with a username and password here, and both web UIs send them there and back. Roles come from the provider's claim (`oidc.roles_claim`).
+- `modules/auth`: `Directory` (look up and search the service's users), implemented by `auth/local` and `auth/oidc`. Subject checks see the principal's `Scheme`.
+- `modules/auth/oidc`: `WithUserStore(db)` records everyone who signs in (`Get`, `Users`, `People`, `SearchPeople`, `Active`, `users list`); the `preferred_username` claim is in `Attrs["username"]`; in tenant path mode the derived callback URL keeps the tenant's prefix.
+- `modules/authz`: `auto_join_tenants` makes everyone who signs in a member the first time they use a listed tenant. Off by default.
+- **upgrade** `modules/authz`: migration `V2` (`tegel_authz_joined`). Run `tegel migrations` before upgrading, or startup fails the table check.
+- **breaking** kits: `blog.LocalAuthors` is `blog.UserAuthors` and `tracker.LocalPeople` is `tracker.UserPeople`, taking any `auth.Directory`; both `Deps` have `SignInURL`. The blog API's `MeDTO` is `WriterDTO`.
+- Fixed: a service with both kits panicked at start (two API types named `MeDTO`).
+- `cmd/tegel`: generated Dockerfiles cross-compile (`docker buildx build --platform linux/arm64` needs no emulation).
+- `tegeltest`: idle client connections close before the app stops; an unused one could hold up the stop for 5 s.
+
+## v0.5.0 — 2026-12-12
+
 - Security: `golang.org/x/net` v0.64.0 in `modules/telemetry`, `modules/messaging/gcp` and `modules/live`. Build services with Go 1.27.5 or later, which fixes vulnerabilities in `net/http`, `encoding/json` and `mime/multipart`.
 - Code review round 2 (2026-12-06): low findings, dogfood issues and four decisions, fixed test-first.
 - **upgrade** `modules/auth/totp`: migration `V3` (`pending_ms`); blog kit: migration `V2` (`search_text`); tracker kit: migration `V12` (`tracker_periods.created_ms`). Run `tegel migrations` before upgrading.
