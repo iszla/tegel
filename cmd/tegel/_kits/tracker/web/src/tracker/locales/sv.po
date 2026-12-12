@@ -17,7 +17,7 @@ msgid "“{0}” changes from “{before}” to “{after}”"
 msgstr "”{0}” ändras från ”{before}” till ”{after}”"
 
 #. placeholder {0}: empty.name
-#: src/tracker/BoardSettings.tsx:57
+#: src/tracker/BoardSettings.tsx:60
 msgid "“{0}” has no status. Give it one, or remove the column."
 msgstr "”{0}” har ingen status. Ge den en, eller ta bort kolumnen."
 
@@ -77,7 +77,7 @@ msgid "{0, plural, one {point} other {points}}"
 msgstr "{0, plural, one {poäng} other {poäng}}"
 
 #. placeholder {0}: s.name
-#: src/tracker/BoardSettings.tsx:202
+#: src/tracker/BoardSettings.tsx:213
 msgid "{0} (moves from {other})"
 msgstr "{0} (flyttas från {other})"
 
@@ -198,11 +198,11 @@ msgstr "85 % av uppgifterna"
 msgid "a field that is gone"
 msgstr "ett fält som är borttaget"
 
-#: src/tracker/BoardSettings.tsx:195
+#: src/tracker/BoardSettings.tsx:206
 msgid "A new status"
 msgstr "En ny status"
 
-#: src/tracker/BoardSettings.tsx:221
+#: src/tracker/BoardSettings.tsx:232
 msgid "A new status can be used in all projects."
 msgstr "En ny status kan användas i alla projekt."
 
@@ -256,6 +256,12 @@ msgstr "Lägg till"
 msgid "Add {0} to {1}"
 msgstr "Lägg till {0} i {1}"
 
+#. placeholder {0}: s.name
+#: src/tracker/BoardSettings.tsx:246
+#: src/tracker/BoardSettings.tsx:247
+msgid "Add a column for {0}"
+msgstr "Lägg till en kolumn för {0}"
+
 #: src/tracker/TaskDetail.tsx:645
 msgid "Add a description…"
 msgstr "Lägg till en beskrivning…"
@@ -281,7 +287,7 @@ msgstr "Lägg till en period"
 msgid "Add a size"
 msgstr "Lägg till en storlek"
 
-#: src/tracker/BoardSettings.tsx:193
+#: src/tracker/BoardSettings.tsx:204
 msgid "Add a status"
 msgstr "Lägg till en status"
 
@@ -293,7 +299,7 @@ msgstr "Lägg till en länk"
 msgid "Add an epic"
 msgstr "Lägg till en epic"
 
-#: src/tracker/BoardSettings.tsx:217
+#: src/tracker/BoardSettings.tsx:228
 msgid "Add column"
 msgstr "Lägg till kolumn"
 
@@ -549,19 +555,19 @@ msgstr "Klart och kvar"
 
 #: src/tracker/Board.tsx:20
 #: src/tracker/Boards.tsx:11
-#: src/tracker/BoardSettings.tsx:239
+#: src/tracker/BoardSettings.tsx:267
 msgid "By assignee"
 msgstr "Per ansvarig"
 
 #: src/tracker/Board.tsx:20
 #: src/tracker/Boards.tsx:11
-#: src/tracker/BoardSettings.tsx:242
+#: src/tracker/BoardSettings.tsx:270
 msgid "By parent"
 msgstr "Per överordnad"
 
 #: src/tracker/Board.tsx:20
 #: src/tracker/Boards.tsx:11
-#: src/tracker/BoardSettings.tsx:245
+#: src/tracker/BoardSettings.tsx:273
 msgid "By type"
 msgstr "Per typ"
 
@@ -677,12 +683,12 @@ msgstr "Stäng panelen, rensa"
 msgid "Collapse"
 msgstr "Fäll ihop"
 
-#: src/tracker/BoardSettings.tsx:136
+#: src/tracker/BoardSettings.tsx:143
 msgid "Column name"
 msgstr "Kolumnens namn"
 
 #: src/tracker/Boards.tsx:109
-#: src/tracker/BoardSettings.tsx:123
+#: src/tracker/BoardSettings.tsx:130
 #: src/tracker/TaskList.tsx:263
 #: src/tracker/TaskList.tsx:266
 msgid "Columns"
@@ -708,7 +714,7 @@ msgstr "Kopiera {label}"
 msgid "Copy now"
 msgstr "Kopiera nu"
 
-#: src/tracker/BoardSettings.tsx:169
+#: src/tracker/BoardSettings.tsx:180
 msgid "Counts as"
 msgstr "Räknas som"
 
@@ -790,7 +796,7 @@ msgstr "Dag"
 msgid "Days"
 msgstr "Dagar"
 
-#: src/tracker/BoardSettings.tsx:256
+#: src/tracker/BoardSettings.tsx:284
 msgid "days (0: never)"
 msgstr "dagar (0: aldrig)"
 
@@ -802,7 +808,7 @@ msgstr "Dagar från skapad"
 msgid "Days from started"
 msgstr "Dagar från påbörjad"
 
-#: src/tracker/BoardSettings.tsx:281
+#: src/tracker/BoardSettings.tsx:309
 #: src/tracker/Settings.tsx:297
 #: src/tracker/Settings.tsx:392
 #: src/tracker/Settings.tsx:469
@@ -821,11 +827,11 @@ msgstr "Ta bort {0}"
 msgid "Delete {0}?"
 msgstr "Ta bort {0}?"
 
-#: src/tracker/BoardSettings.tsx:289
+#: src/tracker/BoardSettings.tsx:317
 msgid "Delete board"
 msgstr "Ta bort tavlan"
 
-#: src/tracker/BoardSettings.tsx:267
+#: src/tracker/BoardSettings.tsx:295
 msgid "Delete for everyone?"
 msgstr "Ta bort för alla?"
 
@@ -1081,7 +1087,7 @@ msgstr "Från"
 msgid "from created to done"
 msgstr "från skapad till klar"
 
-#: src/tracker/BoardSettings.tsx:126
+#: src/tracker/BoardSettings.tsx:133
 msgid "From left to right. Each column shows the tasks with its statuses."
 msgstr "Från vänster till höger. Varje kolumn visar uppgifterna med dess statusar."
 
@@ -1123,7 +1129,7 @@ msgstr "Gruppens namn"
 msgid "Half are done within"
 msgstr "Hälften är klara inom"
 
-#: src/tracker/BoardSettings.tsx:251
+#: src/tracker/BoardSettings.tsx:279
 msgid "Hide done tasks after"
 msgstr "Dölj klara uppgifter efter"
 
@@ -1175,10 +1181,9 @@ msgstr "med en blockerad status"
 msgid "In a usual week"
 msgstr "En vanlig vecka"
 
-#. placeholder {0}: left.map((s) => s.name).join(", ")
-#: src/tracker/BoardSettings.tsx:226
-msgid "In no column: {0}. Tasks there are shown in a column of their own, last."
-msgstr "Inte i någon kolumn: {0}. Uppgifterna där visas i en egen kolumn, sist."
+#: src/tracker/BoardSettings.tsx:238
+msgid "In no column. Tasks with these are shown last, in a column of their own:"
+msgstr "Inte i någon kolumn. Uppgifter med dem visas sist, i en egen kolumn:"
 
 #: src/tracker/api.ts:180
 #: src/tracker/Home.tsx:81
@@ -1216,7 +1221,7 @@ msgstr "blockeras av"
 msgid "is duplicated by"
 msgstr "har dubbletten"
 
-#: src/tracker/BoardSettings.tsx:284
+#: src/tracker/BoardSettings.tsx:312
 #: src/tracker/Settings.tsx:720
 msgid "Keep"
 msgstr "Behåll"
@@ -1387,20 +1392,20 @@ msgid "Most are done within"
 msgstr "De flesta är klara inom"
 
 #. placeholder {0}: c.name
-#: src/tracker/BoardSettings.tsx:140
+#: src/tracker/BoardSettings.tsx:147
 msgid "Move {0} left"
 msgstr "Flytta {0} åt vänster"
 
 #. placeholder {0}: c.name
-#: src/tracker/BoardSettings.tsx:146
+#: src/tracker/BoardSettings.tsx:153
 msgid "Move {0} right"
 msgstr "Flytta {0} åt höger"
 
-#: src/tracker/BoardSettings.tsx:140
+#: src/tracker/BoardSettings.tsx:147
 msgid "Move left"
 msgstr "Flytta åt vänster"
 
-#: src/tracker/BoardSettings.tsx:147
+#: src/tracker/BoardSettings.tsx:154
 msgid "Move right"
 msgstr "Flytta åt höger"
 
@@ -1425,7 +1430,7 @@ msgstr "Mina uppgifter"
 msgid "My week"
 msgstr "Min vecka"
 
-#: src/tracker/BoardSettings.tsx:98
+#: src/tracker/BoardSettings.tsx:105
 #: src/tracker/Settings.tsx:133
 #: src/tracker/Settings.tsx:442
 #: src/tracker/Settings.tsx:785
@@ -1447,7 +1452,7 @@ msgstr "Namn på {0}"
 msgid "Name of the view"
 msgstr "Vyns namn"
 
-#: src/tracker/BoardSettings.tsx:135
+#: src/tracker/BoardSettings.tsx:142
 #: src/tracker/Settings.tsx:256
 msgid "Name, such as In review"
 msgstr "Namn, till exempel Granskas"
@@ -1481,7 +1486,7 @@ msgstr "Ny hemlighet"
 msgid "New status"
 msgstr "Ny status"
 
-#: src/tracker/BoardSettings.tsx:167
+#: src/tracker/BoardSettings.tsx:178
 msgid "New status, counts as"
 msgstr "Ny status, räknas som"
 
@@ -1553,7 +1558,7 @@ msgstr "Inga uppskattningar"
 msgid "No finished work in earlier periods to compare with"
 msgstr "Inget avslutat arbete i tidigare perioder att jämföra med"
 
-#: src/tracker/BoardSettings.tsx:236
+#: src/tracker/BoardSettings.tsx:264
 msgid "No grouping"
 msgstr "Ingen gruppering"
 
@@ -1925,7 +1930,7 @@ msgstr "Framstegen räknar uppgifterna"
 msgid "Project"
 msgstr "Projekt"
 
-#: src/tracker/BoardSettings.tsx:104
+#: src/tracker/BoardSettings.tsx:111
 #: src/tracker/index.ts:60
 #: src/tracker/index.ts:69
 #: src/tracker/Settings.tsx:117
@@ -1979,12 +1984,12 @@ msgstr "Ta bort {0}"
 msgid "Remove {l}"
 msgstr "Ta bort {l}"
 
-#: src/tracker/BoardSettings.tsx:157
+#: src/tracker/BoardSettings.tsx:164
 msgid "Remove column"
 msgstr "Ta bort kolumnen"
 
 #. placeholder {0}: c.name
-#: src/tracker/BoardSettings.tsx:156
+#: src/tracker/BoardSettings.tsx:163
 msgid "Remove column {0}"
 msgstr "Ta bort kolumnen {0}"
 
@@ -2078,7 +2083,7 @@ msgstr "Roll att ge"
 
 #: src/tracker/Board.tsx:194
 #: src/tracker/Boards.tsx:112
-#: src/tracker/BoardSettings.tsx:232
+#: src/tracker/BoardSettings.tsx:260
 msgid "Rows"
 msgstr "Rader"
 
@@ -2088,7 +2093,7 @@ msgstr "Rader"
 msgid "Save"
 msgstr "Spara"
 
-#: src/tracker/BoardSettings.tsx:262
+#: src/tracker/BoardSettings.tsx:290
 msgid "Save board"
 msgstr "Spara tavlan"
 
@@ -2224,7 +2229,7 @@ msgstr "Läge"
 msgid "Status"
 msgstr "Status"
 
-#: src/tracker/BoardSettings.tsx:189
+#: src/tracker/BoardSettings.tsx:200
 msgid "Status for the column"
 msgstr "Status för kolumnen"
 
@@ -2259,7 +2264,7 @@ msgid "Take {0} out of {1}"
 msgstr "Ta bort {0} från {1}"
 
 #. placeholder {0}: s.name
-#: src/tracker/BoardSettings.tsx:178
+#: src/tracker/BoardSettings.tsx:189
 msgid "Take {0} out of the column"
 msgstr "Ta bort {0} från kolumnen"
 
@@ -2400,6 +2405,12 @@ msgstr "starten"
 msgid "the status"
 msgstr "statusen"
 
+#. placeholder {0}: s.name
+#. placeholder {1}: other.name
+#: src/tracker/BoardSettings.tsx:64
+msgid "The status “{0}” is in the column “{1}”. Choose another name, or move the status here."
+msgstr "Statusen ”{0}” finns i kolumnen ”{1}”. Välj ett annat namn, eller flytta hit statusen."
+
 #: src/tracker/TaskDetail.tsx:953
 msgid "the title"
 msgstr "rubriken"
@@ -2408,16 +2419,11 @@ msgstr "rubriken"
 msgid "the type"
 msgstr "typen"
 
-#. placeholder {0}: taken.name
-#: src/tracker/BoardSettings.tsx:59
-msgid "There is already a status called “{0}”. Choose it for the column instead of a new one."
-msgstr "Det finns redan en status som heter ”{0}”. Välj den till kolumnen i stället för en ny."
-
 #: src/tracker/Board.tsx:329
 msgid "These projects have no custom fields."
 msgstr "Projekten har inga egna fält."
 
-#: src/tracker/BoardSettings.tsx:117
+#: src/tracker/BoardSettings.tsx:124
 msgid "This board has a custom filter, set through the API."
 msgstr "Tavlan har ett eget filter, satt genom API:et."
 
@@ -2572,7 +2578,7 @@ msgstr "Uppdaterad"
 msgid "Uploading…"
 msgstr "Laddar upp…"
 
-#: src/tracker/BoardSettings.tsx:193
+#: src/tracker/BoardSettings.tsx:204
 msgid "Use another status"
 msgstr "Använd en annan status"
 
@@ -2633,7 +2639,7 @@ msgstr "vem som skapade den"
 msgid "Who sees it"
 msgstr "Vilka som ser den"
 
-#: src/tracker/BoardSettings.tsx:210
+#: src/tracker/BoardSettings.tsx:221
 msgid "Without a status the column shows nothing. Give it one, or remove it."
 msgstr "Utan status visar kolumnen inget. Ge den en, eller ta bort den."
 
