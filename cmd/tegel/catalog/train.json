@@ -1,7 +1,7 @@
 {
-  "train": "v0.6.0",
+  "train": "v0.6.1",
   "modules": {
-    "github.com/iszla/tegel/cmd/tegel": "v0.5.0",
+    "github.com/iszla/tegel/cmd/tegel": "v0.5.1",
     "github.com/iszla/tegel/core": "v0.4.0",
     "github.com/iszla/tegel/modules/audit": "v0.4.1",
     "github.com/iszla/tegel/modules/auth": "v0.5.0",
