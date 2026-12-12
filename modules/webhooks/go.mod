@@ -3,17 +3,17 @@ module github.com/iszla/tegel/modules/webhooks
 go 1.27
 
 require (
-	github.com/iszla/tegel/core v0.3.0
-	github.com/iszla/tegel/modules/authz v0.1.0
-	github.com/iszla/tegel/modules/db v0.2.1
-	github.com/iszla/tegel/modules/db/postgres v0.2.1
-	github.com/iszla/tegel/modules/db/sqlite v0.3.1
-	github.com/iszla/tegel/modules/httpclient v0.3.0
-	github.com/iszla/tegel/modules/jobs v0.3.0
-	github.com/iszla/tegel/modules/keyring v0.2.1
-	github.com/iszla/tegel/modules/migrate v0.0.0
-	github.com/iszla/tegel/modules/tenant v0.1.0
-	github.com/iszla/tegel/tegeltest v0.2.1
+	github.com/iszla/tegel/core v0.4.0
+	github.com/iszla/tegel/modules/authz v0.2.0
+	github.com/iszla/tegel/modules/db v0.3.0
+	github.com/iszla/tegel/modules/db/postgres v0.2.2
+	github.com/iszla/tegel/modules/db/sqlite v0.4.0
+	github.com/iszla/tegel/modules/httpclient v0.3.1
+	github.com/iszla/tegel/modules/jobs v0.4.0
+	github.com/iszla/tegel/modules/keyring v0.2.2
+	github.com/iszla/tegel/modules/migrate v0.3.0
+	github.com/iszla/tegel/modules/tenant v0.1.1
+	github.com/iszla/tegel/tegeltest v0.2.2
 	github.com/iszla/tegel/tegeltest/containers v0.2.0
 )
 
@@ -41,9 +41,9 @@ require (
 	github.com/go-ole/go-ole v1.3.0 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
-	github.com/iszla/tegel/modules/audit v0.3.0 // indirect
-	github.com/iszla/tegel/modules/auth v0.3.0 // indirect
-	github.com/iszla/tegel/modules/session v0.3.1 // indirect
+	github.com/iszla/tegel/modules/audit v0.4.0 // indirect
+	github.com/iszla/tegel/modules/auth v0.4.0 // indirect
+	github.com/iszla/tegel/modules/session v0.4.0 // indirect
 	github.com/jackc/pgpassfile v1.0.0 // indirect
 	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect
 	github.com/jackc/pgx/v5 v5.13.0 // indirect

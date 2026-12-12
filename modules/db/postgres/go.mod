@@ -3,9 +3,9 @@ module github.com/iszla/tegel/modules/db/postgres
 go 1.27
 
 require (
-	github.com/iszla/tegel/core v0.3.0
-	github.com/iszla/tegel/modules/db v0.2.1
-	github.com/iszla/tegel/tegeltest v0.2.1
+	github.com/iszla/tegel/core v0.4.0
+	github.com/iszla/tegel/modules/db v0.3.0
+	github.com/iszla/tegel/tegeltest v0.2.2
 	github.com/iszla/tegel/tegeltest/containers v0.2.0
 	github.com/jackc/pgx/v5 v5.13.0
 )
