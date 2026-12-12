@@ -3,7 +3,8 @@
 Email from a durable queue (ADR-0022). Messages are queued in the caller's transaction, sent over SMTP, retried with backoff and logged per tenant.
 
 ```go
-mailer := mail.New(app, db, j, mail.WithAttachments(store.Dir("mail").FS()))
+mailFiles := store.Dir("mail")
+mailer := mail.New(app, db, j, mail.WithAttachments(mailFiles.FS()))
 
 err = db.Tx(ctx, func(tx *sql.Tx) error {
     // ... the change the mail is about ...

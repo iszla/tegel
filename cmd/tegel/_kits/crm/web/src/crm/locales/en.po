@@ -412,9 +412,8 @@ msgid "Lost"
 msgstr "Lost"
 
 #: src/crm/Deals.tsx:264
-#: src/crm/Reports.tsx:200
-#: src/crm/Reports.tsx:218
-#: src/crm/Reports.tsx:232
+#: src/crm/Reports.tsx:193
+#: src/crm/Reports.tsx:204
 msgctxt "several deals"
 msgid "Lost"
 msgstr "Lost"
@@ -448,7 +447,7 @@ msgid "Mine"
 msgstr "Mine"
 
 #: src/crm/Reports.tsx:145
-#: src/crm/Reports.tsx:200
+#: src/crm/Reports.tsx:193
 msgid "Month"
 msgstr "Month"
 
@@ -519,7 +518,7 @@ msgstr "No answer"
 msgid "No date"
 msgstr "No date"
 
-#: src/crm/Reports.tsx:196
+#: src/crm/Reports.tsx:189
 msgid "No deals decided in the last 12 months"
 msgstr "No deals decided in the last 12 months"
 
@@ -833,7 +832,7 @@ msgstr "Try again"
 msgid "Value"
 msgstr "Value"
 
-#: src/crm/Reports.tsx:200
+#: src/crm/Reports.tsx:193
 msgid "Value lost"
 msgstr "Value lost"
 
@@ -841,7 +840,7 @@ msgstr "Value lost"
 msgid "Value without VAT"
 msgstr "Value without VAT"
 
-#: src/crm/Reports.tsx:200
+#: src/crm/Reports.tsx:193
 msgid "Value won"
 msgstr "Value won"
 
@@ -906,9 +905,8 @@ msgid "Won"
 msgstr "Won"
 
 #: src/crm/Deals.tsx:263
-#: src/crm/Reports.tsx:200
-#: src/crm/Reports.tsx:214
-#: src/crm/Reports.tsx:232
+#: src/crm/Reports.tsx:193
+#: src/crm/Reports.tsx:203
 msgctxt "several deals"
 msgid "Won"
 msgstr "Won"
@@ -919,7 +917,7 @@ msgid "Won {0}"
 msgstr "Won {0}"
 
 #: src/crm/Reports.tsx:28
-#: src/crm/Reports.tsx:221
+#: src/crm/Reports.tsx:200
 msgid "Won and lost"
 msgstr "Won and lost"
 

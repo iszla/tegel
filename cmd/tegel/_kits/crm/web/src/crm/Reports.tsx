@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { Choice, Empty, Failure, MemberSelect, PageHead, useFormat, useLoad, useQuery } from "../workspace";
+import { Choice, Columns, Empty, Failure, MemberSelect, PageHead, useFormat, useLoad, useQuery } from "../workspace";
 import { api, type Report } from "./api";
 import { useReason } from "./DealForm";
 
@@ -183,16 +183,9 @@ function Reasons({ report: r, table }: View) {
   );
 }
 
-// ticks are round numbers from 0 to at least top.
-function ticks(top: number): number[] {
-  const step = [1, 2, 2.5, 5, 10].map((n) => n * 10 ** Math.floor(Math.log10(top / 4))).find((s) => s * 4 >= top) ?? top;
-  return [0, 1, 2, 3, 4].map((i) => i * step).filter((_, i, all) => i === 0 || all[i - 1] < top);
-}
-
 function Decided({ report: r, table }: View) {
   const { t } = useLingui();
   const f = useFormat();
-  const [at, setAt] = useState<number>();
   if (!r.months.some((m) => m.won.count || m.lost.count)) return <Empty title={<Trans>No deals decided in the last 12 months</Trans>} />;
   if (table) {
     return (
@@ -202,59 +195,15 @@ function Decided({ report: r, table }: View) {
       />
     );
   }
-  const scale = ticks(Math.max(...r.months.flatMap((m) => [m.won.value, m.lost.value]), 100));
-  const top = scale[scale.length - 1];
-  const height = (v: number) => `${(v / top) * 100}%`;
-  const shown = at === undefined ? undefined : r.months[at];
   return (
-    <>
-      <div className="legend">
-        <span>
-          <i className="won" />
-          <Trans context="several deals">Won</Trans>
-        </span>
-        <span>
-          <i className="lost" />
-          <Trans context="several deals">Lost</Trans>
-        </span>
-      </div>
-      <div className="columns" role="group" aria-label={t`Won and lost`} onPointerLeave={() => setAt(undefined)}>
-        {scale.map((v) => (
-          <span key={v} className="grid-line" style={{ bottom: `calc(24px + (100% - 24px) * ${v / top})` }}>
-            <span className="num">{f.money(v, r.currency, true)}</span>
-          </span>
-        ))}
-        {r.months.map((m, i) => (
-          <div
-            key={m.month}
-            className={at === i ? "column on" : "column"}
-            tabIndex={0}
-            aria-label={`${f.month(m.month)}: ${t({ message: "Won", context: "several deals" })} ${f.money(m.won.value, r.currency, true)}, ${t({ message: "Lost", context: "several deals" })} ${f.money(m.lost.value, r.currency, true)}`}
-            onPointerEnter={() => setAt(i)}
-            onFocus={() => setAt(i)}
-            onBlur={() => setAt(undefined)}
-          >
-            <div className="pair">
-              <i className="won" style={{ height: height(m.won.value) }} />
-              <i className="lost" style={{ height: height(m.lost.value) }} />
-            </div>
-            <span className="muted sm">{f.shortMonth(m.month)}</span>
-          </div>
-        ))}
-        {shown && at !== undefined && (
-          <div className={at > 6 ? "column-tip left" : "column-tip"} style={{ "--at": at } as React.CSSProperties}>
-            <b className="first-up">{f.month(shown.month)}</b>
-            <span>
-              <i className="won" />
-              {f.money(shown.won.value, r.currency, true)} · <Deals n={shown.won.count} />
-            </span>
-            <span>
-              <i className="lost" />
-              {f.money(shown.lost.value, r.currency, true)} · <Deals n={shown.lost.count} />
-            </span>
-          </div>
-        )}
-      </div>
-    </>
+    <Columns
+      label={t`Won and lost`}
+      currency={r.currency}
+      series={[
+        { name: t({ message: "Won", context: "several deals" }), look: "won" },
+        { name: t({ message: "Lost", context: "several deals" }), look: "lost" },
+      ]}
+      months={r.months.map((m) => ({ month: m.month, values: [m.won.value, m.lost.value], note: (i) => <Deals n={i ? m.lost.count : m.won.count} /> }))}
+    />
   );
 }

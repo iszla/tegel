@@ -7,7 +7,10 @@ order: 37
 imports:
   - github.com/iszla/tegel/modules/mail
 wire: |
-  mailer := mail.New(app, db, j{{if .Has "storage"}}, mail.WithAttachments(store.Dir("mail").FS()){{end}})
+  {{- if .Has "storage"}}
+  mailFiles := store.Dir("mail") // what emails attach
+  {{- end}}
+  mailer := mail.New(app, db, j{{if .Has "storage"}}, mail.WithAttachments(mailFiles.FS()){{end}})
   _ = mailer // in a write: mailer.Send(ctx, tx, mail.Message{To: ..., Subject: ..., Text: ...})
 config: |
   mail:

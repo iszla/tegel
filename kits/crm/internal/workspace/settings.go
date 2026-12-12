@@ -2,6 +2,7 @@ package workspace
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"net/mail"
 	"slices"
@@ -30,9 +31,17 @@ type Choices struct {
 }
 
 // Company returns the company of ctx.
-func (w *Workspace) Company(ctx context.Context) (Company, error) {
+func (w *Workspace) Company(ctx context.Context) (Company, error) { return w.CompanyIn(ctx, nil) }
+
+// CompanyIn is Company inside a transaction. There, anything that asks the
+// database by another way than tx can wait for itself.
+func (w *Workspace) CompanyIn(ctx context.Context, tx *sql.Tx) (Company, error) {
 	c := Company{ID: tenant.From(ctx)}
-	err := w.DB.QueryRowContext(ctx, w.q(`SELECT name, language FROM workspace_companies WHERE tenant_id = $1`), c.ID).Scan(&c.Name, &c.Language)
+	row := w.DB.QueryRowContext
+	if tx != nil {
+		row = tx.QueryRowContext
+	}
+	err := row(ctx, w.q(`SELECT name, language FROM workspace_companies WHERE tenant_id = $1`), c.ID).Scan(&c.Name, &c.Language)
 	return c, none(err)
 }
 

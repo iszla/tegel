@@ -412,9 +412,8 @@ msgid "Lost"
 msgstr "Förlorad"
 
 #: src/crm/Deals.tsx:264
-#: src/crm/Reports.tsx:200
-#: src/crm/Reports.tsx:218
-#: src/crm/Reports.tsx:232
+#: src/crm/Reports.tsx:193
+#: src/crm/Reports.tsx:204
 msgctxt "several deals"
 msgid "Lost"
 msgstr "Förlorade"
@@ -448,7 +447,7 @@ msgid "Mine"
 msgstr "Mina"
 
 #: src/crm/Reports.tsx:145
-#: src/crm/Reports.tsx:200
+#: src/crm/Reports.tsx:193
 msgid "Month"
 msgstr "Månad"
 
@@ -519,7 +518,7 @@ msgstr "Inget svar"
 msgid "No date"
 msgstr "Inget datum"
 
-#: src/crm/Reports.tsx:196
+#: src/crm/Reports.tsx:189
 msgid "No deals decided in the last 12 months"
 msgstr "Inga avgjorda affärer de senaste 12 månaderna"
 
@@ -833,7 +832,7 @@ msgstr "Försök igen"
 msgid "Value"
 msgstr "Värde"
 
-#: src/crm/Reports.tsx:200
+#: src/crm/Reports.tsx:193
 msgid "Value lost"
 msgstr "Förlorat värde"
 
@@ -841,7 +840,7 @@ msgstr "Förlorat värde"
 msgid "Value without VAT"
 msgstr "Värde utan moms"
 
-#: src/crm/Reports.tsx:200
+#: src/crm/Reports.tsx:193
 msgid "Value won"
 msgstr "Vunnet värde"
 
@@ -906,9 +905,8 @@ msgid "Won"
 msgstr "Vunnen"
 
 #: src/crm/Deals.tsx:263
-#: src/crm/Reports.tsx:200
-#: src/crm/Reports.tsx:214
-#: src/crm/Reports.tsx:232
+#: src/crm/Reports.tsx:193
+#: src/crm/Reports.tsx:203
 msgctxt "several deals"
 msgid "Won"
 msgstr "Vunna"
@@ -919,7 +917,7 @@ msgid "Won {0}"
 msgstr "Vunnen {0}"
 
 #: src/crm/Reports.tsx:28
-#: src/crm/Reports.tsx:221
+#: src/crm/Reports.tsx:200
 msgid "Won and lost"
 msgstr "Vunnet och förlorat"
 
