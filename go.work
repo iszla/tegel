@@ -22,6 +22,7 @@ use (
 	./modules/db/sqlite
 	./modules/files
 	./modules/httpclient
+	./modules/i18n
 	./modules/images
 	./modules/jobs
 	./modules/keyring
@@ -38,6 +39,7 @@ use (
 	./modules/openapi
 	./modules/ratelimit
 	./modules/redis
+	./modules/se
 	./modules/session
 	./modules/spa
 	./modules/ssr

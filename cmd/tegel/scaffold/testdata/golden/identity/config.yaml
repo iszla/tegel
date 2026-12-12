@@ -53,5 +53,8 @@ openapi:
 # ssr:                     # `task dev` reloads views/ from disk
 #   dev_dir: views
 
+# i18n:
+#   default: en
+
 # spa:
 #   dev_proxy: http://localhost:5173   # during development: proxy to `npm run dev`

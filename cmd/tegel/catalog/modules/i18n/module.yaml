@@ -1,0 +1,14 @@
+id: i18n
+title: Languages
+description: Texts in several languages for mail, documents and public pages, with dates, numbers and amounts.
+path: modules/i18n
+order: 39
+imports:
+  - github.com/iszla/tegel/modules/i18n
+  - "{{.Module}}/locales"
+wire: |
+  tr := i18n.New(app, locales.FS)
+  _ = tr // l := tr.For(ctx); l.T("hello", "Name", name), l.Date(t), l.Money(12500, "SEK")
+config: |
+  # i18n:
+  #   default: en

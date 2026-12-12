@@ -38,6 +38,18 @@ With `tx` nil, `Send` queues at once.
 
 `<service> mail test you@example.com` sends a test message right away and prints the server's error, if any.
 
+## Templates
+
+```go
+tpl, err := mail.ParseTemplates(views) // *.txt and *.html at the top of an fs.FS
+c, err := tpl.Render("sv", "reminder", data)
+msg.Subject, msg.Text, msg.HTML = c.Subject, c.Text, c.HTML
+```
+
+`reminder.txt` holds the text and `{{define "subject"}}…{{end}}`. `reminder.html` is optional. `layout.html`, if there is one, goes around all HTML: it has `{{template "content" .}}`, and the others are written as `{{define "content"}}…{{end}}`.
+
+For several languages, either pass an `i18n` printer in the data and keep one template, or write `reminder.sv.txt` (and `reminder.sv.html`) next to it. A language without its own files gets the plain ones.
+
 ## Configuration (`mail` section)
 
 | Key | Default | |

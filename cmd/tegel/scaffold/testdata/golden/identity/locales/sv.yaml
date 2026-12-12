@@ -1,0 +1,2 @@
+# Texter på svenska. `i18n missing` lists what isn't translated.
+hello: Hej, {{.Name}}!

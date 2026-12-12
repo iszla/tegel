@@ -3,6 +3,8 @@
 ## Unreleased
 
 - **`modules/mail`** (new): email over SMTP, queued in the caller's transaction, retried, and logged per tenant. `tegel new --with mail` adds Mailpit to the development setup.
+- **`modules/i18n`** (new): texts in several languages for mail, documents and public pages, with dates, numbers and amounts. Missing translations show in English; `i18n missing` lists them.
+- **`modules/se`** (new): checks Swedish company and personal numbers, and EU VAT numbers.
 
 ## v0.7.0 — 2026-12-12
 

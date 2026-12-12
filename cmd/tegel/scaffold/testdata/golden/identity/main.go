@@ -10,6 +10,7 @@ import (
 	"github.com/iszla/tegel/modules/auth/local"
 	"github.com/iszla/tegel/modules/auth/totp"
 	"github.com/iszla/tegel/modules/db/sqlite"
+	"github.com/iszla/tegel/modules/i18n"
 	"github.com/iszla/tegel/modules/images"
 	"github.com/iszla/tegel/modules/jobs"
 	"github.com/iszla/tegel/modules/keyring"
@@ -22,6 +23,7 @@ import (
 	"github.com/iszla/tegel/modules/tenant"
 
 	"github.com/acme/gate/internal/hello"
+	"github.com/acme/gate/locales"
 	"github.com/acme/gate/migrations"
 	"github.com/acme/gate/views"
 	"github.com/acme/gate/web"
@@ -61,5 +63,7 @@ func wire(app *core.App, frontend fs.FS) {
 	_ = j // j.Every("cleanup", time.Hour, fn), j.Cron("report", "0 3 * * *", fn)
 	pages := ssr.New(app, views.FS)
 	views.Register(app, pages)
+	tr := i18n.New(app, locales.FS)
+	_ = tr // l := tr.For(ctx); l.T("hello", "Name", name), l.Date(t), l.Money(12500, "SEK")
 	spa.New(app, frontend)
 }
