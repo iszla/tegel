@@ -461,8 +461,10 @@ func (e *env) failUntil(ctx context.Context, sub string, until time.Time) {
 		}
 		n := len(e.attempts(ctx, webhooks.AttemptFilter{Subscription: sub, Limit: 200}))
 		e.now.Store(at.UnixMilli())
+		// An attempt is logged before it disables the subscription, so the
+		// loop may get here just before that: then no more attempts come.
 		eventually(e.t, "another attempt", func() bool {
-			return len(e.attempts(ctx, webhooks.AttemptFilter{Subscription: sub, Limit: 200})) > n
+			return len(e.attempts(ctx, webhooks.AttemptFilter{Subscription: sub, Limit: 200})) > n || !enabled()
 		})
 	}
 	eventually(e.t, "disabled", func() bool { return !enabled() })
