@@ -16,6 +16,9 @@ wire: |
   {{- if .Has "auth-local"}}
   authn.CheckSubjects(users.Active) // disabled and deleted users lose their sessions and tokens
   {{- else if .Has "auth-oidc"}}
-  authn.CheckSubjects(users.Active) // roles gone at the latest sign-in also leave older sessions and tokens
+  authn.CheckSubjects(users.Active) // users disabled or deleted at the provider, and roles they lost there
+  {{- if .Has "auth-tokens"}}
+  users.OnDelete(tokens.RevokeSubject)
+  {{- end}}
   {{- end}}
   _ = authn // r.With(authn.Require(auth.Roles("admin"))).Get(...)

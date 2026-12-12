@@ -20,6 +20,8 @@ The app listens on `:8080` and the management server on `127.0.0.1:9090`. When t
 
 Users sign in with your OpenID provider. Register this service there as a client with redirect URI `http://localhost:8080/auth/callback`, and set `oidc.issuer` and `oidc.client_id` in `config.yaml` and the secret in `TEGEL_OIDC_CLIENT_SECRET`. `go run . users list` shows who has signed in.
 
+Also register `https://<your domain>/auth/backchannel-logout` as back-channel logout URI, if the provider has that setting. Then someone disabled or deleted there loses access here at once. Without it, sessions end after `session.max_lifetime` (24 hours in `config.yaml`).
+
 Over plain HTTP, browsers other than on `localhost` drop the secure session cookie.
 
 ## Deploy

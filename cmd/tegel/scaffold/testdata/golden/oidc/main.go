@@ -38,7 +38,7 @@ func wire(app *core.App, frontend fs.FS) {
 	users := oidc.New(app, oidc.WithSession(sm), oidc.WithUserStore(db)) // JWTs for API clients: add users.Bearer() to auth.New
 	_ = users                                                            // users.Get(ctx, id), users.SearchPeople(ctx, "anna", 10)
 	authn := auth.New(app, auth.Session(sm))
-	authn.CheckSubjects(users.Active) // roles gone at the latest sign-in also leave older sessions and tokens
+	authn.CheckSubjects(users.Active) // users disabled or deleted at the provider, and roles they lost there
 	_ = authn                         // r.With(authn.Require(auth.Roles("admin"))).Get(...)
 	az := authz.New(app, db, authz.WithBootstrapRole("admin"), authz.WithTenants(tenants))
 	_ = az // az.PutRole(ctx, authz.Role{...}); r.With(az.Require("task.edit", scopeFn)); az.Can(ctx, perm, scope)

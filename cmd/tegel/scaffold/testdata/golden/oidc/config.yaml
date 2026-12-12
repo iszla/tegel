@@ -18,12 +18,14 @@ app:
 # tenant:
 #   mode: single           # or host (hosts: {blog.acme.com: acme}) or path (tenants: [acme])
 
-# session:
+session:
+  max_lifetime: 24h   # then the provider is asked again, usually without the user noticing
 #   idle_timeout: 168h
 #   csrf:
 #     trusted_origins: [https://admin.example.com]
 
-# Register https://<your domain>/auth/callback as redirect URI at the provider.
+# Register https://<your domain>/auth/callback as redirect URI at the provider, and
+# https://<your domain>/auth/backchannel-logout as back-channel logout URI.
 oidc:
   issuer: https://login.example.com   # or TEGEL_OIDC_ISSUER
   client_id: portal

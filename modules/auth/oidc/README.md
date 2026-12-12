@@ -32,7 +32,28 @@ Tokens never reach the browser; it only holds the HttpOnly session cookie. This 
 - Provider errors (`?error=access_denied`) and forged or expired `state` give a problem response and never sign anyone in.
 - Keep `session.cookie.same_site` at `lax`. The callback is a redirect from the provider, and browsers leave `strict` cookies off it when the provider is on another site, so every login would fail with "invalid or expired login attempt". The module logs a warning at start when the session cookie is `strict`.
 - Logout is a `POST`, so it is protected by session's CSRF check. A link on another site can't log users out.
-- The session keeps the principal from the login, roles included. Roles removed or users deprovisioned at the provider keep working until the session ends (`session.max_lifetime`, 30 days by default; idle sessions after `idle_timeout`). The module doesn't re-check the provider. Set a shorter `max_lifetime` when revocation at the provider must take effect sooner, or end sessions yourself with `sm.DestroyOwner(ctx, sub, nil)`.
+- The session keeps the principal from the login, roles included, and the module doesn't ask the provider again. Register the back-channel logout URI (below) so changes there take effect at once. Without it, they wait until the session ends (`session.max_lifetime`, 30 days by default; services made with `tegel new` set 24 hours). You can also end sessions yourself with `sm.DestroyOwner(ctx, sub, nil)`.
+
+## Back-channel logout
+
+`POST /auth/backchannel-logout` receives [OpenID Connect Back-Channel Logout](https://openid.net/specs/openid-connect-backchannel-1_0.html) tokens. It is on whenever `WithSession` is used. Register `https://<your domain>/auth/backchannel-logout` at the provider (Keycloak: "Backchannel logout URL", with "session required" off). The provider must be able to reach it.
+
+Every valid logout token ends all of the user's sessions, on all devices. Tokens must have `sub`; one with only `sid` is refused. API tokens aren't sessions, so a plain logout leaves them alone.
+
+A provider can say why, with more members in the token's `events`. They are named after OpenID's RISC and CAEP events, and grind sends them. This needs `WithUserStore` and `a.CheckSubjects(users.Active)`:
+
+| Event (`https://schemas.openid.net/secevent/…`) | Effect |
+|---|---|
+| `risc/event-type/account-disabled` | API tokens are refused until the user is enabled or signs in again |
+| `risc/event-type/account-enabled` | API tokens work again |
+| `risc/event-type/account-purged` | the user is refused for good, and `OnDelete` functions run |
+| `caep/event-type/token-claims-change` | `claims` at `roles_claim` replace the stored roles. Lost roles also leave API tokens; added ones come with the next sign-in |
+
+```go
+users.OnDelete(tokens.RevokeSubject) // delete the API tokens of deleted users
+```
+
+A deleted user's name stays, so what they wrote still shows who wrote it, but `SearchPeople` no longer finds them. If a step fails, the answer is a 500 and the provider should retry. Messages older than the latest one don't change the status or roles. Access tokens the provider issued itself (`Bearer()`) work until they expire.
 
 ## Users
 
@@ -46,7 +67,7 @@ a.CheckSubjects(users.Active)
 
 - Each browser sign-in stores the user's ID (`sub`), username, name, email and roles as the provider gives them then. Someone who has never signed in isn't known.
 - `users` is an `auth.Directory`: `People(ctx, ids)`, `SearchPeople(ctx, q, limit)` (name and username, any case) and `SignInURL()`. `Get` and `Users` return everything stored.
-- `Active` drops the roles missing at the latest sign-in from older sessions and API tokens. Someone removed at the provider keeps an open session until it ends (see above) and their API tokens until you revoke them (`Tokens.RevokeAll`).
+- `Active` refuses users the provider reported as disabled or deleted, and drops roles missing at the latest sign-in or report from sessions and API tokens. Without back-channel logout, someone removed at the provider keeps their API tokens until you revoke them (`Tokens.RevokeAll`).
 - Calling the API with a bearer token doesn't record anyone.
 - `app users list` shows who has signed in and their IDs, e.g. for `app authz grant-owner`.
 
@@ -80,6 +101,7 @@ Discovery runs at start. If the provider is unreachable, the app still starts wi
 | `roles_claim` | `roles` | `WithRolesClaim` |
 | `login_path`, `callback_path`, `logout_path` | `/auth/login`, `/auth/callback`, `/auth/logout` | |
 | `post_logout_redirect_url` | | sent as `post_logout_redirect_uri`; must be registered at the provider |
+| `backchannel_logout`, `backchannel_logout_path` | `true`, `/auth/backchannel-logout` | see [Back-channel logout](#back-channel-logout) |
 | `signing_algs` | provider's discovery list | signature algorithms to accept, e.g. `[ML-DSA-65]`. go-oidc ignores algorithms it doesn't know, ML-DSA-65 among them; list them here to accept them |
 
 Code-only: `WithHTTPClient` (for example with `telemetry.Transport`).

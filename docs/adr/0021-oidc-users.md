@@ -22,4 +22,12 @@ The kits only worked with `auth/local`. With an OpenID provider, a service learn
 ## Consequences
 
 - People who have never signed in can't be assigned or mentioned yet.
-- Removing someone at the provider takes effect here when their session ends. Back-channel logout would close that gap; it isn't built.
+- Removing someone at the provider took effect here only when their session ended.
+
+## Addition, 2026-12-12: back-channel logout
+
+`auth/oidc` receives OpenID Connect Back-Channel Logout tokens, on by default. The standard message only says "end this user's sessions". That isn't enough for API tokens: signing out must not break them, being disabled must block them, and being deleted must remove them. So a provider may add RISC and CAEP events to the same token: disabled, enabled, purged, and changed claims.
+
+- **One token instead of separate security event streams:** every message is a valid logout token, so one sender works with any app, and apps that don't know the extra events still sign the user out.
+- **A role change ends the sessions too.** The next request signs in again with the new roles, usually without a prompt. Changing live sessions in place would only help tegel apps.
+- **24-hour sessions in new services**, for providers that don't send logout tokens. The module's own default stays 30 days, so existing services don't change.

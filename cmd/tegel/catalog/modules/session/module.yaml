@@ -12,7 +12,13 @@ wire: |
   {{if .Has "auth"}}sm := {{end}}session.New(app)
   {{- end}}
 config: |
+  {{if .Has "auth-oidc" -}}
+  session:
+    max_lifetime: 24h   # then the provider is asked again, usually without the user noticing
+  #   idle_timeout: 168h
+  {{- else -}}
   # session:
   #   idle_timeout: 168h
+  {{- end}}
   #   csrf:
   #     trusted_origins: [https://admin.example.com]

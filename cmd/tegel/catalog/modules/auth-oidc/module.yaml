@@ -11,7 +11,8 @@ wire: |
   users := oidc.New(app, oidc.WithSession(sm), oidc.WithUserStore(db)) // JWTs for API clients: add users.Bearer() to auth.New
   _ = users // users.Get(ctx, id), users.SearchPeople(ctx, "anna", 10)
 config: |
-  # Register https://<your domain>/auth/callback as redirect URI at the provider.
+  # Register https://<your domain>/auth/callback as redirect URI at the provider, and
+  # https://<your domain>/auth/backchannel-logout as back-channel logout URI.
   oidc:
     issuer: https://login.example.com   # or TEGEL_OIDC_ISSUER
     client_id: {{.Name}}

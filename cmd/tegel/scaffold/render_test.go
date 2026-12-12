@@ -470,3 +470,20 @@ func TestTaskfileLetsTestcontainersRunOnSELinux(t *testing.T) {
 		}
 	}
 }
+
+// Someone removed at the OpenID provider must not stay signed in for long,
+// nor keep API tokens.
+func TestOpenIDServicesLetGoOfRemovedUsers(t *testing.T) {
+	files := render(t, scaffold.Options{Name: "svc", Module: "example.com/svc", Modules: []string{"sqlite", "auth-oidc", "auth-tokens"}})
+	var cfg struct {
+		Session struct {
+			MaxLifetime string `yaml:"max_lifetime"`
+		}
+	}
+	if err := yaml.Unmarshal(files["config.yaml"], &cfg); err != nil || cfg.Session.MaxLifetime != "24h" {
+		t.Errorf("session %+v, %v", cfg.Session, err)
+	}
+	if !bytes.Contains(files["main.go"], []byte("users.OnDelete(tokens.RevokeSubject)")) {
+		t.Error("deleted users keep their API tokens")
+	}
+}

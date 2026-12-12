@@ -4,9 +4,12 @@ package oidc_test
 
 import (
 	"context"
+	"net/http"
+	"slices"
 	"testing"
 
 	"github.com/iszla/tegel/core"
+	"github.com/iszla/tegel/modules/auth/oidc"
 	"github.com/iszla/tegel/modules/db"
 	"github.com/iszla/tegel/modules/db/postgres"
 	"github.com/iszla/tegel/tegeltest/containers"
@@ -31,5 +34,16 @@ func TestUsersOnPostgres(t *testing.T) {
 	}
 	if all, err := users.Users(ctx); err != nil || len(all) != 1 {
 		t.Fatalf("users: %+v, %v", all, err)
+	}
+
+	tok := a.idp.sign(map[string]any{"aud": "shop", "sub": "u-1", "events": none{
+		evLogout: none{}, evDisabled: none{}, evClaims: none{"claims": none{"realm_access": none{"roles": []string{"editor"}}}},
+	}})
+	b := &bcApp{app: a}
+	if status, _ := b.send(t, tok); status != http.StatusOK {
+		t.Fatalf("back-channel logout: %d", status)
+	}
+	if u, err := users.Get(ctx, "u-1"); err != nil || u.Status != oidc.StatusDisabled || !slices.Equal(u.Roles, []string{"editor"}) {
+		t.Fatalf("%+v %v", u, err)
 	}
 }

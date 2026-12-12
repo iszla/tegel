@@ -44,6 +44,7 @@ type User struct {
 	Name     string
 	Email    string
 	Roles    []string
+	Status   Status
 	// Created is the first sign-in, LastLogin the latest.
 	Created, LastLogin time.Time
 }
@@ -66,7 +67,7 @@ func (o *OIDC) initUsers(app *core.App) {
 	}
 	app.Hook(core.Hook{Name: "oidc.users", Start: func(ctx context.Context) error {
 		return o.db.CheckTables(ctx, "auth/oidc", map[string][]string{
-			"tegel_oidc_users": {"id", "username", "name", "email", "roles", "search", "created_ms", "last_login_ms"},
+			"tegel_oidc_users": {"id", "username", "name", "email", "roles", "search", "created_ms", "last_login_ms", "status", "status_ms"},
 		})
 	}})
 	app.Command(core.Command{Name: "users", Usage: "users list   people who have signed in", WithHooks: true, Run: func(ctx context.Context, args []string) error {
@@ -78,14 +79,15 @@ func (o *OIDC) initUsers(app *core.App) {
 			return err
 		}
 		for _, u := range users {
-			_, _ = fmt.Fprintf(app.Stdout(), "%-24s %-36s %-19s %s\n", u.Username, u.ID, u.LastLogin.Format(time.DateTime), strings.Join(u.Roles, ","))
+			_, _ = fmt.Fprintf(app.Stdout(), "%-24s %-36s %-19s %-8s %s\n", u.Username, u.ID, u.LastLogin.Format(time.DateTime), u.Status, strings.Join(u.Roles, ","))
 		}
 		return nil
 	}})
 }
 
-// record stores the signed-in user.
-func (o *OIDC) record(ctx context.Context, p *auth.Principal) error {
+// record stores the signed-in user. Signing in shows that the user is
+// active, unless the provider said otherwise after issuing the ID token.
+func (o *OIDC) record(ctx context.Context, p *auth.Principal, issued time.Time) error {
 	if o.db == nil {
 		return nil
 	}
@@ -94,24 +96,26 @@ func (o *OIDC) record(ctx context.Context, p *auth.Principal) error {
 		return err
 	}
 	username, now := p.Attrs[UsernameAttr], o.now().UnixMilli()
-	_, err = o.db.ExecContext(ctx, o.q(`INSERT INTO tegel_oidc_users (id, username, name, email, roles, search, created_ms, last_login_ms)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+	_, err = o.db.ExecContext(ctx, o.q(`INSERT INTO tegel_oidc_users (id, username, name, email, roles, search, created_ms, last_login_ms, status, status_ms)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'active', $9)
 ON CONFLICT (id) DO UPDATE SET username = excluded.username, name = excluded.name, email = excluded.email,
-	roles = excluded.roles, search = excluded.search, last_login_ms = excluded.last_login_ms`),
-		p.Subject, username, p.Name, p.Attrs["email"], string(roles), strings.ToLower(p.Name+" "+username), now, now)
+	roles = excluded.roles, search = excluded.search, last_login_ms = excluded.last_login_ms,
+	status = CASE WHEN tegel_oidc_users.status_ms < excluded.status_ms THEN 'active' ELSE tegel_oidc_users.status END,
+	status_ms = CASE WHEN tegel_oidc_users.status_ms < excluded.status_ms THEN excluded.status_ms ELSE tegel_oidc_users.status_ms END`),
+		p.Subject, username, p.Name, p.Attrs["email"], string(roles), strings.ToLower(p.Name+" "+username), now, now, issued.UnixMilli())
 	if err != nil {
 		return fmt.Errorf("recording the user: %w", err)
 	}
 	return nil
 }
 
-const userColumns = `id, username, name, email, roles, created_ms, last_login_ms`
+const userColumns = `id, username, name, email, roles, status, created_ms, last_login_ms`
 
 func scanUser(s interface{ Scan(dest ...any) error }) (User, error) {
 	var u User
 	var roles string
 	var created, last int64
-	if err := s.Scan(&u.ID, &u.Username, &u.Name, &u.Email, &roles, &created, &last); err != nil {
+	if err := s.Scan(&u.ID, &u.Username, &u.Name, &u.Email, &roles, &u.Status, &created, &last); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return User{}, ErrUserNotFound
 		}
@@ -182,9 +186,9 @@ func escapeLike(q string) string {
 }
 
 // SearchPeople finds users whose name or username contains q, for
-// auth.Directory.
+// auth.Directory. Deleted users aren't found.
 func (o *OIDC) SearchPeople(ctx context.Context, q string, limit int) ([]auth.Person, error) {
-	users, err := o.users(ctx, `WHERE search LIKE $1 ESCAPE '\' ORDER BY search, id LIMIT $2`,
+	users, err := o.users(ctx, `WHERE search LIKE $1 ESCAPE '\' AND status <> 'deleted' ORDER BY search, id LIMIT $2`,
 		"%"+escapeLike(strings.ToLower(q))+"%", limit)
 	if err != nil {
 		return nil, err
@@ -199,11 +203,12 @@ func (o *OIDC) SearchPeople(ctx context.Context, q string, limit int) ([]auth.Pe
 // SignInURL is login_path, for auth.Directory.
 func (o *OIDC) SignInURL() string { return o.cfg.LoginPath }
 
-// Active drops the roles a user no longer had at their latest sign-in, so
-// older sessions and API tokens lose them too. It can't tell that a user
-// was removed at the provider: that shows at their next sign-in. Roles in
-// the provider's own access tokens stand, and so do principals it has no
-// record of. Wire it with authn.CheckSubjects(users.Active).
+// Active refuses users the provider has reported as disabled or deleted,
+// and drops the roles a user no longer had at their latest sign-in or in
+// the provider's latest report, so sessions and API tokens lose them too.
+// The provider's own access tokens stand until they expire, and so do
+// principals it has no record of. Wire it with
+// authn.CheckSubjects(users.Active).
 func (o *OIDC) Active(ctx context.Context, p *auth.Principal) error {
 	if o.db == nil || p.Scheme == bearerScheme {
 		return nil
@@ -214,6 +219,9 @@ func (o *OIDC) Active(ctx context.Context, p *auth.Principal) error {
 		return nil
 	case err != nil:
 		return fmt.Errorf("%w: %w", auth.ErrUnavailable, err)
+	}
+	if u.Status != StatusActive {
+		return auth.ErrInvalidCredentials
 	}
 	kept := make([]string, 0, len(p.Roles))
 	for _, r := range p.Roles {

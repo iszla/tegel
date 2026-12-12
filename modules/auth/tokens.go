@@ -201,6 +201,12 @@ func (t *Tokens) RevokeAll(ctx context.Context, subject string) (int, error) {
 	return int(n), err
 }
 
+// RevokeSubject is RevokeAll as a callback, e.g. for auth/oidc's OnDelete.
+func (t *Tokens) RevokeSubject(ctx context.Context, subject string) error {
+	_, err := t.RevokeAll(ctx, subject)
+	return err
+}
+
 // Scheme implements Authenticator.
 func (t *Tokens) Scheme() Scheme {
 	return Scheme{Name: "token", Type: "http", HTTPScheme: "bearer", Challenge: "Bearer", Description: "API token (" + t.prefix + "…)"}

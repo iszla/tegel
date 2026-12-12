@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Back-channel logout** in `modules/auth/oidc`, on by default at `/auth/backchannel-logout`: register that URI at the provider, and signing out, disabling or deleting a user there ends their sessions here at once. Providers that send RISC/CAEP events with it also block API tokens of disabled users and update roles; `OnDelete` runs for deleted ones (`users.OnDelete(tokens.RevokeSubject)`).
+- `modules/auth/oidc`: `User.Status`, shown by `users list`; `SearchPeople` leaves out deleted users. `modules/auth`: `Tokens.RevokeSubject`.
+- **upgrade** `modules/auth/oidc`: migration `V2` (`status`, `status_ms`). Run `tegel migrations` before upgrading, or startup fails the table check.
+- `cmd/tegel`: new services with OpenID Connect sign people in again after 24 hours (`session.max_lifetime`), not 30 days.
 - Fixed: `task test` in a generated service with Postgres failed on SELinux hosts (Fedora, RHEL). In a service already generated, set `TESTCONTAINERS_RYUK_CONTAINER_PRIVILEGED: "true"` under `env:` in its Taskfile.
 
 ## v0.6.1 — 2026-12-12

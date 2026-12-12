@@ -11,6 +11,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -51,6 +52,10 @@ type Config struct {
 	CallbackPath          string `config:"callback_path"`
 	LogoutPath            string `config:"logout_path"`
 	PostLogoutRedirectURL string `config:"post_logout_redirect_url"`
+	// BackchannelLogout serves BackchannelLogoutPath, where the provider
+	// reports that a user's sessions must end.
+	BackchannelLogout     bool   `config:"backchannel_logout"`
+	BackchannelLogoutPath string `config:"backchannel_logout_path"`
 	// SigningAlgs are the token signature algorithms to accept. Empty uses
 	// the provider's discovery list, minus the algorithms go-oidc doesn't
 	// know, such as ML-DSA-65: list those here to accept them.
@@ -65,6 +70,9 @@ func DefaultConfig() Config {
 		LoginPath:    "/auth/login",
 		CallbackPath: "/auth/callback",
 		LogoutPath:   "/auth/logout",
+
+		BackchannelLogout:     true,
+		BackchannelLogoutPath: "/auth/backchannel-logout",
 	}
 }
 
@@ -92,6 +100,7 @@ type OIDC struct {
 	log      *slog.Logger
 	now      func() time.Time
 	db       *db.DB // set by WithUserStore
+	onDelete []func(ctx context.Context, id string) error
 
 	mu       sync.Mutex
 	provider *gooidc.Provider
@@ -154,6 +163,9 @@ func New(app *core.App, opts ...Option) *OIDC {
 			r.Get(o.cfg.LoginPath, o.login)
 			r.Get(o.cfg.CallbackPath, o.callback)
 			r.Post(o.cfg.LogoutPath, o.logout)
+			if o.cfg.BackchannelLogout {
+				r.Post(o.cfg.BackchannelLogoutPath, o.backchannelLogout)
+			}
 		})
 	}
 	return o
@@ -286,25 +298,27 @@ func (o *OIDC) Bearer() auth.Authenticator {
 			return nil, fmt.Errorf("%w: %w", auth.ErrInvalidCredentials, err)
 		}
 		if isIDToken(tok) {
-			return nil, fmt.Errorf("%w: an ID token is not an access token", auth.ErrInvalidCredentials)
+			return nil, fmt.Errorf("%w: an ID or logout token is not an access token", auth.ErrInvalidCredentials)
 		}
 		return o.principal(tok)
 	})
 }
 
 // isIDToken recognises ID tokens by the claims only they carry: nonce,
-// at_hash and c_hash (OpenID Connect Core 2), or Keycloak's typ "ID".
+// at_hash and c_hash (OpenID Connect Core 2), or Keycloak's typ "ID". It
+// also catches back-channel logout tokens, by their event.
 func isIDToken(tok *gooidc.IDToken) bool {
 	var c struct {
-		Nonce  string `json:"nonce"`
-		AtHash string `json:"at_hash"`
-		CHash  string `json:"c_hash"`
-		Typ    string `json:"typ"`
+		Nonce  string                     `json:"nonce"`
+		AtHash string                     `json:"at_hash"`
+		CHash  string                     `json:"c_hash"`
+		Typ    string                     `json:"typ"`
+		Events map[string]json.RawMessage `json:"events"`
 	}
 	if err := tok.Claims(&c); err != nil {
 		return true
 	}
-	return c.Nonce != "" || c.AtHash != "" || c.CHash != "" || strings.EqualFold(c.Typ, "ID")
+	return c.Nonce != "" || c.AtHash != "" || c.CHash != "" || strings.EqualFold(c.Typ, "ID") || isLogoutToken(c.Events)
 }
 
 func (o *OIDC) principal(tok *gooidc.IDToken) (*auth.Principal, error) {
@@ -462,7 +476,7 @@ func (o *OIDC) callback(w http.ResponseWriter, r *http.Request) {
 		o.fail(w, r, err, http.StatusUnauthorized, "invalid ID token")
 		return
 	}
-	if err := o.record(ctx, principal); err != nil {
+	if err := o.record(ctx, principal, id.IssuedAt); err != nil {
 		o.fail(w, r, err, http.StatusInternalServerError, "")
 		return
 	}
