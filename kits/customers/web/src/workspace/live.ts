@@ -15,7 +15,37 @@ let timer = 0;
 let lastId: number | undefined;
 let wanted: number | undefined; // a view is older than what was last heard
 
+// A browser has six connections to an address, without HTTP/2, and a stream
+// keeps one. So a page nobody sees lets go of its own, and hears what it
+// missed when it is seen again: otherwise the seventh tab doesn't load.
+let asleep = false;
+const asleepAfter = 5_000;
+
+function sleep() {
+  asleep = true;
+  window.clearTimeout(timer);
+  source?.close();
+  source = null;
+}
+
+function wake() {
+  window.clearTimeout(sleeping);
+  if (!asleep) return;
+  asleep = false;
+  later();
+}
+
+let sleeping = 0;
+document.addEventListener("visibilitychange", () => {
+  window.clearTimeout(sleeping);
+  if (document.hidden) sleeping = window.setTimeout(sleep, asleepAfter);
+  else wake();
+});
+window.addEventListener("pagehide", sleep); // the browser may keep the page for its back button
+window.addEventListener("pageshow", wake);
+
 function connect() {
+  if (asleep) return;
   const topics = [...new Set([...subs].flatMap((s) => s.topics))].sort();
   if (source && source.readyState !== EventSource.CLOSED && topics.join() === listening.join() && wanted === undefined) return;
   source?.close();

@@ -10,7 +10,7 @@ export type Area = {
   id: string;
   // messages loads the kit's texts: (lang) => import(`./locales/${lang}.po`).
   messages: (lang: string) => Promise<{ messages: Messages }>;
-  // label is a heading over the area's part of the menu.
+  // label is a heading over the area's part of the menu and the settings.
   label?: MessageDescriptor;
   menu?: MenuItem[];
   // Side is shown below the area's menu items, such as a list of projects.

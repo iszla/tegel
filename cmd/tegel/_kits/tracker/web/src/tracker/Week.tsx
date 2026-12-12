@@ -152,112 +152,113 @@ export function Week() {
           <Trans>No project logs time. A project's lead turns it on in the project's settings.</Trans>
         </p>
       ) : (
-        <div className="tbl-wrap">
-          <table className="tbl week-grid" ref={grid}>
-            <thead>
-              <tr>
-                <th>
-                  <Trans>Epic</Trans>
-                </th>
-                {shown.map((d) => (
-                  <th key={d} className="num">
-                    {fmtDay(d)}
+        <>
+          <div className="tbl-wrap">
+            <table className="tbl week-grid" ref={grid}>
+              <thead>
+                <tr>
+                  <th>
+                    <Trans>Epic</Trans>
                   </th>
-                ))}
-                <th className="num">
-                  <Trans>Total</Trans>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, r) => {
-                const [kind, id] = row.split(":");
-                const it = kind === "task" ? tasks.get(id) : undefined;
-                const p = projects.find((x) => x.id === (it?.projectId ?? id));
-                const sum = shown.reduce((n, d) => n + minutes(row, d), 0);
-                return (
-                  <tr key={row}>
-                    <td>
-                      <div className="tcell">
-                        {kind === "task" ? (
-                          <>
-                            <TypeIcon type={it && typeOf.get(it.typeId)} />
-                            <span className="key">{it?.key}</span>
-                            <a className="title" href={it ? peekHref(it.key) : undefined}>
-                              {it?.title ?? "…"}
-                            </a>
-                          </>
-                        ) : (
-                          <>
-                            <span className="proj" style={{ background: projectColour(id) }}>
-                              {p?.key.slice(0, 2)}
-                            </span>
-                            <span className="muted">
-                              <Trans>No epic</Trans>
-                            </span>
-                          </>
-                        )}
-                        <span className="muted" style={{ fontSize: 12 }}>
-                          {p?.name}
-                        </span>
-                      </div>
-                    </td>
-                    {shown.map((d, c) => (
-                      <td key={d} className="num week-cell">
-                        <Cell
-                          value={minutes(row, d)}
-                          cell={`${r}:${c}`}
-                          label={`${kind === "task" ? (it?.key ?? "") : `${p?.name}, ${t`No epic`}`}, ${fmtDay(d)}`}
-                          onSave={(v) => save(row, d, v)}
-                          onMove={(dr, dc) => move(r + dr, c + dc)}
-                        />
+                  {shown.map((d) => (
+                    <th key={d} className="num">
+                      {fmtDay(d)}
+                    </th>
+                  ))}
+                  <th className="num">
+                    <Trans>Total</Trans>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row, r) => {
+                  const [kind, id] = row.split(":");
+                  const it = kind === "task" ? tasks.get(id) : undefined;
+                  const p = projects.find((x) => x.id === (it?.projectId ?? id));
+                  const sum = shown.reduce((n, d) => n + minutes(row, d), 0);
+                  return (
+                    <tr key={row}>
+                      <td>
+                        <div className="tcell">
+                          {kind === "task" ? (
+                            <>
+                              <TypeIcon type={it && typeOf.get(it.typeId)} />
+                              <span className="key">{it?.key}</span>
+                              <a className="title" href={it ? peekHref(it.key) : undefined}>
+                                {it?.title ?? "…"}
+                              </a>
+                            </>
+                          ) : (
+                            <>
+                              <span className="proj" style={{ background: projectColour(id) }}>
+                                {p?.key.slice(0, 2)}
+                              </span>
+                              <span className="muted">
+                                <Trans>No epic</Trans>
+                              </span>
+                            </>
+                          )}
+                          <span className="muted" style={{ fontSize: 12 }}>
+                            {p?.name}
+                          </span>
+                        </div>
                       </td>
-                    ))}
-                    <td className="num">
-                      <b>{formatDuration(sum)}</b>
-                    </td>
-                  </tr>
-                );
-              })}
-              <tr>
-                <td colSpan={shown.length + 2}>
-                  <span className="pick">
-                    <button type="button" className="btn btn-ghost" onClick={() => setAdding(!adding)}>
-                      <Plus className="ic" />
-                      <Trans>Add an epic</Trans>
-                    </button>
-                    {adding && (
-                      <Picker
-                        choices={[]}
-                        load={loadEpics}
-                        onClose={() => setAdding(false)}
-                        onPick={(id) => {
-                          setAdding(false);
-                          if (id) setExtra((x) => [...x, id]);
-                        }}
-                      />
-                    )}
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-            <tfoot>
-              <tr>
-                <td>
-                  <Trans>Total</Trans>
-                </td>
-                {shown.map((d) => (
-                  <td key={d} className="num">
-                    {formatDuration(entries.filter((e) => e.day === d).reduce((n, e) => n + e.minutes, 0))}
+                      {shown.map((d, c) => (
+                        <td key={d} className="num week-cell">
+                          <Cell
+                            value={minutes(row, d)}
+                            cell={`${r}:${c}`}
+                            label={`${kind === "task" ? (it?.key ?? "") : `${p?.name}, ${t`No epic`}`}, ${fmtDay(d)}`}
+                            onSave={(v) => save(row, d, v)}
+                            onMove={(dr, dc) => move(r + dr, c + dc)}
+                          />
+                        </td>
+                      ))}
+                      <td className="num">
+                        <b>{formatDuration(sum)}</b>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td>
+                    <Trans>Total</Trans>
                   </td>
-                ))}
-                <td className="num">
-                  <b>{formatDuration(total)}</b>
-                </td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
+                  {shown.map((d) => (
+                    <td key={d} className="num">
+                      {formatDuration(entries.filter((e) => e.day === d).reduce((n, e) => n + e.minutes, 0))}
+                    </td>
+                  ))}
+                  <td className="num">
+                    <b>{formatDuration(total)}</b>
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          {/* Not in the table, which would cut the menu off. */}
+          <div className="week-add">
+            <span className="pick">
+              <button type="button" className="btn btn-ghost" onClick={() => setAdding(!adding)}>
+                <Plus className="ic" />
+                <Trans>Add an epic</Trans>
+              </button>
+              {adding && (
+                <Picker
+                  choices={[]}
+                  load={loadEpics}
+                  onClose={() => setAdding(false)}
+                  onPick={(id) => {
+                    setAdding(false);
+                    if (id) setExtra((x) => [...x, id]);
+                  }}
+                />
+              )}
+            </span>
+          </div>
+        </>
       )}
       <p className="muted" style={{ fontSize: 12, marginTop: 10 }}>
         <Trans>

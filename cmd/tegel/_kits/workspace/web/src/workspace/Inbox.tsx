@@ -131,7 +131,7 @@ function Notices({ onClose, changed }: { onClose: () => void; changed: () => Pro
             <Icon className="ic" />
             <span>
               <b>{n.title || t`No longer there`}</b>
-              <span className="muted sm">{[kinds[n.kind] && t(kinds[n.kind].label), n.text, n.actor, f.ago(n.at)].filter(Boolean).join(" · ")}</span>
+              <span className="muted sm">{[kinds[n.kind] && t(kinds[n.kind].label), n.text, n.actor, f.ago(n.at).replaceAll(" ", "\u00a0")].filter(Boolean).join(" · ")}</span>
             </span>
           </button>
         );

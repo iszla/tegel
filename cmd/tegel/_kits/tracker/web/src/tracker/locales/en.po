@@ -50,7 +50,7 @@ msgid "{0, plural, one {# point} other {# points}}"
 msgstr "{0, plural, one {# point} other {# points}}"
 
 #. placeholder {0}: selected.size
-#: src/tracker/TaskList.tsx:410
+#: src/tracker/TaskList.tsx:412
 msgid "{0, plural, one {# selected} other {# selected}}"
 msgstr "{0, plural, one {# selected} other {# selected}}"
 
@@ -190,7 +190,7 @@ msgid "<0>{name}</0> through an AI assistant"
 msgstr "<0>{name}</0> through an AI assistant"
 
 #: src/tracker/Settings.tsx:141
-#: src/tracker/Settings.tsx:1069
+#: src/tracker/Settings.tsx:1083
 msgid "2 to 10 letters and digits"
 msgstr "2 to 10 letters and digits"
 
@@ -227,7 +227,7 @@ msgid "A task you can't see"
 msgstr "A task you can't see"
 
 #: src/tracker/Settings.tsx:999
-#: src/tracker/Settings.tsx:1164
+#: src/tracker/Settings.tsx:1178
 msgid "Access"
 msgstr "Access"
 
@@ -291,7 +291,7 @@ msgstr "Add a status"
 msgid "Add a web link"
 msgstr "Add a web link"
 
-#: src/tracker/Week.tsx:227
+#: src/tracker/Week.tsx:246
 msgid "Add an epic"
 msgstr "Add an epic"
 
@@ -303,7 +303,7 @@ msgstr "Add column"
 msgid "Add period"
 msgstr "Add period"
 
-#: src/tracker/Settings.tsx:1194
+#: src/tracker/Settings.tsx:1208
 msgid "Add someone"
 msgstr "Add someone"
 
@@ -338,7 +338,7 @@ msgstr "after {0}"
 msgid "Aging work in progress"
 msgstr "Aging work in progress"
 
-#: src/tracker/Settings.tsx:1239
+#: src/tracker/Settings.tsx:1253
 #: src/tracker/TaskDetail.tsx:782
 msgid "All"
 msgstr "All"
@@ -349,7 +349,7 @@ msgstr "All its tasks, from now on. Reports about the past stay as they are."
 
 #: src/tracker/Reports.tsx:82
 #: src/tracker/Roadmap.tsx:170
-#: src/tracker/TaskList.tsx:284
+#: src/tracker/TaskList.tsx:285
 msgid "All projects"
 msgstr "All projects"
 
@@ -377,15 +377,15 @@ msgstr "An app's webhook was turned off"
 msgid "An owner adds the first period."
 msgstr "An owner adds the first period."
 
-#: src/tracker/TaskList.tsx:546
+#: src/tracker/TaskList.tsx:548
 msgid "Any label"
 msgstr "Any label"
 
-#: src/tracker/TaskList.tsx:304
+#: src/tracker/TaskList.tsx:305
 msgid "Any state"
 msgstr "Any state"
 
-#: src/tracker/TaskList.tsx:294
+#: src/tracker/TaskList.tsx:295
 msgid "Any type"
 msgstr "Any type"
 
@@ -401,10 +401,10 @@ msgstr "Applies to"
 msgid "Apps and webhooks"
 msgstr "Apps and webhooks"
 
-#: src/tracker/Settings.tsx:1083
-#: src/tracker/Settings.tsx:1314
+#: src/tracker/Settings.tsx:1097
+#: src/tracker/Settings.tsx:1328
 #: src/tracker/TaskDetail.tsx:341
-#: src/tracker/TaskList.tsx:456
+#: src/tracker/TaskList.tsx:458
 msgid "Archive"
 msgstr "Archive"
 
@@ -413,7 +413,7 @@ msgstr "Archive"
 msgid "Archive {0} and everything under it?"
 msgstr "Archive {0} and everything under it?"
 
-#: src/tracker/Settings.tsx:1090
+#: src/tracker/Settings.tsx:1104
 msgid "Archive project"
 msgstr "Archive project"
 
@@ -439,15 +439,15 @@ msgstr "as a guide: you can plan more"
 msgid "Ask somebody in charge to create one."
 msgstr "Ask somebody in charge to create one."
 
-#: src/tracker/TaskList.tsx:441
+#: src/tracker/TaskList.tsx:443
 msgid "Assign to"
 msgstr "Assign to"
 
-#: src/tracker/TaskList.tsx:445
+#: src/tracker/TaskList.tsx:447
 msgid "Assigned"
 msgstr "Assigned"
 
-#: src/tracker/TaskList.tsx:314
+#: src/tracker/TaskList.tsx:315
 msgid "Assigned to me"
 msgstr "Assigned to me"
 
@@ -457,7 +457,7 @@ msgstr "Assigned to me"
 #: src/tracker/Reports.tsx:501
 #: src/tracker/TaskDetail.tsx:247
 #: src/tracker/TaskList.tsx:23
-#: src/tracker/TaskList.tsx:434
+#: src/tracker/TaskList.tsx:436
 msgid "Assignee"
 msgstr "Assignee"
 
@@ -500,7 +500,7 @@ msgstr "Blocked"
 #: src/tracker/Home.tsx:121
 #: src/tracker/Planning.tsx:299
 #: src/tracker/TaskDetail.tsx:168
-#: src/tracker/TaskList.tsx:379
+#: src/tracker/TaskList.tsx:381
 msgid "blocked by {0}"
 msgstr "blocked by {0}"
 
@@ -582,7 +582,7 @@ msgstr "Can work"
 #: src/tracker/CreateTask.tsx:213
 #: src/tracker/Settings.tsx:164
 #: src/tracker/Settings.tsx:322
-#: src/tracker/Settings.tsx:1421
+#: src/tracker/Settings.tsx:1435
 #: src/tracker/TaskDetail.tsx:627
 #: src/tracker/TaskDetail.tsx:873
 #: src/tracker/TaskDetail.tsx:943
@@ -607,7 +607,7 @@ msgstr "Change"
 msgid "Change in a task you follow"
 msgstr "Change in a task you follow"
 
-#: src/tracker/Settings.tsx:1076
+#: src/tracker/Settings.tsx:1090
 msgid "Change key"
 msgstr "Change key"
 
@@ -639,7 +639,7 @@ msgstr "Chart"
 msgid "Choose a status"
 msgstr "Choose a status"
 
-#: src/tracker/TaskList.tsx:460
+#: src/tracker/TaskList.tsx:462
 msgid "Clear"
 msgstr "Clear"
 
@@ -668,7 +668,7 @@ msgstr "Close panel, clear"
 
 #: src/tracker/Board.tsx:243
 #: src/tracker/Roadmap.tsx:228
-#: src/tracker/TaskList.tsx:363
+#: src/tracker/TaskList.tsx:365
 msgid "Collapse"
 msgstr "Collapse"
 
@@ -717,7 +717,7 @@ msgstr "Create"
 msgid "Create another"
 msgstr "Create another"
 
-#: src/tracker/Settings.tsx:1418
+#: src/tracker/Settings.tsx:1432
 msgid "Create field"
 msgstr "Create field"
 
@@ -756,7 +756,7 @@ msgstr "CSV, one row per entry"
 msgid "Cumulative flow"
 msgstr "Cumulative flow"
 
-#: src/tracker/Settings.tsx:1242
+#: src/tracker/Settings.tsx:1256
 msgid "Custom fields"
 msgstr "Custom fields"
 
@@ -944,7 +944,7 @@ msgstr "Earlier"
 msgid "Edit"
 msgstr "Edit"
 
-#: src/tracker/TaskList.tsx:409
+#: src/tracker/TaskList.tsx:411
 msgid "Edit tasks"
 msgstr "Edit tasks"
 
@@ -957,7 +957,7 @@ msgid "Elsewhere"
 msgstr "Elsewhere"
 
 #: src/tracker/Reports.tsx:653
-#: src/tracker/Week.tsx:160
+#: src/tracker/Week.tsx:161
 msgid "Epic"
 msgstr "Epic"
 
@@ -976,7 +976,7 @@ msgstr "Estimate in points"
 
 #: src/tracker/Settings.tsx:180
 #: src/tracker/Settings.tsx:997
-#: src/tracker/Settings.tsx:1103
+#: src/tracker/Settings.tsx:1117
 msgid "Estimates"
 msgstr "Estimates"
 
@@ -996,16 +996,16 @@ msgstr "every project"
 msgid "Every task belongs to a project, whose key starts the task's, as in BE-42. Open a project to change its estimates, fields, access and logged time."
 msgstr "Every task belongs to a project, whose key starts the task's, as in BE-42. Open a project to change its estimates, fields, access and logged time."
 
-#: src/tracker/TaskList.tsx:623
+#: src/tracker/TaskList.tsx:625
 msgid "Everyone"
 msgstr "Everyone"
 
 #. placeholder {0}: p.name
-#: src/tracker/TaskList.tsx:618
+#: src/tracker/TaskList.tsx:620
 msgid "Everyone in {0}"
 msgstr "Everyone in {0}"
 
-#: src/tracker/Settings.tsx:1160
+#: src/tracker/Settings.tsx:1174
 msgid "Everyone in the company"
 msgstr "Everyone in the company"
 
@@ -1015,7 +1015,7 @@ msgstr "Everything there is to do (dashed) against what is done. The gap is what
 
 #: src/tracker/Board.tsx:243
 #: src/tracker/Roadmap.tsx:228
-#: src/tracker/TaskList.tsx:363
+#: src/tracker/TaskList.tsx:365
 msgid "Expand"
 msgstr "Expand"
 
@@ -1028,7 +1028,7 @@ msgstr "Failing"
 msgid "Field groups"
 msgstr "Field groups"
 
-#: src/tracker/Settings.tsx:1282
+#: src/tracker/Settings.tsx:1296
 msgid "Field name"
 msgstr "Field name"
 
@@ -1037,11 +1037,11 @@ msgstr "Field name"
 msgid "Fields"
 msgstr "Fields"
 
-#: src/tracker/Settings.tsx:1243
+#: src/tracker/Settings.tsx:1257
 msgid "Fields belong to this project and can be limited to some types of tasks. Fields in a restricted group are only seen by those who may see the group."
 msgstr "Fields belong to this project and can be limited to some types of tasks. Fields in a restricted group are only seen by those who may see the group."
 
-#: src/tracker/TaskList.tsx:281
+#: src/tracker/TaskList.tsx:282
 msgid "Filter by text"
 msgstr "Filter by text"
 
@@ -1050,7 +1050,7 @@ msgstr "Filter by text"
 msgid "Filter the backlog"
 msgstr "Filter the backlog"
 
-#: src/tracker/api.ts:184
+#: src/tracker/api.ts:185
 #: src/tracker/Reports.tsx:359
 #: src/tracker/Reports.tsx:396
 msgid "Finished"
@@ -1095,7 +1095,7 @@ msgid "gave this to {who}"
 msgstr "gave this to {who}"
 
 #: src/tracker/Settings.tsx:996
-#: src/tracker/Settings.tsx:1049
+#: src/tracker/Settings.tsx:1050
 msgid "General"
 msgstr "General"
 
@@ -1111,8 +1111,8 @@ msgstr "Go home"
 msgid "Go to"
 msgstr "Go to"
 
-#: src/tracker/Settings.tsx:1266
-#: src/tracker/Settings.tsx:1397
+#: src/tracker/Settings.tsx:1280
+#: src/tracker/Settings.tsx:1411
 msgid "Group"
 msgstr "Group"
 
@@ -1124,7 +1124,7 @@ msgstr "Group name"
 msgid "Half are done within"
 msgstr "Half are done within"
 
-#: src/tracker/api.ts:183
+#: src/tracker/api.ts:184
 msgid "Held up"
 msgstr "Held up"
 
@@ -1136,7 +1136,7 @@ msgstr "Hide done tasks after"
 msgid "Hide empty fields"
 msgstr "Hide empty fields"
 
-#: src/tracker/Settings.tsx:1085
+#: src/tracker/Settings.tsx:1099
 msgid "Hides the project and its tasks from lists"
 msgstr "Hides the project and its tasks from lists"
 
@@ -1160,7 +1160,7 @@ msgstr "Hours per epic and person. “No epic” is time on work outside any epi
 msgid "How much is in each kind of status over time. An “In progress” band that widens means that work is piling up; a flat “Done” band means that nothing is finished."
 msgstr "How much is in each kind of status over time. An “In progress” band that widens means that work is piling up; a flat “Done” band means that nothing is finished."
 
-#: src/tracker/Settings.tsx:1103
+#: src/tracker/Settings.tsx:1117
 msgid "How tasks here are estimated. A task that moves to a project with another way loses its estimate."
 msgstr "How tasks here are estimated. A task that moves to a project with another way loses its estimate."
 
@@ -1226,7 +1226,7 @@ msgstr "Keep"
 
 #: src/tracker/Settings.tsx:139
 #: src/tracker/Settings.tsx:174
-#: src/tracker/Settings.tsx:1067
+#: src/tracker/Settings.tsx:1081
 msgid "Key"
 msgstr "Key"
 
@@ -1239,13 +1239,13 @@ msgstr "Key, such as BE-12, then Enter"
 msgid "Keyboard shortcuts"
 msgstr "Keyboard shortcuts"
 
-#: src/tracker/Settings.tsx:1260
-#: src/tracker/Settings.tsx:1358
-#: src/tracker/Settings.tsx:1360
+#: src/tracker/Settings.tsx:1274
+#: src/tracker/Settings.tsx:1372
+#: src/tracker/Settings.tsx:1374
 msgid "Kind"
 msgstr "Kind"
 
-#: src/tracker/TaskList.tsx:544
+#: src/tracker/TaskList.tsx:546
 msgid "Label"
 msgstr "Label"
 
@@ -1332,12 +1332,12 @@ msgid "Log time"
 msgstr "Log time"
 
 #. placeholder {0}: project.name
-#: src/tracker/Settings.tsx:1139
+#: src/tracker/Settings.tsx:1153
 msgid "Log time in {0}"
 msgstr "Log time in {0}"
 
 #: src/tracker/Reports.tsx:623
-#: src/tracker/Week.tsx:322
+#: src/tracker/Week.tsx:323
 msgid "Logged"
 msgstr "Logged"
 
@@ -1345,7 +1345,7 @@ msgstr "Logged"
 #: src/tracker/Reports.tsx:600
 #: src/tracker/Reports.tsx:631
 #: src/tracker/Settings.tsx:1000
-#: src/tracker/Settings.tsx:1129
+#: src/tracker/Settings.tsx:1143
 msgid "Logged time"
 msgstr "Logged time"
 
@@ -1353,7 +1353,7 @@ msgstr "Logged time"
 msgid "Lowercase letters, digits and hyphens"
 msgstr "Lowercase letters, digits and hyphens"
 
-#: src/tracker/Settings.tsx:1207
+#: src/tracker/Settings.tsx:1221
 msgid "Make public"
 msgstr "Make public"
 
@@ -1415,7 +1415,7 @@ msgstr "My tasks"
 #: src/tracker/Side.tsx:51
 #: src/tracker/Week.tsx:48
 #: src/tracker/Week.tsx:125
-#: src/tracker/Week.tsx:331
+#: src/tracker/Week.tsx:332
 msgid "My week"
 msgstr "My week"
 
@@ -1423,9 +1423,9 @@ msgstr "My week"
 #: src/tracker/Settings.tsx:133
 #: src/tracker/Settings.tsx:442
 #: src/tracker/Settings.tsx:785
-#: src/tracker/Settings.tsx:1052
-#: src/tracker/Settings.tsx:1257
-#: src/tracker/Settings.tsx:1352
+#: src/tracker/Settings.tsx:1059
+#: src/tracker/Settings.tsx:1271
+#: src/tracker/Settings.tsx:1366
 msgid "Name"
 msgstr "Name"
 
@@ -1436,8 +1436,8 @@ msgstr "Name"
 msgid "Name of {0}"
 msgstr "Name of {0}"
 
-#: src/tracker/TaskList.tsx:608
-#: src/tracker/TaskList.tsx:609
+#: src/tracker/TaskList.tsx:610
+#: src/tracker/TaskList.tsx:611
 msgid "Name of the view"
 msgstr "Name of the view"
 
@@ -1457,7 +1457,7 @@ msgstr "Needs breakdown"
 msgid "New board"
 msgstr "New board"
 
-#: src/tracker/Settings.tsx:1248
+#: src/tracker/Settings.tsx:1262
 msgid "New field"
 msgstr "New field"
 
@@ -1479,19 +1479,19 @@ msgstr "New status"
 msgid "New task"
 msgstr "New task"
 
-#: src/tracker/TaskList.tsx:522
+#: src/tracker/TaskList.tsx:524
 msgid "New task: type a title and press Enter"
 msgstr "New task: type a title and press Enter"
 
-#: src/tracker/TaskList.tsx:508
+#: src/tracker/TaskList.tsx:510
 msgid "New task's project"
 msgstr "New task's project"
 
-#: src/tracker/TaskList.tsx:522
+#: src/tracker/TaskList.tsx:524
 msgid "New task's title"
 msgstr "New task's title"
 
-#: src/tracker/TaskList.tsx:515
+#: src/tracker/TaskList.tsx:517
 msgid "New task's type"
 msgstr "New task's type"
 
@@ -1520,7 +1520,7 @@ msgstr "No apps yet."
 msgid "No boards yet."
 msgstr "No boards yet."
 
-#: src/tracker/Settings.tsx:1322
+#: src/tracker/Settings.tsx:1336
 msgid "No custom fields."
 msgstr "No custom fields."
 
@@ -1529,8 +1529,8 @@ msgid "No description."
 msgstr "No description."
 
 #: src/tracker/Reports.tsx:611
-#: src/tracker/Week.tsx:196
-#: src/tracker/Week.tsx:210
+#: src/tracker/Week.tsx:197
+#: src/tracker/Week.tsx:211
 msgid "No epic"
 msgstr "No epic"
 
@@ -1587,7 +1587,7 @@ msgstr "No rows"
 msgid "No tasks are given to you."
 msgstr "No tasks are given to you."
 
-#: src/tracker/TaskList.tsx:328
+#: src/tracker/TaskList.tsx:330
 msgid "No tasks match these filters."
 msgstr "No tasks match these filters."
 
@@ -1612,7 +1612,7 @@ msgstr "none"
 #: src/tracker/Planning.tsx:537
 #: src/tracker/Planning.tsx:551
 #: src/tracker/Planning.tsx:565
-#: src/tracker/Settings.tsx:1295
+#: src/tracker/Settings.tsx:1309
 #: src/tracker/TaskDetail.tsx:402
 #: src/tracker/TaskDetail.tsx:407
 #: src/tracker/TaskDetail.tsx:429
@@ -1620,7 +1620,7 @@ msgstr "none"
 msgid "None"
 msgstr "None"
 
-#: src/tracker/Settings.tsx:1404
+#: src/tracker/Settings.tsx:1418
 msgid "None (everyone)"
 msgstr "None (everyone)"
 
@@ -1628,11 +1628,11 @@ msgstr "None (everyone)"
 msgid "None picked: every project, private ones too"
 msgstr "None picked: every project, private ones too"
 
-#: src/tracker/Settings.tsx:1383
+#: src/tracker/Settings.tsx:1397
 msgid "None picked: every type"
 msgstr "None picked: every type"
 
-#: src/tracker/api.ts:181
+#: src/tracker/api.ts:182
 msgid "Not started"
 msgstr "Not started"
 
@@ -1664,7 +1664,7 @@ msgstr "nothing to compare with"
 msgid "Nothing to show yet. The roadmap has tasks of the types {planning}."
 msgstr "Nothing to show yet. The roadmap has tasks of the types {planning}."
 
-#: src/tracker/Week.tsx:327
+#: src/tracker/Week.tsx:328
 msgid "Nothing yet"
 msgstr "Nothing yet"
 
@@ -1692,7 +1692,7 @@ msgstr "On tasks"
 msgid "One of several"
 msgstr "One of several"
 
-#: src/tracker/Settings.tsx:1373
+#: src/tracker/Settings.tsx:1387
 msgid "One per line"
 msgstr "One per line"
 
@@ -1700,7 +1700,7 @@ msgstr "One per line"
 msgid "Only a target period"
 msgstr "Only a target period"
 
-#: src/tracker/TaskList.tsx:614
+#: src/tracker/TaskList.tsx:616
 msgid "Only me"
 msgstr "Only me"
 
@@ -1741,17 +1741,17 @@ msgstr "Open task"
 msgid "Open work by how long ago it was started, the oldest first. Old work is often stuck: ask what it needs."
 msgstr "Open work by how long ago it was started, the oldest first. Old work is often stuck: ask what it needs."
 
-#: src/tracker/Settings.tsx:1269
-#: src/tracker/Settings.tsx:1371
+#: src/tracker/Settings.tsx:1283
+#: src/tracker/Settings.tsx:1385
 msgid "Options"
 msgstr "Options"
 
 #. placeholder {0}: f.name
-#: src/tracker/Settings.tsx:1304
+#: src/tracker/Settings.tsx:1318
 msgid "Options of {0}"
 msgstr "Options of {0}"
 
-#: src/tracker/Settings.tsx:1305
+#: src/tracker/Settings.tsx:1319
 msgid "Options, separated by commas"
 msgstr "Options, separated by commas"
 
@@ -1801,7 +1801,7 @@ msgstr "Periods follow each other without gaps. Add one after the last or before
 msgid "Person"
 msgstr "Person"
 
-#: src/tracker/Settings.tsx:1204
+#: src/tracker/Settings.tsx:1218
 msgid "Pick a person"
 msgstr "Pick a person"
 
@@ -1914,7 +1914,7 @@ msgstr "Progress counts the tasks"
 #: src/tracker/Settings.tsx:177
 #: src/tracker/TaskDetail.tsx:279
 #: src/tracker/TaskList.tsx:27
-#: src/tracker/TaskList.tsx:282
+#: src/tracker/TaskList.tsx:283
 msgid "Project"
 msgstr "Project"
 
@@ -1957,7 +1957,7 @@ msgid "relates to"
 msgstr "relates to"
 
 #: src/tracker/Planning.tsx:260
-#: src/tracker/Settings.tsx:1185
+#: src/tracker/Settings.tsx:1199
 msgid "Remove"
 msgstr "Remove"
 
@@ -2023,7 +2023,7 @@ msgstr "Response"
 msgid "Restore"
 msgstr "Restore"
 
-#: src/tracker/Settings.tsx:1090
+#: src/tracker/Settings.tsx:1104
 msgid "Restore project"
 msgstr "Restore project"
 
@@ -2031,7 +2031,7 @@ msgstr "Restore project"
 msgid "restored this"
 msgstr "restored this"
 
-#: src/tracker/Settings.tsx:1409
+#: src/tracker/Settings.tsx:1423
 msgid "restricted"
 msgstr "restricted"
 
@@ -2041,7 +2041,7 @@ msgstr "restricted"
 msgid "Restricted"
 msgstr "Restricted"
 
-#: src/tracker/Settings.tsx:1399
+#: src/tracker/Settings.tsx:1413
 msgid "Restricted groups hide the field"
 msgstr "Restricted groups hide the field"
 
@@ -2061,11 +2061,11 @@ msgid "Role"
 msgstr "Role"
 
 #. placeholder {0}: who(a.subject)
-#: src/tracker/Settings.tsx:1174
+#: src/tracker/Settings.tsx:1188
 msgid "Role of {0}"
 msgstr "Role of {0}"
 
-#: src/tracker/Settings.tsx:1197
+#: src/tracker/Settings.tsx:1211
 msgid "Role to give"
 msgstr "Role to give"
 
@@ -2075,9 +2075,10 @@ msgstr "Role to give"
 msgid "Rows"
 msgstr "Rows"
 
+#: src/tracker/Settings.tsx:1065
 #: src/tracker/TaskDetail.tsx:630
 #: src/tracker/TaskDetail.tsx:876
-#: src/tracker/TaskList.tsx:632
+#: src/tracker/TaskList.tsx:634
 msgid "Save"
 msgstr "Save"
 
@@ -2085,7 +2086,7 @@ msgstr "Save"
 msgid "Save board"
 msgstr "Save board"
 
-#: src/tracker/TaskList.tsx:578
+#: src/tracker/TaskList.tsx:580
 msgid "Save view"
 msgstr "Save view"
 
@@ -2114,12 +2115,12 @@ msgid "Search people"
 msgstr "Search people"
 
 #: src/tracker/CreateTask.tsx:245
-#: src/tracker/TaskList.tsx:335
+#: src/tracker/TaskList.tsx:337
 msgid "Select"
 msgstr "Select"
 
 #. placeholder {0}: x.key
-#: src/tracker/TaskList.tsx:351
+#: src/tracker/TaskList.tsx:353
 msgid "Select {0}"
 msgstr "Select {0}"
 
@@ -2131,7 +2132,7 @@ msgstr "Send a comment"
 msgid "set {what} to {now}"
 msgstr "set {what} to {now}"
 
-#: src/tracker/TaskList.tsx:420
+#: src/tracker/TaskList.tsx:422
 msgid "Set status"
 msgstr "Set status"
 
@@ -2203,7 +2204,7 @@ msgstr "Start of {0}"
 msgid "Start to due date; the fill is progress"
 msgstr "Start to due date; the fill is progress"
 
-#: src/tracker/TaskList.tsx:302
+#: src/tracker/TaskList.tsx:303
 msgid "State"
 msgstr "State"
 
@@ -2213,7 +2214,7 @@ msgstr "State"
 #: src/tracker/Settings.tsx:269
 #: src/tracker/TaskDetail.tsx:232
 #: src/tracker/TaskList.tsx:22
-#: src/tracker/TaskList.tsx:414
+#: src/tracker/TaskList.tsx:416
 msgid "Status"
 msgstr "Status"
 
@@ -2273,7 +2274,7 @@ msgstr "Target: {0}"
 #: src/tracker/Reports.tsx:431
 #: src/tracker/Reports.tsx:501
 #: src/tracker/Roadmap.tsx:220
-#: src/tracker/TaskList.tsx:337
+#: src/tracker/TaskList.tsx:339
 msgid "Task"
 msgstr "Task"
 
@@ -2324,8 +2325,8 @@ msgid "Tasks in statuses with no column of their own"
 msgstr "Tasks in statuses with no column of their own"
 
 #: src/tracker/Settings.tsx:488
-#: src/tracker/Settings.tsx:1286
-#: src/tracker/TaskList.tsx:281
+#: src/tracker/Settings.tsx:1300
+#: src/tracker/TaskList.tsx:282
 msgid "Text"
 msgstr "Text"
 
@@ -2353,7 +2354,7 @@ msgstr "The first 500 tasks"
 msgid "The key may be wrong, or you aren't allowed to see the task."
 msgstr "The key may be wrong, or you aren't allowed to see the task."
 
-#: src/tracker/Settings.tsx:1049
+#: src/tracker/Settings.tsx:1050
 msgid "The key starts the key of every task. If you change it, the old keys still lead to the tasks."
 msgstr "The key starts the key of every task. If you change it, the old keys still lead to the tasks."
 
@@ -2435,15 +2436,15 @@ msgstr "Throughput per week"
 msgid "Time"
 msgstr "Time"
 
-#: src/tracker/Week.tsx:263
+#: src/tracker/Week.tsx:264
 msgid "Time is logged per epic. Go to a cell, type 90m, 1.5h or 1h 30m, and press Enter. Empty a cell to take the time away. “No epic” is for tasks outside any epic."
 msgstr "Time is logged per epic. Go to a cell, type 90m, 1.5h or 1h 30m, and press Enter. Empty a cell to take the time away. “No epic” is for tasks outside any epic."
 
-#: src/tracker/Settings.tsx:1135
+#: src/tracker/Settings.tsx:1149
 msgid "Time logging"
 msgstr "Time logging"
 
-#: src/tracker/Settings.tsx:1130
+#: src/tracker/Settings.tsx:1144
 msgid "Time per person, epic and day. Everyone logs their own in My week, and those who lead the project see all of it in the reports."
 msgstr "Time per person, epic and day. Everyone logs their own in My week, and those who lead the project see all of it in the reports."
 
@@ -2491,13 +2492,13 @@ msgstr "took this out of {old}"
 msgid "Top level"
 msgstr "Top level"
 
-#: src/tracker/TaskList.tsx:317
+#: src/tracker/TaskList.tsx:318
 msgid "Top level only"
 msgstr "Top level only"
 
 #: src/tracker/Reports.tsx:661
-#: src/tracker/Week.tsx:168
-#: src/tracker/Week.tsx:247
+#: src/tracker/Week.tsx:169
+#: src/tracker/Week.tsx:227
 msgid "Total"
 msgstr "Total"
 
@@ -2521,12 +2522,12 @@ msgstr "Turned off, because it failed"
 #: src/tracker/CreateTask.tsx:120
 #: src/tracker/TaskDetail.tsx:268
 #: src/tracker/TaskList.tsx:26
-#: src/tracker/TaskList.tsx:292
+#: src/tracker/TaskList.tsx:293
 msgid "Type"
 msgstr "Type"
 
-#: src/tracker/Settings.tsx:1263
-#: src/tracker/Settings.tsx:1381
+#: src/tracker/Settings.tsx:1277
+#: src/tracker/Settings.tsx:1395
 msgid "Types"
 msgstr "Types"
 
@@ -2534,15 +2535,15 @@ msgstr "Types"
 #: src/tracker/bits.tsx:27
 #: src/tracker/Board.tsx:122
 #: src/tracker/Reports.tsx:491
-#: src/tracker/TaskList.tsx:445
+#: src/tracker/TaskList.tsx:447
 msgid "Unassigned"
 msgstr "Unassigned"
 
-#: src/tracker/api.ts:182
+#: src/tracker/api.ts:183
 msgid "Under way"
 msgstr "Under way"
 
-#: src/tracker/TaskList.tsx:470
+#: src/tracker/TaskList.tsx:472
 msgid "Undo"
 msgstr "Undo"
 
@@ -2613,7 +2614,7 @@ msgstr "What it may do"
 msgid "What was planned when each period started, how much of it was done when it ended, and what was added later and got done. A period under way shows how it stands now."
 msgstr "What was planned when each period started, how much of it was done when it ended, and what was added later and got done. A period under way shows how it stands now."
 
-#: src/tracker/Settings.tsx:1165
+#: src/tracker/Settings.tsx:1179
 msgid "Who can see the tasks, work with them, or lead the project and change these settings. Everyone in the company can work in a public project."
 msgstr "Who can see the tasks, work with them, or lead the project and change these settings. Everyone in the company can work in a public project."
 

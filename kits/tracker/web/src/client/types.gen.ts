@@ -723,6 +723,10 @@ export type TrackerRenameProjectKeyRequest = {
   key: string;
 };
 
+export type TrackerRenameProjectRequest = {
+  name: string;
+};
+
 export type TrackerSetProjectWorklogsRequest = {
   worklogs: boolean;
 };
@@ -2496,6 +2500,33 @@ export type TrackerRenameProjectKeyResponses = {
 };
 
 export type TrackerRenameProjectKeyResponse = TrackerRenameProjectKeyResponses[keyof TrackerRenameProjectKeyResponses];
+
+export type TrackerRenameProjectData = {
+  body: TrackerRenameProjectRequest;
+  path: {
+    ref: string;
+  };
+  query?: never;
+  url: '/api/tracker/projects/{ref}/name';
+};
+
+export type TrackerRenameProjectErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type TrackerRenameProjectError = TrackerRenameProjectErrors[keyof TrackerRenameProjectErrors];
+
+export type TrackerRenameProjectResponses = {
+  /**
+   * OK
+   */
+  200: ProjectDto;
+};
+
+export type TrackerRenameProjectResponse = TrackerRenameProjectResponses[keyof TrackerRenameProjectResponses];
 
 export type TrackerProjectWorklogsData = {
   body?: never;

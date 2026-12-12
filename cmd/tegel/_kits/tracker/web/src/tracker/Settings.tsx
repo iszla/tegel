@@ -1045,14 +1045,28 @@ function General({ project }: { project: Project }) {
   const { reload } = useCatalog();
   const { error, run } = useAction();
   const [key, setKey] = useState(project.key);
+  const [name, setName] = useState(project.name);
   return (
     <Sec title={t`General`} text={t`The key starts the key of every task. If you change it, the old keys still lead to the tasks.`} error={error}>
-      <div className="frow">
-        <span className="fl">
+      <form
+        className="frow"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (await run(() => api.renameProject(project.id, name))) await reload();
+        }}
+      >
+        <label htmlFor="pn">
           <Trans>Name</Trans>
-        </span>
-        <div>{project.name}</div>
-      </div>
+        </label>
+        <div style={{ display: "flex", gap: 8 }}>
+          <input id="pn" className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required style={{ width: 280 }} />
+          {name.trim() !== project.name && (
+            <button type="submit" className="btn btn-primary">
+              <Trans>Save</Trans>
+            </button>
+          )}
+        </div>
+      </form>
       <form
         className="frow"
         onSubmit={async (e) => {

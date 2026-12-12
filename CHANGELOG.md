@@ -6,6 +6,9 @@
 - `modules/auth`: `TokenInfo.Attrs` has what a token was issued with.
 - `modules/se`: payment references (OCR), bankgiro and plusgiro numbers, the VAT on food by date, reference rates and late interest.
 - `workspace` kit: `Post` and `OnPost` hand what should be booked from one kit to another. Form and table styles are shared by all kits.
+- `workspace` kit: pages in background tabs close their live connection and catch up when shown again. Before, a browser without HTTP/2 stopped loading pages after about six open tabs. Settings are grouped under the areas' headings.
+- `tracker` kit: projects can be renamed. Progress bars show again, the planning table fits beside the backlog, and the menu for adding an epic in My week is no longer cut off.
+- `customers` and `crm` kits: their styles no longer change the tracker's pages in services with both (also in v0.9.0). A click anywhere on a row opens it, and the timeline comes last on a customer's page.
 - `cmd/tegel`: new services keep the mail folder in a variable, `mailFiles := store.Dir("mail")`, so kits can share it.
 
 ## v0.9.0 — 2026-12-12

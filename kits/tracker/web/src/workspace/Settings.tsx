@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Trash2, UserPlus } from "lucide-react";
@@ -23,7 +23,12 @@ export function Settings({ section }: { section: string }) {
   ];
   if (me.assists) own.push({ path: "assistants", label: msg`AI assistants`, Section: Assistants });
   if (me.automates) own.push({ path: "automations", label: msg`Automations`, wide: true, Section: Automations });
-  const sections = [...own, ...areas.flatMap((a) => a.settings ?? [])].filter((s) => can(s.perm));
+  // Areas without a heading of their own come first, right after these.
+  const sorted = [...areas.filter((a) => !a.label), ...areas.filter((a) => a.label)];
+  const groups = [{ id: "", label: undefined as Area["label"], settings: own }, ...sorted.map((a) => ({ id: a.id, label: a.label, settings: a.settings ?? [] }))]
+    .map((g) => ({ ...g, settings: g.settings.filter((s) => can(s.perm)) }))
+    .filter((g) => g.settings.length > 0);
+  const sections = groups.flatMap((g) => g.settings);
   const current = sections.find((s) => s.path === section.split("/")[0]) ?? sections[0];
   // On a phone the sections are one long line: show where in it we are.
   const nav = useRef<HTMLElement>(null);
@@ -36,10 +41,15 @@ export function Settings({ section }: { section: string }) {
       <PageHead title={<Trans>Settings</Trans>} />
       <div className="split">
         <nav className="split-nav" ref={nav} aria-label={t`Settings`}>
-          {sections.map((s) => (
-            <a key={s.path} href={link(s.path ? `settings/${s.path}` : "settings")} className={s === current ? "on" : ""} aria-current={s === current ? "page" : undefined}>
-              {t(s.label)}
-            </a>
+          {groups.map((g) => (
+            <Fragment key={g.id}>
+              {g.label && <div className="side-head">{t(g.label)}</div>}
+              {g.settings.map((s) => (
+                <a key={s.path} href={link(s.path ? `settings/${s.path}` : "settings")} className={s === current ? "on" : ""} aria-current={s === current ? "page" : undefined}>
+                  {t(s.label)}
+                </a>
+              ))}
+            </Fragment>
           ))}
         </nav>
         <div className={current.wide ? "wide-section" : "narrow"}>

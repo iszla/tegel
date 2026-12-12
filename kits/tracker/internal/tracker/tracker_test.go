@@ -261,6 +261,18 @@ func TestProjectKeysAreReservedForever(t *testing.T) {
 		t.Fatalf("taking another project's old key: %v", err)
 	}
 	e.must(e.tr.RenameProjectKey(e.as("olle"), be.ID, "BE")) // its own old key
+	e.must(e.tr.RenameProject(e.as("olle"), be.ID, " The back end "))
+	if p, err := e.tr.Project(e.as("anna"), "BE"); err != nil || p.Name != "The back end" {
+		t.Fatalf("%+v %v", p, err)
+	}
+	for _, name := range []string{" ", strings.Repeat("x", 101)} {
+		if err := e.tr.RenameProject(e.as("olle"), be.ID, name); !errors.Is(err, tracker.ErrInvalid) {
+			t.Fatalf("%q: %v", name, err)
+		}
+	}
+	if err := e.tr.RenameProject(e.as("anna"), be.ID, "Mine"); !errors.Is(err, tracker.ErrForbidden) {
+		t.Fatalf("%v", err)
+	}
 	if err := e.tr.RenameProjectKey(e.as("anna"), be.ID, "X1"); !errors.Is(err, tracker.ErrForbidden) {
 		t.Fatalf("member renames: %v", err)
 	}

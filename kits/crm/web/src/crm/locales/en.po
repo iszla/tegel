@@ -252,7 +252,7 @@ msgstr "Deal stages"
 #: src/crm/Customer.tsx:76
 #: src/crm/Deals.tsx:22
 #: src/crm/index.ts:31
-#: src/crm/index.ts:62
+#: src/crm/index.ts:63
 #: src/crm/Reports.tsx:116
 #: src/crm/Reports.tsx:145
 #: src/crm/Reports.tsx:175
@@ -353,11 +353,11 @@ msgstr "File"
 msgid "Follow up"
 msgstr "Follow up"
 
-#: src/crm/index.ts:64
+#: src/crm/index.ts:65
 msgid "Follow-up due"
 msgstr "Follow-up due"
 
-#: src/crm/index.ts:63
+#: src/crm/index.ts:64
 msgid "Follow-up given to you"
 msgstr "Follow-up given to you"
 
@@ -394,7 +394,7 @@ msgstr "Language"
 msgid "Language of the templates: {0}."
 msgstr "Language of the templates: {0}."
 
-#: src/crm/index.ts:58
+#: src/crm/index.ts:59
 msgid "Last contact"
 msgstr "Last contact"
 
@@ -480,7 +480,7 @@ msgstr "My follow-ups"
 msgid "Name"
 msgstr "Name"
 
-#: src/crm/Customer.tsx:134
+#: src/crm/Customer.tsx:140
 msgid "Never"
 msgstr "Never"
 
@@ -595,7 +595,7 @@ msgid "Open again"
 msgstr "Open again"
 
 #: src/crm/Home.tsx:18
-#: src/crm/index.ts:57
+#: src/crm/index.ts:58
 msgid "Open deals"
 msgstr "Open deals"
 
@@ -798,7 +798,7 @@ msgstr "The webhook's secret"
 msgid "These are filled in: {0} with the first name of who it is to, {1} and {2}."
 msgstr "These are filled in: {0} with the first name of who it is to, {1} and {2}."
 
-#: src/crm/Customer.tsx:110
+#: src/crm/Customer.tsx:119
 #: src/crm/DealPanel.tsx:203
 msgid "Timeline"
 msgstr "Timeline"

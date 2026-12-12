@@ -414,6 +414,25 @@ func (t *Tracker) registerAPI(api *openapi.API) {
 			return &projectOut{Body: projectDTO(p)}, err
 		}))
 
+	huma.Register(api, op("trackerRenameProject", http.MethodPut, "/projects/{ref}/name", "Change what a project is called"),
+		handle(t, func(ctx context.Context, in *struct {
+			Ref  string `path:"ref"`
+			Body struct {
+				Name string `json:"name"`
+			}
+		},
+		) (*projectOut, error) {
+			p, err := t.Project(ctx, in.Ref)
+			if err != nil {
+				return nil, err
+			}
+			if err := t.RenameProject(ctx, p.ID, in.Body.Name); err != nil {
+				return nil, err
+			}
+			p, err = t.Project(ctx, p.ID)
+			return &projectOut{Body: projectDTO(p)}, err
+		}))
+
 	huma.Register(api, op("trackerRenameProjectKey", http.MethodPut, "/projects/{ref}/key", "Change a project's key; old keys keep working"),
 		handle(t, func(ctx context.Context, in *struct {
 			Ref  string `path:"ref"`

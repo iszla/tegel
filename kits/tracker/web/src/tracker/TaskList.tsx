@@ -277,53 +277,55 @@ export function TaskList() {
           </span>
         </div>
       </div>
-      <div className="toolbar">
-        <input type="search" className="chip-search" placeholder={t`Filter by text`} value={chips.q} onChange={(e) => set({ q: e.target.value })} aria-label={t`Text`} />
-        <select className="chip" value={chips.project} onChange={(e) => set({ project: e.target.value })} aria-label={t`Project`}>
-          <option value="">
-            <Trans>All projects</Trans>
-          </option>
-          {projects.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.key} · {p.name}
+      {projects.length > 0 && (
+        <div className="toolbar">
+          <input type="search" className="chip-search" placeholder={t`Filter by text`} value={chips.q} onChange={(e) => set({ q: e.target.value })} aria-label={t`Text`} />
+          <select className="chip" value={chips.project} onChange={(e) => set({ project: e.target.value })} aria-label={t`Project`}>
+            <option value="">
+              <Trans>All projects</Trans>
             </option>
-          ))}
-        </select>
-        <select className="chip" value={chips.type} onChange={(e) => set({ type: e.target.value })} aria-label={t`Type`}>
-          <option value="">
-            <Trans>Any type</Trans>
-          </option>
-          {types.map((x) => (
-            <option key={x.id} value={x.id}>
-              {x.name}
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.key} · {p.name}
+              </option>
+            ))}
+          </select>
+          <select className="chip" value={chips.type} onChange={(e) => set({ type: e.target.value })} aria-label={t`Type`}>
+            <option value="">
+              <Trans>Any type</Trans>
             </option>
-          ))}
-        </select>
-        <select className="chip" value={chips.category} onChange={(e) => set({ category: e.target.value })} aria-label={t`State`}>
-          <option value="">
-            <Trans>Any state</Trans>
-          </option>
-          {(Object.keys(categoryLabel) as Category[]).map((c) => (
-            <option key={c} value={c}>
-              {t(categoryLabel[c])}
+            {types.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.name}
+              </option>
+            ))}
+          </select>
+          <select className="chip" value={chips.category} onChange={(e) => set({ category: e.target.value })} aria-label={t`State`}>
+            <option value="">
+              <Trans>Any state</Trans>
             </option>
-          ))}
-        </select>
-        <LabelChip value={chips.label} onChange={(label) => set({ label })} />
-        <button type="button" className={chips.mine ? "chip on" : "chip"} aria-pressed={chips.mine} onClick={() => set({ mine: !chips.mine })}>
-          <Trans>Assigned to me</Trans>
-        </button>
-        <button type="button" className={chips.top ? "chip on" : "chip"} aria-pressed={chips.top} onClick={() => set({ top: !chips.top })}>
-          <Trans>Top level only</Trans>
-        </button>
-      </div>
+            {(Object.keys(categoryLabel) as Category[]).map((c) => (
+              <option key={c} value={c}>
+                {t(categoryLabel[c])}
+              </option>
+            ))}
+          </select>
+          <LabelChip value={chips.label} onChange={(label) => set({ label })} />
+          <button type="button" className={chips.mine ? "chip on" : "chip"} aria-pressed={chips.mine} onClick={() => set({ mine: !chips.mine })}>
+            <Trans>Assigned to me</Trans>
+          </button>
+          <button type="button" className={chips.top ? "chip on" : "chip"} aria-pressed={chips.top} onClick={() => set({ top: !chips.top })}>
+            <Trans>Top level only</Trans>
+          </button>
+        </div>
+      )}
       <QuickCreate defaultProject={chips.project} onCreated={() => setReload((n) => n + 1)} />
       {error && (
         <p role="alert" className="form-error">
           {error}
         </p>
       )}
-      {tasks !== null && rows.length === 0 ? (
+      {projects.length === 0 ? null : tasks !== null && rows.length === 0 ? (
         <div className="tbl-wrap empty">
           <Trans>No tasks match these filters.</Trans>
         </div>

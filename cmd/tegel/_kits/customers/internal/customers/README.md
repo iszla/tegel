@@ -57,4 +57,4 @@ Every kit that stores something about a customer must call `Hold`.
 
 Automations: records about a customer say so with `About: []string{customers.Subject}` and have `customer_id` among their values. What can be done to customers then works for them too.
 
-In React, `CustomerPick` is a field for choosing a customer. Kits add to the customers' screens with slots: `customer.actions` (buttons), `customer.main` (sections of the page) and `customers.column` (columns of the list).
+In React, `CustomerPick` is a field for choosing a customer. Kits add to the customers' screens with slots: `customer.actions` (buttons), `customer.main` (sections of the page), `customer.end` (what goes on and on, such as a timeline) and `customers.column` (columns of the list).

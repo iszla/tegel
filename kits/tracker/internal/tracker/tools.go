@@ -598,6 +598,9 @@ func (n *names) valueName(field, v string) string {
 		return n.projectKey(v)
 	case field == "period":
 		return n.periodName(v)
+	case field == "link":
+		kind, _, _ := strings.Cut(v, ":")
+		return kind
 	case len(v) > 300:
 		return strings.ToValidUTF8(v[:300], "") + "…"
 	}

@@ -1875,6 +1875,18 @@
         ],
         "type": "object"
       },
+      "TrackerRenameProjectRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
       "TrackerSetProjectWorklogsRequest": {
         "additionalProperties": false,
         "properties": {
@@ -4908,6 +4920,57 @@
           }
         },
         "summary": "Change a project's key; old keys keep working",
+        "tags": [
+          "tracker"
+        ]
+      }
+    },
+    "/api/tracker/projects/{ref}/name": {
+      "put": {
+        "operationId": "trackerRenameProject",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackerRenameProjectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change what a project is called",
         "tags": [
           "tracker"
         ]

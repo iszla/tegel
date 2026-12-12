@@ -1,5 +1,5 @@
 /* What only the customers kit needs; the rest is the workspace's. */
-@scope (.ws) {
+@scope (.ws) to (.own-styles) {
   .with-icon { display: flex; align-items: flex-start; gap: 14px; }
   .with-icon .page-head { flex: 1; min-width: 0; }
   .notice + .record { margin-top: 24px; }

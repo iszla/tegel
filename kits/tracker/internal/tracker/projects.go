@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/iszla/tegel/modules/authz"
 	"github.com/iszla/tegel/modules/tenant"
@@ -47,8 +48,8 @@ func (t *Tracker) CreateProject(ctx context.Context, np NewProject) (Project, er
 	if !projectKey.MatchString(np.Key) {
 		return Project{}, refuse("key")
 	}
-	if np.Name == "" {
-		return Project{}, refuse("name", "Max", 100)
+	if err := checkProjectName(np.Name); err != nil {
+		return Project{}, err
 	}
 	if err := t.can(ctx, t.db, PermCreateProject, authz.All); err != nil {
 		return Project{}, err
@@ -110,6 +111,35 @@ ON CONFLICT (tenant_id, key) DO NOTHING`), tenantID, key, projectID)
 		return conflict("key_taken", "Key", key)
 	}
 	return nil
+}
+
+func checkProjectName(name string) error {
+	const most = 100
+	if name == "" || utf8.RuneCountInString(name) > most {
+		return refuse("name", "Max", most)
+	}
+	return nil
+}
+
+// RenameProject changes what a project is called. The caller has to lead it.
+func (t *Tracker) RenameProject(ctx context.Context, projectID, name string) error {
+	name = strings.TrimSpace(name)
+	if err := checkProjectName(name); err != nil {
+		return err
+	}
+	if err := t.can(ctx, t.db, PermManage, projectScope(projectID)); err != nil {
+		return err
+	}
+	return t.tx(ctx, func(tx *sql.Tx, tenantID string) error {
+		res, err := tx.ExecContext(ctx, t.q(`UPDATE tracker_projects SET name = $1 WHERE tenant_id = $2 AND id = $3`), name, tenantID, projectID)
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return ErrNotFound
+		}
+		return nil
+	})
 }
 
 // RenameProjectKey changes a project's key. The old key stays reserved and

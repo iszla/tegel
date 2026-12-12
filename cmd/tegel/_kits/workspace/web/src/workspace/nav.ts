@@ -1,3 +1,4 @@
+import type * as React from "react";
 import { useMemo, useSyncExternalStore } from "react";
 
 // The workspace runs at /app, or at /<tenant>/app in tenant path mode,
@@ -77,3 +78,16 @@ export function onLinkClick(e: React.MouseEvent) {
   e.preventDefault();
   go(a.pathname.slice(BASE.length + 1) + a.search);
 }
+
+// opensRow makes a whole table row a target for the mouse: a click anywhere
+// in it follows the row's own link (.row-link), which is what the keyboard
+// and screen readers use. Links, buttons and fields in the row, and marking
+// text, work as usual.
+export const opensRow = {
+  className: "click",
+  onClick: (e: React.MouseEvent<HTMLTableRowElement>) => {
+    if ((e.target as HTMLElement).closest("a, button, input, select, label") || window.getSelection()?.toString()) return;
+    const { ctrlKey, metaKey, shiftKey } = e;
+    e.currentTarget.querySelector(".row-link")?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey, metaKey, shiftKey }));
+  },
+};

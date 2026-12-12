@@ -91,6 +91,7 @@ export const api = {
   sizes: () => unwrap(sdk.trackerSizes()),
   putSize: (id: string, value: number) => unwrap(sdk.trackerPutSize({ path: { id }, body: { value } })),
   deleteSize: (id: string) => unwrap(sdk.trackerDeleteSize({ path: { id } })),
+  renameProject: (ref: string, name: string) => unwrap(sdk.trackerRenameProject({ path: { ref }, body: { name } })),
   renameProjectKey: (ref: string, key: string) => unwrap(sdk.trackerRenameProjectKey({ path: { ref }, body: { key } })),
   apps: () => unwrap(sdk.trackerApps()).then((l) => l ?? []),
   appEvents: () => unwrap(sdk.trackerAppEvents()).then((l) => l ?? []),

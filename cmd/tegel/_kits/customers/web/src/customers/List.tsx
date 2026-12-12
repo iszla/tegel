@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Building2, Download, Plus, Upload, User } from "lucide-react";
-import { Avatar, Choice, Empty, Failure, link, MemberSelect, PageHead, useFormat, useLoad, useMembers, useQuery, useSlot, useWorkspace } from "../workspace";
+import { Avatar, Choice, Empty, Failure, link, MemberSelect, opensRow, PageHead, useFormat, useLoad, useMembers, useQuery, useSlot, useWorkspace } from "../workspace";
 import { api, exportUrl, PAGE, type Filter } from "./api";
 import { CustomerDialog } from "./CustomerForm";
 
@@ -120,7 +120,7 @@ export function List() {
             </thead>
             <tbody>
               {data.customers.map((c) => (
-                <tr key={c.id}>
+                <tr key={c.id} {...opensRow}>
                   <td>
                     <a className="row-link" href={link(`customers/${c.id}`)}>
                       <span className="ci">{c.kind === "person" ? <User className="ic" /> : <Building2 className="ic" />}</span>
@@ -194,5 +194,7 @@ function Find({ value, onChange }: { value: string; onChange: (q: string) => voi
     const wait = window.setTimeout(() => onChange(text.trim()), 250);
     return () => window.clearTimeout(wait);
   });
-  return <input type="search" className="input find-in" placeholder={t`Name, number, email…`} aria-label={t`Find customers`} value={text} onChange={(e) => setText(e.target.value)} />;
+  return (
+    <input type="search" className="input find-in" placeholder={t`Name, number, email…`} aria-label={t`Find customers`} value={text} onChange={(e) => setText(e.target.value)} />
+  );
 }

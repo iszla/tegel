@@ -77,8 +77,9 @@ body:has(> * > .ws) { margin: 0; }
   .split-nav { display: flex; gap: 2px; overflow-x: auto; }
   .split-nav a { flex: none; min-height: 34px; display: flex; align-items: center; padding: 0 10px; border-radius: var(--r); color: var(--ink-2); }
   .split-nav a:hover { background: var(--surface-2); }
+  .split-nav .side-head { display: none; }
   .split-nav a.on { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
-  @media (min-width: 900px) { .split { grid-template-columns: 200px minmax(0, 1fr); gap: 32px; } .split-nav { flex-direction: column; } }
+  @media (min-width: 900px) { .split { grid-template-columns: 200px minmax(0, 1fr); gap: 32px; } .split-nav { flex-direction: column; } .split-nav .side-head { display: block; padding: 14px 10px 4px; } }
   .section { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
   .section-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
   .section-head .actions { margin-left: auto; }
@@ -120,6 +121,7 @@ body:has(> * > .ws) { margin: 0; }
   .tbl th:first-child, .tbl td:first-child { padding-left: 4px; }
   .tbl .r { text-align: right; }
   .tbl tbody tr:hover { background: var(--surface-2); }
+  .tbl tbody tr.click { cursor: pointer; }
   .content .tbl a.row-link { display: flex; align-items: center; gap: 10px; min-height: 36px; font-weight: 500; }
   .pages { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: var(--muted); font-size: 13px; }
   .pages span { margin-right: auto; }
@@ -163,6 +165,7 @@ body:has(> * > .ws) { margin: 0; }
   .menu.left { left: 0; }
   .menu a, .menu button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 4px 8px; border: 0; background: none; border-radius: var(--r); text-align: left; cursor: pointer; font-weight: 500; }
   .menu a:hover, .menu button:hover { background: var(--surface-2); }
+  .menu a:not([class]) { color: inherit; }
   .menu .ic { color: var(--icon); }
   .menu .end { margin-left: auto; }
   .menu.notices { width: min(380px, calc(100vw - 24px)); max-height: 70dvh; overflow: auto; }
@@ -323,7 +326,8 @@ body:has(> * > .ws) { margin: 0; }
   @media (max-width: 699px) {
     .columns { padding-left: 0; }
     .grid-line { left: 0; }
-    .grid-line > span { right: auto; left: 0; transform: translateY(-100%); }
+    .grid-line > span { right: auto; left: 0; z-index: 1; padding-right: 4px; border-radius: var(--r-sm); background: var(--surface); pointer-events: none; transform: translateY(-100%); }
+    .tbl .tag { height: auto; min-height: 20px; white-space: normal; }
     .grid-line:first-child > span { display: none; }
     .column-tip { --w: calc(100% / 12); left: calc(var(--w) * (var(--at) + 1)); }
     .column:nth-of-type(even) > span { visibility: hidden; }
@@ -342,6 +346,9 @@ body:has(> * > .ws) { margin: 0; }
   .picked span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pick { position: relative; width: 100%; }
   .pick-list { margin-top: 4px; padding: 4px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); box-shadow: var(--shadow); }
+  /* Over what comes after it, except in a dialog, which would cut it off. */
+  .pick-list { position: absolute; z-index: 30; inset: 100% 0 auto; max-height: 300px; overflow-y: auto; }
+  .dialog .pick-list { position: static; max-height: none; }
   .pick-list > div { display: flex; align-items: center; min-height: 34px; padding: 0 8px; border-radius: var(--r-sm); cursor: pointer; }
   .pick-list > .on { background: var(--accent-soft); }
   .grow {
@@ -607,6 +614,6 @@ body:has(> * > .ws) { margin: 0; }
 
   /* A key or an address to copy. */
   .copied { display: flex; gap: 8px; align-items: flex-start; }
-  .copied .input { font-family: ui-monospace, "Cascadia Mono", Menlo, monospace; font-size: 13px; }
+  .copied .input { flex: 1; min-width: 0; width: 100%; font-family: ui-monospace, "Cascadia Mono", Menlo, monospace; font-size: 13px; }
   .copied textarea { resize: none; overflow-wrap: anywhere; word-break: break-all; }
 }

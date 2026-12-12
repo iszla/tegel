@@ -3,7 +3,7 @@ import { msg } from "@lingui/core/macro";
 import { CalendarCheck, ChartNoAxesColumn, Handshake, Mail, SquareKanban, StickyNote, UserRound } from "lucide-react";
 import { useLive, useLoad, type Area } from "../workspace";
 import { api, forgetSetup, TOPIC } from "./api";
-import { Actions, LastContact, Main, OpenValue } from "./Customer";
+import { Actions, History, LastContact, Main, OpenValue } from "./Customer";
 import { DealDialog } from "./DealForm";
 import { Deals } from "./Deals";
 import { FollowUpDialog, FollowUps } from "./FollowUps";
@@ -54,6 +54,7 @@ export const crm: Area = {
   slots: [
     { name: "customer.actions", perm: "crm.edit", Part: Actions },
     { name: "customer.main", perm: "crm.view", Part: Main },
+    { name: "customer.end", perm: "crm.view", Part: History },
     { name: "customers.column", perm: "crm.view", label: msg`Open deals`, Part: OpenValue },
     { name: "customers.column", perm: "crm.view", label: msg`Last contact`, Part: LastContact },
   ],

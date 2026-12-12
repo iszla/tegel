@@ -315,9 +315,9 @@ function PlanBody({ plan, period, reload }: { plan: Plan; period: Period; reload
                         )}
                       </td>
                       <td>
-                        <span className="status">
+                        <span className="status" title={statusOf.get(x.statusId)?.name}>
                           <span className={`st ${statusIcon(x.category)}`} />
-                          {statusOf.get(x.statusId)?.name}
+                          <span className="status-name">{statusOf.get(x.statusId)?.name}</span>
                         </span>
                       </td>
                       <td style={{ width: 40 }}>

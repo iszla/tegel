@@ -104,17 +104,23 @@ export function Main({ customer: c }: { customer: Customer }) {
           </div>
         )}
       </section>
-      <section>
-        <div className="block-head">
-          <h2>
-            <Trans>Timeline</Trans>
-          </h2>
-        </div>
-        <Timeline customer={c} />
-      </section>
       {adding === "deal" && <DealDialog customer={c} onClose={close} onSaved={() => void reload()} />}
       {adding === "follow" && <FollowUpDialog customer={c} onClose={close} onSaved={() => void reload()} />}
     </>
+  );
+}
+
+// History is last on the page: it has no end.
+export function History({ customer: c }: { customer: Customer }) {
+  return (
+    <section>
+      <div className="block-head">
+        <h2>
+          <Trans>Timeline</Trans>
+        </h2>
+      </div>
+      <Timeline customer={c} />
+    </section>
   );
 }
 

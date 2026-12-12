@@ -81,6 +81,7 @@ export function CustomerPage({ params }: { params: Record<string, string> }) {
       <div className="record">
         <div>
           <Slot name="customer.main" props={{ customer: c }} />
+          <Slot name="customer.end" props={{ customer: c }} />
         </div>
         <aside className="record-side">
           <Details customer={c} />
