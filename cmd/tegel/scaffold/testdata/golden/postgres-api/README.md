@@ -12,6 +12,8 @@ task run         # http://localhost:8080 (API docs at /docs)
 task test
 ```
 
+The tests start PostgreSQL in Docker. Running `go test` directly on an SELinux host (Fedora, RHEL) needs `TESTCONTAINERS_RYUK_CONTAINER_PRIVILEGED=true`, which the Taskfile sets.
+
 After `git init`, run `task hooks` once. Every push then runs `task verify`, which builds the way a clean clone does: without a `go.work` and without local `replace` directives, so a missing `require` or unreleased tegel code fails before it leaves your machine.
 
 Health: `curl localhost:9090/health/ready`.

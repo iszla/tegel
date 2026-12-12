@@ -454,3 +454,19 @@ func TestComposeFilesAreValid(t *testing.T) {
 		}
 	}
 }
+
+// Without it testcontainers' cleanup container can't reach Docker on SELinux
+// hosts (Fedora, RHEL), and no test that needs PostgreSQL runs.
+func TestTaskfileLetsTestcontainersRunOnSELinux(t *testing.T) {
+	for _, with := range [][]string{{"postgres"}, {"sqlite"}} {
+		files := render(t, scaffold.Options{Name: "svc", Module: "example.com/svc", Modules: with})
+		var doc struct{ Env map[string]string }
+		if err := yaml.Unmarshal(files["Taskfile.yml"], &doc); err != nil {
+			t.Fatal(err)
+		}
+		usesContainers := bytes.Contains(files["main_test.go"], []byte("containers."))
+		if got := doc.Env["TESTCONTAINERS_RYUK_CONTAINER_PRIVILEGED"] == "true"; got != usesContainers {
+			t.Errorf("%v: privileged cleanup container = %v, tests use containers = %v", with, got, usesContainers)
+		}
+	}
+}

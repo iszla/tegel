@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: `task test` in a generated service with Postgres failed on SELinux hosts (Fedora, RHEL). In a service already generated, set `TESTCONTAINERS_RYUK_CONTAINER_PRIVILEGED: "true"` under `env:` in its Taskfile.
+
 ## v0.6.1 — 2026-12-12
 
 - Fixed: `tegel new` wrote a `compose.yaml` Docker refuses for services with a keyring and OpenID Connect or Postgres. In a service already generated, move `secrets: [keyring]` below the last line of `environment`.

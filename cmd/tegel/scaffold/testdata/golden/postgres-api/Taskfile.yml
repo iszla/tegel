@@ -1,6 +1,10 @@
 # https://taskfile.dev — `task --list` shows everything. CI runs `task ci`.
 version: "3"
 
+env:
+  # Lets testcontainers' cleanup container reach Docker on SELinux hosts.
+  TESTCONTAINERS_RYUK_CONTAINER_PRIVILEGED: "true"
+
 tasks:
   default:
     cmds: [task --list]
