@@ -6,6 +6,7 @@
 - **SQL** must run on SQLite and Postgres: `$n` placeholders through `c.q()`, in argument order, each used once. Run the integration tests after SQL changes.
 - **Inside a transaction, use only `tx`.** SQLite has one writer, so a write through `c.db` there waits for itself.
 - **Every write** publishes on `Topic` for open screens and queues its webhook event in the same transaction. A new kind of change needs both, and a row in the README's event table.
+- **A new event or action for automations** goes into `automations.go`, with its label in `locales/*.yaml`, its icon in `actions` in `web/src/crm/index.ts` and a case in `automate()` in the tests. Values at the event are read through `tx`; `Load` reads them again for texts.
 - **Everything about a customer** must be in what `cust.Hold` registers: a new table with a `customer_id` goes into the export and the erasure.
 - **Money** is whole öre (the currency's smallest unit) in an `int64`, never a float. Never add up different currencies.
 - **Dates without a time** (due, closing) are `2026-12-31` strings in the company's time zone (`c.today()`); times are Unix milliseconds. Tests set the clock with `WithClock`.

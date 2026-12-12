@@ -6,7 +6,7 @@ The companies and people a business deals with, in the workspace at `/app/custom
 
 | | |
 |---|---|
-| `internal/customers/` | Go: types, permissions and what other kits use (`customers.go`), storage and search (`store.go`), checks (`check.go`), own fields (`fields.go`), CSV (`csv.go`), taking out and erasing a person's data (`privacy.go`), the API (`api.go`), texts (`locales/`) |
+| `internal/customers/` | Go: types, permissions and what other kits use (`customers.go`), storage and search (`store.go`), checks (`check.go`), own fields (`fields.go`), CSV (`csv.go`), taking out and erasing a person's data (`privacy.go`), automations (`automations.go`), the API (`api.go`), texts (`locales/`) |
 | `migrations/V<n>__customers_init.sql` | the tables, numbered after this service's migrations |
 | `web/src/customers/` | the screens (React): list, customer page, form, import, own fields, texts (`locales/*.po`) |
 
@@ -17,6 +17,7 @@ The companies and people a business deals with, in the workspace at `/app/custom
 - **Duplicates** are warned about, never refused: same number, email or name.
 - **Two people changing the same customer:** the second is told to reload, so nobody's change is lost.
 - **Archiving** hides a customer from lists and searches. Nothing is deleted.
+- **Automations** can wait for a customer that is added or imported, and tag one. An import has an event of its own, so that a rule that welcomes new customers doesn't write to everybody in the file.
 - **Import** reads CSV with commas, semicolons or tabs, in UTF-8 or Excel's older encoding, up to 10,000 rows. Rows with problems and duplicates are listed and left out; the rest are added together or not at all.
 - **Export** opens in a spreadsheet and can be imported again. Cells a spreadsheet would run as a formula start with `'`. It holds the first contact person of each customer.
 
@@ -48,6 +49,8 @@ cust.Hold(customers.Records{
 
 Every kit that stores something about a customer must call `Hold`.
 
-`cust.OnChange(fn)` runs `fn` in the transaction of every change to a customer, and `cust.Names(ctx, ids)` gives many names at once.
+`cust.OnChange(fn)` runs `fn` in the transaction of every change to a customer, and `cust.Names(ctx, ids)` gives many names at once. `cust.In(ctx, tx, id)` reads a customer through your transaction.
+
+Automations: records about a customer say so with `About: []string{customers.Subject}` and have `customer_id` among their values. What can be done to customers then works for them too.
 
 In React, `CustomerPick` is a field for choosing a customer. Kits add to the customers' screens with slots: `customer.actions` (buttons), `customer.main` (sections of the page) and `customers.column` (columns of the list).

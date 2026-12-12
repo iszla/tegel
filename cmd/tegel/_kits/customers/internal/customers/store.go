@@ -231,7 +231,12 @@ func (c *Customers) Create(ctx context.Context, x Customer) (string, error) {
 			return "", err
 		}
 	}
-	err = c.db.Tx(ctx, func(tx *sql.Tx) error { return c.insert(ctx, tx, &x) })
+	err = c.db.Tx(ctx, func(tx *sql.Tx) error {
+		if err := c.insert(ctx, tx, &x); err != nil {
+			return err
+		}
+		return c.raise(ctx, tx, eventCreated, x)
+	})
 	return x.ID, err
 }
 

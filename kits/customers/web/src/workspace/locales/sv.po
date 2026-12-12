@@ -32,7 +32,7 @@ msgstr "Redovisning"
 msgid "Add"
 msgstr "Lägg till"
 
-#: src/workspace/Automations.tsx:468
+#: src/workspace/Automations.tsx:472
 msgid "Add a condition"
 msgstr "Lägg till villkor"
 
@@ -45,11 +45,11 @@ msgstr "Lägg till en medlem"
 msgid "All automations"
 msgstr "Alla automatiseringar"
 
-#: src/workspace/Automations.tsx:473
+#: src/workspace/Automations.tsx:477
 msgid "All of them must match."
 msgstr "Alla måste stämma."
 
-#: src/workspace/Automations.tsx:459
+#: src/workspace/Automations.tsx:463
 msgid "Always"
 msgstr "Alltid"
 
@@ -73,12 +73,12 @@ msgstr "Automatisering"
 
 #: src/workspace/Automations.tsx:36
 #: src/workspace/Automations.tsx:37
-#: src/workspace/Automations.tsx:396
+#: src/workspace/Automations.tsx:400
 #: src/workspace/Settings.tsx:19
 msgid "Automations"
 msgstr "Automatiseringar"
 
-#: src/workspace/Automations.tsx:510
+#: src/workspace/Automations.tsx:514
 #: src/workspace/ui.tsx:152
 msgid "Cancel"
 msgstr "Avbryt"
@@ -87,7 +87,7 @@ msgstr "Avbryt"
 msgid "Choose a person from the list."
 msgstr "Välj en person i listan."
 
-#: src/workspace/Automations.tsx:639
+#: src/workspace/Automations.tsx:643
 msgid "Choose…"
 msgstr "Välj…"
 
@@ -99,7 +99,7 @@ msgstr "Stäng"
 msgid "Close menu"
 msgstr "Stäng menyn"
 
-#: src/workspace/Automations.tsx:608
+#: src/workspace/Automations.tsx:612
 msgid "Comparison"
 msgstr "Jämförelse"
 
@@ -115,11 +115,11 @@ msgstr "Fortsätt till inloggningen"
 msgid "Dark"
 msgstr "Mörkt"
 
-#: src/workspace/Automations.tsx:578
+#: src/workspace/Automations.tsx:582
 msgid "days"
 msgstr "dagar"
 
-#: src/workspace/Automations.tsx:498
+#: src/workspace/Automations.tsx:502
 msgid "Do one more thing"
 msgstr "Gör en sak till"
 
@@ -143,11 +143,11 @@ msgstr "Misslyckades senast"
 msgid "Failed last time: {failed}"
 msgstr "Misslyckades senast: {failed}"
 
-#: src/workspace/Automations.tsx:600
+#: src/workspace/Automations.tsx:604
 msgid "Field"
 msgstr "Fält"
 
-#: src/workspace/Automations.tsx:570
+#: src/workspace/Automations.tsx:574
 msgid "For a while"
 msgstr "En stund"
 
@@ -202,19 +202,19 @@ msgstr "Hej, {name}"
 msgid "Home"
 msgstr "Hem"
 
-#: src/workspace/Automations.tsx:577
+#: src/workspace/Automations.tsx:581
 msgid "hours"
 msgstr "timmar"
 
-#: src/workspace/Automations.tsx:574
+#: src/workspace/Automations.tsx:578
 msgid "How long"
 msgstr "Hur länge"
 
-#: src/workspace/Automations.tsx:454
+#: src/workspace/Automations.tsx:458
 msgid "If"
 msgstr "Om"
 
-#: src/workspace/Automations.tsx:736
+#: src/workspace/Automations.tsx:740
 msgid "Insert"
 msgstr "Infoga"
 
@@ -250,7 +250,7 @@ msgstr "är över"
 msgid "is under"
 msgstr "är under"
 
-#: src/workspace/Automations.tsx:520
+#: src/workspace/Automations.tsx:524
 msgid "It can do what you are allowed to do, and runs in your name until somebody else saves it."
 msgstr "Den får göra det du får göra, och körs i ditt namn tills någon annan sparar den."
 
@@ -296,12 +296,12 @@ msgstr "Medlemmar"
 msgid "Menu"
 msgstr "Meny"
 
-#: src/workspace/Automations.tsx:576
+#: src/workspace/Automations.tsx:580
 msgid "minutes"
 msgstr "minuter"
 
-#: src/workspace/Automations.tsx:431
-#: src/workspace/Automations.tsx:431
+#: src/workspace/Automations.tsx:435
+#: src/workspace/Automations.tsx:435
 #: src/workspace/Settings.tsx:121
 #: src/workspace/Settings.tsx:263
 msgid "Name"
@@ -311,14 +311,14 @@ msgstr "Namn"
 msgid "Never run"
 msgstr "Aldrig körd"
 
-#: src/workspace/Automations.tsx:41
 #: src/workspace/Shell.tsx:85
 #: src/workspace/Shell.tsx:90
 msgid "New"
 msgstr "Nytt"
 
+#: src/workspace/Automations.tsx:41
 #: src/workspace/Automations.tsx:60
-#: src/workspace/Automations.tsx:396
+#: src/workspace/Automations.tsx:400
 msgid "New automation"
 msgstr "Ny automatisering"
 
@@ -327,8 +327,8 @@ msgid "No automations yet"
 msgstr "Inga automatiseringar än"
 
 #: src/workspace/Automations.tsx:246
-#: src/workspace/Automations.tsx:640
-#: src/workspace/Automations.tsx:684
+#: src/workspace/Automations.tsx:644
+#: src/workspace/Automations.tsx:688
 #: src/workspace/Inbox.tsx:86
 msgid "No longer there"
 msgstr "Finns inte längre"
@@ -338,7 +338,7 @@ msgstr "Finns inte längre"
 msgid "No role"
 msgstr "Ingen roll"
 
-#: src/workspace/Automations.tsx:569
+#: src/workspace/Automations.tsx:573
 msgid "No, at once"
 msgstr "Nej, direkt"
 
@@ -410,9 +410,9 @@ msgstr "Personer"
 msgid "Ran {0}"
 msgstr "Kördes {0}"
 
-#: src/workspace/Automations.tsx:515
-#: src/workspace/Automations.tsx:528
-#: src/workspace/Automations.tsx:692
+#: src/workspace/Automations.tsx:519
+#: src/workspace/Automations.tsx:532
+#: src/workspace/Automations.tsx:696
 #: src/workspace/Settings.tsx:214
 msgid "Remove"
 msgstr "Ta bort"
@@ -424,12 +424,12 @@ msgstr "Ta bort {0}"
 
 #. placeholder {0}: removing.name
 #. placeholder {0}: saved.name
-#: src/workspace/Automations.tsx:527
+#: src/workspace/Automations.tsx:531
 #: src/workspace/Settings.tsx:213
 msgid "Remove {0}?"
 msgstr "Ta bort {0}?"
 
-#: src/workspace/Automations.tsx:620
+#: src/workspace/Automations.tsx:624
 msgid "Remove the condition"
 msgstr "Ta bort villkoret"
 
@@ -456,23 +456,23 @@ msgstr "Körs {0} kl. {1}, om det fortfarande stämmer"
 msgid "Same as the system"
 msgstr "Samma som systemet"
 
-#: src/workspace/Automations.tsx:507
+#: src/workspace/Automations.tsx:511
 #: src/workspace/Settings.tsx:136
 #: src/workspace/ui.tsx:149
 msgid "Save"
 msgstr "Spara"
 
-#: src/workspace/Automations.tsx:507
+#: src/workspace/Automations.tsx:511
 msgid "Save and turn on"
 msgstr "Spara och slå på"
 
-#: src/workspace/Automations.tsx:415
+#: src/workspace/Automations.tsx:419
 #: src/workspace/Settings.tsx:65
 #: src/workspace/Settings.tsx:111
 msgid "Saved"
 msgstr "Sparat"
 
-#: src/workspace/Automations.tsx:415
+#: src/workspace/Automations.tsx:419
 msgid "Saved, but still off"
 msgstr "Sparad, men fortfarande av"
 
@@ -558,7 +558,7 @@ msgstr "Automatiseringen stängdes av"
 msgid "The company's"
 msgstr "Företagets"
 
-#: src/workspace/Automations.tsx:585
+#: src/workspace/Automations.tsx:589
 msgid "The conditions are checked again afterwards. If the same thing happens again meanwhile, the wait starts over."
 msgstr "Villkoren kontrolleras igen efteråt. Händer samma sak igen under tiden börjar väntan om."
 
@@ -582,7 +582,7 @@ msgstr "Servern svarade inte"
 msgid "The service can't do this any more"
 msgstr "Tjänsten kan inte göra det här längre"
 
-#: src/workspace/Automations.tsx:481
+#: src/workspace/Automations.tsx:485
 msgid "Then"
 msgstr "Sedan"
 
@@ -602,7 +602,7 @@ msgstr "Försök igen"
 msgid "Undo"
 msgstr "Ångra"
 
-#: src/workspace/Automations.tsx:575
+#: src/workspace/Automations.tsx:579
 msgid "Unit"
 msgstr "Enhet"
 
@@ -610,12 +610,12 @@ msgstr "Enhet"
 msgid "Username"
 msgstr "Användarnamn"
 
-#: src/workspace/Automations.tsx:617
+#: src/workspace/Automations.tsx:621
 msgid "Value"
 msgstr "Värde"
 
-#: src/workspace/Automations.tsx:556
-#: src/workspace/Automations.tsx:562
+#: src/workspace/Automations.tsx:560
+#: src/workspace/Automations.tsx:566
 msgid "Wait"
 msgstr "Vänta"
 
@@ -623,7 +623,7 @@ msgstr "Vänta"
 msgid "Waiting"
 msgstr "Väntar"
 
-#: src/workspace/Automations.tsx:536
+#: src/workspace/Automations.tsx:540
 msgid "What is waiting is cancelled. What it has done stays."
 msgstr "Det som väntar avbryts. Det den har gjort finns kvar."
 
@@ -635,12 +635,12 @@ msgstr "Det som den gällde finns inte längre"
 msgid "What the automations do is shown here."
 msgstr "Här visas vad automatiseringarna gör."
 
-#: src/workspace/Automations.tsx:683
+#: src/workspace/Automations.tsx:687
 msgid "What to do"
 msgstr "Vad som ska göras"
 
-#: src/workspace/Automations.tsx:434
-#: src/workspace/Automations.tsx:437
+#: src/workspace/Automations.tsx:438
+#: src/workspace/Automations.tsx:441
 msgid "When"
 msgstr "När"
 

@@ -163,7 +163,7 @@ msgid "Company number"
 msgstr "Company number"
 
 #: src/customers/CustomerPage.tsx:199
-#: src/customers/index.ts:31
+#: src/customers/index.ts:32
 msgid "Contact people"
 msgstr "Contact people"
 
@@ -201,7 +201,7 @@ msgstr "Customer fields"
 
 #: src/customers/CustomerPick.tsx:82
 #: src/customers/index.ts:21
-#: src/customers/index.ts:30
+#: src/customers/index.ts:31
 #: src/customers/List.tsx:33
 msgid "Customers"
 msgstr "Customers"

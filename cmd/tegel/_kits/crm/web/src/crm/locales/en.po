@@ -45,67 +45,67 @@ msgstr "{0}–{1} of {2}"
 msgid "{n, plural, one {# deal} other {# deals}}"
 msgstr "{n, plural, one {# deal} other {# deals}}"
 
-#: src/crm/Timeline.tsx:202
+#: src/crm/Timeline.tsx:203
 msgid "{name} added files"
 msgstr "{name} added files"
 
-#: src/crm/Timeline.tsx:221
+#: src/crm/Timeline.tsx:222
 msgid "{name} added the customer"
 msgstr "{name} added the customer"
 
-#: src/crm/Timeline.tsx:207
+#: src/crm/Timeline.tsx:208
 msgid "{name} added the deal {deal}"
 msgstr "{name} added the deal {deal}"
 
-#: src/crm/Timeline.tsx:223
+#: src/crm/Timeline.tsx:224
 msgid "{name} archived the customer"
 msgstr "{name} archived the customer"
 
-#: src/crm/Timeline.tsx:225
+#: src/crm/Timeline.tsx:226
 msgid "{name} brought the customer back"
 msgstr "{name} brought the customer back"
 
-#: src/crm/Timeline.tsx:200
+#: src/crm/Timeline.tsx:201
 msgid "{name} called"
 msgstr "{name} called"
 
 #. placeholder {0}: money(from)
 #. placeholder {1}: money(to)
-#: src/crm/Timeline.tsx:219
+#: src/crm/Timeline.tsx:220
 msgid "{name} changed the value of {deal} from {0} to {1}"
 msgstr "{name} changed the value of {deal} from {0} to {1}"
 
-#: src/crm/Timeline.tsx:209
+#: src/crm/Timeline.tsx:210
 msgid "{name} deleted the deal {deal}"
 msgstr "{name} deleted the deal {deal}"
 
 #. placeholder {0}: e.data.to
-#: src/crm/Timeline.tsx:203
+#: src/crm/Timeline.tsx:204
 msgid "{name} emailed {0}"
 msgstr "{name} emailed {0}"
 
-#: src/crm/Timeline.tsx:201
+#: src/crm/Timeline.tsx:202
 msgid "{name} had a meeting"
 msgstr "{name} had a meeting"
 
 #. placeholder {0}: reason(e.data.reason)
-#: src/crm/Timeline.tsx:217
+#: src/crm/Timeline.tsx:218
 msgid "{name} lost {deal}: {0}"
 msgstr "{name} lost {deal}: {0}"
 
-#: src/crm/Timeline.tsx:211
+#: src/crm/Timeline.tsx:212
 msgid "{name} moved {deal} from {from} to {to}"
 msgstr "{name} moved {deal} from {from} to {to}"
 
-#: src/crm/Timeline.tsx:213
+#: src/crm/Timeline.tsx:214
 msgid "{name} opened {deal} again, in {to}"
 msgstr "{name} opened {deal} again, in {to}"
 
-#: src/crm/Timeline.tsx:215
+#: src/crm/Timeline.tsx:216
 msgid "{name} won {deal}"
 msgstr "{name} won {deal}"
 
-#: src/crm/Timeline.tsx:199
+#: src/crm/Timeline.tsx:200
 msgid "{name} wrote"
 msgstr "{name} wrote"
 
@@ -166,7 +166,7 @@ msgstr "Call"
 
 #: src/crm/DealPanel.tsx:133
 #: src/crm/FollowUps.tsx:105
-#: src/crm/Timeline.tsx:302
+#: src/crm/Timeline.tsx:303
 msgid "Change"
 msgstr "Change"
 
@@ -183,7 +183,7 @@ msgstr "Change deal"
 msgid "Change follow-up"
 msgstr "Change follow-up"
 
-#: src/crm/Timeline.tsx:313
+#: src/crm/Timeline.tsx:314
 msgid "Change text"
 msgstr "Change text"
 
@@ -252,7 +252,7 @@ msgstr "Deal stages"
 #: src/crm/Customer.tsx:76
 #: src/crm/Deals.tsx:22
 #: src/crm/index.ts:31
-#: src/crm/index.ts:61
+#: src/crm/index.ts:62
 #: src/crm/Reports.tsx:116
 #: src/crm/Reports.tsx:145
 #: src/crm/Reports.tsx:175
@@ -267,8 +267,8 @@ msgstr "Deals closing this month"
 #: src/crm/DealPanel.tsx:138
 #: src/crm/DealPanel.tsx:224
 #: src/crm/FollowUps.tsx:120
-#: src/crm/Timeline.tsx:307
-#: src/crm/Timeline.tsx:327
+#: src/crm/Timeline.tsx:308
+#: src/crm/Timeline.tsx:328
 msgid "Delete"
 msgstr "Delete"
 
@@ -277,7 +277,7 @@ msgstr "Delete"
 msgid "Delete {0}?"
 msgstr "Delete {0}?"
 
-#: src/crm/Timeline.tsx:326
+#: src/crm/Timeline.tsx:327
 msgid "Delete this from the timeline?"
 msgstr "Delete this from the timeline?"
 
@@ -353,11 +353,11 @@ msgstr "File"
 msgid "Follow up"
 msgstr "Follow up"
 
-#: src/crm/index.ts:63
+#: src/crm/index.ts:64
 msgid "Follow-up due"
 msgstr "Follow-up due"
 
-#: src/crm/index.ts:62
+#: src/crm/index.ts:63
 msgid "Follow-up given to you"
 msgstr "Follow-up given to you"
 
@@ -377,11 +377,11 @@ msgstr "In a month"
 msgid "In a week"
 msgstr "In a week"
 
-#: src/crm/Timeline.tsx:288
+#: src/crm/Timeline.tsx:289
 msgid "It couldn't be sent."
 msgstr "It couldn't be sent."
 
-#: src/crm/Timeline.tsx:334
+#: src/crm/Timeline.tsx:335
 msgid "It is gone for good, with any files."
 msgstr "It is gone for good, with any files."
 
@@ -453,7 +453,7 @@ msgid "Month"
 msgstr "Month"
 
 #: src/crm/DealPanel.tsx:135
-#: src/crm/Timeline.tsx:298
+#: src/crm/Timeline.tsx:299
 msgid "More"
 msgstr "More"
 
@@ -582,7 +582,7 @@ msgstr "Nothing to follow up."
 msgid "Number of deals lost in the last 12 months."
 msgstr "Number of deals lost in the last 12 months."
 
-#: src/crm/Timeline.tsx:283
+#: src/crm/Timeline.tsx:284
 msgid "On its way"
 msgstr "On its way"
 
@@ -705,7 +705,7 @@ msgstr "Show as"
 msgid "Show more"
 msgstr "Show more"
 
-#: src/crm/Timeline.tsx:227
+#: src/crm/Timeline.tsx:228
 msgid "something changed"
 msgstr "something changed"
 
@@ -747,13 +747,17 @@ msgstr "Template"
 
 #: src/crm/Email.tsx:80
 #: src/crm/Settings.tsx:164
-#: src/crm/Timeline.tsx:320
+#: src/crm/Timeline.tsx:321
 msgid "Text"
 msgstr "Text"
 
 #: src/crm/Settings.tsx:113
 msgid "Texts to start from when you email a customer, in the customer's language."
 msgstr "Texts to start from when you email a customer, in the customer's language."
+
+#: src/crm/Timeline.tsx:197
+msgid "The automation <0>{automation}</0>"
+msgstr "The automation <0>{automation}</0>"
 
 #: src/crm/Settings.tsx:43
 msgid "The columns of the board. The probability is used for expected income. A stage with open deals can't be removed."
@@ -767,7 +771,7 @@ msgstr "The currency must be three letters, such as SEK."
 msgid "The deal is gone for good. Its follow-ups and timeline stay with the customer. If you didn't get it, mark it as lost instead."
 msgstr "The deal is gone for good. Its follow-ups and timeline stay with the customer. If you didn't get it, mark it as lost instead."
 
-#: src/crm/Timeline.tsx:334
+#: src/crm/Timeline.tsx:335
 msgid "The email stays sent. Only the trace of it here is deleted."
 msgstr "The email stays sent. Only the trace of it here is deleted."
 
@@ -817,7 +821,7 @@ msgstr "Today"
 msgid "Tomorrow"
 msgstr "Tomorrow"
 
-#: src/crm/Timeline.tsx:291
+#: src/crm/Timeline.tsx:292
 msgid "Try again"
 msgstr "Try again"
 

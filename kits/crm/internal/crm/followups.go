@@ -234,6 +234,9 @@ func (c *CRM) DeleteFollowUp(ctx context.Context, id string) error {
 }
 
 func (c *CRM) tellFollowUp(ctx context.Context, tx *sql.Tx, f FollowUp, event string) error {
+	if err := c.raiseFollowUp(ctx, tx, event, f); err != nil {
+		return err
+	}
 	return c.tell(ctx, tx, "followup.changed", f.ID, event, map[string]any{"id": f.ID, "customer": f.Customer, "deal": f.Deal, "what": f.What, "due": f.Due, "person": f.Person})
 }
 
@@ -320,6 +323,9 @@ func (c *CRM) remind(ctx context.Context, person string, due []FollowUp) error {
 				return err
 			} else if n == 0 {
 				continue // done or moved a moment ago
+			}
+			if err := c.raiseFollowUp(ctx, tx, "followup.due", f); err != nil {
+				return err
 			}
 			if err := c.inbox.Notify(ctx, tx, inbox.Notification{Recipients: []string{person}, Kind: kindDue, Ref: "followup:" + f.ID, Perm: PermView, Scope: authz.All}); err != nil {
 				return err

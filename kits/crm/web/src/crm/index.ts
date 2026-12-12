@@ -1,6 +1,6 @@
 // The CRM kit's part of the workspace.
 import { msg } from "@lingui/core/macro";
-import { CalendarCheck, ChartNoAxesColumn, Handshake } from "lucide-react";
+import { CalendarCheck, ChartNoAxesColumn, Handshake, Mail, SquareKanban, StickyNote, UserRound } from "lucide-react";
 import { useLive, useLoad, type Area } from "../workspace";
 import { api, forgetSetup, TOPIC } from "./api";
 import { Actions, LastContact, Main, OpenValue } from "./Customer";
@@ -57,6 +57,7 @@ export const crm: Area = {
     { name: "customers.column", perm: "crm.view", label: msg`Open deals`, Part: OpenValue },
     { name: "customers.column", perm: "crm.view", label: msg`Last contact`, Part: LastContact },
   ],
+  actions: { "crm.followup": CalendarCheck, "crm.email": Mail, "crm.note": StickyNote, "crm.move": SquareKanban, "crm.owner": UserRound },
   kinds: {
     deal: { label: msg`Deals`, icon: Handshake },
     "crm.assigned": { label: msg`Follow-up given to you`, icon: CalendarCheck },

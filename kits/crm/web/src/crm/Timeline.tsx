@@ -192,8 +192,9 @@ function useHappened() {
     return currency ? f.money(Number(value), currency) : s;
   };
   return (e: Entry, who: string): ReactNode => {
-    const { what, deal, from, to } = e.data;
-    const name = <b>{who}</b>;
+    const { what, deal, from, to, automation } = e.data;
+    // What an automation did, it did in its owner's name.
+    const name = automation ? <Trans>The automation {<b>{automation}</b>}</Trans> : <b>{who}</b>;
     if (e.kind !== "change")
       return {
         note: <Trans>{name} wrote</Trans>,

@@ -45,67 +45,67 @@ msgstr "{0}–{1} av {2}"
 msgid "{n, plural, one {# deal} other {# deals}}"
 msgstr "{n, plural, one {# affär} other {# affärer}}"
 
-#: src/crm/Timeline.tsx:202
+#: src/crm/Timeline.tsx:203
 msgid "{name} added files"
 msgstr "{name} lade till filer"
 
-#: src/crm/Timeline.tsx:221
+#: src/crm/Timeline.tsx:222
 msgid "{name} added the customer"
 msgstr "{name} lade till kunden"
 
-#: src/crm/Timeline.tsx:207
+#: src/crm/Timeline.tsx:208
 msgid "{name} added the deal {deal}"
 msgstr "{name} lade till affären {deal}"
 
-#: src/crm/Timeline.tsx:223
+#: src/crm/Timeline.tsx:224
 msgid "{name} archived the customer"
 msgstr "{name} arkiverade kunden"
 
-#: src/crm/Timeline.tsx:225
+#: src/crm/Timeline.tsx:226
 msgid "{name} brought the customer back"
 msgstr "{name} tog tillbaka kunden"
 
-#: src/crm/Timeline.tsx:200
+#: src/crm/Timeline.tsx:201
 msgid "{name} called"
 msgstr "{name} ringde"
 
 #. placeholder {0}: money(from)
 #. placeholder {1}: money(to)
-#: src/crm/Timeline.tsx:219
+#: src/crm/Timeline.tsx:220
 msgid "{name} changed the value of {deal} from {0} to {1}"
 msgstr "{name} ändrade värdet på {deal} från {0} till {1}"
 
-#: src/crm/Timeline.tsx:209
+#: src/crm/Timeline.tsx:210
 msgid "{name} deleted the deal {deal}"
 msgstr "{name} tog bort affären {deal}"
 
 #. placeholder {0}: e.data.to
-#: src/crm/Timeline.tsx:203
+#: src/crm/Timeline.tsx:204
 msgid "{name} emailed {0}"
 msgstr "{name} mejlade {0}"
 
-#: src/crm/Timeline.tsx:201
+#: src/crm/Timeline.tsx:202
 msgid "{name} had a meeting"
 msgstr "{name} hade ett möte"
 
 #. placeholder {0}: reason(e.data.reason)
-#: src/crm/Timeline.tsx:217
+#: src/crm/Timeline.tsx:218
 msgid "{name} lost {deal}: {0}"
 msgstr "{name} förlorade {deal}: {0}"
 
-#: src/crm/Timeline.tsx:211
+#: src/crm/Timeline.tsx:212
 msgid "{name} moved {deal} from {from} to {to}"
 msgstr "{name} flyttade {deal} från {from} till {to}"
 
-#: src/crm/Timeline.tsx:213
+#: src/crm/Timeline.tsx:214
 msgid "{name} opened {deal} again, in {to}"
 msgstr "{name} öppnade {deal} igen, i {to}"
 
-#: src/crm/Timeline.tsx:215
+#: src/crm/Timeline.tsx:216
 msgid "{name} won {deal}"
 msgstr "{name} vann {deal}"
 
-#: src/crm/Timeline.tsx:199
+#: src/crm/Timeline.tsx:200
 msgid "{name} wrote"
 msgstr "{name} skrev"
 
@@ -166,7 +166,7 @@ msgstr "Samtal"
 
 #: src/crm/DealPanel.tsx:133
 #: src/crm/FollowUps.tsx:105
-#: src/crm/Timeline.tsx:302
+#: src/crm/Timeline.tsx:303
 msgid "Change"
 msgstr "Ändra"
 
@@ -183,7 +183,7 @@ msgstr "Ändra affär"
 msgid "Change follow-up"
 msgstr "Ändra uppföljning"
 
-#: src/crm/Timeline.tsx:313
+#: src/crm/Timeline.tsx:314
 msgid "Change text"
 msgstr "Ändra text"
 
@@ -252,7 +252,7 @@ msgstr "Steg för affärer"
 #: src/crm/Customer.tsx:76
 #: src/crm/Deals.tsx:22
 #: src/crm/index.ts:31
-#: src/crm/index.ts:61
+#: src/crm/index.ts:62
 #: src/crm/Reports.tsx:116
 #: src/crm/Reports.tsx:145
 #: src/crm/Reports.tsx:175
@@ -267,8 +267,8 @@ msgstr "Affärer som avslutas den här månaden"
 #: src/crm/DealPanel.tsx:138
 #: src/crm/DealPanel.tsx:224
 #: src/crm/FollowUps.tsx:120
-#: src/crm/Timeline.tsx:307
-#: src/crm/Timeline.tsx:327
+#: src/crm/Timeline.tsx:308
+#: src/crm/Timeline.tsx:328
 msgid "Delete"
 msgstr "Ta bort"
 
@@ -277,7 +277,7 @@ msgstr "Ta bort"
 msgid "Delete {0}?"
 msgstr "Ta bort {0}?"
 
-#: src/crm/Timeline.tsx:326
+#: src/crm/Timeline.tsx:327
 msgid "Delete this from the timeline?"
 msgstr "Ta bort det här från tidslinjen?"
 
@@ -353,11 +353,11 @@ msgstr "Fil"
 msgid "Follow up"
 msgstr "Följ upp"
 
-#: src/crm/index.ts:63
+#: src/crm/index.ts:64
 msgid "Follow-up due"
 msgstr "Uppföljning att göra"
 
-#: src/crm/index.ts:62
+#: src/crm/index.ts:63
 msgid "Follow-up given to you"
 msgstr "Uppföljning till dig"
 
@@ -377,11 +377,11 @@ msgstr "Om en månad"
 msgid "In a week"
 msgstr "Om en vecka"
 
-#: src/crm/Timeline.tsx:288
+#: src/crm/Timeline.tsx:289
 msgid "It couldn't be sent."
 msgstr "Det gick inte att skicka."
 
-#: src/crm/Timeline.tsx:334
+#: src/crm/Timeline.tsx:335
 msgid "It is gone for good, with any files."
 msgstr "Det försvinner för gott, med eventuella filer."
 
@@ -453,7 +453,7 @@ msgid "Month"
 msgstr "Månad"
 
 #: src/crm/DealPanel.tsx:135
-#: src/crm/Timeline.tsx:298
+#: src/crm/Timeline.tsx:299
 msgid "More"
 msgstr "Mer"
 
@@ -582,7 +582,7 @@ msgstr "Inget att följa upp."
 msgid "Number of deals lost in the last 12 months."
 msgstr "Antal förlorade affärer de senaste 12 månaderna."
 
-#: src/crm/Timeline.tsx:283
+#: src/crm/Timeline.tsx:284
 msgid "On its way"
 msgstr "På väg"
 
@@ -705,7 +705,7 @@ msgstr "Visa som"
 msgid "Show more"
 msgstr "Visa fler"
 
-#: src/crm/Timeline.tsx:227
+#: src/crm/Timeline.tsx:228
 msgid "something changed"
 msgstr "något ändrades"
 
@@ -747,13 +747,17 @@ msgstr "Mall"
 
 #: src/crm/Email.tsx:80
 #: src/crm/Settings.tsx:164
-#: src/crm/Timeline.tsx:320
+#: src/crm/Timeline.tsx:321
 msgid "Text"
 msgstr "Text"
 
 #: src/crm/Settings.tsx:113
 msgid "Texts to start from when you email a customer, in the customer's language."
 msgstr "Texter att utgå från när du mejlar en kund, på kundens språk."
+
+#: src/crm/Timeline.tsx:197
+msgid "The automation <0>{automation}</0>"
+msgstr "Automatiseringen <0>{automation}</0>"
 
 #: src/crm/Settings.tsx:43
 msgid "The columns of the board. The probability is used for expected income. A stage with open deals can't be removed."
@@ -767,7 +771,7 @@ msgstr "Valutan ska vara tre bokstäver, till exempel SEK."
 msgid "The deal is gone for good. Its follow-ups and timeline stay with the customer. If you didn't get it, mark it as lost instead."
 msgstr "Affären försvinner för gott. Uppföljningarna och tidslinjen finns kvar hos kunden. Markera den som förlorad i stället om ni inte fick den."
 
-#: src/crm/Timeline.tsx:334
+#: src/crm/Timeline.tsx:335
 msgid "The email stays sent. Only the trace of it here is deleted."
 msgstr "Mejlet är fortfarande skickat. Det är bara spåret av det här som tas bort."
 
@@ -817,7 +821,7 @@ msgstr "I dag"
 msgid "Tomorrow"
 msgstr "I morgon"
 
-#: src/crm/Timeline.tsx:291
+#: src/crm/Timeline.tsx:292
 msgid "Try again"
 msgstr "Försök igen"
 

@@ -26,6 +26,7 @@ import (
 	"github.com/iszla/tegel/kits/crm/migrations"
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/authz"
+	"github.com/iszla/tegel/modules/automations"
 	"github.com/iszla/tegel/modules/db"
 	"github.com/iszla/tegel/modules/db/sqlite"
 	"github.com/iszla/tegel/modules/i18n"
@@ -88,6 +89,7 @@ type env struct {
 	t     testing.TB
 	db    *db.DB
 	az    *authz.Authz
+	au    *automations.Automations
 	ws    *workspace.Workspace
 	cust  *customers.Customers
 	c     *crm.CRM
@@ -96,6 +98,7 @@ type env struct {
 	files *storage.Dir
 	mail  *mailtest.Outbox
 	clock *clock
+	seen  map[string]bool // runs of automations
 }
 
 // as is user in a company.
@@ -131,18 +134,19 @@ func settings(t testing.TB, more ...string) tegeltest.Option {
 func startOn(t testing.TB, app *core.App, d *db.DB) *env {
 	t.Helper()
 	migrate.New(app, d, migrations.FS)
-	e := &env{t: t, db: d, mail: mailtest.New(), clock: &clock{}}
+	e := &env{t: t, db: d, mail: mailtest.New(), clock: &clock{}, seen: map[string]bool{}}
 	e.clock.set("2026-12-10 09:00")
 	az := authz.New(app, d)
 	e.az = az
 	e.lv = live.New(app, d, az)
 	e.ib = inbox.New(app, d, az)
 	j := jobs.New(app, jobs.WithStore(jobs.NewSQLStore(d)), jobs.WithTenant(tenant.Lookup, tenant.With))
+	e.au = automations.New(app, d, j, az, automations.WithQueueOptions(jobs.PollInterval(5*time.Millisecond)))
 	mailer := mail.New(app, d, j, mail.WithSender(e.mail))
 	hooks := webhooks.New(app, d, j, keyring.New(app), webhooks.AuthzAccess(az, "webhooks.receive"))
 	e.files = storage.New(app).Dir("crm")
 	e.ws = workspace.New(app, workspace.Deps{
-		DB: d, Authz: az, Tenants: tenant.New(app), Texts: i18n.New(app, locales.FS), Inbox: e.ib, Live: e.lv,
+		DB: d, Authz: az, Tenants: tenant.New(app), Texts: i18n.New(app, locales.FS), Rules: e.au, Inbox: e.ib, Live: e.lv,
 		People: people{"olle": "Olle", "anna": "Anna", "elin": "Elin"},
 	})
 	e.cust = customers.New(app, e.ws)

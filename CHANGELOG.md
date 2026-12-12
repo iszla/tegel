@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **`modules/automations`** (new): rules people make in a form: when something happens, if conditions match, after a wait, do things. Run from the jobs queue with the rights of whoever made them, with a log, a guard against loops and a limit per hour (ADR-0025).
+- **Automations in the `workspace`, `customers` and `crm` kits:** owners make rules under Settings, from ready-made ideas or an empty form, and see in a log what each one did. The CRM can remind about quotes, welcome new customers, move deals and more.
 
 ## v0.8.0 — 2026-12-12
 

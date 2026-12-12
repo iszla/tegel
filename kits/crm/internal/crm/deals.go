@@ -438,6 +438,9 @@ func (c *CRM) DeleteDeal(ctx context.Context, id string) error {
 }
 
 func (c *CRM) tellDeal(ctx context.Context, tx *sql.Tx, d Deal, event string) error {
+	if err := c.raiseDeal(ctx, tx, event, d); err != nil {
+		return err
+	}
 	return c.tell(ctx, tx, "deal.changed", d.ID, event, map[string]any{
 		"id": d.ID, "customer": d.Customer, "name": d.Name, "value": d.Value, "currency": d.Currency, "status": d.Status, "stage": d.Stage, "reason": d.Reason, "closes": d.Closes, "owner": d.Owner,
 	})

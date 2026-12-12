@@ -309,7 +309,7 @@
             "additionalProperties": {
               "type": "string"
             },
-            "description": "an email's to and subject, or what a change was",
+            "description": "an email's to and subject, or what a change was; automation is the one that did it, if one did",
             "type": "object"
           },
           "deal": {

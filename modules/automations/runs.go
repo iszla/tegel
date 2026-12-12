@@ -127,9 +127,13 @@ func (a *Automations) Raise(ctx context.Context, tx *sql.Tx, e Event) error {
 	return nil
 }
 
+// newRunID is random, after the time: runs of the same millisecond are
+// listed by id, in the order they were made.
+func newRunID() string { return newID("run_" + strconv.FormatInt(time.Now().UnixNano(), 36)) }
+
 func (a *Automations) begin(ctx context.Context, tx *sql.Tx, r Rule, t EventType, e Event, chain []string) error {
 	now := a.now()
-	run := Run{ID: newID("run_"), Rule: r.ID, RuleName: r.Name, Event: e.Type, Record: e.Record, Status: Waiting, Created: now, At: now.Add(r.Wait), scope: e.Scope, chain: chain}
+	run := Run{ID: newRunID(), Rule: r.ID, RuleName: r.Name, Event: e.Type, Record: e.Record, Status: Waiting, Created: now, At: now.Add(r.Wait), scope: e.Scope, chain: chain}
 	stop := func(reason string) error {
 		run.Status, run.Reason, run.At, run.Finished = Stopped, reason, now, now
 		return a.insertRun(ctx, tx, run)

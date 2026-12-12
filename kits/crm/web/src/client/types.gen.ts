@@ -133,7 +133,7 @@ export type CrmEntryDto = {
   customer: string;
   customerName: string;
   /**
-   * an email's to and subject, or what a change was
+   * an email's to and subject, or what a change was; automation is the one that did it, if one did
    */
   data: {
     [key: string]: string;

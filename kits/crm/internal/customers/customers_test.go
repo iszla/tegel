@@ -19,9 +19,11 @@ import (
 	"github.com/iszla/tegel/kits/crm/migrations"
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/authz"
+	"github.com/iszla/tegel/modules/automations"
 	"github.com/iszla/tegel/modules/db"
 	"github.com/iszla/tegel/modules/db/sqlite"
 	"github.com/iszla/tegel/modules/i18n"
+	"github.com/iszla/tegel/modules/jobs"
 	"github.com/iszla/tegel/modules/migrate"
 	"github.com/iszla/tegel/modules/tenant"
 	"github.com/iszla/tegel/modules/tenant/tenanttest"
@@ -58,6 +60,7 @@ const a, b = tenanttest.TenantA, tenanttest.TenantB
 type env struct {
 	t  testing.TB
 	db *db.DB
+	au *automations.Automations
 	ws *workspace.Workspace
 	c  *customers.Customers
 }
@@ -89,8 +92,9 @@ func startOn(t testing.TB, app *core.App, d *db.DB) *env {
 	migrate.New(app, d, migrations.FS)
 	e := &env{t: t, db: d}
 	az := authz.New(app, d)
+	e.au = automations.New(app, d, jobs.New(app, jobs.WithTenant(tenant.Lookup, tenant.With)), az, automations.WithQueueOptions(jobs.PollInterval(5*time.Millisecond)))
 	e.ws = workspace.New(app, workspace.Deps{
-		DB: d, Authz: az, Tenants: tenant.New(app), Texts: i18n.New(app, locales.FS),
+		DB: d, Authz: az, Tenants: tenant.New(app), Texts: i18n.New(app, locales.FS), Rules: e.au,
 		People: people{"olle": "Olle", "anna": "Anna", "elin": "Elin"},
 	})
 	e.c = customers.New(app, e.ws)
@@ -149,6 +153,7 @@ func (e *env) names(ctx context.Context, f customers.Filter) string {
 // every goes through all a customer can do; also run on Postgres.
 func (e *env) every() {
 	t, ctx := e.t, as(a, "anna")
+	e.automate()
 	must(t, e.c.SetFields(as(a, "olle"), []customers.Field{{Name: "Windows", Kind: customers.FieldNumber}, {Name: "Area", Kind: customers.FieldChoice, Choices: []string{"North", "South", "north"}}}))
 	fields, err := e.c.Fields(ctx)
 	must(t, err)

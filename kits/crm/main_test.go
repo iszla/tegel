@@ -143,6 +143,28 @@ func TestOverHTTP(t *testing.T) {
 	has(do("GET", "/api/crm/webhooks", "", 200), `"events":["deal.*"]`)
 	has(do("GET", "/api/workspace/search?q=tak", "", 200), `"kind":"deal"`)
 	has(do("GET", "/api/workspace/inbox", "", 200), `"notices":[]`)
+
+	// The ideas can be saved as they are, but for the template.
+	var templates []struct{ ID string }
+	if err := json.Unmarshal([]byte(do("GET", "/api/crm/templates", "", 200)), &templates); err != nil {
+		t.Fatal(err)
+	}
+	var form struct {
+		Ideas []struct{ Rule json.RawMessage }
+	}
+	if err := json.Unmarshal([]byte(do("GET", "/api/workspace/automation-form", "", 200)), &form); err != nil || len(form.Ideas) != 4 {
+		t.Fatalf("%+v %v", form, err)
+	}
+	for _, idea := range form.Ideas {
+		rule := string(idea.Rule)
+		if strings.Contains(rule, `"template":""`) {
+			do("POST", "/api/workspace/automations", rule, 422)
+			rule = strings.Replace(rule, `"template":""`, `"template":"`+templates[0].ID+`"`, 1)
+		}
+		do("POST", "/api/workspace/automations", rule, 200)
+	}
+	has(do("GET", "/api/workspace/automations", "", 200), "Påminn om offerter", `"value":"`+setup.Stages[2].ID+`"`, "Ring {customer} om offerten")
+
 	do("DELETE", "/api/crm/deals/"+deal, "", 204)
 	do("GET", "/api/crm/deals/"+deal, "", 404)
 }

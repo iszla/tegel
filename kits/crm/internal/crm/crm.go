@@ -141,6 +141,7 @@ func New(app *core.App, d Deps, opts ...Option) *CRM {
 	c.inbox.Source("followup:", c.resolveFollowUps)
 	c.cust.OnChange(c.customerChanged)
 	c.cust.Hold(customers.Records{Name: "crm", Export: c.about, Erase: c.erase})
+	c.wireAutomations()
 	d.Jobs.Every("crm.remind", 10*time.Minute, c.Remind)
 	d.Jobs.Every("crm.clean-files", 6*time.Hour, c.CleanFiles)
 	app.Command(core.Command{Name: "crm", Usage: "crm sample [<tenant>]: fill an empty CRM with made-up customers and deals", WithHooks: true, Run: func(ctx context.Context, args []string) error {

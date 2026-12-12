@@ -146,7 +146,7 @@ type (
 		Kind         string            `json:"kind" enum:"note,call,meeting,file,email,change"`
 		Text         string            `json:"text"`
 		Author       string            `json:"author"`
-		Data         map[string]string `json:"data" doc:"an email's to and subject, or what a change was"`
+		Data         map[string]string `json:"data" doc:"an email's to and subject, or what a change was; automation is the one that did it, if one did"`
 		At           time.Time         `json:"at"`
 		Files        []crmFileDTO      `json:"files" nullable:"false"`
 		Mail         string            `json:"mail" doc:"how far an email has come: queued, sent, failed or unknown (empty)"`

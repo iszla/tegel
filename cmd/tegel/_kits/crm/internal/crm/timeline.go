@@ -15,6 +15,7 @@ import (
 
 	"github.com/iszla/tegel/kits/crm/internal/customers"
 	"github.com/iszla/tegel/kits/crm/internal/workspace"
+	"github.com/iszla/tegel/modules/automations"
 	"github.com/iszla/tegel/modules/files"
 	"github.com/iszla/tegel/modules/mail"
 	"github.com/iszla/tegel/modules/tenant"
@@ -80,6 +81,9 @@ func scanEntry(row scanner) (Entry, error) {
 func (c *CRM) insertEntry(ctx context.Context, tx *sql.Tx, e Entry) error {
 	if e.Data == nil {
 		e.Data = map[string]string{}
+	}
+	if _, name, ok := automations.FromContext(ctx); ok {
+		e.Data["automation"] = name // as it is called now
 	}
 	return c.exec(ctx, tx, `INSERT INTO crm_entries (tenant_id, id, customer_id, deal_id, contact_id, kind, body, data, author_id, at_ms, created_ms) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
 		tenantOf(ctx), e.ID, e.Customer, e.Deal, e.Contact, e.Kind, e.Text, jsonText(e.Data), e.Author, e.At.UnixMilli(), c.now().UnixMilli())

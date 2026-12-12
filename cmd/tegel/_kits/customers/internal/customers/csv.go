@@ -201,6 +201,9 @@ func (c *Customers) Import(ctx context.Context, in Import) (ImportResult, error)
 			if err := c.insert(ctx, tx, &add[i]); err != nil {
 				return err
 			}
+			if err := c.raise(ctx, tx, eventImported, add[i]); err != nil {
+				return err
+			}
 		}
 		return nil
 	})

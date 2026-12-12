@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ArrowRight, Check, Clock, Plus, Trash2, TriangleAlert, X, Zap, type LucideIcon } from "lucide-react";
+import { ArrowRight, Bell, Check, Clock, Plus, Trash2, TriangleAlert, X, Zap, type LucideIcon } from "lucide-react";
 import { api, type AutomationForm, type AutomationRule, type Run, type SavedRule } from "./api";
 import { useCrumb, useToast, useWorkspace } from "./context";
 import { daysFromNow, parseMoney, useFormat } from "./format";
@@ -38,7 +38,7 @@ export function Automations({ rest }: { rest: string }) {
         {tab("log", <Trans>Log</Trans>)}
         <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
           <Plus className="ic" />
-          <Trans>New</Trans>
+          <Trans>New automation</Trans>
         </button>
       </nav>
       {rest === "log" ? <Log /> : <Rules form={form} onNew={() => setCreating(true)} />}
@@ -49,7 +49,7 @@ export function Automations({ rest }: { rest: string }) {
 
 function useIcon() {
   const { areas } = useWorkspace();
-  const icons: Record<string, LucideIcon> = Object.assign({}, ...areas.map((a) => a.actions));
+  const icons: Record<string, LucideIcon> = Object.assign({ "workspace.notify": Bell }, ...areas.map((a) => a.actions));
   return (action?: string) => icons[action ?? ""] ?? Zap;
 }
 
@@ -265,7 +265,7 @@ function useWhy() {
   const { t } = useLingui();
   const f = useFormat();
   return (r: Run): string => {
-    const did = r.did.join(", ");
+    const did = r.did.map((s, i) => (i ? low(s) : s)).join(", ");
     const reasons: Record<Exclude<Run["reason"], "">, string> = {
       gone: t`What it was about is gone`,
       conditions: t`The conditions no longer matched after the wait`,

@@ -1,6 +1,6 @@
 // The customers kit's part of the workspace.
 import { msg } from "@lingui/core/macro";
-import { Building2, User } from "lucide-react";
+import { Building2, Tag, User } from "lucide-react";
 import type { Area } from "../workspace";
 import { CustomerDialog } from "./CustomerForm";
 import { CustomerPage } from "./CustomerPage";
@@ -26,6 +26,7 @@ export const customers: Area = {
   ],
   create: [{ label: msg`New customer`, icon: Building2, perm: "customers.edit", Dialog: CustomerDialog }],
   settings: [{ path: "customer-fields", label: msg`Customer fields`, perm: "workspace.admin", Section: Fields }],
+  actions: { "customer.tag": Tag },
   kinds: {
     customer: { label: msg`Customers`, icon: Building2 },
     contact: { label: msg`Contact people`, icon: User },

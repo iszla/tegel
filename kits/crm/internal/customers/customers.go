@@ -111,6 +111,7 @@ func New(app *core.App, ws *workspace.Workspace) *Customers {
 	ws.Allow(workspace.Accountant, PermView)
 	ws.Search(workspace.Source{Kind: "customer", Perm: PermView, Find: c.find})
 	ws.Search(workspace.Source{Kind: "contact", Perm: PermView, Find: c.findContacts})
+	c.wireAutomations()
 	if ws.API != nil {
 		c.registerAPI(ws.API)
 	}
