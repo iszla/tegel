@@ -65,10 +65,11 @@ What each kit serves (see `internal/<kit>/README.md` in the service for the rest
 |---|---|
 | `blog` | public pages at `/blog`, `/blog/{slug}`, `/blog/tags/{tag}`; RSS at `/blog/rss.xml`; the editor at `/admin/blog` |
 | `tracker` | the app at `/tracker` |
+| `workspace` | the app at `/app`, which the business kits add their pages to |
 
 In tenant path mode each URL starts with `/<tenant>`. Kits need a signed-in user: create one with `go run . users create <name> --role admin` (see the service's README).
 
-Kits live in the repo's `kits/<id>/`: each is a runnable service plus a `kit.yaml` (`requires`, `copy`, `imports`, `wire`, `web`: the screen's component, module and path regexp, `npm`). `task kits:sync` exports them into `cmd/tegel/_kits/`, which the CLI embeds; a test fails when the two differ. `kit/testdata/kits/greet` is a tiny kit for the CLI's own tests.
+Kits live in the repo's `kits/<id>/`: each is a runnable service plus a `kit.yaml` (`requires`, `copy`, `imports`, `wire`, `web`: the screen's component, module and path regexp, or `area`: its part of the workspace's screen, `npm`). A kit that requires others holds copies of their files, so it runs on its own (ADR-0024): change the kit they came from, never the copy. `task kits:sync` updates the copies and exports every kit into `cmd/tegel/_kits/`, which the CLI embeds; a test fails when the two differ. `kit/testdata/kits/greet` is a tiny kit for the CLI's own tests.
 
 ## Catalog
 

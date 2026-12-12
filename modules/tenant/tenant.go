@@ -115,6 +115,27 @@ func (r *Resolver) All() []string {
 	return slices.Compact(ids)
 }
 
+// Base is where tenant id's pages start, for a link from one tenant to
+// another: "/acme" in path mode, "//acme.example" in host mode (the first
+// of its hosts, without a port) and "" in single mode.
+func (r *Resolver) Base(id string) string {
+	switch r.cfg.Mode {
+	case Path:
+		return "/" + id
+	case Host:
+		var hosts []string
+		for h, t := range r.hosts {
+			if t == id {
+				hosts = append(hosts, h)
+			}
+		}
+		if len(hosts) > 0 {
+			return "//" + slices.Min(hosts)
+		}
+	}
+	return ""
+}
+
 // Middleware attaches the request's tenant, when it has one. In path mode
 // it removes the /<tenant> prefix before routing, so routes are the same in
 // every mode.

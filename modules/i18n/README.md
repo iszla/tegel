@@ -6,9 +6,8 @@ Texts in several languages for what the server writes: mail, documents and publi
 //go:embed *.yaml
 var FS embed.FS // locales/en.yaml, locales/sv.yaml
 
-tr := i18n.New(app, locales.FS,
-    i18n.WithUser(func(ctx context.Context) string { return prefs.Language(ctx) }),
-    i18n.WithTenant(func(ctx context.Context) string { return settings.Language(ctx) }))
+tr := i18n.New(app, locales.FS)
+tr.Ask(prefs.Language, settings.Language) // func(ctx) string: the user's choice, the tenant's default
 
 l := tr.For(ctx)          // the reader of this request
 l := tr.In(customer.Lang) // somebody else: the receiver of an invoice
@@ -31,7 +30,7 @@ invoice.lines:
 
 ## How it works
 
-- **A file per language**, named after it. `en.yaml` is required. Add files from another package with `i18n.WithTexts(fs)`; start IDs with the package's name, since the same ID twice stops the start.
+- **A file per language**, named after it. `en.yaml` is required. Add files from another package with `tr.Add(fs)`; start IDs with the package's name, since the same ID twice stops the start.
 - **The language of a request:** the one set with `i18n.With(ctx, lang)`, the user's choice, the tenant's default, the browser's (`Accept-Language`), then `default`. The user and tenant are asked when the text is made, so `New` can come before authentication. A variant such as `sv-FI` gets `sv`.
 - **A missing translation shows the English text** and is logged once at debug level. It never fails a request, a start or a build. An ID that doesn't exist in English either shows the ID, with a warning. `<service> i18n missing` lists what is missing and what is no longer used.
 - **A text that can't be read** (a typo in `{{…}}`) stops the start.

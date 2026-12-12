@@ -164,3 +164,15 @@ func TestContextHelpers(t *testing.T) {
 		t.Fatalf("With: %q %q", tenant.From(ctx), tenant.Prefix(ctx))
 	}
 }
+
+func TestBase(t *testing.T) {
+	for want, env := range map[string][]string{
+		"":               nil,
+		"/acme":          {"TEGEL_TENANT_MODE=path", "TEGEL_TENANT_TENANTS=acme,beta"},
+		"//acme.example": {"TEGEL_TENANT_MODE=host", "TEGEL_TENANT_HOSTS=www.acme.example=acme,Acme.example=acme,beta.example=beta"},
+	} {
+		if got := tenant.New(tegeltest.New(t, tegeltest.WithEnv(env...))).Base("acme"); got != want {
+			t.Errorf("%v: %q", env, got)
+		}
+	}
+}

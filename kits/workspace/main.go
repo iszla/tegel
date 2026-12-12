@@ -1,0 +1,48 @@
+// Command workspace runs the workspace kit on its own: the test bed for the
+// code `tegel add kit workspace` copies into a service.
+package main
+
+import (
+	"io/fs"
+
+	"github.com/iszla/tegel/core"
+	"github.com/iszla/tegel/modules/audit"
+	"github.com/iszla/tegel/modules/auth"
+	"github.com/iszla/tegel/modules/auth/local"
+	"github.com/iszla/tegel/modules/authz"
+	"github.com/iszla/tegel/modules/db/sqlite"
+	"github.com/iszla/tegel/modules/i18n"
+	"github.com/iszla/tegel/modules/migrate"
+	"github.com/iszla/tegel/modules/openapi"
+	"github.com/iszla/tegel/modules/session"
+	"github.com/iszla/tegel/modules/spa"
+	"github.com/iszla/tegel/modules/tenant"
+
+	"github.com/iszla/tegel/kits/workspace/internal/workspace"
+	"github.com/iszla/tegel/kits/workspace/locales"
+	"github.com/iszla/tegel/kits/workspace/migrations"
+	"github.com/iszla/tegel/kits/workspace/web"
+)
+
+func main() {
+	app := core.New()
+	wire(app, web.Dist())
+	app.Run()
+}
+
+// wire is what a generated service's wire() looks like with the kit.
+func wire(app *core.App, frontend fs.FS) {
+	db := sqlite.New(app)
+	migrate.New(app, db, migrations.FS)
+	tenants := tenant.New(app)
+	sm := session.New(app, session.WithStore(session.NewSQLStore(db)))
+	users := local.New(app, db, local.WithSessionRoutes())
+	authn := auth.New(app, auth.Session(sm))
+	authn.CheckSubjects(users.Active)
+	auditLog := audit.New(app, db)
+	az := authz.New(app, db, authz.WithAudit(auditLog), authz.WithBootstrapRole("admin"), authz.WithTenants(tenants))
+	api := openapi.New(app)
+	spa.New(app, frontend)
+	tr := i18n.New(app, locales.FS)
+	workspace.New(app, workspace.Deps{DB: db, Authz: az, People: users, Tenants: tenants, Texts: tr, API: api, Audit: auditLog})
+}

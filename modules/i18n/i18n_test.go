@@ -84,14 +84,15 @@ func TestFormats(t *testing.T) {
 func TestLanguageOfARequest(t *testing.T) {
 	type key struct{}
 	app := tegeltest.New(t)
-	tr := i18n.New(app, texts,
-		i18n.WithUser(func(ctx context.Context) string { s, _ := ctx.Value(key{}).(string); return s }),
-		i18n.WithTenant(func(ctx context.Context) string {
+	tr := i18n.New(app, texts)
+	tr.Ask(
+		func(ctx context.Context) string { s, _ := ctx.Value(key{}).(string); return s },
+		func(ctx context.Context) string {
 			if v, _ := ctx.Value(key{}).(string); v == "none" {
 				return ""
 			}
 			return "sv"
-		}))
+		})
 	app.Routes(func(r chi.Router) {
 		r.Get("/lang/{user}", func(w http.ResponseWriter, r *http.Request) {
 			ctx := context.WithValue(r.Context(), key{}, chi.URLParam(r, "user"))
@@ -141,11 +142,10 @@ func TestStartupErrors(t *testing.T) {
 		"broken template": {"", []fstest.MapFS{{"en.yaml": {Data: []byte("a: '{{.X'")}}}, "a"},
 	} {
 		app := tegeltest.New(t, tegeltest.WithEnv(strings.Fields(tc.env)...))
-		var opts []i18n.Option
+		tr := i18n.New(app, tc.fs[0])
 		for _, f := range tc.fs[1:] {
-			opts = append(opts, i18n.WithTexts(f))
+			tr.Add(f)
 		}
-		i18n.New(app, tc.fs[0], opts...)
 		if err := app.Err(); err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: %v", name, err)
 		}
@@ -156,11 +156,26 @@ func TestStartupErrors(t *testing.T) {
 func TestMissingCommand(t *testing.T) {
 	var out strings.Builder
 	app := tegeltest.New(t, tegeltest.WithCoreOptions(core.WithArgs([]string{"i18n", "missing"}), core.WithStdout(&out)))
-	i18n.New(app, texts, i18n.WithTexts(fstest.MapFS{"en.yaml": {Data: []byte("a: b")}, "sv.yaml": {Data: []byte("old.text: x")}}))
+	i18n.New(app, texts).Add(fstest.MapFS{"en.yaml": {Data: []byte("a: b")}, "sv.yaml": {Data: []byte("old.text: x")}})
 	if err := app.RunContext(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	if got := out.String(); got != "sv: 2 of 4 missing\n  a\n  invoice.only_english\nsv: not used any more\n  old.text\n" {
 		t.Fatalf("%q", got)
+	}
+}
+
+// Texts added later work like the first ones, also in a new language.
+func TestAdd(t *testing.T) {
+	app := tegeltest.New(t)
+	tr := i18n.New(app, texts)
+	tr.Add(fstest.MapFS{"en.yaml": {Data: []byte("crm.deal: Deal")}, "sv.yaml": {Data: []byte("crm.deal: Affär")}, "de.yaml": {Data: []byte("crm.deal: Geschäft")}})
+	for lang, want := range map[string]string{"en": "Deal", "sv": "Affär", "de": "Geschäft"} {
+		if got := tr.In(lang).T("crm.deal"); got != want {
+			t.Errorf("%s: %q", lang, got)
+		}
+	}
+	if err := app.Err(); err != nil {
+		t.Fatal(err)
 	}
 }

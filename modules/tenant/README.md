@@ -76,4 +76,5 @@ There is no row-level security: SQLite has none, and these checks hold for both 
 ## Escape hatches
 
 - `tenant.With(ctx, id)` sets the tenant for jobs, commands and tests.
+- `Resolver.Base(id)` is where a tenant's pages start (`/acme`, `//acme.example`, or empty in modes without an address per tenant), for links from one tenant to another.
 - `Resolver.Middleware` can be mounted by hand on a sub-router; `tenant.New` already adds it to the main router.

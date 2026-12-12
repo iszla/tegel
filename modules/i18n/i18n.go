@@ -30,30 +30,11 @@ type Config struct {
 	Default string `config:"default"`
 }
 
-// Option configures New.
-type Option func(*I18n)
-
-// WithTexts adds more text files, such as another kit's. IDs must differ.
-func WithTexts(fsys fs.FS) Option {
-	return func(t *I18n) { t.sources = append(t.sources, fsys) }
-}
-
-// WithUser asks fn for the language the user of ctx has chosen ("": none).
-func WithUser(fn func(ctx context.Context) string) Option {
-	return func(t *I18n) { t.user = fn }
-}
-
-// WithTenant asks fn for the default language of the tenant of ctx ("":
-// none).
-func WithTenant(fn func(ctx context.Context) string) Option {
-	return func(t *I18n) { t.tenant = fn }
-}
-
 // I18n holds the texts of all languages.
 type I18n struct {
+	app          *core.App
 	cfg          Config
 	log          *slog.Logger
-	sources      []fs.FS
 	user, tenant func(context.Context) string
 
 	bundle  *goi18n.Bundle
@@ -70,20 +51,15 @@ const english = "en"
 // New reads texts: a YAML file per language (en.yaml, sv.yaml) with text
 // IDs as keys. English is required and used where a translation is
 // missing.
-func New(app *core.App, texts fs.FS, opts ...Option) *I18n {
+func New(app *core.App, texts fs.FS) *I18n {
 	t := &I18n{
-		cfg: Config{Default: english}, log: app.Logger("i18n"), sources: []fs.FS{texts},
+		app: app, cfg: Config{Default: english}, log: app.Logger("i18n"),
 		bundle: goi18n.NewBundle(language.English), ids: map[string]map[string]bool{}, in: map[string]*Printer{},
-	}
-	for _, o := range opts {
-		o(t)
 	}
 	t.bundle.RegisterUnmarshalFunc("yaml", yaml.Unmarshal)
 	err := app.Bind("i18n", &t.cfg)
-	for _, src := range t.sources {
-		if err := t.load(src); err != nil {
-			app.AddError(fmt.Errorf("i18n: %w", err))
-		}
+	if err := t.load(texts); err != nil {
+		app.AddError(fmt.Errorf("i18n: %w", err))
 	}
 	if t.ids[english] == nil {
 		app.AddError(errors.New("i18n: no texts in en.yaml"))
@@ -92,14 +68,7 @@ func New(app *core.App, texts fs.FS, opts ...Option) *I18n {
 	if err == nil && t.ids[t.cfg.Default] == nil {
 		app.AddError(fmt.Errorf("i18n: default language %q has no texts (there are: %s)", t.cfg.Default, strings.Join(t.Languages(), ", ")))
 	}
-	// The matcher falls back to its first language.
-	names := slices.DeleteFunc(t.Languages(), func(l string) bool { return l == t.cfg.Default })
-	for _, l := range append([]string{t.cfg.Default}, names...) {
-		tag := language.Make(l)
-		t.langs = append(t.langs, tag)
-		t.in[l] = &Printer{t: t, lang: l, loc: goi18n.NewLocalizer(t.bundle, l, english), format: formatFor(tag)}
-	}
-	t.matcher = language.NewMatcher(t.langs)
+	t.prepare()
 	app.Use(t.remember)
 	app.Command(core.Command{Name: "i18n", Usage: "i18n missing: list texts without a translation", Run: func(_ context.Context, args []string) error {
 		if len(args) != 1 || args[0] != "missing" {
@@ -109,6 +78,35 @@ func New(app *core.App, texts fs.FS, opts ...Option) *I18n {
 		return err
 	}})
 	return t
+}
+
+// Add reads more text files, such as a kit's. IDs must differ. Like Ask,
+// it is for wiring, before the app runs.
+func (t *I18n) Add(texts fs.FS) {
+	if err := t.load(texts); err != nil {
+		t.app.AddError(fmt.Errorf("i18n: %w", err))
+	}
+	t.prepare()
+}
+
+// Ask tells For where to look: user returns the language the user of ctx
+// has chosen, and tenant the default language of the tenant of ctx. Either
+// can return "" for none.
+func (t *I18n) Ask(user, tenant func(ctx context.Context) string) {
+	t.user, t.tenant = user, tenant
+}
+
+// prepare makes a printer for each language.
+func (t *I18n) prepare() {
+	// The matcher falls back to its first language.
+	names := slices.DeleteFunc(t.Languages(), func(l string) bool { return l == t.cfg.Default })
+	t.langs = nil
+	for _, l := range append([]string{t.cfg.Default}, names...) {
+		tag := language.Make(l)
+		t.langs = append(t.langs, tag)
+		t.in[l] = &Printer{t: t, lang: l, loc: goi18n.NewLocalizer(t.bundle, l, english), format: formatFor(tag)}
+	}
+	t.matcher = language.NewMatcher(t.langs)
 }
 
 func (t *I18n) load(src fs.FS) error {
@@ -279,11 +277,11 @@ func (p *Printer) N(id string, count int, pairs ...any) string {
 func (p *Printer) localize(c *goi18n.LocalizeConfig) string {
 	if !p.t.ids[p.lang][c.MessageID] {
 		if _, seen := p.t.warned.LoadOrStore(p.lang+" "+c.MessageID, true); !seen {
-			level, msg := slog.LevelDebug, "no translation"
-			if !p.t.ids[english][c.MessageID] {
-				level, msg = slog.LevelWarn, "no such text"
+			if p.t.ids[english][c.MessageID] {
+				p.t.log.Debug("no translation", "language", p.lang, "id", c.MessageID)
+			} else {
+				p.t.log.Warn("no such text", "language", p.lang, "id", c.MessageID)
 			}
-			p.t.log.Log(context.Background(), level, msg, "language", p.lang, "id", c.MessageID)
 		}
 	}
 	// A missing translation is an error and the English text.

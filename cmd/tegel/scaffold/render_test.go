@@ -207,6 +207,46 @@ func TestKitScreensAreWiredIntoApp(t *testing.T) {
 	}
 }
 
+// Kits with an area are shown by the workspace, in the order they were
+// asked for, and have no screen of their own.
+func TestKitAreasAreWiredIntoTheWorkspace(t *testing.T) {
+	o := cases()["sqlite-full"]
+	o.Kits = []scaffold.KitWire{
+		{Web: &kit.Screen{Component: "Workspace", From: "./workspace", Path: "^/app", Areas: true}},
+		{Area: &kit.Area{Export: "customers", From: "./customers"}},
+		{Area: &kit.Area{Export: "crm", From: "./crm"}},
+	}
+	app := string(render(t, o)["web/src/App.tsx"])
+	want := `const Workspace = lazy(async () => {
+  const [{ Workspace }, ...areas] = await Promise.all([
+    import("./workspace"),
+    import("./customers").then((m) => m.customers),
+    import("./crm").then((m) => m.crm),
+  ]);
+  return { default: () => <Workspace areas={areas} /> };
+});
+`
+	if !strings.Contains(app, want) || strings.Contains(app, "<Customers") {
+		t.Errorf("App.tsx lacks %q:\n%s", want, app)
+	}
+}
+
+// The languages module sets up translations of the React app too.
+func TestLanguagesInTheReactApp(t *testing.T) {
+	o := cases()["minimal"]
+	o.Modules = []string{"spa"}
+	if files := render(t, o); files["web/lingui.config.ts"] != nil || strings.Contains(string(files["web/package.json"]), "lingui") {
+		t.Error("a service without i18n has Lingui")
+	}
+	o.Modules = []string{"spa", "i18n"}
+	files := render(t, o)
+	for p, want := range map[string]string{"web/lingui.config.ts": "sourceLocale", "web/package.json": `"texts": "lingui extract"`, "web/vite.config.ts": "descriptorFields", "web/tsconfig.json": "lingui.config.ts"} {
+		if !strings.Contains(string(files[p]), want) {
+			t.Errorf("%s lacks %q:\n%s", p, want, files[p])
+		}
+	}
+}
+
 func TestWriteRefusesNonEmptyDir(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "x"), nil, 0o600); err != nil {

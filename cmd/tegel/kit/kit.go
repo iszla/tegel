@@ -51,6 +51,8 @@ type Manifest struct {
 	Wire    string   `yaml:"wire"`
 	// Web is the kit's screen, wired into web/src/App.tsx.
 	Web *Screen `yaml:"web"`
+	// Area is the kit's part of the workspace's screen.
+	Area *Area `yaml:"area"`
 	// NPM packages, "name@version", installed in web/.
 	NPM []string `yaml:"npm"`
 }

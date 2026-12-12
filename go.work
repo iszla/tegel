@@ -9,6 +9,7 @@ use (
 	./examples/tracker-app
 	./kits/blog
 	./kits/tracker
+	./kits/workspace
 	./modules/audit
 	./modules/auth
 	./modules/auth/local

@@ -44,6 +44,7 @@ type KitWire struct {
 	Imports []string
 	Wire    string
 	Web     *kit.Screen
+	Area    *kit.Area
 }
 
 var nameRE = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
@@ -81,13 +82,18 @@ type data struct {
 	Configs     []string
 	// Screens are the kits' screens, routed to first in App.tsx;
 	// ReactImports is what App.tsx imports from "react".
-	Screens      []kit.Screen
+	Screens []kit.Screen
+	// Areas are the kits' parts of a screen that shows them.
+	Areas        []kit.Area
 	ReactImports string
 	has          map[string]bool
 }
 
 // Has reports whether module id is part of the service.
 func (d data) Has(id string) bool { return d.has[id] }
+
+// Const declares a kit's screen in App.tsx.
+func (d data) Const(s kit.Screen) string { return s.Const(d.Areas...) }
 
 // Render returns every file of the service, keyed by slash path.
 func Render(c *catalog.Catalog, o Options) (map[string][]byte, error) {
@@ -141,6 +147,9 @@ func Render(c *catalog.Catalog, o Options) (map[string][]byte, error) {
 		wire = appendLines(wire, k.Wire)
 		if k.Web != nil {
 			d.Screens = append(d.Screens, *k.Web)
+		}
+		if k.Area != nil {
+			d.Areas = append(d.Areas, *k.Area)
 		}
 	}
 	var react []string

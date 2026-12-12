@@ -6,7 +6,7 @@ import { greet } from "./client";
 {{end -}}
 {{- if .Screens}}
 {{range .Screens -}}
-{{.Const}}
+{{$.Const .}}
 {{end}}
 export function App() {
 {{- range .Screens}}

@@ -5,15 +5,25 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build && touch dist/.gitkeep"{{if .Has "openapi"}},
-    "api": "cd .. && go run . openapi > web/openapi.json && cd web && openapi-ts --no-log-file"{{end}}
+    "api": "cd .. && go run . openapi > web/openapi.json && cd web && openapi-ts --no-log-file"{{end}}{{if .Has "i18n"}},
+    "texts": "lingui extract"{{end}}
   },
   "dependencies": {
+{{- if .Has "i18n"}}
+    "@lingui/core": "^6.13.0",
+    "@lingui/message-utils": "^6.13.0",
+    "@lingui/react": "^6.13.0",
+{{- end}}
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
 {{- if .Has "openapi"}}
     "@hey-api/openapi-ts": "0.0.0-next-20260930190945",
+{{- end}}
+{{- if .Has "i18n"}}
+    "@lingui/cli": "^6.13.0",
+    "@lingui/vite-plugin": "^6.13.0",
 {{- end}}
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

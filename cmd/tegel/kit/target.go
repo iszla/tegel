@@ -292,6 +292,9 @@ func (k *Kit) Wiring(svcModule string) (string, error) {
 			"\nweb/src/App.tsx, after the imports:\n\t%s\n"+
 			"\nweb/src/App.tsx, first thing in App(), before any hook:\n%s\n", s.Const(), s.Route("\t"))
 	}
+	if a := k.Area; a != nil {
+		fmt.Fprintf(&b, "\nweb/src/App.tsx, last in the Promise.all that loads the workspace:\n\t%s,\n", a.load())
+	}
 	fmt.Fprintf(&b, "\nSee internal/%s/README.md.\n", k.ID)
 	return b.String(), nil
 }

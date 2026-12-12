@@ -1,0 +1,297 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-12 18:50+0100\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#. placeholder {0}: name(me.company)
+#: src/workspace/Shell.tsx:171
+msgid "{0}, switch company"
+msgstr "{0}, switch company"
+
+#: src/workspace/Settings.tsx:139
+msgid "Accountant"
+msgstr "Accountant"
+
+#: src/workspace/Settings.tsx:243
+msgid "Add"
+msgstr "Add"
+
+#: src/workspace/Settings.tsx:194
+#: src/workspace/Settings.tsx:242
+msgid "Add a member"
+msgstr "Add a member"
+
+#: src/workspace/Settings.tsx:90
+#: src/workspace/Settings.tsx:93
+msgid "Appearance"
+msgstr "Appearance"
+
+#: src/workspace/Workspace.tsx:51
+msgid "Ask one of its owners to add you."
+msgstr "Ask one of its owners to add you."
+
+#: src/workspace/ui.tsx:152
+msgid "Cancel"
+msgstr "Cancel"
+
+#: src/workspace/Settings.tsx:246
+msgid "Choose a person from the list."
+msgstr "Choose a person from the list."
+
+#: src/workspace/ui.tsx:112
+msgid "Close"
+msgstr "Close"
+
+#: src/workspace/Shell.tsx:32
+msgid "Close menu"
+msgstr "Close menu"
+
+#: src/workspace/SignIn.tsx:33
+msgid "Continue to sign in"
+msgstr "Continue to sign in"
+
+#: src/workspace/Settings.tsx:98
+msgid "Dark"
+msgstr "Dark"
+
+#: src/workspace/Settings.tsx:110
+msgid "For people who haven't chosen their own, and for new customers."
+msgstr "For people who haven't chosen their own, and for new customers."
+
+#: src/workspace/Settings.tsx:107
+msgid "For the company"
+msgstr "For the company"
+
+#: src/workspace/Settings.tsx:75
+msgid "For you"
+msgstr "For you"
+
+#: src/workspace/Settings.tsx:168
+msgid "Former user"
+msgstr "Former user"
+
+#: src/workspace/Settings.tsx:21
+msgid "General"
+msgstr "General"
+
+#: src/workspace/Workspace.tsx:113
+msgid "Go to the first page"
+msgstr "Go to the first page"
+
+#: src/workspace/Home.tsx:15
+msgid "Good afternoon, {name}"
+msgstr "Good afternoon, {name}"
+
+#: src/workspace/Home.tsx:15
+msgid "Good evening, {name}"
+msgstr "Good evening, {name}"
+
+#: src/workspace/Home.tsx:15
+msgid "Good morning, {name}"
+msgstr "Good morning, {name}"
+
+#: src/workspace/Home.tsx:18
+msgid "Hello"
+msgstr "Hello"
+
+#: src/workspace/Home.tsx:15
+msgid "Hello, {name}"
+msgstr "Hello, {name}"
+
+#: src/workspace/Shell.tsx:23
+#: src/workspace/Shell.tsx:37
+#: src/workspace/Shell.tsx:107
+msgid "Home"
+msgstr "Home"
+
+#: src/workspace/Settings.tsx:79
+#: src/workspace/Settings.tsx:82
+#: src/workspace/Settings.tsx:110
+msgid "Language"
+msgstr "Language"
+
+#: src/workspace/Settings.tsx:97
+msgid "Light"
+msgstr "Light"
+
+#: src/workspace/Settings.tsx:22
+msgid "Members"
+msgstr "Members"
+
+#: src/workspace/Shell.tsx:29
+msgid "Menu"
+msgstr "Menu"
+
+#: src/workspace/Settings.tsx:109
+#: src/workspace/Settings.tsx:251
+msgid "Name"
+msgstr "Name"
+
+#: src/workspace/Shell.tsx:82
+#: src/workspace/Shell.tsx:87
+msgid "New"
+msgstr "New"
+
+#: src/workspace/Settings.tsx:172
+#: src/workspace/Settings.tsx:184
+msgid "No role"
+msgstr "No role"
+
+#: src/workspace/Settings.tsx:276
+msgid "Nobody found"
+msgstr "Nobody found"
+
+#: src/workspace/Search.tsx:126
+msgid "Nothing found"
+msgstr "Nothing found"
+
+#: src/workspace/Home.tsx:20
+msgid "Nothing to show yet"
+msgstr "Nothing to show yet"
+
+#: src/workspace/Shell.tsx:58
+msgid "Open menu"
+msgstr "Open menu"
+
+#: src/workspace/Settings.tsx:137
+msgid "Owner"
+msgstr "Owner"
+
+#: src/workspace/Search.tsx:59
+#: src/workspace/Shell.tsx:105
+msgid "Pages"
+msgstr "Pages"
+
+#: src/workspace/SignIn.tsx:39
+msgid "Password"
+msgstr "Password"
+
+#: src/workspace/Settings.tsx:267
+msgid "People"
+msgstr "People"
+
+#: src/workspace/Settings.tsx:202
+msgid "Remove"
+msgstr "Remove"
+
+#. placeholder {0}: m.name
+#: src/workspace/Settings.tsx:179
+msgid "Remove {0}"
+msgstr "Remove {0}"
+
+#. placeholder {0}: removing.name
+#: src/workspace/Settings.tsx:201
+msgid "Remove {0}?"
+msgstr "Remove {0}?"
+
+#: src/workspace/Settings.tsx:281
+msgid "Role"
+msgstr "Role"
+
+#. placeholder {0}: m.name
+#: src/workspace/Settings.tsx:171
+msgid "Role of {0}"
+msgstr "Role of {0}"
+
+#: src/workspace/Settings.tsx:96
+msgid "Same as the system"
+msgstr "Same as the system"
+
+#: src/workspace/Settings.tsx:124
+#: src/workspace/ui.tsx:149
+msgid "Save"
+msgstr "Save"
+
+#: src/workspace/Settings.tsx:66
+msgid "Saved"
+msgstr "Saved"
+
+#: src/workspace/Search.tsx:72
+#: src/workspace/Search.tsx:97
+#: src/workspace/Search.tsx:101
+#: src/workspace/Shell.tsx:72
+#: src/workspace/Shell.tsx:75
+msgid "Search"
+msgstr "Search"
+
+#: src/workspace/Search.tsx:98
+msgid "Search everything"
+msgstr "Search everything"
+
+#: src/workspace/Settings.tsx:28
+#: src/workspace/Settings.tsx:30
+#: src/workspace/Shell.tsx:23
+#: src/workspace/Shell.tsx:44
+msgid "Settings"
+msgstr "Settings"
+
+#: src/workspace/SignIn.tsx:29
+#: src/workspace/SignIn.tsx:41
+msgid "Sign in"
+msgstr "Sign in"
+
+#: src/workspace/Shell.tsx:49
+#: src/workspace/Shell.tsx:49
+#: src/workspace/Workspace.tsx:54
+msgid "Sign out"
+msgstr "Sign out"
+
+#: src/workspace/Settings.tsx:251
+msgid "Somebody who already has an account. If nobody is found, try the whole name."
+msgstr "Somebody who already has an account. If nobody is found, try the whole name."
+
+#: src/workspace/Settings.tsx:138
+msgid "Staff"
+msgstr "Staff"
+
+#: src/workspace/Settings.tsx:84
+msgid "The company's"
+msgstr "The company's"
+
+#: src/workspace/Settings.tsx:113
+msgid "The reader's"
+msgstr "The reader's"
+
+#: src/workspace/Workspace.tsx:58
+msgid "The server didn't answer"
+msgstr "The server didn't answer"
+
+#: src/workspace/Settings.tsx:210
+msgid "They can no longer see anything of the company. What they have written stays."
+msgstr "They can no longer see anything of the company. What they have written stays."
+
+#: src/workspace/Workspace.tsx:111
+msgid "This page doesn't exist"
+msgstr "This page doesn't exist"
+
+#: src/workspace/Workspace.tsx:60
+msgid "Try again"
+msgstr "Try again"
+
+#: src/workspace/Workspace.tsx:144
+msgid "Undo"
+msgstr "Undo"
+
+#: src/workspace/SignIn.tsx:38
+msgid "Username"
+msgstr "Username"
+
+#: src/workspace/SignIn.tsx:19
+msgid "Wrong username or password."
+msgstr "Wrong username or password."
+
+#: src/workspace/Workspace.tsx:49
+msgid "You aren't a member of this company"
+msgstr "You aren't a member of this company"
+
+#: src/workspace/Shell.tsx:154
+msgid "Your company"
+msgstr "Your company"
+
+#: src/workspace/Home.tsx:21
+msgid "Your company's customers, deals and other work show up here."
+msgstr "Your company's customers, deals and other work show up here."

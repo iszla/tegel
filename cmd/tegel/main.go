@@ -213,7 +213,7 @@ func runNew(c *catalog.Catalog, args []string, stdin io.Reader, stdout, stderr i
 			if err != nil {
 				return err
 			}
-			o.Kits = append(o.Kits, scaffold.KitWire{Imports: imports, Wire: wire, Web: k.Web})
+			o.Kits = append(o.Kits, scaffold.KitWire{Imports: imports, Wire: wire, Web: k.Web, Area: k.Area})
 		}
 	}
 

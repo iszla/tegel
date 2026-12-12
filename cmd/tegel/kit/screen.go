@@ -17,10 +17,39 @@ type Screen struct {
 	// Path is a JavaScript regexp (without slashes) matched against
 	// window.location.pathname.
 	Path string `yaml:"path"`
+	// Areas says that the component shows other kits' areas (ADR-0024).
+	Areas bool `yaml:"areas"`
 }
 
-// Const is the top-level declaration of the lazily loaded component.
-func (s Screen) Const() string {
+// Area is what a kit adds to a screen with areas, the workspace, instead
+// of having its own screen.
+type Area struct {
+	// Export is the name the module at From exports.
+	Export string `yaml:"export"`
+	// From is the module, relative to web/src/App.tsx: "./customers".
+	From string `yaml:"from"`
+}
+
+// load is the code that imports the area.
+func (a Area) load() string {
+	return fmt.Sprintf("import(%q).then((m) => m.%s)", a.From, a.Export)
+}
+
+// Const is the top-level declaration of the lazily loaded component, with
+// the areas it shows.
+func (s Screen) Const(areas ...Area) string {
+	if s.Areas {
+		loads := []string{fmt.Sprintf("import(%q),", s.From)}
+		for _, a := range areas {
+			loads = append(loads, a.load()+",")
+		}
+		return fmt.Sprintf(`const %[1]s = lazy(async () => {
+  const [{ %[1]s }, ...areas] = await Promise.all([
+    %[2]s
+  ]);
+  return { default: () => <%[1]s areas={areas} /> };
+});`, s.Component, strings.Join(loads, "\n    "))
+	}
 	return fmt.Sprintf("const %s = lazy(() => import(%q).then((m) => ({ default: m.%s })));", s.Component, s.From, s.Component)
 }
 

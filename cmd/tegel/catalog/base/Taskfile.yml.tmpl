@@ -83,6 +83,17 @@ tasks:
     cmds: [npm run api]
 {{- end}}
 {{- end}}
+{{- if .Has "i18n"}}
+
+  texts:
+    desc: Update the React app's texts from the code and list texts without a translation
+    cmds:
+      - go run . i18n missing
+{{- if .Has "spa"}}
+      - task: web:install
+      - npm --prefix web run texts
+{{- end}}
+{{- end}}
 
   verify:
     desc: Build as a clean clone does (no go.work, no local replace); the pre-push hook runs this
