@@ -13,6 +13,7 @@ import (
 	"go/parser"
 	"go/token"
 	"io/fs"
+	"maps"
 	"path"
 	"regexp"
 	"slices"
@@ -102,7 +103,96 @@ func Load(fsys fs.FS) (*Set, error) {
 	if err := errors.Join(errs...); err != nil {
 		return nil, err
 	}
+	for _, id := range s.IDs() {
+		if err := s.checkOverlap(s.kits[id]); err != nil {
+			return nil, err
+		}
+	}
 	return s, nil
+}
+
+// checkOverlap refuses a kit that copies a path of a kit it requires: one
+// would overwrite the other.
+func (s *Set) checkOverlap(k *Kit) error {
+	required, err := s.required(k)
+	if err != nil {
+		return err
+	}
+	inside := func(a, b string) bool { return a == b || strings.HasPrefix(a, b+"/") }
+	for _, r := range required {
+		for _, theirs := range r.Copy {
+			for _, own := range k.Copy {
+				if inside(own, theirs) || inside(theirs, own) {
+					return fmt.Errorf("kit %s copies %s, which overlaps %s of the required kit %s", k.ID, own, theirs, r.ID)
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// required lists the kits k requires, also through others, in the order
+// they are added.
+func (s *Set) required(k *Kit) ([]*Kit, error) {
+	all, err := s.Resolve([]string{k.ID})
+	if err != nil {
+		return nil, err
+	}
+	return all[:len(all)-1], nil
+}
+
+// requiredMigrations is where a kit's folder holds the migrations of the
+// kits it requires.
+const requiredMigrations = "migrations/required"
+
+// Vendored is what a kit's folder holds of the kits it requires, which
+// makes it a complete service (ADR-0024). Never edit the copy: change the
+// kit it came from and run task kits:sync.
+type Vendored struct {
+	// Files by slash path inside the kit.
+	Files map[string][]byte
+	// Paths hold nothing but these files.
+	Paths []string
+}
+
+// Vendored returns the copies kit id must hold. Migrations get versions
+// below 1, V0_<kit>_<version>, so they run before the kit's own and don't
+// take its numbers.
+func (s *Set) Vendored(id string) (Vendored, error) {
+	v := Vendored{Files: map[string][]byte{}}
+	k, ok := s.kits[id]
+	if !ok {
+		return v, fmt.Errorf("unknown kit %q", id)
+	}
+	required, err := s.required(k)
+	if err != nil {
+		return v, err
+	}
+	for i, r := range required {
+		files, err := r.copied(k.SourceModule)
+		if err != nil {
+			return v, err
+		}
+		maps.Copy(v.Files, files)
+		v.Paths = append(v.Paths, r.Copy...)
+		migs, err := r.migrations()
+		if err != nil {
+			return v, err
+		}
+		for _, m := range migs {
+			b, err := fs.ReadFile(r.files, "migrations/"+m)
+			if err != nil {
+				return v, err
+			}
+			parts := migrationRE.FindStringSubmatch(m)
+			v.Files[fmt.Sprintf("%s/V0_%d_%s__%s", requiredMigrations, i+1, parts[1], parts[2])] = b
+		}
+	}
+	if len(required) > 0 {
+		v.Paths = append(v.Paths, requiredMigrations)
+	}
+	slices.Sort(v.Paths)
+	return v, nil
 }
 
 func loadKit(fsys fs.FS, dir string) (*Kit, error) {
@@ -300,27 +390,9 @@ func (k *Kit) Plan(svc Service) (map[string][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	files := map[string][]byte{}
-	for _, c := range k.Copy {
-		err := fs.WalkDir(k.files, c, func(p string, e fs.DirEntry, err error) error {
-			if err != nil || e.IsDir() {
-				return err
-			}
-			b, err := fs.ReadFile(k.files, p)
-			if err != nil {
-				return err
-			}
-			if path.Ext(p) == ".go" {
-				if b, err = rewriteImports(p, b, k.SourceModule, svc.Module); err != nil {
-					return err
-				}
-			}
-			files[p] = b
-			return nil
-		})
-		if err != nil {
-			return nil, err
-		}
+	files, err := k.copied(svc.Module)
+	if err != nil {
+		return nil, err
 	}
 	migs, err := k.migrations()
 	if err != nil {
@@ -332,6 +404,34 @@ func (k *Kit) Plan(svc Service) (map[string][]byte, error) {
 			return nil, err
 		}
 		files[fmt.Sprintf("migrations/V%d__%s", next+i, migrationRE.FindStringSubmatch(m)[2])] = b
+	}
+	return files, nil
+}
+
+// copied returns the files at the kit's copy paths, with Go imports of its
+// module changed to module.
+func (k *Kit) copied(module string) (map[string][]byte, error) {
+	files := map[string][]byte{}
+	for _, c := range k.Copy {
+		err := fs.WalkDir(k.files, c, func(p string, e fs.DirEntry, err error) error {
+			if err != nil || e.IsDir() {
+				return err
+			}
+			b, err := fs.ReadFile(k.files, p)
+			if err != nil {
+				return err
+			}
+			if path.Ext(p) == ".go" {
+				if b, err = rewriteImports(p, b, k.SourceModule, module); err != nil {
+					return err
+				}
+			}
+			files[p] = b
+			return nil
+		})
+		if err != nil {
+			return nil, err
+		}
 	}
 	return files, nil
 }

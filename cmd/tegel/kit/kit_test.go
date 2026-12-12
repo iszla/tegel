@@ -225,3 +225,65 @@ func TestExportedCopyLoadsAndPlansTheSame(t *testing.T) {
 		t.Fatalf("plans differ: %v %d %d", err, len(a), len(b))
 	}
 }
+
+// A kit's folder is a complete service, so it holds a copy of the kits it
+// requires (ADR-0024).
+func TestVendoredHoldsTheRequiredKits(t *testing.T) {
+	f := greet()
+	f["greet/kit.yaml"].Data = []byte(strings.Replace(string(f["greet/kit.yaml"].Data), "requires:\n", "requires:\n  kits: [social]\n", 1))
+	f["social/internal/social/social.go"].Data = []byte("package social\n\nimport _ \"example.com/socialkit/internal/profiles\"\n")
+	f["profiles/migrations/V1__profiles_init.sql"] = &fstest.MapFile{Data: []byte("CREATE TABLE profiles_x (n INT);\n")}
+	f["social/migrations/V1__social_init.sql"] = &fstest.MapFile{Data: []byte("CREATE TABLE social_x (n INT);\n")}
+	f["social/migrations/V2__social_more.sql"] = &fstest.MapFile{Data: []byte("CREATE TABLE social_y (n INT);\n")}
+	s, err := kit.Load(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, err := s.Vendored("greet")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Migrations run before the kit's own V1 and never take its numbers.
+	want := []string{
+		"internal/profiles/profiles.go", "internal/social/social.go",
+		"migrations/required/V0_1_1__profiles_init.sql",
+		"migrations/required/V0_2_1__social_init.sql", "migrations/required/V0_2_2__social_more.sql",
+	}
+	if got := slices.Sorted(maps.Keys(v.Files)); !slices.Equal(got, want) {
+		t.Fatalf("got %v", got)
+	}
+	if g := string(v.Files["internal/social/social.go"]); !strings.Contains(g, `"example.com/greetkit/internal/profiles"`) {
+		t.Fatalf("import not rewritten:\n%s", g)
+	}
+	if want := []string{"internal/profiles", "internal/social", "migrations/required"}; !slices.Equal(v.Paths, want) {
+		t.Fatalf("paths %v: everything below them belongs to the required kits", v.Paths)
+	}
+	if v, err := s.Vendored("profiles"); err != nil || len(v.Files)+len(v.Paths) != 0 {
+		t.Fatalf("a kit without requirements holds nothing: %v %v", v, err)
+	}
+	// The copies aren't part of what the CLI ships for greet.
+	for p, b := range v.Files {
+		f["greet/"+p] = &fstest.MapFile{Data: b}
+	}
+	if s, err = kit.Load(f); err != nil {
+		t.Fatal(err)
+	}
+	k, _ := s.Get("greet")
+	files, err := k.Export()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for p := range v.Files {
+		if _, ok := files[p]; ok {
+			t.Fatalf("export has the copy %s", p)
+		}
+	}
+}
+
+func TestCopyPathsOfRequiredKitsMustNotOverlap(t *testing.T) {
+	f := greet()
+	f["social/kit.yaml"].Data = []byte("id: social\ntitle: Social\ndescription: d\nrequires:\n  kits: [profiles]\ncopy: [internal]\n")
+	if _, err := kit.Load(f); err == nil || !strings.Contains(err.Error(), "internal/profiles") {
+		t.Fatalf("got %v", err)
+	}
+}

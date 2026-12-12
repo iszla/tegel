@@ -1,4 +1,5 @@
-// Command kitsync exports the repo's kits into the CLI's _kits directory:
+// Command kitsync copies the kits each kit requires into its folder, and
+// exports all kits into the CLI's _kits directory:
 // go run ./internal/kitsync ../../kits _kits
 package main
 
@@ -26,6 +27,9 @@ func run(src, dst string) error {
 	if err != nil {
 		return err
 	}
+	if err := vendor(set, src); err != nil {
+		return err
+	}
 	root, err := os.OpenRoot(dst) // every write stays inside dst
 	if err != nil {
 		return err
@@ -49,15 +53,47 @@ func run(src, dst string) error {
 			return fmt.Errorf("%s: %w", id, err)
 		}
 		for p, b := range files {
-			full := filepath.Join(id, filepath.FromSlash(p))
-			if err := root.MkdirAll(filepath.Dir(full), 0o750); err != nil {
-				return err
-			}
-			if err := root.WriteFile(full, b, 0o600); err != nil {
+			if err := write(root, filepath.Join(id, filepath.FromSlash(p)), b); err != nil {
 				return err
 			}
 		}
 		fmt.Println("exported", id)
 	}
 	return nil
+}
+
+// vendor replaces the copies of required kits in each kit's folder.
+func vendor(set *kit.Set, src string) error {
+	root, err := os.OpenRoot(src)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	for _, id := range set.IDs() {
+		v, err := set.Vendored(id)
+		if err != nil {
+			return err
+		}
+		for _, p := range v.Paths {
+			if err := root.RemoveAll(filepath.Join(id, filepath.FromSlash(p))); err != nil {
+				return err
+			}
+		}
+		for p, b := range v.Files {
+			if err := write(root, filepath.Join(id, filepath.FromSlash(p)), b); err != nil {
+				return err
+			}
+		}
+		if len(v.Files) > 0 {
+			fmt.Println("copied required kits into", id)
+		}
+	}
+	return nil
+}
+
+func write(root *os.Root, name string, b []byte) error {
+	if err := root.MkdirAll(filepath.Dir(name), 0o750); err != nil {
+		return err
+	}
+	return root.WriteFile(name, b, 0o600)
 }
