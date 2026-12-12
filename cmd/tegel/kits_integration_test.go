@@ -67,10 +67,19 @@ func TestNewWithCRMKitOnPostgresAndOpenIDConnect(t *testing.T) {
 	newWithRealKit(t, "crm", "--with", "postgres,auth-oidc")
 }
 
-// TestNewWithCRMAndTrackerKits puts both in one workspace.
-func TestNewWithCRMAndTrackerKits(t *testing.T) { newWithRealKit(t, "crm,tracker") }
+// TestNewWithCRMAndTrackerKits puts both in one workspace, where an
+// automation of one can use the other.
+func TestNewWithCRMAndTrackerKits(t *testing.T) {
+	newWithTest(t, "crm_tracker_test.go.txt", "crm,tracker")
+}
 
 func newWithRealKit(t *testing.T, ids string, flags ...string) {
+	t.Helper()
+	newWithTest(t, "", ids, flags...)
+}
+
+// newWithTest adds a test from testdata to the service's own.
+func newWithTest(t *testing.T, test, ids string, flags ...string) {
 	t.Helper()
 	repo, err := filepath.Abs("../..")
 	if err != nil {
@@ -80,6 +89,15 @@ func newWithRealKit(t *testing.T, ids string, flags ...string) {
 	out, err := runCLI(t, append([]string{"new", dir, "--module", "github.com/acme/svc", "--local", repo, "--kit", ids}, flags...)...)
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)
+	}
+	if test != "" {
+		src, err := os.ReadFile(filepath.Join("testdata", test))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "added_test.go"), src, 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
 	lint := filepath.Join(repo, ".bin", "golangci-lint")
 	for _, args := range [][]string{{"go", "vet", "./..."}, {lint, "run", "./..."}, {"go", "test", "-race", "./..."}} {

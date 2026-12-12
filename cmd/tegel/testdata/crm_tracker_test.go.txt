@@ -1,0 +1,65 @@
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"path/filepath"
+	"strings"
+	"testing"
+	"testing/fstest"
+	"time"
+
+	"github.com/iszla/tegel/modules/auth"
+	"github.com/iszla/tegel/tegeltest"
+)
+
+// TestWonDealAddsATask has an automation wait for something in one kit and
+// do something in another.
+func TestWonDealAddsATask(t *testing.T) {
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_KEYRING_KEYS=test="+testKey, "TEGEL_DB_PATH="+filepath.Join(t.TempDir(), "test.db"), "TEGEL_STORAGE_ROOT="+t.TempDir()))
+	app.Use(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			next.ServeHTTP(w, r.WithContext(auth.WithPrincipal(r.Context(), &auth.Principal{Subject: "olle", Roles: []string{"admin"}})))
+		})
+	})
+	wire(app, fstest.MapFS{"index.html": {Data: []byte("<div id=root></div>")}})
+	srv := tegeltest.Start(t, app)
+	do := func(method, path, body string, out any) {
+		t.Helper()
+		req := srv.NewRequest(method, path, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		res := srv.Do(req)
+		if res.Status >= 300 {
+			t.Fatalf("%s %s: %d %s", method, path, res.Status, res.Body)
+		}
+		if out != nil {
+			if err := json.Unmarshal([]byte(res.Body), out); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	var project, customer, deal struct{ ID string }
+	do("GET", "/api/crm/setup", "", nil) // the first to come owns the company
+	do("POST", "/api/tracker/projects", `{"key":"JOB","name":"Jobs"}`, &project)
+	do("POST", "/api/customers", `{"kind":"company","name":"Acme","number":"","vatNumber":"","email":"","phone":"","website":"","address":"","postcode":"","city":"","country":"","language":"","owner":"","tags":[],"values":{}}`, &customer)
+	do("POST", "/api/crm/deals", `{"name":"Windows","value":1500000,"currency":"SEK","closes":"","owner":"","customer":"`+customer.ID+`"}`, &deal)
+	do("POST", "/api/workspace/automations", `{"name":"Plan the work","event":"deal.won","conditions":[],"waitMs":0,"enabled":true,"version":0,
+		"actions":[{"type":"tracker.create","params":{"project":"`+project.ID+`","type":"task","title":"Plan {name} for {customer}","who":"{owner}","days":"7","text":""}}]}`, nil)
+	do("POST", "/api/crm/deals/"+deal.ID+"/move", `{"status":"won"}`, nil)
+
+	for deadline := time.Now().Add(30 * time.Second); ; time.Sleep(50 * time.Millisecond) {
+		var runs []struct{ Status, Reason, Message string }
+		do("GET", "/api/workspace/automation-runs", "", &runs)
+		if len(runs) == 1 && runs[0].Status == "done" {
+			break
+		}
+		if time.Now().After(deadline) || (len(runs) == 1 && runs[0].Status != "waiting") {
+			t.Fatalf("%+v", runs)
+		}
+	}
+	var task struct{ Title, AssigneeID, Due string }
+	do("GET", "/api/tracker/tasks/JOB-1", "", &task)
+	if task.Title != "Plan Windows for Acme" || task.AssigneeID != "olle" || task.Due == "" {
+		t.Fatalf("%+v", task)
+	}
+}
