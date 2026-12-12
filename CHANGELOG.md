@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.6.1 — 2026-12-12
 
 - Fixed: `tegel new` wrote a `compose.yaml` Docker refuses for services with a keyring and OpenID Connect or Postgres. In a service already generated, move `secrets: [keyring]` below the last line of `environment`.
 
