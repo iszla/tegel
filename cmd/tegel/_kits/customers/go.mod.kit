@@ -5,24 +5,24 @@ go 1.27
 require (
 	github.com/danielgtaylor/huma/v2 v2.41.0
 	github.com/iszla/tegel/core v0.4.0
-	github.com/iszla/tegel/modules/audit v0.4.1
-	github.com/iszla/tegel/modules/auth v0.6.0
-	github.com/iszla/tegel/modules/auth/local v0.5.1
-	github.com/iszla/tegel/modules/authz v0.3.1
+	github.com/iszla/tegel/modules/audit v0.4.2
+	github.com/iszla/tegel/modules/auth v0.6.1
+	github.com/iszla/tegel/modules/auth/local v0.5.2
+	github.com/iszla/tegel/modules/authz v0.3.2
 	github.com/iszla/tegel/modules/db v0.3.1
-	github.com/iszla/tegel/modules/db/postgres v0.2.3
+	github.com/iszla/tegel/modules/db/postgres v0.2.4
 	github.com/iszla/tegel/modules/db/sqlite v0.4.1
-	github.com/iszla/tegel/modules/i18n v0.0.0
-	github.com/iszla/tegel/modules/inbox v0.0.0
-	github.com/iszla/tegel/modules/live v0.2.2
-	github.com/iszla/tegel/modules/migrate v0.3.1
+	github.com/iszla/tegel/modules/i18n v0.1.0
+	github.com/iszla/tegel/modules/inbox v0.2.3
+	github.com/iszla/tegel/modules/live v0.2.3
+	github.com/iszla/tegel/modules/migrate v0.3.2
 	github.com/iszla/tegel/modules/openapi v0.2.3
-	github.com/iszla/tegel/modules/se v0.0.0
-	github.com/iszla/tegel/modules/session v0.4.1
+	github.com/iszla/tegel/modules/se v0.1.0
+	github.com/iszla/tegel/modules/session v0.4.2
 	github.com/iszla/tegel/modules/spa v0.2.3
-	github.com/iszla/tegel/modules/tenant v0.1.2
+	github.com/iszla/tegel/modules/tenant v0.2.0
 	github.com/iszla/tegel/tegeltest v0.2.3
-	github.com/iszla/tegel/tegeltest/containers v0.2.0
+	github.com/iszla/tegel/tegeltest/containers v0.3.0
 )
 
 require (
