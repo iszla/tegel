@@ -30,6 +30,8 @@ CREATE TABLE IF NOT EXISTS tegel_automation_runs (
 	reason      TEXT NOT NULL,
 	message     TEXT NOT NULL,
 	step        INTEGER NOT NULL, -- actions done
+	did         TEXT NOT NULL, -- JSON: their types, since the rule can change
+	action      TEXT NOT NULL, -- the type that failed
 	created_ms  BIGINT NOT NULL,
 	run_at_ms   BIGINT NOT NULL,
 	started_ms  BIGINT NOT NULL,

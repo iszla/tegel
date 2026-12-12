@@ -246,7 +246,7 @@ func (e *env) everything() {
 	e.raise("acme", "d1", "deal.moved", nil)
 	runs := e.expect("acme", "Large quote done")
 	e.done("acme/d1 olle note: Roof is at quote, {braces} to anna (Large quote)", "acme/d1 olle note: second (Large quote)")
-	if x := runs[0]; x.Rule != r.ID || x.Event != "deal.moved" || x.Record != "d1" || x.Step != 2 || x.Finished.IsZero() {
+	if x := runs[0]; x.Rule != r.ID || x.Event != "deal.moved" || x.Record != "d1" || x.Step != 2 || !slices.Equal(x.Did, []string{"note", "note"}) || x.Finished.IsZero() {
 		t.Fatalf("%+v", x)
 	}
 
@@ -278,6 +278,9 @@ func (e *env) everything() {
 	}
 	if list, err := e.au.Rules(in("acme")); err != nil || len(list) != 1 {
 		t.Fatalf("%v %v", list, err)
+	}
+	if latest, err := e.au.Latest(in("acme")); err != nil || len(latest) != 1 || latest[r.ID].Record != "d2" {
+		t.Fatalf("%+v %v", latest, err)
 	}
 	must(t, e.au.Delete(in("acme"), r.ID))
 	if err := e.au.Delete(in("acme"), r.ID); !errors.Is(err, automations.ErrNotFound) {
@@ -419,6 +422,9 @@ func TestGivingUp(t *testing.T) {
 			if !strings.HasSuffix(run.Message, c.words) || (c.words == "" && run.Message != "") || e.calls != c.calls {
 				t.Fatalf("%+v after %d calls", run, e.calls)
 			}
+			if run.Action != "note" || len(run.Did) != 0 {
+				t.Fatalf("%+v", run)
+			}
 			if len(e.problems) != 1 || !strings.HasPrefix(e.problems[0], "R "+c.reason) {
 				t.Fatalf("%q", e.problems)
 			}
@@ -547,7 +553,7 @@ func TestCompaniesAreApart(t *testing.T) {
 
 	// A copy with the same ids in the other company isn't touched.
 	for _, table := range []string{"rules", "runs"} {
-		cols := map[string]string{"rules": "id, name, event, conditions, wait_ms, actions, owner_id, enabled, paused, version, created_ms, updated_ms", "runs": "id, rule_id, rule_name, event, record_id, scope, chain, status, reason, message, step, created_ms, run_at_ms, started_ms, finished_ms"}[table]
+		cols := map[string]string{"rules": "id, name, event, conditions, wait_ms, actions, owner_id, enabled, paused, version, created_ms, updated_ms", "runs": "id, rule_id, rule_name, event, record_id, scope, chain, status, reason, message, step, did, action, created_ms, run_at_ms, started_ms, finished_ms"}[table]
 		_, err := e.db.ExecContext(in("beta"), "INSERT INTO tegel_automation_"+table+" (tenant_id, "+cols+") SELECT 'beta', "+cols+" FROM tegel_automation_"+table+" WHERE tenant_id = 'acme'") //nolint:gosec // our own tables
 		must(t, err)
 	}
@@ -561,6 +567,9 @@ func TestCompaniesAreApart(t *testing.T) {
 	r.Enabled = false
 	e.save(r)
 	must(t, e.au.Delete(in("acme"), r.ID))
+	if _, err := e.au.Run(in("gone"), run.ID); !errors.Is(err, automations.ErrNotFound) {
+		t.Error(err)
+	}
 	theirs, err := e.au.Runs(in("beta"), automations.RunFilter{})
 	if err != nil || len(theirs) != 1 || theirs[0].Status != automations.Waiting || theirs[0].Step != 0 {
 		t.Fatalf("%+v %v", theirs, err)
@@ -723,5 +732,69 @@ func BenchmarkRaise(b *testing.B) {
 	}
 	for b.Loop() {
 		e.raise("acme", "d", "deal.moved", automations.Values{})
+	}
+}
+
+// Amounts and people are written out in texts, and stay values elsewhere.
+func TestShownValues(t *testing.T) {
+	e := setup(t)
+	r := e.save(automations.Rule{Name: "R", Enabled: true, Wait: time.Hour, Conditions: []automations.Condition{{Field: "value", Op: automations.Over, Value: "1000"}}, Actions: []automations.Action{
+		{Type: "note", Params: map[string]string{"text": "{value} by {owner}", "to": "{owner}"}},
+	}})
+	e.raise("acme", "d", "deal.moved", automations.Values{"value": automations.Shown{Value: 500000, Text: "5 000 kr"}, "owner": automations.Shown{Value: "anna", Text: "Anna Ek"}})
+	e.pass()
+	run := e.expect("acme", "R done")[0]
+	e.done("acme/d olle note: 5 000 kr by Anna Ek to anna (R)")
+
+	// A notification asks for the same again, as the record is now.
+	ctx := auth.WithPrincipal(in("acme"), &auth.Principal{Subject: "anna"})
+	c, err := e.au.Call(ctx, run.ID+":0")
+	if err != nil || c.Params["text"] != "5 000 kr by Anna Ek" || c.Record != "d" || c.Perm != "deal.view" || c.Scope != authz.All {
+		t.Fatalf("%+v %v", c, err)
+	}
+	for _, key := range []string{run.ID + ":1", run.ID + ":-1", run.ID, "x:0", ""} {
+		if _, err := e.au.Call(ctx, key); !errors.Is(err, automations.ErrNotFound) {
+			t.Errorf("%q: %v", key, err)
+		}
+	}
+	e.mu.Lock()
+	delete(e.deals, "acme/d")
+	e.mu.Unlock()
+	if _, err := e.au.Call(ctx, run.ID+":0"); !errors.Is(err, automations.ErrNotFound) {
+		t.Error(err)
+	}
+	must(t, e.au.Delete(in("acme"), r.ID))
+	if _, err := e.au.Call(ctx, run.ID+":0"); !errors.Is(err, automations.ErrNotFound) {
+		t.Error(err)
+	}
+}
+
+// Off works even for a rule that could no longer be saved.
+func TestSwitch(t *testing.T) {
+	e := setup(t)
+	r := e.save(automations.Rule{Name: "R", Enabled: true, Wait: time.Hour})
+	e.raise("acme", "d", "deal.moved", automations.Values{})
+	_, err := e.db.ExecContext(context.Background(), `UPDATE tegel_automation_rules SET conditions = '[{"field":"stage","op":"is","value":"removed"}]'`)
+	must(t, err)
+	must(t, e.au.Switch(in("acme"), r.ID, false, "anna"))
+	e.expect("acme", "R stopped paused")
+	got, err := e.au.Rule(in("acme"), r.ID)
+	if err != nil || got.Enabled || got.Paused != automations.PausedManual || got.Owner != "olle" {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if _, ok := errors.AsType[*automations.InvalidError](e.au.Switch(in("acme"), r.ID, true, "anna")); !ok {
+		t.Fatal("turned on a rule that isn't valid")
+	}
+	got.Conditions = nil
+	e.save(got)
+	must(t, e.au.Switch(in("acme"), r.ID, false, "olle"))
+	must(t, e.au.Switch(in("acme"), r.ID, true, "anna"))
+	if got, err := e.au.Rule(in("acme"), r.ID); err != nil || !got.Enabled || got.Owner != "anna" || got.Paused != "" {
+		t.Fatalf("%+v %v", got, err)
+	}
+	for _, on := range []bool{true, false} {
+		if err := e.au.Switch(in("beta"), r.ID, on, "olle"); !errors.Is(err, automations.ErrNotFound) {
+			t.Error(err)
+		}
 	}
 }

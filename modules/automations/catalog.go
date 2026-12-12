@@ -35,7 +35,11 @@ type Field struct {
 	// Label is passed on to the screens as it is: a text or a text's id.
 	Label string
 	Kind  Kind
-	// Options are the values of a Choice, in the tenant of ctx.
+	// Ref is what the record's value is called where a parameter is chosen:
+	// "whoever is responsible". Passed on like Label.
+	Ref string
+	// Options are the values of a Choice, in the tenant of ctx. Names are
+	// for the person in ctx, not ids of texts.
 	Options func(ctx context.Context) ([]Item, error)
 	// Required is for parameters.
 	Required bool
@@ -56,9 +60,21 @@ type Subject struct {
 // field has several, []string. A missing one counts as empty.
 type Values map[string]any
 
+// Shown is a value that looks different in a text: 500000 and "5 000 kr", a
+// user's id and their name. Subject.Load returns these for amounts, choices
+// and people; events don't need them.
+type Shown struct {
+	Value any
+	Text  string
+}
+
 func (v Values) list(field string) []string {
 	var out []string
-	switch x := v[field].(type) {
+	value := v[field]
+	if s, ok := value.(Shown); ok {
+		value = s.Value
+	}
+	switch x := value.(type) {
 	case nil:
 	case []string:
 		out = x
@@ -66,6 +82,13 @@ func (v Values) list(field string) []string {
 		out = []string{fmt.Sprint(x)}
 	}
 	return slices.DeleteFunc(slices.Clone(out), func(s string) bool { return s == "" })
+}
+
+func (v Values) text(field string) string {
+	if s, ok := v[field].(Shown); ok {
+		return s.Text
+	}
+	return strings.Join(v.list(field), ", ")
 }
 
 // EventType is something that can happen to a subject's records.
@@ -88,6 +111,8 @@ type Call struct {
 	Values          Values
 	// Params are filled in: {name} has become the record's name.
 	Params map[string]string
+	// Perm and Scope are what somebody needs to be told about the record.
+	Perm, Scope string
 }
 
 // ActionType is something a rule can do.
@@ -253,9 +278,28 @@ func (s Subject) matches(conditions []Condition, v Values) bool {
 func (s Subject) fill(text string, v Values) string {
 	var pairs []string
 	for _, f := range s.Fields {
-		pairs = append(pairs, "{"+f.ID+"}", strings.Join(v.list(f.ID), ", "))
+		pairs = append(pairs, "{"+f.ID+"}", v.text(f.ID))
 	}
 	return strings.NewReplacer(pairs...).Replace(text)
+}
+
+// params are an action's parameters for one record: texts filled in, and
+// "{owner}" replaced with the value itself.
+func (s Subject) params(t ActionType, x Action, v Values) map[string]string {
+	out := map[string]string{}
+	for _, p := range t.Params {
+		value, ok := x.Params[p.ID]
+		if !ok {
+			continue
+		}
+		if p.Kind == Text {
+			value = s.fill(value, v)
+		} else if f := s.field(strings.Trim(value, "{}")); f != nil && strings.HasPrefix(value, "{") {
+			value = strings.Join(v.list(f.ID), ",")
+		}
+		out[p.ID] = value
+	}
+	return out
 }
 
 // valid checks one value for a field in the tenant of ctx.

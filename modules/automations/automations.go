@@ -108,7 +108,7 @@ func New(app *core.App, database *db.DB, j *jobs.Jobs, az *authz.Authz, opts ...
 	app.Hook(core.Hook{Name: "automations", Start: func(ctx context.Context) error {
 		return a.db.CheckTables(ctx, "automations", map[string][]string{
 			"tegel_automation_rules": {"tenant_id", "id", "name", "event", "conditions", "wait_ms", "actions", "owner_id", "enabled", "paused", "version", "created_ms", "updated_ms"},
-			"tegel_automation_runs":  {"tenant_id", "id", "rule_id", "rule_name", "event", "record_id", "scope", "chain", "status", "reason", "message", "step", "created_ms", "run_at_ms", "started_ms", "finished_ms"},
+			"tegel_automation_runs":  {"tenant_id", "id", "rule_id", "rule_name", "event", "record_id", "scope", "chain", "status", "reason", "message", "step", "did", "action", "created_ms", "run_at_ms", "started_ms", "finished_ms"},
 		})
 	}})
 	a.queue = jobs.NewQueue(j, database, QueueName, a.work, append([]jobs.QueueOption{

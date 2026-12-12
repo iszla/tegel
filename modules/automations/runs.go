@@ -55,8 +55,11 @@ type Run struct {
 	Reason        string
 	// Message is an action's own words, for ReasonRefused.
 	Message string
-	// Step is how many actions are done.
+	// Step is how many actions are done, and Did their types.
 	Step int
+	Did  []string
+	// Action is the type of the one that failed.
+	Action string
 	// At is when it does its work, or did.
 	Created, At, Finished time.Time
 
@@ -172,8 +175,8 @@ func (a *Automations) insertRun(ctx context.Context, tx *sql.Tx, r Run) error {
 	if !r.Finished.IsZero() {
 		finished = r.Finished.UnixMilli()
 	}
-	_, err = tx.ExecContext(ctx, a.q(`INSERT INTO tegel_automation_runs (tenant_id, id, rule_id, rule_name, event, record_id, scope, chain, status, reason, message, step, created_ms, run_at_ms, started_ms, finished_ms)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, '', 0, $11, $12, 0, $13)`),
+	_, err = tx.ExecContext(ctx, a.q(`INSERT INTO tegel_automation_runs (tenant_id, id, rule_id, rule_name, event, record_id, scope, chain, status, reason, message, step, did, action, created_ms, run_at_ms, started_ms, finished_ms)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, '', 0, '[]', '', $11, $12, 0, $13)`),
 		tenantOf(ctx), r.ID, r.Rule, r.RuleName, r.Event, r.Record, r.scope, string(chain), string(r.Status), r.Reason, r.Created.UnixMilli(), r.At.UnixMilli(), finished)
 	return err
 }
@@ -249,22 +252,20 @@ func (a *Automations) act(ctx context.Context, r Rule, s Subject, run *Run) erro
 	}
 	for run.Step < len(r.Actions) {
 		x := r.Actions[run.Step]
+		run.Action = x.Type
 		t := a.action(x.Type)
 		if t == nil {
 			return a.end(ctx, r, *run, Failed, ReasonUnknown, "")
 		}
-		params := map[string]string{}
-		for id, v := range x.Params {
-			params[id] = s.fill(v, values)
-		}
-		if err := t.Run(ctx, Call{
-			RuleID: r.ID, RuleName: r.Name, Key: run.ID + ":" + strconv.Itoa(run.Step),
-			Subject: s.ID, Record: run.Record, Values: values, Params: params,
-		}); err != nil {
+		if err := t.Run(ctx, a.call(r, *run, s, *t, run.Step, values)); err != nil {
 			return err
 		}
-		run.Step++
-		if _, err := a.db.ExecContext(ctx, a.q(`UPDATE tegel_automation_runs SET step = $1 WHERE tenant_id = $2 AND id = $3`), run.Step, tenantOf(ctx), run.ID); err != nil {
+		run.Step, run.Did, run.Action = run.Step+1, append(run.Did, x.Type), ""
+		did, err := json.Marshal(run.Did)
+		if err != nil {
+			return err
+		}
+		if _, err := a.db.ExecContext(ctx, a.q(`UPDATE tegel_automation_runs SET step = $1, did = $2 WHERE tenant_id = $3 AND id = $4`), run.Step, string(did), tenantOf(ctx), run.ID); err != nil {
 			return err
 		}
 		if run.Step < len(r.Actions) { // the next one sees what this one did
@@ -279,15 +280,62 @@ func (a *Automations) act(ctx context.Context, r Rule, s Subject, run *Run) erro
 	return a.end(ctx, r, *run, Done, "", "")
 }
 
+func (a *Automations) call(r Rule, run Run, s Subject, t ActionType, step int, values Values) Call {
+	c := Call{
+		RuleID: r.ID, RuleName: r.Name, Key: run.ID + ":" + strconv.Itoa(step),
+		Subject: s.ID, Record: run.Record, Values: values, Params: s.params(t, r.Actions[step], values), Scope: run.scope,
+	}
+	if e := a.event(run.Event); e != nil {
+		c.Perm = e.Perm
+	}
+	return c
+}
+
+// Call returns what the action with a Call's Key was about, with the record
+// and the rule as they are now and as the person in ctx may see them: for
+// notifications, which then need no copy of the text. ErrNotFound when the
+// rule or the record is gone.
+func (a *Automations) Call(ctx context.Context, key string) (Call, error) {
+	id, n, _ := strings.Cut(key, ":")
+	step, err := strconv.Atoi(n)
+	if err != nil {
+		return Call{}, ErrNotFound
+	}
+	run, err := a.Run(ctx, id)
+	if err != nil {
+		return Call{}, err
+	}
+	r, err := a.Rule(ctx, run.Rule)
+	if err != nil {
+		return Call{}, err
+	}
+	e := a.event(run.Event)
+	if e == nil || step < 0 || step >= len(r.Actions) || a.action(r.Actions[step].Type) == nil {
+		return Call{}, ErrNotFound
+	}
+	s := a.subject(e.Subject)
+	values, err := s.Load(ctx, run.Record)
+	if err != nil {
+		return Call{}, err
+	}
+	if values == nil {
+		return Call{}, ErrNotFound
+	}
+	return a.call(r, run, *s, *a.action(r.Actions[step].Type), step, values), nil
+}
+
 // end records how a run ended, and tells about a failed one.
 func (a *Automations) end(ctx context.Context, r Rule, run Run, status Status, reason, message string) error {
 	if len(message) > 1000 {
 		message = strings.ToValidUTF8(message[:1000], "")
 	}
 	run.Status, run.Reason, run.Message, run.Finished = status, reason, message, a.now()
+	if status != Failed {
+		run.Action = ""
+	}
 	return a.db.Tx(ctx, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx, a.q(`UPDATE tegel_automation_runs SET status = $1, reason = $2, message = $3, finished_ms = $4 WHERE tenant_id = $5 AND id = $6 AND status = 'waiting'`),
-			string(status), reason, message, run.Finished.UnixMilli(), tenantOf(ctx), run.ID)
+		res, err := tx.ExecContext(ctx, a.q(`UPDATE tegel_automation_runs SET status = $1, reason = $2, message = $3, action = $4, finished_ms = $5 WHERE tenant_id = $6 AND id = $7 AND status = 'waiting'`),
+			string(status), reason, message, run.Action, run.Finished.UnixMilli(), tenantOf(ctx), run.ID)
 		if err != nil {
 			return err
 		}
@@ -299,7 +347,7 @@ func (a *Automations) end(ctx context.Context, r Rule, run Run, status Status, r
 }
 
 func (a *Automations) scanRuns(ctx context.Context, q querier, where string, args ...any) ([]Run, error) {
-	rows, err := q.QueryContext(ctx, a.q(`SELECT id, rule_id, rule_name, event, record_id, scope, chain, status, reason, message, step, created_ms, run_at_ms, started_ms, finished_ms
+	rows, err := q.QueryContext(ctx, a.q(`SELECT id, rule_id, rule_name, event, record_id, scope, chain, status, reason, message, step, did, action, created_ms, run_at_ms, started_ms, finished_ms
 FROM tegel_automation_runs WHERE tenant_id = $1 `+where), append([]any{tenantOf(ctx)}, args...)...)
 	if err != nil {
 		return nil, fmt.Errorf("automations: %w", err)
@@ -308,12 +356,12 @@ FROM tegel_automation_runs WHERE tenant_id = $1 `+where), append([]any{tenantOf(
 	var out []Run
 	for rows.Next() {
 		var r Run
-		var chain string
+		var chain, did string
 		var created, at, started, finished int64
-		if err := rows.Scan(&r.ID, &r.Rule, &r.RuleName, &r.Event, &r.Record, &r.scope, &chain, &r.Status, &r.Reason, &r.Message, &r.Step, &created, &at, &started, &finished); err != nil {
+		if err := rows.Scan(&r.ID, &r.Rule, &r.RuleName, &r.Event, &r.Record, &r.scope, &chain, &r.Status, &r.Reason, &r.Message, &r.Step, &did, &r.Action, &created, &at, &started, &finished); err != nil {
 			return nil, fmt.Errorf("automations: %w", err)
 		}
-		if err := json.Unmarshal([]byte(chain), &r.chain); err != nil {
+		if err := errors.Join(json.Unmarshal([]byte(chain), &r.chain), json.Unmarshal([]byte(did), &r.Did)); err != nil {
 			return nil, fmt.Errorf("automations: run %s: %w", r.ID, err)
 		}
 		r.Created, r.At, r.started = time.UnixMilli(created), time.UnixMilli(at), started != 0
@@ -367,6 +415,29 @@ func (a *Automations) Runs(ctx context.Context, f RunFilter) ([]Run, error) {
 	}
 	args = append(args, min(f.Limit, 200))
 	return a.scanRuns(ctx, a.db, where+` ORDER BY created_ms DESC, id DESC LIMIT $`+strconv.Itoa(len(args)+1), args...)
+}
+
+// Run returns one run.
+func (a *Automations) Run(ctx context.Context, id string) (Run, error) {
+	runs, err := a.scanRuns(ctx, a.db, `AND id = $2`, id)
+	if err != nil {
+		return Run{}, err
+	}
+	if len(runs) == 0 {
+		return Run{}, ErrNotFound
+	}
+	return runs[0], nil
+}
+
+// Latest returns the latest run of each rule that has one, by rule id.
+func (a *Automations) Latest(ctx context.Context) (map[string]Run, error) {
+	runs, err := a.scanRuns(ctx, a.db, `AND id IN (SELECT (SELECT r.id FROM tegel_automation_runs r WHERE r.tenant_id = u.tenant_id AND r.rule_id = u.id ORDER BY r.created_ms DESC, r.id DESC LIMIT 1)
+FROM tegel_automation_rules u WHERE u.tenant_id = $2)`, tenantOf(ctx))
+	out := map[string]Run{}
+	for _, r := range runs {
+		out[r.Rule] = r
+	}
+	return out, err
 }
 
 // Prune deletes finished runs older than the retention, in all tenants, and

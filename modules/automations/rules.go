@@ -213,6 +213,27 @@ WHERE tenant_id = $10 AND id = $11 AND version = $12`),
 	return r, nil
 }
 
+// Switch turns a rule on or off. On is like saving it: the rule is checked,
+// and runs with owner's rights. Off always works, and ends waiting runs.
+func (a *Automations) Switch(ctx context.Context, id string, on bool, owner string) error {
+	r, err := a.Rule(ctx, id)
+	if err != nil {
+		return err
+	}
+	if on {
+		r.Enabled = true
+		_, err = a.Save(ctx, r, owner)
+		return err
+	}
+	return a.db.Tx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, a.q(`UPDATE tegel_automation_rules SET enabled = 0, paused = 'manual', version = version + 1, updated_ms = $1 WHERE tenant_id = $2 AND id = $3`),
+			a.now().UnixMilli(), tenantOf(ctx), id); err != nil {
+			return err
+		}
+		return a.stopWaiting(ctx, tx, id, ReasonPaused)
+	})
+}
+
 // Delete removes a rule and ends its waiting runs. The log keeps what it
 // has done.
 func (a *Automations) Delete(ctx context.Context, id string) error {
