@@ -276,8 +276,11 @@ function AddMember({ onClose, onAdded }: { onClose: () => void; onAdded: () => P
       action={<Trans>Add</Trans>}
       onClose={onClose}
       onSave={async (form) => {
-        if (!person) throw new Error(t`Choose a person from the list.`);
-        await api.setMember(person.id, form.get("role") as Role);
+        // A whole name that only one person has needs no choosing.
+        const named = found?.filter((p) => p.name.toLocaleLowerCase() === q.trim().toLocaleLowerCase()) ?? [];
+        const chosen = person ?? (named.length === 1 ? named[0] : undefined);
+        if (!chosen) throw new Error(t`Choose a person from the list.`);
+        await api.setMember(chosen.id, form.get("role") as Role);
         await onAdded();
       }}
     >

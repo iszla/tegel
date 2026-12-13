@@ -104,7 +104,7 @@ msgstr "Automations"
 msgid "Cancel"
 msgstr "Cancel"
 
-#: src/workspace/Settings.tsx:279
+#: src/workspace/Settings.tsx:282
 msgid "Choose a person from the list."
 msgstr "Choose a person from the list."
 
@@ -388,7 +388,7 @@ msgstr "minutes"
 #: src/workspace/Automations.tsx:435
 #: src/workspace/Automations.tsx:435
 #: src/workspace/Settings.tsx:142
-#: src/workspace/Settings.tsx:284
+#: src/workspace/Settings.tsx:287
 msgid "Name"
 msgstr "Name"
 
@@ -431,7 +431,7 @@ msgstr "No role"
 msgid "No, at once"
 msgstr "No, at once"
 
-#: src/workspace/Settings.tsx:309
+#: src/workspace/Settings.tsx:312
 msgid "Nobody found"
 msgstr "Nobody found"
 
@@ -500,7 +500,7 @@ msgstr "Password"
 msgid "Paused: it ran too many times in an hour. Turn it on again when you have checked it."
 msgstr "Paused: it ran too many times in an hour. Turn it on again when you have checked it."
 
-#: src/workspace/Settings.tsx:300
+#: src/workspace/Settings.tsx:303
 msgid "People"
 msgstr "People"
 
@@ -540,7 +540,7 @@ msgstr "Remove the condition"
 msgid "Result"
 msgstr "Result"
 
-#: src/workspace/Settings.tsx:314
+#: src/workspace/Settings.tsx:317
 msgid "Role"
 msgstr "Role"
 
@@ -625,7 +625,7 @@ msgstr "Skipped"
 msgid "So that you know it in the list."
 msgstr "So that you know it in the list."
 
-#: src/workspace/Settings.tsx:284
+#: src/workspace/Settings.tsx:287
 msgid "Somebody who already has an account. If nobody is found, try the whole name."
 msgstr "Somebody who already has an account. If nobody is found, try the whole name."
 

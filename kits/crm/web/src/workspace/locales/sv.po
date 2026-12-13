@@ -104,7 +104,7 @@ msgstr "Automatiseringar"
 msgid "Cancel"
 msgstr "Avbryt"
 
-#: src/workspace/Settings.tsx:279
+#: src/workspace/Settings.tsx:282
 msgid "Choose a person from the list."
 msgstr "Välj en person i listan."
 
@@ -388,7 +388,7 @@ msgstr "minuter"
 #: src/workspace/Automations.tsx:435
 #: src/workspace/Automations.tsx:435
 #: src/workspace/Settings.tsx:142
-#: src/workspace/Settings.tsx:284
+#: src/workspace/Settings.tsx:287
 msgid "Name"
 msgstr "Namn"
 
@@ -431,7 +431,7 @@ msgstr "Ingen roll"
 msgid "No, at once"
 msgstr "Nej, direkt"
 
-#: src/workspace/Settings.tsx:309
+#: src/workspace/Settings.tsx:312
 msgid "Nobody found"
 msgstr "Ingen hittades"
 
@@ -500,7 +500,7 @@ msgstr "Lösenord"
 msgid "Paused: it ran too many times in an hour. Turn it on again when you have checked it."
 msgstr "Pausad: den kördes för många gånger på en timme. Slå på den igen när du har kontrollerat den."
 
-#: src/workspace/Settings.tsx:300
+#: src/workspace/Settings.tsx:303
 msgid "People"
 msgstr "Personer"
 
@@ -540,7 +540,7 @@ msgstr "Ta bort villkoret"
 msgid "Result"
 msgstr "Resultat"
 
-#: src/workspace/Settings.tsx:314
+#: src/workspace/Settings.tsx:317
 msgid "Role"
 msgstr "Roll"
 
@@ -625,7 +625,7 @@ msgstr "Hoppades över"
 msgid "So that you know it in the list."
 msgstr "Så att du känner igen den i listan."
 
-#: src/workspace/Settings.tsx:284
+#: src/workspace/Settings.tsx:287
 msgid "Somebody who already has an account. If nobody is found, try the whole name."
 msgstr "Någon som redan har ett konto. Skriv hela namnet om ingen hittas."
 
