@@ -127,7 +127,7 @@ msgstr "Lägg till ett steg"
 msgid "Add a template"
 msgstr "Lägg till en mall"
 
-#: src/crm/Settings.tsx:217
+#: src/crm/Settings.tsx:213
 msgid "Add a webhook"
 msgstr "Lägg till en webhook"
 
@@ -139,7 +139,7 @@ msgstr "Lägg till uppföljningar på dina affärer och kunder, så får du en p
 msgid "Added"
 msgstr "Tillagd"
 
-#: src/crm/Settings.tsx:232
+#: src/crm/Settings.tsx:228
 msgid "Address"
 msgstr "Adress"
 
@@ -196,7 +196,7 @@ msgstr "Diagram"
 msgid "Choose a customer."
 msgstr "Välj en kund."
 
-#: src/crm/Settings.tsx:226
+#: src/crm/Settings.tsx:222
 msgid "Choose at least one."
 msgstr "Välj minst en."
 
@@ -285,6 +285,10 @@ msgstr "Ta bort det här från tidslinjen?"
 #: src/crm/FollowUps.tsx:113
 msgid "Deleted"
 msgstr "Borttagen"
+
+#: src/crm/Settings.tsx:202
+msgid "Doesn't answer"
+msgstr "Svarar inte"
 
 #: src/crm/FollowUps.tsx:189
 msgid "Done"
@@ -502,7 +506,7 @@ msgstr "Ny uppföljning"
 msgid "New template"
 msgstr "Ny mall"
 
-#: src/crm/Settings.tsx:222
+#: src/crm/Settings.tsx:218
 msgid "New webhook"
 msgstr "Ny webhook"
 
@@ -629,7 +633,7 @@ msgid "Recent activity"
 msgstr "Senaste händelser"
 
 #: src/crm/Settings.tsx:142
-#: src/crm/Settings.tsx:260
+#: src/crm/Settings.tsx:256
 msgid "Remove"
 msgstr "Ta bort"
 
@@ -638,7 +642,7 @@ msgstr "Ta bort"
 #. placeholder {0}: x.name
 #: src/crm/Settings.tsx:73
 #: src/crm/Settings.tsx:127
-#: src/crm/Settings.tsx:207
+#: src/crm/Settings.tsx:203
 msgid "Remove {0}"
 msgstr "Ta bort {0}"
 
@@ -647,7 +651,7 @@ msgstr "Ta bort {0}"
 msgid "Remove {0}?"
 msgstr "Ta bort {0}?"
 
-#: src/crm/Settings.tsx:259
+#: src/crm/Settings.tsx:255
 msgid "Remove the webhook?"
 msgstr "Ta bort webhooken?"
 
@@ -719,7 +723,7 @@ msgstr "Något annat"
 msgid "Stage"
 msgstr "Steg"
 
-#: src/crm/Settings.tsx:204
+#: src/crm/Settings.tsx:202
 msgid "Stopped: it didn't answer"
 msgstr "Stoppad: den svarade inte"
 
@@ -736,7 +740,7 @@ msgstr "Tabell"
 msgid "Tell another system when something happens, such as a deal being won."
 msgstr "Berätta för ett annat system när något händer, till exempel när en affär vinns."
 
-#: src/crm/Settings.tsx:235
+#: src/crm/Settings.tsx:231
 msgid "Tell it about"
 msgstr "Berätta om"
 
@@ -778,7 +782,7 @@ msgstr "Mejlet är fortfarande skickat. Det är bara spåret av det här som tas
 msgid "The price"
 msgstr "Priset"
 
-#: src/crm/Settings.tsx:250
+#: src/crm/Settings.tsx:246
 msgid "The receiver uses it to check that a message is from here. Copy it now; it isn't shown again."
 msgstr "Mottagaren använder den för att kontrollera att ett meddelande kommer härifrån. Kopiera den nu, den visas inte igen."
 
@@ -786,8 +790,8 @@ msgstr "Mottagaren använder den för att kontrollera att ett meddelande kommer 
 msgid "The value of open deals times the probability of their stage, in the month they are expected to close."
 msgstr "Värdet på öppna affärer gånger sannolikheten i deras steg, den månad de väntas avslutas."
 
-#: src/crm/Settings.tsx:247
-#: src/crm/Settings.tsx:252
+#: src/crm/Settings.tsx:243
+#: src/crm/Settings.tsx:248
 msgid "The webhook's secret"
 msgstr "Webhookens hemlighet"
 

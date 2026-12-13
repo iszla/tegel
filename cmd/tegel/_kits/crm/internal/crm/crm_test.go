@@ -101,6 +101,7 @@ type env struct {
 	files *storage.Dir
 	mail  *mailtest.Outbox
 	clock *clock
+	hooks *webhooks.Webhooks
 	seen  map[string]bool // runs of automations
 }
 
@@ -147,6 +148,7 @@ func startOn(t testing.TB, app *core.App, d *db.DB) *env {
 	e.au = automations.New(app, d, j, az, automations.WithQueueOptions(jobs.PollInterval(5*time.Millisecond)))
 	mailer := mail.New(app, d, j, mail.WithSender(e.mail))
 	hooks := webhooks.New(app, d, j, keyring.New(app), webhooks.AuthzAccess(az, "webhooks.receive"))
+	e.hooks = hooks
 	e.files = storage.New(app).Dir("crm")
 	tenants := tenant.New(app)
 	tokens := auth.NewTokens(app, d)
@@ -801,6 +803,24 @@ func TestWebhooks(t *testing.T) {
 		t.Fatalf("another company's: %v", err)
 	}
 	must(t, e.c.DeleteHook(ctx, hooks[0].ID))
+}
+
+// An app's webhook, which another kit installed, isn't the CRM's to list or
+// remove: that would break the app.
+func TestAppsWebhooksAreLeftAlone(t *testing.T) {
+	e := start(t)
+	ctx := as(a, "olle")
+	app, _, err := e.hooks.Subscribe(ctx, webhooks.NewSubscription{URL: "https://x.example", Owner: "app:ci", Events: []string{"task.*"}})
+	must(t, err)
+	if hooks, err := e.c.Hooks(ctx); err != nil || len(hooks) != 0 {
+		t.Fatalf("%+v %v", hooks, err)
+	}
+	if err := e.c.DeleteHook(ctx, app.ID); !errors.Is(err, workspace.ErrNotFound) {
+		t.Fatalf("an app's: %v", err)
+	}
+	if _, err := e.hooks.Get(ctx, app.ID); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func TestReport(t *testing.T) {

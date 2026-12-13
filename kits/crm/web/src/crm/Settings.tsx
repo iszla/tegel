@@ -199,11 +199,7 @@ export function Webhooks() {
                 {h.url}
                 <span className="under">{h.events.map(events).join(", ")}</span>
               </span>
-              {!h.enabled && (
-                <span className="late sm">
-                  <Trans>Stopped: it didn't answer</Trans>
-                </span>
-              )}
+              {(!h.enabled || h.failing) && <span className="late sm">{h.enabled ? <Trans>Doesn't answer</Trans> : <Trans>Stopped: it didn't answer</Trans>}</span>}
               <button type="button" className="btn btn-icon btn-ghost" aria-label={t`Remove ${h.url}`} onClick={() => setRemoving(h)}>
                 <Trash2 className="ic" />
               </button>

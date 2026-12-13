@@ -79,6 +79,21 @@ func TestListWithFilters(t *testing.T) {
 	}
 }
 
+// Archived tasks are found by asking for them alone, so they can be restored.
+func TestListOnlyArchived(t *testing.T) {
+	w := newWorld(t)
+	w.create("olle", tracker.NewTask{ProjectID: w.be.ID, TypeID: "task", Title: "New"})
+	old := w.create("olle", tracker.NewTask{ProjectID: w.be.ID, TypeID: "task", Title: "Old"})
+	w.must(w.tr.Archive(w.as("olle"), old.ID, true))
+	for value, want := range map[string]string{"yes": "BE-2", "no": "BE-1"} {
+		tasks, err := w.tr.List(w.as("anna"), tracker.ListOptions{Filter: leaf(tracker.FieldArchived, value), Archived: true})
+		w.must(err)
+		if got := keysOf(tasks); !slices.Equal(got, []string{want}) {
+			t.Errorf("archived %s: %v want %s", value, got, want)
+		}
+	}
+}
+
 func TestListIncludesProgress(t *testing.T) {
 	w := newWorld(t)
 	epic := w.create("olle", tracker.NewTask{ProjectID: w.be.ID, TypeID: "epic", Title: "E"})

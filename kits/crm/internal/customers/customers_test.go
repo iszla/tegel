@@ -367,6 +367,20 @@ func TestTenantIsolation(t *testing.T) {
 	})
 }
 
+// A name can say that it is a company, when the file has no number for it.
+func TestImportTellsCompaniesByTheirNames(t *testing.T) {
+	e := start(t)
+	ctx := as(a, "anna")
+	_, err := e.c.Import(ctx, customers.Import{
+		File: "Name;Number\nSala Glas AB;\nBrf Kvarnen;\nNorth Ltd.;\nEva Berg;\nAbbe Incander;\nPer Ek;\n",
+		To:   []string{"name", "number"},
+	})
+	must(t, err)
+	if got := e.names(ctx, customers.Filter{Kind: "person"}); got != "Abbe Incander, Eva Berg, Per Ek" {
+		t.Fatal(got)
+	}
+}
+
 func TestImport(t *testing.T) {
 	e := start(t)
 	ctx := i18n.With(as(a, "anna"), "sv")

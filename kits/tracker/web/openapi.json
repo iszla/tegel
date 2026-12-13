@@ -747,7 +747,7 @@
             ]
           },
           "field": {
-            "description": "project, type, status, category, assignee, reporter, parent, descendant_of, text, id, or field:\u003cid\u003e (\"\" matches empty)",
+            "description": "project, type, status, category, assignee, reporter, parent, descendant_of, text, id, label, period, archived (yes or no), or field:\u003cid\u003e (\"\" matches empty)",
             "type": "string"
           },
           "op": {

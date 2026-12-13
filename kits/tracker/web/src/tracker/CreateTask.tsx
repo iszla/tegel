@@ -57,7 +57,7 @@ export function CreateTask({ onClose }: { onClose: () => void }) {
       const filter = q.trim() ? { op: "and" as const, children: [leaf("text", q), leaf("type", ...above)] } : leaf("type", ...above);
       const found = await api.query({ filter, limit: 20 });
       return [
-        { id: "", label: t`No parent` },
+        ...(q.trim() ? [] : [{ id: "", label: t`No parent` }]),
         ...found.map((it) => ({ id: JSON.stringify(it), label: `${it.key} ${it.title}`, icon: <TypeIcon type={types.find((x) => x.id === it.typeId)} /> })),
       ];
     },

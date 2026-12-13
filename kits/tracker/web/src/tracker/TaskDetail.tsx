@@ -515,7 +515,7 @@ function ParentVal({ task, parent, editable, onSave }: { task: Task; parent?: Ta
       const filter = q.trim() ? { op: "and" as const, children: [leaf("text", q), leaf("type", ...below)] } : leaf("type", ...below);
       const found = await api.query({ filter, limit: 20 });
       return [
-        { id: "", label: t`Top level` },
+        ...(q.trim() ? [] : [{ id: "", label: t`Top level` }]),
         ...found.filter((x) => x.id !== task.id).map((it) => ({ id: it.id, label: `${it.key} ${it.title}`, icon: <TypeIcon type={types.find((x) => x.id === it.typeId)} /> })),
       ];
     },
@@ -526,7 +526,9 @@ function ParentVal({ task, parent, editable, onSave }: { task: Task; parent?: Ta
       {parent ? (
         <>
           <TypeIcon type={types.find((x) => x.id === parent.typeId)} />
-          {parent.key} {parent.title}
+          <span className="val-text">
+            {parent.key} {parent.title}
+          </span>
         </>
       ) : (
         <span className="muted">{task.parentHidden ? t`A task you can't see` : t`Top level`}</span>

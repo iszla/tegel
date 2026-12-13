@@ -35,6 +35,7 @@ const (
 	FieldID           = "id"            // task ids
 	FieldLabel        = "label"         // labels; a task matches with any of them
 	FieldPeriod       = "period"        // target period ids; "" is no period
+	FieldArchived     = "archived"      // "yes" or "no"; only with ListOptions.Archived
 	// "field:<id>" filters on a custom field's values; "" is empty.
 )
 
@@ -306,6 +307,8 @@ func (b *sqlBuilder) compile(ctx context.Context, f Filter, depth int) (string, 
 		return `t.assignee_id IN (` + b.args(f.Values) + `)`, nil
 	case FieldPeriod:
 		return `t.period_id IN (` + b.args(f.Values) + `)`, nil
+	case FieldArchived:
+		return `CASE WHEN t.archived_ms <> 0 THEN 'yes' ELSE 'no' END IN (` + b.args(f.Values) + `)`, nil
 	case FieldReporter:
 		return `t.reporter_id IN (` + b.args(f.Values) + `)`, nil
 	case FieldLabel:

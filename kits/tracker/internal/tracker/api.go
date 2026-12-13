@@ -127,7 +127,7 @@ type (
 	FilterDTO struct {
 		Op       string      `json:"op,omitempty" enum:"and,or,not"`
 		Children []FilterDTO `json:"children,omitempty"`
-		Field    string      `json:"field,omitempty" doc:"project, type, status, category, assignee, reporter, parent, descendant_of, text, id, or field:<id> (\"\" matches empty)"`
+		Field    string      `json:"field,omitempty" doc:"project, type, status, category, assignee, reporter, parent, descendant_of, text, id, label, period, archived (yes or no), or field:<id> (\"\" matches empty)"`
 		Values   []string    `json:"values,omitempty"`
 	}
 	// QueryDTO lists tasks.

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { X } from "lucide-react";
 
@@ -85,14 +85,18 @@ export function Choice<T extends string>({ label, value, options, onChange }: { 
 }
 
 // Dialog is a window over the page: the browser keeps the keyboard inside
-// it and Escape closes it.
+// it and Escape closes it. The contents come once it is open: a field in a
+// closed dialog can't take the cursor, so autoFocus would do nothing.
 export function Dialog({ title, onClose, wide, children }: { title: ReactNode; onClose: () => void; wide?: boolean; children: ReactNode }) {
   const { t } = useLingui();
   const ref = useRef<HTMLDialogElement>(null);
   const heading = useId();
-  useEffect(() => {
+  const [open, setOpen] = useState(false);
+  useLayoutEffect(() => {
     const d = ref.current;
+    d?.setAttribute("autofocus", ""); // the dialog itself, not its close button
     d?.showModal();
+    setOpen(true);
     return () => d?.close();
   }, []);
   return (
@@ -113,7 +117,7 @@ export function Dialog({ title, onClose, wide, children }: { title: ReactNode; o
             <X className="ic" />
           </button>
         </header>
-        {children}
+        {open && children}
       </div>
     </dialog>
   );

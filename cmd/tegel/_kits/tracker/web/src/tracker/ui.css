@@ -37,7 +37,7 @@
   .chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); font-size: 13px; }
   .chip .k { color: var(--muted); }
   .chip-add { border-style: dashed; color: var(--muted); }
-  .tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 4px; background: var(--surface-2); color: var(--ink-2); font-size: 12px; font-weight: 500; border: 1px solid var(--line); }
+  .tag { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 4px; background: var(--surface-2); color: var(--ink-2); font-size: 12px; font-weight: 500; border: 1px solid var(--line); }
   .input { height: 34px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--surface); padding: 0 10px; font: inherit; color: inherit; width: 100%; }
   
   /* Status icons: shape and colour together (never colour alone) */
@@ -408,12 +408,13 @@
   /* Task page */
   .val-btn { all: unset; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; min-height: 32px; width: 100%; }
   .val-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-sm); }
+  .val-text { flex: 1; min-width: 0; }
   .rail .val.pick { position: relative; }
   .inline-input { border: 0; background: transparent; font: inherit; color: inherit; min-width: 60px; flex: 1; padding: 4px 0; outline: none; }
   .inline-input:focus { outline: none; }
   .rail .val input.inline-input[type=number] { max-width: 80px; flex: none; }
   .tag-link { color: inherit; }
-  .tag-x { all: unset; cursor: pointer; margin-left: 4px; color: var(--muted); }
+  .tag-x { all: unset; cursor: pointer; color: var(--muted); }
   .tag-x:hover { color: var(--ink); }
   .rail-link, .rail-span { grid-column: 1 / -1; display: inline-block; margin-top: 6px; font-size: 12px; color: var(--accent-text); font-weight: 500; justify-self: start; }
   .list a.row { color: inherit; }
@@ -441,6 +442,7 @@
   .drop.over { outline: 2px dashed var(--accent); outline-offset: 4px; }
   .drop-hint { font-size: 13px; padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: var(--r-lg); }
   .menu-form { display: flex; flex-direction: column; gap: 8px; padding: 10px; min-width: 260px; }
+  .menu-form .btn-primary { justify-content: center; }
   /* Task panel beside the list or board */
   .peek .panel { position: fixed; z-index: 25; }
   @media (min-width: 900px) {

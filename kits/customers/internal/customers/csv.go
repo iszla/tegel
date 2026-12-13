@@ -321,7 +321,7 @@ func fromRow(row, to []string) Customer {
 	}
 	if x.Kind == "" { // not said
 		x.Kind = KindCompany
-		if x.Number == "" && x.VATNumber == "" && p == (Contact{}) && slices.Contains(to, "number") {
+		if x.Number == "" && x.VATNumber == "" && p == (Contact{}) && slices.Contains(to, "number") && !companyName(x.Name) {
 			x.Kind = KindPerson
 		}
 	}
@@ -329,6 +329,17 @@ func fromRow(row, to []string) Customer {
 		x.Contacts = []Contact{p}
 	}
 	return x
+}
+
+// companyName reports whether a name says that it is a company's.
+func companyName(name string) bool {
+	return slices.ContainsFunc(strings.Fields(strings.ToLower(name)), func(w string) bool {
+		switch strings.Trim(w, ".,()") {
+		case "ab", "hb", "kb", "brf", "förening", "föreningen", "stiftelsen", "kommun", "as", "aps", "oy", "oyj", "gmbh", "ltd", "llc", "inc":
+			return true
+		}
+		return false
+	})
 }
 
 func kindOf(v string) string {

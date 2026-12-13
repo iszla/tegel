@@ -282,7 +282,7 @@ export type FieldGroupDto = {
 export type FilterDto = {
   children?: Array<FilterDto> | null;
   /**
-   * project, type, status, category, assignee, reporter, parent, descendant_of, text, id, or field:<id> ("" matches empty)
+   * project, type, status, category, assignee, reporter, parent, descendant_of, text, id, label, period, archived (yes or no), or field:<id> ("" matches empty)
    */
   field?: string;
   op?: 'and' | 'or' | 'not';

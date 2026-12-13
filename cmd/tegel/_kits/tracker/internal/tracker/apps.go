@@ -198,7 +198,7 @@ func (t *Tracker) setUpApp(ctx context.Context, tenantID string, m AppManifest) 
 	if m.WebhookURL != "" {
 		s, secret, err := t.hooks.Subscribe(ctx, webhooks.NewSubscription{URL: m.WebhookURL, Owner: appSubject(m.ID), Events: m.Events})
 		if errors.Is(err, webhooks.ErrInvalid) {
-			return out, fmt.Errorf("%w: %w", ErrInvalid, err)
+			return out, refuse("url")
 		}
 		if err != nil {
 			return out, err

@@ -33,7 +33,7 @@ const isColumn = (c: string): c is Column => c in columns;
 type Mode = "tree" | "flat";
 
 // The list's filters, kept in the URL so a view can be shared.
-type Chips = { project: string; type: string; category: string; label: string; mine: boolean; q: string; top: boolean };
+type Chips = { project: string; type: string; category: string; label: string; mine: boolean; q: string; top: boolean; archived: boolean };
 
 function readChips(): Chips {
   const s = new URLSearchParams(window.location.search);
@@ -45,6 +45,7 @@ function readChips(): Chips {
     mine: s.get("mine") === "1",
     q: s.get("q") ?? "",
     top: s.get("top") === "1",
+    archived: s.get("archived") === "1",
   };
 }
 
@@ -57,6 +58,7 @@ function writeChips(c: Chips) {
   if (c.mine) s.set("mine", "1");
   if (c.q) s.set("q", c.q);
   if (c.top) s.set("top", "1");
+  if (c.archived) s.set("archived", "1");
   const qs = s.toString();
   window.history.replaceState(null, "", window.location.pathname + (qs ? `?${qs}` : ""));
 }
@@ -70,6 +72,7 @@ function toFilter(c: Chips, me: string): Filter {
   if (c.mine) parts.push(leaf("assignee", me));
   if (c.q.trim()) parts.push(leaf("text", c.q.trim()));
   if (c.top) parts.push(leaf("parent", ""));
+  if (c.archived) parts.push(leaf("archived", "yes"));
   return and(...parts);
 }
 
@@ -123,7 +126,8 @@ export function TaskList() {
   const [reload, setReload] = useState(0);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [focus, setFocus] = useState(-1);
+  // The focus follows its task when the list is sorted anew.
+  const [focused, setFocused] = useState("");
   const [menu, setMenu] = useState<"" | "status" | "assignee" | "columns">("");
   const [undo, setUndo] = useState<Undo | null>(null);
   const typeOf = useMemo(() => byId(types), [types]);
@@ -139,13 +143,13 @@ export function TaskList() {
     const timer = window.setTimeout(
       async () => {
         try {
-          const found = await api.query({ filter: toFilter(chips, me.id), limit: 500 });
+          const found = await api.query({ filter: toFilter(chips, me.id), archived: chips.archived, limit: 500 });
           // Tree mode also loads the ancestors of matches that didn't match.
           const ids = new Set(found.map((x) => x.id));
           let missing = [...new Set(found.map((x) => x.parentId).filter((p) => p && !ids.has(p)))];
           const ctx: Task[] = [];
           for (let depth = 0; prefs.mode === "tree" && missing.length && depth < 6; depth++) {
-            const more = await api.query({ filter: leaf("id", ...missing), limit: 500 });
+            const more = await api.query({ filter: leaf("id", ...missing), archived: chips.archived, limit: 500 });
             for (const x of more) (ctx.push(x), ids.add(x.id));
             missing = [...new Set(more.map((x) => x.parentId).filter((p) => p && !ids.has(p)))];
           }
@@ -171,6 +175,8 @@ export function TaskList() {
   useEvents(["tasks"], later, later);
 
   const rows = useMemo(() => buildRows(tasks ?? [], context, prefs.mode, collapsed), [tasks, context, prefs.mode, collapsed]);
+  const focus = rows.findIndex((r) => r.task.id === focused);
+  const setFocus = (i: number) => setFocused(rows[i]?.task.id ?? "");
   const set = (patch: Partial<Chips>) => setChips((c) => ({ ...c, ...patch }));
   const toggleColumn = (c: string) => {
     const next = shown.includes(c) ? shown.filter((x) => x !== c) : choices.filter((x) => x === c || shown.includes(x));
@@ -202,10 +208,11 @@ export function TaskList() {
   }
   async function archive() {
     const list = targets();
+    const to = !chips.archived;
     if (!list.length) return;
     try {
-      await Promise.all(list.map((x) => api.archive(x.id, true)));
-      setUndo({ label: `${t`Archived`}: ${words.tasks(list.length)}`, run: async () => void (await Promise.all(list.map((x) => api.archive(x.id, false)))) });
+      await Promise.all(list.map((x) => api.archive(x.id, to)));
+      setUndo({ label: `${to ? t`Archived` : t`Restored`}: ${words.tasks(list.length)}`, run: async () => void (await Promise.all(list.map((x) => api.archive(x.id, !to)))) });
       setSelected(new Set());
       setReload((n) => n + 1);
     } catch (e) {
@@ -218,25 +225,27 @@ export function TaskList() {
     return () => window.clearTimeout(x);
   }, [undo]);
 
+  const canEdit = !chips.archived; // archived tasks can only be restored
+
   // Keyboard: j/k move, Enter opens, x selects, s status, a assignee, Escape clears.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
       if (e.metaKey || e.ctrlKey || e.altKey || el.closest("input, textarea, select, [contenteditable=true], .menu")) return;
       const row = rows[focus];
-      if (e.key === "j" || e.key === "ArrowDown") setFocus((f) => Math.min(f + 1, rows.length - 1));
-      else if (e.key === "k" || e.key === "ArrowUp") setFocus((f) => Math.max(f - 1, 0));
+      if (e.key === "j" || e.key === "ArrowDown") setFocus(Math.min(focus + 1, rows.length - 1));
+      else if (e.key === "k" || e.key === "ArrowUp") setFocus(Math.max(focus - 1, 0));
       else if (e.key === "Enter" && row) go(peekHref(row.task.key));
       else if (e.key === "x" && row) setSelected((s) => flip(s, row.task.id));
-      else if (e.key === "s" && (row || selected.size)) setMenu("status");
-      else if (e.key === "a" && (row || selected.size)) setMenu("assignee");
+      else if (e.key === "s" && canEdit && (row || selected.size)) setMenu("status");
+      else if (e.key === "a" && canEdit && (row || selected.size)) setMenu("assignee");
       else if (e.key === "Escape") (setSelected(new Set()), setMenu(""), setFocus(-1));
       else return;
       e.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [rows, focus, selected]);
+  }, [rows, focus, selected, canEdit]);
 
   const statusChoices: Choice[] = statuses.map((s) => ({ id: s.id, label: s.name, icon: <span className={`st ${statusIcon(s.category)}`} /> }));
   const editing = selected.size > 0 || menu === "status" || menu === "assignee";
@@ -316,6 +325,9 @@ export function TaskList() {
           </button>
           <button type="button" className={chips.top ? "chip on" : "chip"} aria-pressed={chips.top} onClick={() => set({ top: !chips.top })}>
             <Trans>Top level only</Trans>
+          </button>
+          <button type="button" className={chips.archived ? "chip on" : "chip"} aria-pressed={chips.archived} onClick={() => (setSelected(new Set()), set({ archived: !chips.archived }))}>
+            <Trans>Archived</Trans>
           </button>
         </div>
       )}
@@ -411,51 +423,55 @@ export function TaskList() {
         <div className="bulkbar fixed" role="toolbar" aria-label={t`Edit tasks`}>
           <span className="bulk-count">{selected.size ? <Plural value={selected.size} one="# selected" other="# selected" /> : rows[focus]?.task.key}</span>
           <span className="sep" />
-          <span className="pick">
-            <button type="button" className="btn" onClick={() => setMenu(menu === "status" ? "" : "status")}>
-              <Trans>Status</Trans> <span className="kbd">S</span>
-            </button>
-            {menu === "status" && (
-              <Picker
-                up
-                choices={statusChoices}
-                placeholder={t`Set status`}
-                onClose={() => setMenu("")}
-                onPick={(id) =>
-                  void apply(
-                    statusOf.get(id)?.name ?? id,
-                    () => ({ statusId: id }),
-                    (x) => ({ statusId: x.statusId }),
-                  )
-                }
-              />
-            )}
-          </span>
-          <span className="pick">
-            <button type="button" className="btn" onClick={() => setMenu(menu === "assignee" ? "" : "assignee")}>
-              <Trans>Assignee</Trans> <span className="kbd">A</span>
-            </button>
-            {menu === "assignee" && (
-              <Picker
-                up
-                choices={[]}
-                load={loadPeople}
-                placeholder={t`Assign to`}
-                onClose={() => setMenu("")}
-                onPick={(id) =>
-                  void apply(
-                    id ? t`Assigned` : t`Unassigned`,
-                    () => ({ assigneeId: id }),
-                    (x) => ({ assigneeId: x.assigneeId }),
-                  )
-                }
-              />
-            )}
-          </span>
+          {canEdit && (
+            <>
+              <span className="pick">
+                <button type="button" className="btn" onClick={() => setMenu(menu === "status" ? "" : "status")}>
+                  <Trans>Status</Trans> <span className="kbd">S</span>
+                </button>
+                {menu === "status" && (
+                  <Picker
+                    up
+                    choices={statusChoices}
+                    placeholder={t`Set status`}
+                    onClose={() => setMenu("")}
+                    onPick={(id) =>
+                      void apply(
+                        statusOf.get(id)?.name ?? id,
+                        () => ({ statusId: id }),
+                        (x) => ({ statusId: x.statusId }),
+                      )
+                    }
+                  />
+                )}
+              </span>
+              <span className="pick">
+                <button type="button" className="btn" onClick={() => setMenu(menu === "assignee" ? "" : "assignee")}>
+                  <Trans>Assignee</Trans> <span className="kbd">A</span>
+                </button>
+                {menu === "assignee" && (
+                  <Picker
+                    up
+                    choices={[]}
+                    load={loadPeople}
+                    placeholder={t`Assign to`}
+                    onClose={() => setMenu("")}
+                    onPick={(id) =>
+                      void apply(
+                        id ? t`Assigned` : t`Unassigned`,
+                        () => ({ assigneeId: id }),
+                        (x) => ({ assigneeId: x.assigneeId }),
+                      )
+                    }
+                  />
+                )}
+              </span>
+            </>
+          )}
           {selected.size > 0 && (
             <>
               <button type="button" className="btn" onClick={() => void archive()}>
-                <Trans>Archive</Trans>
+                {chips.archived ? <Trans>Restore</Trans> : <Trans>Archive</Trans>}
               </button>
               <span className="sep" />
               <button type="button" className="btn" onClick={() => setSelected(new Set())}>

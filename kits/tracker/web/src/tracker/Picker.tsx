@@ -27,12 +27,15 @@ export function Picker({
 }) {
   const [q, setQ] = useState("");
   const [loaded, setLoaded] = useState<Choice[]>([]);
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  // Enter before the answer for what was typed has come: pick when it does.
+  const [waiting, setWaiting] = useState(false);
   const [at, setAt] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!load) return;
     let live = true;
-    const x = window.setTimeout(() => void load(q).then((c) => live && setLoaded(c)), 120);
+    const x = window.setTimeout(() => void load(q).then((c) => live && (setLoaded(c), setLoadedFor(q))), 120);
     return () => {
       live = false;
       window.clearTimeout(x);
@@ -48,7 +51,13 @@ export function Picker({
     const n = q.trim().toLowerCase();
     return n && !load ? all.filter((c) => c.label.toLowerCase().includes(n)) : all;
   }, [choices, loaded, q, load]);
-  useEffect(() => setAt(0), [q]);
+  useEffect(() => (setAt(0), setWaiting(false)), [q]);
+  const ready = !load || loadedFor === q;
+  useEffect(() => {
+    if (!waiting || !ready) return;
+    setWaiting(false);
+    if (shown[0]) onPick(shown[0].id);
+  }, [waiting, ready, shown, onPick]);
   // It stays inside the panel or window it opens in: a menu that sticks out
   // would make the panel scroll sideways.
   const input = useRef<HTMLInputElement>(null);
@@ -80,7 +89,11 @@ export function Picker({
           if (e.key === "Escape") (e.stopPropagation(), onClose());
           else if (e.key === "ArrowDown") (e.preventDefault(), setAt((i) => Math.min(i + 1, shown.length - 1)));
           else if (e.key === "ArrowUp") (e.preventDefault(), setAt((i) => Math.max(i - 1, 0)));
-          else if (e.key === "Enter" && shown[at]) (e.preventDefault(), onPick(shown[at].id));
+          else if (e.key === "Enter") {
+            e.preventDefault();
+            if (!ready) setWaiting(true);
+            else if (shown[at]) onPick(shown[at].id);
+          }
         }}
       />
       <ul role="listbox">
@@ -108,9 +121,12 @@ export function Picker({
   );
 }
 
-// loadPeople searches people for a Picker, with "Nobody" first.
+// loadPeople searches people for a Picker, with "Nobody" first unless the
+// search is for somebody: a name that matches no one must not unassign.
 export async function loadPeople(q: string): Promise<Choice[]> {
   const people = await api.people(q);
   remember(people);
-  return [{ id: "", label: t`Nobody`, icon: <Avatar id="" /> }, ...people.map((p) => ({ id: p.id, label: p.name, icon: <Avatar id={p.id} name={p.name} /> }))];
+  const nobody = t`Nobody`;
+  const none = nobody.toLowerCase().startsWith(q.trim().toLowerCase()) ? [{ id: "", label: nobody, icon: <Avatar id="" /> }] : [];
+  return [...none, ...people.map((p) => ({ id: p.id, label: p.name, icon: <Avatar id={p.id} name={p.name} /> }))];
 }

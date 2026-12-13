@@ -9,6 +9,10 @@
 - `workspace` kit: pages in background tabs close their live connection and catch up when shown again. Before, a browser without HTTP/2 stopped loading pages after about six open tabs. Settings are grouped under the areas' headings.
 - `tracker` kit: projects can be renamed. Progress bars show again, the planning table fits beside the backlog, and the menu for adding an epic in My week is no longer cut off.
 - `customers` and `crm` kits: their styles no longer change the tracker's pages in services with both (also in v0.9.0). A click anywhere on a row opens it, and the timeline comes last on a customer's page.
+- `workspace` kit: the cursor is in the first field when a dialog opens, and delete buttons are red.
+- `tracker` kit: the list has a filter for archived tasks and can restore them. Enter in a picker waits for the search instead of taking the first row, and an app's webhook address that isn't allowed is explained in the reader's language.
+- `customers` kit: an import without company numbers tells companies by their names (AB, Brf, Ltd and so on).
+- `crm` kit: webhooks that don't answer are marked, and webhooks belonging to the tracker's apps are no longer listed or removed there.
 - `cmd/tegel`: new services keep the mail folder in a variable, `mailFiles := store.Dir("mail")`, so kits can share it.
 
 ## v0.9.0 — 2026-12-12

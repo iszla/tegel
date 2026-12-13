@@ -34,7 +34,7 @@ export function useFormat() {
         return minor % unit && !whole ? f.format(minor / unit) : new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: 0 }).format(minor / unit);
       },
       // amount is money without the currency, for an input.
-      amount: (value: number, currency: string) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value / minor(currency)),
+      amount: (value: number, currency: string) => new Intl.NumberFormat(locale, { minimumFractionDigits: value % minor(currency) ? 2 : 0, maximumFractionDigits: 2 }).format(value / minor(currency)),
       size: (bytes: number) => (bytes < 1e6 ? `${new Intl.NumberFormat(locale).format(Math.ceil(bytes / 1000))} kB` : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(bytes / 1e6)} MB`),
     };
   }, [locale]);

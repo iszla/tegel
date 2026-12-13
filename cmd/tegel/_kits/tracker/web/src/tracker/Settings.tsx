@@ -195,7 +195,7 @@ export function Projects() {
                 )}{" "}
                 {p.archived && (
                   <span className="badge">
-                    <Trans>Archived</Trans>
+                    <Trans context="project">Archived</Trans>
                   </span>
                 )}
               </td>

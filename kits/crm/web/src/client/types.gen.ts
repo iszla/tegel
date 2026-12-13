@@ -221,6 +221,10 @@ export type CrmHookDto = {
    */
   enabled: boolean;
   events: Array<string>;
+  /**
+   * the last message didn't arrive; it is tried again
+   */
+  failing: boolean;
   id: string;
   url: string;
 };

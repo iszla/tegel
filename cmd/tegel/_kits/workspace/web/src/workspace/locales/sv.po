@@ -100,7 +100,7 @@ msgid "Automations"
 msgstr "Automatiseringar"
 
 #: src/workspace/Automations.tsx:514
-#: src/workspace/ui.tsx:152
+#: src/workspace/ui.tsx:156
 msgid "Cancel"
 msgstr "Avbryt"
 
@@ -116,7 +116,7 @@ msgstr "Välj en MCP-server på nätet (HTTP) i dess inställningar, med den hä
 msgid "Choose…"
 msgstr "Välj…"
 
-#: src/workspace/ui.tsx:112
+#: src/workspace/ui.tsx:116
 msgid "Close"
 msgstr "Stäng"
 
@@ -561,7 +561,7 @@ msgstr "Samma som systemet"
 
 #: src/workspace/Automations.tsx:511
 #: src/workspace/Settings.tsx:157
-#: src/workspace/ui.tsx:149
+#: src/workspace/ui.tsx:153
 msgid "Save"
 msgstr "Spara"
 

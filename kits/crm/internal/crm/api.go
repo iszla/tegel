@@ -226,6 +226,7 @@ type (
 		URL     string   `json:"url"`
 		Events  []string `json:"events" nullable:"false"`
 		Enabled bool     `json:"enabled" doc:"false when it has failed for too long"`
+		Failing bool     `json:"failing" doc:"the last message didn't arrive; it is tried again"`
 	}
 	// crmNewHookDTO is an address to tell.
 	crmNewHookDTO struct {
@@ -418,7 +419,7 @@ func (c *CRM) registerSettings(api *openapi.API) {
 		list, err := c.Hooks(ctx)
 		out := make([]crmHookDTO, len(list))
 		for i, s := range list {
-			out[i] = crmHookDTO{ID: s.ID, URL: s.URL, Events: s.Events, Enabled: s.Enabled}
+			out[i] = crmHookDTO{ID: s.ID, URL: s.URL, Events: s.Events, Enabled: s.Enabled, Failing: !s.FailingSince.IsZero()}
 		}
 		return out, err
 	})

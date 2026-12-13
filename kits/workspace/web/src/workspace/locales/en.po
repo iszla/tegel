@@ -100,7 +100,7 @@ msgid "Automations"
 msgstr "Automations"
 
 #: src/workspace/Automations.tsx:514
-#: src/workspace/ui.tsx:152
+#: src/workspace/ui.tsx:156
 msgid "Cancel"
 msgstr "Cancel"
 
@@ -116,7 +116,7 @@ msgstr "Choose a remote MCP server (HTTP) in its settings, with this address and
 msgid "Choose…"
 msgstr "Choose…"
 
-#: src/workspace/ui.tsx:112
+#: src/workspace/ui.tsx:116
 msgid "Close"
 msgstr "Close"
 
@@ -561,7 +561,7 @@ msgstr "Same as the system"
 
 #: src/workspace/Automations.tsx:511
 #: src/workspace/Settings.tsx:157
-#: src/workspace/ui.tsx:149
+#: src/workspace/ui.tsx:153
 msgid "Save"
 msgstr "Save"
 

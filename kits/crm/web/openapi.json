@@ -529,6 +529,10 @@
             },
             "type": "array"
           },
+          "failing": {
+            "description": "the last message didn't arrive; it is tried again",
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
@@ -540,7 +544,8 @@
           "id",
           "url",
           "events",
-          "enabled"
+          "enabled",
+          "failing"
         ],
         "type": "object"
       },

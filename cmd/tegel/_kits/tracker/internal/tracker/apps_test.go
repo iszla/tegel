@@ -23,6 +23,7 @@ import (
 	"github.com/iszla/tegel/tegeltest"
 
 	"github.com/iszla/tegel/kits/tracker/internal/tracker"
+	"github.com/iszla/tegel/kits/tracker/internal/workspace"
 )
 
 // asCI is a context for the "ci" app's token in acme.
@@ -210,14 +211,31 @@ func (r *receiver) wait(t *testing.T, n int) []map[string]any {
 // receiver.
 func hookedWorld(t *testing.T) *world {
 	t.Helper()
+	return hookedWorldWith(t, "TEGEL_WEBHOOKS_ALLOW_HTTP=true")
+}
+
+func hookedWorldWith(t *testing.T, env ...string) *world {
+	t.Helper()
 	key, err := keyring.GenerateKey()
 	if err != nil {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_PATH="+filepath.Join(dir, "tracker.db"), "TEGEL_STORAGE_ROOT="+filepath.Join(dir, "data"),
-		"TEGEL_KEYRING_KEYS=k1="+key, "TEGEL_HTTPCLIENT_WEBHOOKS_ALLOW_PRIVATE=127.0.0.1/32", "TEGEL_WEBHOOKS_ALLOW_HTTP=true"))
+	app := tegeltest.New(t, tegeltest.WithEnv(append(env, "TEGEL_DB_PATH="+filepath.Join(dir, "tracker.db"), "TEGEL_STORAGE_ROOT="+filepath.Join(dir, "data"),
+		"TEGEL_KEYRING_KEYS=k1="+key, "TEGEL_HTTPCLIENT_WEBHOOKS_ALLOW_PRIVATE=127.0.0.1/32")...))
 	return newWorldOn(t, startWith(t, app, sqlite.New(app), withHooks(jobs.PollInterval(5*time.Millisecond))))
+}
+
+// What an admin sees is in their language, not webhooks' own error.
+func TestAnAppsWebhookMustBeHTTPS(t *testing.T) {
+	w := hookedWorldWith(t)
+	_, err := w.tr.InstallApp(w.as("olle"), tracker.AppManifest{
+		ID: "ci", Name: "CI", Role: "tracker-viewer", WebhookURL: "http://example.com/hook", Events: []string{"task.updated"},
+	})
+	var r *workspace.RefusalError
+	if !errors.As(err, &r) || r.Text != "tracker.url" {
+		t.Fatalf("%v", err)
+	}
 }
 
 func TestArchivingAndLabelsEmitTaskUpdated(t *testing.T) {
