@@ -77,7 +77,7 @@ func TestMeOverHTTP(t *testing.T) {
 		t.Fatalf("%+v", me)
 	}
 	// A refusal is for the person to read, so it is in their language.
-	if body := do("DELETE", "/api/workspace/members/olle", "", 409); !strings.Contains(body, `"detail":"Ett företag måste ha en ägare."`) {
+	if body := do("DELETE", "/api/workspace/members/olle", "", 409); !strings.Contains(body, `"detail":"Företaget måste ha minst en ägare."`) {
 		t.Fatal(body)
 	}
 	do("PUT", "/api/workspace/company", `{"name":"Acme","language":"en"}`, 204)

@@ -132,7 +132,7 @@ export function FollowUpList({ list, where = true, who = true, changed }: { list
 // groups are the late ones, today's and the rest.
 export function ByDue({ list, children }: { list: FollowUp[]; children: (part: FollowUp[]) => ReactNode }) {
   const parts: [ReactNode, FollowUp[]][] = [
-    [<Trans>Late</Trans>, list.filter((f) => daysFromNow(f.due) < 0)],
+    [<Trans context="several follow-ups">Late</Trans>, list.filter((f) => daysFromNow(f.due) < 0)],
     [<Trans>Today</Trans>, list.filter((f) => daysFromNow(f.due) === 0)],
     [<Trans>Coming up</Trans>, list.filter((f) => daysFromNow(f.due) > 0)],
   ];

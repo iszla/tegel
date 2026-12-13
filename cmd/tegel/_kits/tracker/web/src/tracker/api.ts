@@ -182,7 +182,7 @@ export const categoryLabel: Record<Category, MessageDescriptor> = {
   todo: msg`Not started`,
   in_progress: msg`Under way`,
   blocked: msg`Held up`,
-  done: msg`Finished`,
+  done: msg({ message: "Finished", context: "a kind of status" }),
 };
 
 // newStatusId makes an id for a status from its name, "Väntar på kund" →

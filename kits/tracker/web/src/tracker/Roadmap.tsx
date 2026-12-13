@@ -385,7 +385,7 @@ function Timeline(props: {
             }}
           >
             {!s.faint && <i style={{ width: `${done}%` }} />}
-            <span style={l < 0 ? { paddingLeft: `calc(${(-l / w) * 100}% + 8px)` } : undefined}>{s.label ?? `${done}%`}</span>
+            <span style={l < 0 ? { paddingLeft: `calc(${(-l / w) * 100}% + 8px)` } : undefined}>{s.label ?? words.percent(done / 100)}</span>
           </div>
         );
       })}

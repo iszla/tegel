@@ -14,6 +14,9 @@
 - `customers` kit: an import without company numbers tells companies by their names (AB, Brf, Ltd and so on).
 - `crm` kit: webhooks that don't answer are marked, and webhooks belonging to the tracker's apps are no longer listed or removed there.
 - `cmd/tegel`: new services keep the mail folder in a variable, `mailFiles := store.Dir("mail")`, so kits can share it.
+- **Swedish in every kit** is rewritten the way people at work say it, in the app, emails, PDFs and messages. English words stay where teams use them, such as Roadmap and Backlog. The style and the word list are in `docs/swedish.md`.
+- Kits in the same service no longer change each other's texts: in Swedish the CRM's Pipeline was called Board when the tracker was there too.
+- Percentages follow the reader's language, and time is written as `3 h 30 min` in the tracker.
 
 ## v0.9.0 — 2026-12-12
 

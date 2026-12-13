@@ -123,17 +123,24 @@ func TestOverHTTP(t *testing.T) {
 			Files []struct{ ID string }
 		}
 	}
-	if err := json.Unmarshal([]byte(do("GET", "/api/crm/entries?written=true&customer="+cust, "", 200)), &page); err != nil || len(page.Entries) != 2 || page.Entries[0].Kind != "file" {
+	if err := json.Unmarshal([]byte(do("GET", "/api/crm/entries?written=true&customer="+cust, "", 200)), &page); err != nil || len(page.Entries) != 2 {
 		t.Fatalf("%+v %v", page, err)
 	}
-	res := send("GET", "/api/crm/files/"+page.Entries[0].Files[0].ID, "", nil, 200)
+	// Both can be from the same millisecond, so either may be first.
+	var file string
+	for _, e := range page.Entries {
+		if e.Kind == "file" && len(e.Files) == 1 {
+			file = e.Files[0].ID
+		}
+	}
+	res := send("GET", "/api/crm/files/"+file, "", nil, 200)
 	if ct, cd := res.Header.Get("Content-Type"), res.Header.Get("Content-Disposition"); ct != "application/octet-stream" || !strings.HasPrefix(cd, "attachment") || res.Body != "<script>alert(1)</script>" {
 		t.Fatalf("a page would run here: %s %s", ct, cd)
 	}
 	do("GET", "/api/crm/files/fil_nope", "", 404)
 	do("DELETE", "/api/crm/entries/"+note, "", 204)
 
-	has(do("POST", "/api/crm/email", `{"customer":"`+cust+`","to":"a@x.example","subject":"Hej","text":"Hej"}`, 409), "inte inställd")
+	has(do("POST", "/api/crm/email", `{"customer":"`+cust+`","to":"a@x.example","subject":"Hej","text":"Hej"}`, 409), "inte konfigurerat")
 	has(do("GET", "/api/crm/templates", "", 200), "Tack för mötet", `"subject"`)
 	has(do("PUT", "/api/crm/stages", `[{"id":"","name":"Ny","probability":5}]`, 409), "Offert skickad")
 	do("POST", "/api/crm/deals/"+deal+"/move", `{"status":"lost","reason":"price"}`, 204)
@@ -163,7 +170,7 @@ func TestOverHTTP(t *testing.T) {
 		}
 		do("POST", "/api/workspace/automations", rule, 200)
 	}
-	has(do("GET", "/api/workspace/automations", "", 200), "Påminn om offerter", `"value":"`+setup.Stages[2].ID+`"`, "Ring {customer} om offerten")
+	has(do("GET", "/api/workspace/automations", "", 200), "Följ upp offerter", `"value":"`+setup.Stages[2].ID+`"`, "Ring {customer} om offerten")
 
 	do("DELETE", "/api/crm/deals/"+deal, "", 204)
 	do("GET", "/api/crm/deals/"+deal, "", 404)

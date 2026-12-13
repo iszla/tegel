@@ -37,7 +37,7 @@ export function Deals() {
               "",
               <>
                 <SquareKanban className="ic" />
-                <Trans>Board</Trans>
+                <Trans context="open deals">Board</Trans>
               </>,
             ],
             [

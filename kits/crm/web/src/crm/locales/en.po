@@ -157,6 +157,7 @@ msgid "Answers go to the company's address. To get them yourself, write your own
 msgstr "Answers go to the company's address. To get them yourself, write your own in Settings."
 
 #: src/crm/Deals.tsx:40
+msgctxt "open deals"
 msgid "Board"
 msgstr "Board"
 
@@ -326,6 +327,7 @@ msgid "Everyone's"
 msgstr "Everyone's"
 
 #: src/crm/Timeline.tsx:29
+msgctxt "the whole timeline"
 msgid "Everything"
 msgstr "Everything"
 
@@ -403,6 +405,7 @@ msgid "Last contact"
 msgstr "Last contact"
 
 #: src/crm/FollowUps.tsx:135
+msgctxt "several follow-ups"
 msgid "Late"
 msgstr "Late"
 
@@ -549,6 +552,7 @@ msgid "No open deals"
 msgstr "No open deals"
 
 #: src/crm/Email.tsx:69
+msgctxt "an email template"
 msgid "None"
 msgstr "None"
 

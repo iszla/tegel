@@ -36,6 +36,7 @@ kits/<id>/             # kits (ADR-0012): runnable services + kit.yaml, copied i
 tools/repo/            # go.mod (not released) — module discovery, affected modules, release train
 release/trains/        # BOM per train (vX.Y.Z.json), written by release:apply
 docs/adr/              # architecture decision records
+docs/swedish.md        # how Swedish texts in the kits are written, and the word list
 ```
 
 Module path: `github.com/iszla/tegel/<dir>`. Tags are per module (`modules/db/postgres/v0.3.0`), grouped into a release train (`v0.5.0`), which is a compatible set of versions.

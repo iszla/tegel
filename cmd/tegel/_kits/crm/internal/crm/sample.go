@@ -181,9 +181,9 @@ type sampleNote struct {
 
 func sampleNotes() []sampleNote {
 	return []sampleNote{
-		{Call, text{"Wants triple glazing in the bedrooms. Will discuss it at home and with the neighbours.", "Vill ha treglas i sovrummen. Ska prata ihop sig först."}},
+		{Call, text{"Wants triple glazing in the bedrooms. Will discuss it at home and with the neighbours.", "Vill ha treglas i sovrummen. Ska prata med grannarna först."}},
 		{Meeting, text{"Measured everything. The frames on the north side are rotten, the rest can be kept.", "Mätte allt. Karmarna på norrsidan är ruttna, resten går att behålla."}},
-		{Note, text{"They want white frames, and the work done outside of holidays.", "De vill ha vita karmar, och att arbetet görs utanför semestern."}},
+		{Note, text{"They want white frames, and the work done outside of holidays.", "De vill ha vita karmar, och att arbetet görs efter semestern."}},
 		{Call, text{"Has received two other quotes. Ours is the only one with installation included.", "Har fått två andra offerter. Vår är den enda med montering."}},
 		{Email, text{"The quote\n\nHello! Here is the quote we talked about. It is valid for 30 days.", "Offerten\n\nHej! Här kommer offerten vi pratade om. Den gäller i 30 dagar."}},
 		{Note, text{"Parking is behind the house. Ring the bell to the left.", "Parkering finns bakom huset. Ring på den vänstra klockan."}},

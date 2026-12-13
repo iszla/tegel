@@ -10,7 +10,7 @@ import { statusIcon } from "./Status";
 import { formatDuration, monday } from "./Week";
 
 const day = 86_400_000;
-const duration = (minutes: number) => formatDuration(minutes) || "0h";
+const duration = (minutes: number) => formatDuration(minutes) || "0 h";
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 const utc = (d: string) => Date.parse(`${d}T00:00:00Z`);
 const open = ["in_progress", "blocked", "todo"] as const;
@@ -178,6 +178,7 @@ function Breakdown() {
 
 // Top is how far the largest open work has come.
 function Top() {
+  const f = useFormat();
   const { types } = useCatalog();
   const typeOf = useMemo(() => byId(types), [types]);
   const { top } = usePlanning();
@@ -211,7 +212,7 @@ function Top() {
               <span className="bar">
                 <i style={{ width: `${pct}%` }} />
               </span>
-              <span className="num">{pct}%</span>
+              <span className="num">{f.percent(pct / 100)}</span>
               {x.progress.hidden > 0 && (
                 <span>
                   <Trans>+{x.progress.hidden} hidden</Trans>

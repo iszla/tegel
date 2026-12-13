@@ -121,7 +121,7 @@ function Notices({ onClose, changed }: { onClose: () => void; changed: () => Pro
       <Failure>{error}</Failure>
       {data?.notices.length === 0 && (
         <p className="muted notices-none">
-          <Trans>Nothing yet.</Trans>
+          <Trans context="notifications">Nothing yet.</Trans>
         </p>
       )}
       {data?.notices.map((n) => {

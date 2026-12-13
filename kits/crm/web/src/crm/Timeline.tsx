@@ -26,7 +26,7 @@ export function Timeline({ customer, deal }: { customer: Picked; deal?: string }
           label={t`Which`}
           value={written ? "written" : ""}
           options={[
-            ["", t`Everything`],
+            ["", t({ message: "Everything", context: "the whole timeline" })],
             ["written", t`Written and sent`],
           ]}
           onChange={(v) => setWritten(v === "written")}

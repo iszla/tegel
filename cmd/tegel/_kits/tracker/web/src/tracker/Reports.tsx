@@ -25,7 +25,7 @@ type Kind = (typeof reportKinds)[number]["id"];
 function useCategories() {
   const { t } = useLingui();
   return [
-    { id: "done", name: t`Done`, colour: "var(--c-done)" },
+    { id: "done", name: t({ message: "Done", context: "an amount of work" }), colour: "var(--c-done)" },
     { id: "blocked", name: t`Blocked`, colour: "var(--c-blocked)" },
     { id: "in_progress", name: t`In progress`, colour: "var(--c-prog)" },
     { id: "todo", name: t`To do`, colour: "var(--c-todo)" },
@@ -95,7 +95,7 @@ export function Reports({ params }: { params: Record<string, string> }) {
               <Trans>Last 90 days</Trans>
             </option>
             <option value="365">
-              <Trans>Last year</Trans>
+              <Trans context="365 days">Last year</Trans>
             </option>
             {periods.map((x) => (
               <option key={x.id} value={x.id}>
@@ -296,7 +296,7 @@ function FlowReport({ kind, filter, from, to }: { kind: "flow" | "burnup"; filte
     <>
       <Stats
         items={[
-          { label: t`Done`, value: unit(last ? val(last, "done") : 0), note: t`of ${all} in all` },
+          { label: t({ message: "Done", context: "an amount of work" }), value: unit(last ? val(last, "done") : 0), note: t`of ${all} in all` },
           {
             label: t`Scope added`,
             value: `${total(last) - total(first) > 0 ? "+" : ""}${unit(total(last) - total(first))}`,
@@ -311,7 +311,7 @@ function FlowReport({ kind, filter, from, to }: { kind: "flow" | "burnup"; filte
           <Legend
             series={[
               { name: t`Scope`, colour: "var(--ink-2)", dash: true },
-              { name: t`Done`, colour: "var(--c-done)" },
+              { name: t({ message: "Done", context: "an amount of work" }), colour: "var(--c-done)" },
             ]}
           />
         }
@@ -319,7 +319,7 @@ function FlowReport({ kind, filter, from, to }: { kind: "flow" | "burnup"; filte
           <Lines
             series={[
               { name: t`Scope`, colour: "var(--ink-2)", values: scopeLine },
-              { name: t`Done`, colour: "var(--c-done)", values: doneLine },
+              { name: t({ message: "Done", context: "an amount of work" }), colour: "var(--c-done)", values: doneLine },
             ]}
             dashed={[t`Scope`]}
             labels={labels}
@@ -327,7 +327,7 @@ function FlowReport({ kind, filter, from, to }: { kind: "flow" | "burnup"; filte
             label={t`Burn-up`}
           />
         }
-        table={{ head: [t`Day`, t`Scope`, t`Done`], rows: list.map((d) => [d.day, total(d), val(d, "done")]) }}
+        table={{ head: [t`Day`, t`Scope`, t({ message: "Done", context: "an amount of work" })], rows: list.map((d) => [d.day, total(d), val(d, "done")]) }}
         csv={`burnup-${from}-${to}`}
         error={error}
       />
@@ -356,7 +356,7 @@ function CompletionReport({ kind, filter, from, to }: { kind: "cycle" | "through
       <>
         <Stats
           items={[
-            { label: t`Finished`, value: words.tasks(list.length), note: words.points(points.reduce((a, b) => a + b, 0)) },
+            { label: t({ message: "Finished", context: "several tasks" }), value: words.tasks(list.length), note: words.points(points.reduce((a, b) => a + b, 0)) },
             { label: t`In a usual week`, value: words.tasks(quantile(count, 0.5)), note: words.points(quantile(points, 0.5)) },
           ]}
         />
@@ -393,7 +393,7 @@ function CompletionReport({ kind, filter, from, to }: { kind: "cycle" | "through
         items={[
           { label: t`Half are done within`, value: words.days(quantile(xs, 0.5)), note: measure === "cycle" ? t`from started to done` : t`from created to done` },
           { label: t`Most are done within`, value: words.days(quantile(xs, 0.85)), note: t`85% of the tasks` },
-          { label: t`Finished`, value: words.tasks(list.length), note: words.range(from, to) },
+          { label: t({ message: "Finished", context: "several tasks" }), value: words.tasks(list.length), note: words.range(from, to) },
         ]}
       />
       <Card
@@ -419,8 +419,8 @@ function CompletionReport({ kind, filter, from, to }: { kind: "cycle" | "through
             from={fromMs}
             to={toMs}
             refs={[
-              { name: "50%", value: quantile(xs, 0.5) },
-              { name: "85%", value: quantile(xs, 0.85) },
+              { name: words.percent(0.5), value: quantile(xs, 0.5) },
+              { name: words.percent(0.85), value: quantile(xs, 0.85) },
             ]}
             xLabels={ticks}
             unit={words.days}
@@ -523,7 +523,7 @@ function PlannedReport({ filter }: { filter: Filter }) {
         items={[
           {
             label: t`Planned work delivered`,
-            value: lastR ? `${Math.round((v(lastR.plannedDone, lastR.plannedDonePoints) / Math.max(1, v(lastR.planned, lastR.plannedPoints))) * 100)}%` : "–",
+            value: lastR ? words.percent((v(lastR.plannedDone, lastR.plannedDonePoints) / Math.max(1, v(lastR.planned, lastR.plannedPoints)))) : "–",
             note: lastR ? lastR.name : t`no period recorded yet`,
           },
           {
@@ -564,7 +564,7 @@ function PlannedReport({ filter }: { filter: Filter }) {
           )
         }
         table={{
-          head: [t`Period`, t`Planned`, t`Planned, done`, t`Planned points`, t`Planned points, done`, t`Added`, t`Added, done`, t`Taken out`],
+          head: [t`Period`, t`Planned`, t`Planned, done`, t`Planned points`, t`Planned points, done`, t({ message: "Added", context: "after the start" }), t`Added, done`, t`Taken out`],
           rows: list.map((r) => [r.name, r.planned, r.plannedDone, r.plannedPoints, r.plannedDonePoints, r.added, r.addedDone, r.dropped]),
         }}
         csv="planned-vs-delivered"

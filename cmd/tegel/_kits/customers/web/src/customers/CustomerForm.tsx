@@ -60,7 +60,7 @@ export function CustomerDialog({ customer, onClose, onSaved }: { customer?: Cust
         value={kind}
         options={[
           ["company", t`Company`],
-          ["person", t`Person`],
+          ["person", t({ message: "Person", context: "a kind of customer" })],
         ]}
         onChange={setKind}
       />

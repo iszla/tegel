@@ -486,11 +486,11 @@ export function Periods() {
 
 const kinds: { id: FieldKind; name: MessageDescriptor }[] = [
   { id: "text", name: msg`Text` },
-  { id: "number", name: msg`Number` },
+  { id: "number", name: msg({ message: "Number", context: "a kind of field" }) },
   { id: "select", name: msg`One of several` },
   { id: "multi_select", name: msg`Several` },
   { id: "date", name: msg`Date` },
-  { id: "person", name: msg`Person` },
+  { id: "person", name: msg({ message: "Person", context: "a kind of field" }) },
   { id: "url", name: msg`Web address` },
 ];
 const hasOptions = (k: FieldKind) => k === "select" || k === "multi_select";
@@ -948,7 +948,7 @@ function Deliveries({ app }: { app: App }) {
                 <Trans>Took</Trans>
               </th>
               <th>
-                <Trans>Note</Trans>
+                <Trans context="a delivery">Note</Trans>
               </th>
               <th />
             </tr>

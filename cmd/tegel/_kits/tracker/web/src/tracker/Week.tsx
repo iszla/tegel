@@ -34,7 +34,7 @@ export function formatDuration(min: number): string {
   if (!min) return "";
   const h = Math.floor(min / 60);
   const m = min % 60;
-  return h && m ? `${h}h ${m}m` : h ? `${h}h` : `${m}m`;
+  return [h && `${h} h`, m && `${m} min`].filter(Boolean).join(" ");
 }
 
 type RowKey = string; // "task:<id>" or "project:<id>"
@@ -114,7 +114,7 @@ export function Week() {
 
   const weekday = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
   const fmtDay = (d: string) => weekday.format(new Date(`${d}T00:00:00Z`));
-  const sum = formatDuration(total) || "0h";
+  const sum = formatDuration(total) || "0 h";
   const thisWeek = start === monday(Date.now());
 
   return (

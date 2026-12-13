@@ -13,6 +13,7 @@ export function useWords() {
   return useMemo(
     () => ({
       num: (n: number) => f.number(tenth(n)),
+      percent: f.percent,
       day: f.shortDate,
       range: (from: string, to: string) => `${f.shortDate(from)} – ${f.shortDate(to)}`,
       tasks: (n: number) => t`${plural(tenth(n), { one: "# task", other: "# tasks" })}`,

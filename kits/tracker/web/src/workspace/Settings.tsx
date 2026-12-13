@@ -300,7 +300,7 @@ function AddMember({ onClose, onAdded }: { onClose: () => void; onAdded: () => P
         )}
       </Field>
       {found && !person && (
-        <div className="list" role="group" aria-label={t`People`}>
+        <div className="list" role="group" aria-label={t({ message: "People", context: "in the company" })}>
           {found.map((p) => (
             <button type="button" key={p.id} className="row" onClick={() => setPerson(p)}>
               <Avatar id={p.id} name={p.name} />

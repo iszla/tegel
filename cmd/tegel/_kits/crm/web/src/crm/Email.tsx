@@ -66,7 +66,7 @@ export function EmailDialog({ customer: c, onClose, onSent }: { customer: Custom
         <Field label={t`Template`}>
           {(id) => (
             <select id={id} className="input" defaultValue="" onChange={(e) => use(e.target.value)}>
-              <option value="">{t`None`}</option>
+              <option value="">{t({ message: "None", context: "an email template" })}</option>
               {templates.map((x) => (
                 <option key={x.id} value={x.id}>
                   {x.name}

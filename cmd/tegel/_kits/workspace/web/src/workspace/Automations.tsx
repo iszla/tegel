@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ArrowRight, Bell, Check, Clock, Plus, Trash2, TriangleAlert, X, Zap, type LucideIcon } from "lucide-react";
 import { api, type AutomationForm, type AutomationRule, type Run, type SavedRule } from "./api";
@@ -326,7 +327,7 @@ function useWords(form: AutomationForm) {
     const then = list.format(actions);
     if (!r.waitMs) return t`${start}: ${then}.`;
     const [n, unit] = split(r.waitMs);
-    const wait = new Intl.NumberFormat(f.locale, { style: "unit", unit, unitDisplay: "long" }).format(n);
+    const wait = unit === "day" ? t`${plural(n, { one: "# day", other: "# days" })}` : new Intl.NumberFormat(f.locale, { style: "unit", unit, unitDisplay: "long" }).format(n);
     return conds.length ? t`${start}, wait ${wait}, check again and then ${then}.` : t`${start}, wait ${wait} and then ${then}.`;
   };
 }

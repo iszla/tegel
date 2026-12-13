@@ -13,7 +13,7 @@ export function Fields() {
   const [refused, setRefused] = useState("");
   if (!data) return <Failure>{error}</Failure>;
   const fields = data;
-  const kinds: Record<OwnField["kind"], string> = { text: t`Text`, number: t`Number`, date: t`Date`, choice: t`Choice` };
+  const kinds: Record<OwnField["kind"], string> = { text: t`Text`, number: t({ message: "Number", context: "a kind of field" }), date: t`Date`, choice: t`Choice` };
   const save = async (next: OwnField[]) => {
     await api.setFields(next);
     await reload();

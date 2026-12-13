@@ -242,7 +242,7 @@ function Report({ result, duplicates, onDuplicates }: { result: Imported; duplic
                 <Trans>Name</Trans>
               </th>
               <th>
-                <Trans>What</Trans>
+                <Trans context="about a row">What</Trans>
               </th>
             </tr>
           </thead>

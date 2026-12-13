@@ -252,7 +252,7 @@ function PlanBody({ plan, period, reload }: { plan: Plan; period: Period; reload
                   <Trans>Start</Trans>
                 </th>
                 <th>
-                  <Trans>Due</Trans>
+                  <Trans context="a task">Due</Trans>
                 </th>
                 <th>
                   <Trans>Status</Trans>
@@ -548,13 +548,13 @@ export function PeriodRail({ task, editable, onSave }: { task: Task; editable: b
         ) : (
           (task.start && words.day(task.start)) || (
             <span className="muted">
-              <Trans>None</Trans>
+              <Trans context="a date">None</Trans>
             </span>
           )
         )}
       </span>
       <span className="label rail-more">
-        <Trans>Due</Trans>
+        <Trans context="a task">Due</Trans>
       </span>
       <span className="val rail-more">
         {editable ? (
@@ -562,7 +562,7 @@ export function PeriodRail({ task, editable, onSave }: { task: Task; editable: b
         ) : (
           (task.due && words.day(task.due)) || (
             <span className="muted">
-              <Trans>None</Trans>
+              <Trans context="a date">None</Trans>
             </span>
           )
         )}

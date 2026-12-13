@@ -13,14 +13,18 @@ msgid "{0}, switch company"
 msgstr "{0}, switch company"
 
 #: src/workspace/Automations.tsx:330
+msgid "{n, plural, one {# day} other {# days}}"
+msgstr "{n, plural, one {# day} other {# days}}"
+
+#: src/workspace/Automations.tsx:331
 msgid "{start}, wait {wait} and then {then}."
 msgstr "{start}, wait {wait} and then {then}."
 
-#: src/workspace/Automations.tsx:330
+#: src/workspace/Automations.tsx:331
 msgid "{start}, wait {wait}, check again and then {then}."
 msgstr "{start}, wait {wait}, check again and then {then}."
 
-#: src/workspace/Automations.tsx:327
+#: src/workspace/Automations.tsx:328
 msgid "{start}: {then}."
 msgstr "{start}: {then}."
 
@@ -44,7 +48,7 @@ msgstr "Accountant"
 msgid "Add"
 msgstr "Add"
 
-#: src/workspace/Automations.tsx:472
+#: src/workspace/Automations.tsx:473
 msgid "Add a condition"
 msgstr "Add a condition"
 
@@ -62,15 +66,15 @@ msgstr "Address"
 msgid "AI assistants"
 msgstr "AI assistants"
 
-#: src/workspace/Automations.tsx:172
+#: src/workspace/Automations.tsx:173
 msgid "All automations"
 msgstr "All automations"
 
-#: src/workspace/Automations.tsx:477
+#: src/workspace/Automations.tsx:478
 msgid "All of them must match."
 msgstr "All of them must match."
 
-#: src/workspace/Automations.tsx:463
+#: src/workspace/Automations.tsx:464
 msgid "Always"
 msgstr "Always"
 
@@ -87,19 +91,19 @@ msgstr "Appearance"
 msgid "Ask one of its owners to add you."
 msgstr "Ask one of its owners to add you."
 
-#: src/workspace/Automations.tsx:171
+#: src/workspace/Automations.tsx:172
 #: src/workspace/Inbox.tsx:50
 msgid "Automation"
 msgstr "Automation"
 
-#: src/workspace/Automations.tsx:36
 #: src/workspace/Automations.tsx:37
-#: src/workspace/Automations.tsx:400
+#: src/workspace/Automations.tsx:38
+#: src/workspace/Automations.tsx:401
 #: src/workspace/Settings.tsx:25
 msgid "Automations"
 msgstr "Automations"
 
-#: src/workspace/Automations.tsx:514
+#: src/workspace/Automations.tsx:515
 #: src/workspace/ui.tsx:156
 msgid "Cancel"
 msgstr "Cancel"
@@ -112,7 +116,7 @@ msgstr "Choose a person from the list."
 msgid "Choose a remote MCP server (HTTP) in its settings, with this address and the key as a bearer token."
 msgstr "Choose a remote MCP server (HTTP) in its settings, with this address and the key as a bearer token."
 
-#: src/workspace/Automations.tsx:643
+#: src/workspace/Automations.tsx:644
 msgid "Choose…"
 msgstr "Choose…"
 
@@ -124,7 +128,7 @@ msgstr "Close"
 msgid "Close menu"
 msgstr "Close menu"
 
-#: src/workspace/Automations.tsx:612
+#: src/workspace/Automations.tsx:613
 msgid "Comparison"
 msgstr "Comparison"
 
@@ -137,7 +141,7 @@ msgstr "Connect {name}"
 msgid "Connect an assistant"
 msgstr "Connect an assistant"
 
-#: src/workspace/Automations.tsx:343
+#: src/workspace/Automations.tsx:344
 msgid "contains"
 msgstr "contains"
 
@@ -153,40 +157,40 @@ msgstr "Copy {label}"
 msgid "Dark"
 msgstr "Dark"
 
-#: src/workspace/Automations.tsx:582
+#: src/workspace/Automations.tsx:583
 msgid "days"
 msgstr "days"
 
-#: src/workspace/Automations.tsx:502
+#: src/workspace/Automations.tsx:503
 msgid "Do one more thing"
 msgstr "Do one more thing"
 
 #: src/workspace/Assistants.tsx:168
-#: src/workspace/Automations.tsx:234
+#: src/workspace/Automations.tsx:235
 msgid "Done"
 msgstr "Done"
 
-#: src/workspace/Automations.tsx:164
+#: src/workspace/Automations.tsx:165
 msgid "Everything"
 msgstr "Everything"
 
-#: src/workspace/Automations.tsx:234
+#: src/workspace/Automations.tsx:235
 msgid "Failed"
 msgstr "Failed"
 
-#: src/workspace/Automations.tsx:142
+#: src/workspace/Automations.tsx:143
 msgid "Failed last time"
 msgstr "Failed last time"
 
-#: src/workspace/Automations.tsx:142
+#: src/workspace/Automations.tsx:143
 msgid "Failed last time: {failed}"
 msgstr "Failed last time: {failed}"
 
-#: src/workspace/Automations.tsx:604
+#: src/workspace/Automations.tsx:605
 msgid "Field"
 msgstr "Field"
 
-#: src/workspace/Automations.tsx:574
+#: src/workspace/Automations.tsx:575
 msgid "For a while"
 msgstr "For a while"
 
@@ -249,51 +253,51 @@ msgstr "Hello, {name}"
 msgid "Home"
 msgstr "Home"
 
-#: src/workspace/Automations.tsx:581
+#: src/workspace/Automations.tsx:582
 msgid "hours"
 msgstr "hours"
 
-#: src/workspace/Automations.tsx:578
+#: src/workspace/Automations.tsx:579
 msgid "How long"
 msgstr "How long"
 
-#: src/workspace/Automations.tsx:458
+#: src/workspace/Automations.tsx:459
 msgid "If"
 msgstr "If"
 
-#: src/workspace/Automations.tsx:740
+#: src/workspace/Automations.tsx:741
 msgid "Insert"
 msgstr "Insert"
 
-#: src/workspace/Automations.tsx:339
+#: src/workspace/Automations.tsx:340
 msgid "is"
 msgstr "is"
 
-#: src/workspace/Automations.tsx:341
+#: src/workspace/Automations.tsx:342
 msgid "is after"
 msgstr "is after"
 
-#: src/workspace/Automations.tsx:342
+#: src/workspace/Automations.tsx:343
 msgid "is before"
 msgstr "is before"
 
-#: src/workspace/Automations.tsx:344
+#: src/workspace/Automations.tsx:345
 msgid "is empty"
 msgstr "is empty"
 
-#: src/workspace/Automations.tsx:345
+#: src/workspace/Automations.tsx:346
 msgid "is filled in"
 msgstr "is filled in"
 
-#: src/workspace/Automations.tsx:340
+#: src/workspace/Automations.tsx:341
 msgid "is not"
 msgstr "is not"
 
-#: src/workspace/Automations.tsx:341
+#: src/workspace/Automations.tsx:342
 msgid "is over"
 msgstr "is over"
 
-#: src/workspace/Automations.tsx:342
+#: src/workspace/Automations.tsx:343
 msgid "is under"
 msgstr "is under"
 
@@ -305,11 +309,11 @@ msgstr "It answers questions about what is here."
 msgid "It can also add and change things, as far as you may yourself."
 msgstr "It can also add and change things, as far as you may yourself."
 
-#: src/workspace/Automations.tsx:524
+#: src/workspace/Automations.tsx:525
 msgid "It can do what you are allowed to do, and runs in your name until somebody else saves it."
 msgstr "It can do what you are allowed to do, and runs in your name until somebody else saves it."
 
-#: src/workspace/Automations.tsx:272
+#: src/workspace/Automations.tsx:273
 msgid "It happened again, so the wait started over"
 msgstr "It happened again, so the wait started over"
 
@@ -318,7 +322,7 @@ msgstr "It happened again, so the wait started over"
 msgid "It may"
 msgstr "It may"
 
-#: src/workspace/Automations.tsx:281
+#: src/workspace/Automations.tsx:282
 msgid "It ran too many times in an hour, and was turned off"
 msgstr "It ran too many times in an hour, and was turned off"
 
@@ -336,7 +340,7 @@ msgstr "Key"
 msgid "Language"
 msgstr "Language"
 
-#: src/workspace/Automations.tsx:210
+#: src/workspace/Automations.tsx:211
 msgid "Latest"
 msgstr "Latest"
 
@@ -344,7 +348,7 @@ msgstr "Latest"
 msgid "Let an assistant such as Claude find things here and write for you. It sees what you see, and what it changes is written down as yours. The last step, such as sending something to a customer, stays with you."
 msgstr "Let an assistant such as Claude find things here and write for you. It sees what you see, and what it changes is written down as yours. The last step, such as sending something to a customer, stays with you."
 
-#: src/workspace/Automations.tsx:96
+#: src/workspace/Automations.tsx:97
 msgid "Let reminders, email and other routine things happen by themselves."
 msgstr "Let reminders, email and other routine things happen by themselves."
 
@@ -352,7 +356,7 @@ msgstr "Let reminders, email and other routine things happen by themselves."
 msgid "Light"
 msgstr "Light"
 
-#: src/workspace/Automations.tsx:38
+#: src/workspace/Automations.tsx:39
 msgid "Log"
 msgstr "Log"
 
@@ -380,19 +384,19 @@ msgstr "Members"
 msgid "Menu"
 msgstr "Menu"
 
-#: src/workspace/Automations.tsx:580
+#: src/workspace/Automations.tsx:581
 msgid "minutes"
 msgstr "minutes"
 
 #: src/workspace/Assistants.tsx:106
-#: src/workspace/Automations.tsx:435
-#: src/workspace/Automations.tsx:435
+#: src/workspace/Automations.tsx:436
+#: src/workspace/Automations.tsx:436
 #: src/workspace/Settings.tsx:142
 #: src/workspace/Settings.tsx:287
 msgid "Name"
 msgstr "Name"
 
-#: src/workspace/Automations.tsx:128
+#: src/workspace/Automations.tsx:129
 msgid "Never run"
 msgstr "Never run"
 
@@ -405,19 +409,19 @@ msgstr "never used"
 msgid "New"
 msgstr "New"
 
-#: src/workspace/Automations.tsx:41
-#: src/workspace/Automations.tsx:60
-#: src/workspace/Automations.tsx:400
+#: src/workspace/Automations.tsx:42
+#: src/workspace/Automations.tsx:61
+#: src/workspace/Automations.tsx:401
 msgid "New automation"
 msgstr "New automation"
 
-#: src/workspace/Automations.tsx:95
+#: src/workspace/Automations.tsx:96
 msgid "No automations yet"
 msgstr "No automations yet"
 
-#: src/workspace/Automations.tsx:246
-#: src/workspace/Automations.tsx:644
-#: src/workspace/Automations.tsx:688
+#: src/workspace/Automations.tsx:247
+#: src/workspace/Automations.tsx:645
+#: src/workspace/Automations.tsx:689
 #: src/workspace/Inbox.tsx:133
 msgid "No longer there"
 msgstr "No longer there"
@@ -427,7 +431,7 @@ msgstr "No longer there"
 msgid "No role"
 msgstr "No role"
 
-#: src/workspace/Automations.tsx:573
+#: src/workspace/Automations.tsx:574
 msgid "No, at once"
 msgstr "No, at once"
 
@@ -439,7 +443,7 @@ msgstr "Nobody found"
 msgid "Nothing found"
 msgstr "Nothing found"
 
-#: src/workspace/Automations.tsx:201
+#: src/workspace/Automations.tsx:202
 msgid "Nothing here"
 msgstr "Nothing here"
 
@@ -448,6 +452,7 @@ msgid "Nothing to show yet"
 msgstr "Nothing to show yet"
 
 #: src/workspace/Inbox.tsx:124
+msgctxt "notifications"
 msgid "Nothing yet."
 msgstr "Nothing yet."
 
@@ -463,11 +468,11 @@ msgstr "Notifications"
 msgid "Notifications, {unread} unread"
 msgstr "Notifications, {unread} unread"
 
-#: src/workspace/Automations.tsx:108
+#: src/workspace/Automations.tsx:109
 msgid "Off. What was waiting is cancelled."
 msgstr "Off. What was waiting is cancelled."
 
-#: src/workspace/Automations.tsx:108
+#: src/workspace/Automations.tsx:109
 msgid "On"
 msgstr "On"
 
@@ -496,23 +501,24 @@ msgstr "Pages"
 msgid "Password"
 msgstr "Password"
 
-#: src/workspace/Automations.tsx:142
+#: src/workspace/Automations.tsx:143
 msgid "Paused: it ran too many times in an hour. Turn it on again when you have checked it."
 msgstr "Paused: it ran too many times in an hour. Turn it on again when you have checked it."
 
 #: src/workspace/Settings.tsx:303
+msgctxt "in the company"
 msgid "People"
 msgstr "People"
 
 #. placeholder {0}: when(r.latest.created)
-#: src/workspace/Automations.tsx:128
+#: src/workspace/Automations.tsx:129
 msgid "Ran {0}"
 msgstr "Ran {0}"
 
 #: src/workspace/Assistants.tsx:76
-#: src/workspace/Automations.tsx:519
-#: src/workspace/Automations.tsx:532
-#: src/workspace/Automations.tsx:696
+#: src/workspace/Automations.tsx:520
+#: src/workspace/Automations.tsx:533
+#: src/workspace/Automations.tsx:697
 #: src/workspace/Settings.tsx:235
 msgid "Remove"
 msgstr "Remove"
@@ -527,16 +533,16 @@ msgstr "Remove {0}"
 #. placeholder {0}: removing.name
 #. placeholder {0}: saved.name
 #: src/workspace/Assistants.tsx:75
-#: src/workspace/Automations.tsx:531
+#: src/workspace/Automations.tsx:532
 #: src/workspace/Settings.tsx:234
 msgid "Remove {0}?"
 msgstr "Remove {0}?"
 
-#: src/workspace/Automations.tsx:624
+#: src/workspace/Automations.tsx:625
 msgid "Remove the condition"
 msgstr "Remove the condition"
 
-#: src/workspace/Automations.tsx:163
+#: src/workspace/Automations.tsx:164
 msgid "Result"
 msgstr "Result"
 
@@ -551,7 +557,7 @@ msgstr "Role of {0}"
 
 #. placeholder {0}: f.date(at)
 #. placeholder {1}: f.time(at)
-#: src/workspace/Automations.tsx:285
+#: src/workspace/Automations.tsx:286
 msgid "Runs on {0} at {1}, if it still matches"
 msgstr "Runs on {0} at {1}, if it still matches"
 
@@ -559,23 +565,23 @@ msgstr "Runs on {0} at {1}, if it still matches"
 msgid "Same as the system"
 msgstr "Same as the system"
 
-#: src/workspace/Automations.tsx:511
+#: src/workspace/Automations.tsx:512
 #: src/workspace/Settings.tsx:157
 #: src/workspace/ui.tsx:153
 msgid "Save"
 msgstr "Save"
 
-#: src/workspace/Automations.tsx:511
+#: src/workspace/Automations.tsx:512
 msgid "Save and turn on"
 msgstr "Save and turn on"
 
-#: src/workspace/Automations.tsx:419
+#: src/workspace/Automations.tsx:420
 #: src/workspace/Settings.tsx:86
 #: src/workspace/Settings.tsx:132
 msgid "Saved"
 msgstr "Saved"
 
-#: src/workspace/Automations.tsx:419
+#: src/workspace/Automations.tsx:420
 msgid "Saved, but still off"
 msgstr "Saved, but still off"
 
@@ -591,7 +597,7 @@ msgstr "Search"
 msgid "Search everything"
 msgstr "Search everything"
 
-#: src/workspace/Automations.tsx:99
+#: src/workspace/Automations.tsx:100
 msgid "See what it can do"
 msgstr "See what it can do"
 
@@ -602,7 +608,7 @@ msgstr "See what it can do"
 msgid "Settings"
 msgstr "Settings"
 
-#: src/workspace/Automations.tsx:223
+#: src/workspace/Automations.tsx:224
 msgid "Show more"
 msgstr "Show more"
 
@@ -617,7 +623,7 @@ msgstr "Sign in"
 msgid "Sign out"
 msgstr "Sign out"
 
-#: src/workspace/Automations.tsx:234
+#: src/workspace/Automations.tsx:235
 msgid "Skipped"
 msgstr "Skipped"
 
@@ -629,7 +635,7 @@ msgstr "So that you know it in the list."
 msgid "Somebody who already has an account. If nobody is found, try the whole name."
 msgstr "Somebody who already has an account. If nobody is found, try the whole name."
 
-#: src/workspace/Automations.tsx:274
+#: src/workspace/Automations.tsx:275
 msgid "Something went wrong, also when it was tried again"
 msgstr "Something went wrong, also when it was tried again"
 
@@ -637,11 +643,11 @@ msgstr "Something went wrong, also when it was tried again"
 msgid "Staff"
 msgstr "Staff"
 
-#: src/workspace/Automations.tsx:77
+#: src/workspace/Automations.tsx:78
 msgid "Start from an empty one"
 msgstr "Start from an empty one"
 
-#: src/workspace/Automations.tsx:234
+#: src/workspace/Automations.tsx:235
 msgid "Stopped"
 msgstr "Stopped"
 
@@ -650,19 +656,19 @@ msgstr "Stopped"
 msgid "stopped working {0}"
 msgstr "stopped working {0}"
 
-#: src/workspace/Automations.tsx:278
+#: src/workspace/Automations.tsx:279
 msgid "The automation got another start"
 msgstr "The automation got another start"
 
-#: src/workspace/Automations.tsx:280
+#: src/workspace/Automations.tsx:281
 msgid "The automation had set itself off"
 msgstr "The automation had set itself off"
 
-#: src/workspace/Automations.tsx:277
+#: src/workspace/Automations.tsx:278
 msgid "The automation was removed"
 msgstr "The automation was removed"
 
-#: src/workspace/Automations.tsx:276
+#: src/workspace/Automations.tsx:277
 msgid "The automation was turned off"
 msgstr "The automation was turned off"
 
@@ -670,11 +676,11 @@ msgstr "The automation was turned off"
 msgid "The company's"
 msgstr "The company's"
 
-#: src/workspace/Automations.tsx:589
+#: src/workspace/Automations.tsx:590
 msgid "The conditions are checked again afterwards. If the same thing happens again meanwhile, the wait starts over."
 msgstr "The conditions are checked again afterwards. If the same thing happens again meanwhile, the wait starts over."
 
-#: src/workspace/Automations.tsx:271
+#: src/workspace/Automations.tsx:272
 msgid "The conditions no longer matched after the wait"
 msgstr "The conditions no longer matched after the wait"
 
@@ -686,7 +692,7 @@ msgstr "The key is only shown now. Whoever has it can use it as you do, so keep 
 msgid "The key works for"
 msgstr "The key works for"
 
-#: src/workspace/Automations.tsx:279
+#: src/workspace/Automations.tsx:280
 msgid "The member who made the automation isn't allowed to see this"
 msgstr "The member who made the automation isn't allowed to see this"
 
@@ -698,11 +704,11 @@ msgstr "The reader's"
 msgid "The server didn't answer"
 msgstr "The server didn't answer"
 
-#: src/workspace/Automations.tsx:275
+#: src/workspace/Automations.tsx:276
 msgid "The service can't do this any more"
 msgstr "The service can't do this any more"
 
-#: src/workspace/Automations.tsx:485
+#: src/workspace/Automations.tsx:486
 msgid "Then"
 msgstr "Then"
 
@@ -722,7 +728,7 @@ msgstr "Try again"
 msgid "Undo"
 msgstr "Undo"
 
-#: src/workspace/Automations.tsx:579
+#: src/workspace/Automations.tsx:580
 msgid "Unit"
 msgstr "Unit"
 
@@ -739,32 +745,32 @@ msgstr "used {0}"
 msgid "Username"
 msgstr "Username"
 
-#: src/workspace/Automations.tsx:621
+#: src/workspace/Automations.tsx:622
 msgid "Value"
 msgstr "Value"
 
-#: src/workspace/Automations.tsx:560
-#: src/workspace/Automations.tsx:566
+#: src/workspace/Automations.tsx:561
+#: src/workspace/Automations.tsx:567
 msgid "Wait"
 msgstr "Wait"
 
-#: src/workspace/Automations.tsx:234
+#: src/workspace/Automations.tsx:235
 msgid "Waiting"
 msgstr "Waiting"
 
-#: src/workspace/Automations.tsx:540
+#: src/workspace/Automations.tsx:541
 msgid "What is waiting is cancelled. What it has done stays."
 msgstr "What is waiting is cancelled. What it has done stays."
 
-#: src/workspace/Automations.tsx:270
+#: src/workspace/Automations.tsx:271
 msgid "What it was about is gone"
 msgstr "What it was about is gone"
 
-#: src/workspace/Automations.tsx:202
+#: src/workspace/Automations.tsx:203
 msgid "What the automations do is shown here."
 msgstr "What the automations do is shown here."
 
-#: src/workspace/Automations.tsx:687
+#: src/workspace/Automations.tsx:688
 msgid "What to do"
 msgstr "What to do"
 
@@ -772,16 +778,16 @@ msgstr "What to do"
 msgid "What you are told about, behind the bell."
 msgstr "What you are told about, behind the bell."
 
-#: src/workspace/Automations.tsx:438
-#: src/workspace/Automations.tsx:441
+#: src/workspace/Automations.tsx:439
+#: src/workspace/Automations.tsx:442
 msgid "When"
 msgstr "When"
 
-#: src/workspace/Automations.tsx:325
+#: src/workspace/Automations.tsx:326
 msgid "When {what}"
 msgstr "When {what}"
 
-#: src/workspace/Automations.tsx:325
+#: src/workspace/Automations.tsx:326
 msgid "When {what}, if {match}"
 msgstr "When {what}, if {match}"
 
@@ -789,7 +795,7 @@ msgstr "When {what}, if {match}"
 msgid "Where you get reminders, and answers to email you send from here."
 msgstr "Where you get reminders, and answers to email you send from here."
 
-#: src/workspace/Automations.tsx:285
+#: src/workspace/Automations.tsx:286
 msgid "Will run soon"
 msgstr "Will run soon"
 

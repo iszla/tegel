@@ -36,7 +36,7 @@ export function CustomerPage({ params }: { params: Record<string, string> }) {
     <>
       <div className="with-icon">
         <span className="ci big">{c.kind === "person" ? <User className="ic" /> : <Building2 className="ic" />}</span>
-        <PageHead title={c.name} sub={[c.city, c.kind === "person" ? t`Person` : t`Company`].filter(Boolean).join(" · ")}>
+        <PageHead title={c.name} sub={[c.city, c.kind === "person" ? t({ message: "Person", context: "a kind of customer" }) : t`Company`].filter(Boolean).join(" · ")}>
           <Slot name="customer.actions" props={{ customer: c }} />
           {edit && (
             <button type="button" className="btn" onClick={() => setOpen("edit")}>

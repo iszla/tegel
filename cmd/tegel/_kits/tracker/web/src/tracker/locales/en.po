@@ -30,7 +30,7 @@ msgid "(not on the board)"
 msgstr "(not on the board)"
 
 #. placeholder {0}: tenth(n)
-#: src/tracker/words.ts:20
+#: src/tracker/words.ts:21
 msgid "{0, plural, one {# day} other {# days}}"
 msgstr "{0, plural, one {# day} other {# days}}"
 
@@ -45,7 +45,7 @@ msgid "{0, plural, one {# open} other {# open}}"
 msgstr "{0, plural, one {# open} other {# open}}"
 
 #. placeholder {0}: tenth(n)
-#: src/tracker/words.ts:19
+#: src/tracker/words.ts:20
 msgid "{0, plural, one {# point} other {# points}}"
 msgstr "{0, plural, one {# point} other {# points}}"
 
@@ -57,7 +57,7 @@ msgstr "{0, plural, one {# selected} other {# selected}}"
 #. placeholder {0}: cards.length
 #. placeholder {0}: tenth(n)
 #: src/tracker/Board.tsx:178
-#: src/tracker/words.ts:18
+#: src/tracker/words.ts:19
 msgid "{0, plural, one {# task} other {# tasks}}"
 msgstr "{0, plural, one {# task} other {# tasks}}"
 
@@ -166,7 +166,7 @@ msgstr "{sum} logged"
 msgid "{taskKey} doesn't exist"
 msgstr "{taskKey} doesn't exist"
 
-#: src/tracker/Home.tsx:254
+#: src/tracker/Home.tsx:255
 msgid "{total} logged"
 msgstr "{total} logged"
 
@@ -177,7 +177,7 @@ msgstr "@ to mention · Ctrl+Enter sends"
 #. placeholder {0}: p.hidden
 #. placeholder {0}: x.progress.hidden
 #: src/tracker/bits.tsx:50
-#: src/tracker/Home.tsx:217
+#: src/tracker/Home.tsx:218
 msgid "+{0} hidden"
 msgstr "+{0} hidden"
 
@@ -308,6 +308,7 @@ msgid "Add someone"
 msgstr "Add someone"
 
 #: src/tracker/Reports.tsx:567
+msgctxt "after the start"
 msgid "Added"
 msgstr "Added"
 
@@ -868,13 +869,17 @@ msgstr "Description"
 msgid "Description (markdown; @ mentions someone)"
 msgstr "Description (markdown; @ mentions someone)"
 
+#: src/tracker/Reports.tsx:431
+#: src/tracker/Settings.tsx:890
+msgid "Done"
+msgstr "Done"
+
 #: src/tracker/Reports.tsx:28
 #: src/tracker/Reports.tsx:299
 #: src/tracker/Reports.tsx:314
 #: src/tracker/Reports.tsx:322
 #: src/tracker/Reports.tsx:330
-#: src/tracker/Reports.tsx:431
-#: src/tracker/Settings.tsx:890
+msgctxt "an amount of work"
 msgid "Done"
 msgstr "Done"
 
@@ -904,6 +909,7 @@ msgstr "Drop files here."
 
 #: src/tracker/Planning.tsx:255
 #: src/tracker/Planning.tsx:557
+msgctxt "a task"
 msgid "Due"
 msgstr "Due"
 
@@ -1056,8 +1062,13 @@ msgid "Filter the backlog"
 msgstr "Filter the backlog"
 
 #: src/tracker/api.ts:185
+msgctxt "a kind of status"
+msgid "Finished"
+msgstr "Finished"
+
 #: src/tracker/Reports.tsx:359
 #: src/tracker/Reports.tsx:396
+msgctxt "several tasks"
 msgid "Finished"
 msgstr "Finished"
 
@@ -1153,7 +1164,7 @@ msgstr "History"
 msgid "Home"
 msgstr "Home"
 
-#: src/tracker/Home.tsx:262
+#: src/tracker/Home.tsx:263
 msgid "Hours per day: {hours}"
 msgstr "Hours per day: {hours}"
 
@@ -1276,6 +1287,7 @@ msgid "Last day"
 msgstr "Last day"
 
 #: src/tracker/Reports.tsx:98
+msgctxt "365 days"
 msgid "Last year"
 msgstr "Last year"
 
@@ -1332,7 +1344,7 @@ msgstr "Lists and boards"
 msgid "Loading…"
 msgstr "Loading…"
 
-#: src/tracker/Home.tsx:258
+#: src/tracker/Home.tsx:259
 msgid "Log time"
 msgstr "Log time"
 
@@ -1416,7 +1428,7 @@ msgid "My tasks"
 msgstr "My tasks"
 
 #: src/tracker/CreateTask.tsx:236
-#: src/tracker/Home.tsx:251
+#: src/tracker/Home.tsx:252
 #: src/tracker/Side.tsx:51
 #: src/tracker/Week.tsx:48
 #: src/tracker/Week.tsx:125
@@ -1615,13 +1627,17 @@ msgstr "none"
 #: src/tracker/CreateTask.tsx:139
 #: src/tracker/Planning.tsx:526
 #: src/tracker/Planning.tsx:537
-#: src/tracker/Planning.tsx:551
-#: src/tracker/Planning.tsx:565
 #: src/tracker/Settings.tsx:1309
 #: src/tracker/TaskDetail.tsx:402
 #: src/tracker/TaskDetail.tsx:407
 #: src/tracker/TaskDetail.tsx:429
 #: src/tracker/TaskDetail.tsx:434
+msgid "None"
+msgstr "None"
+
+#: src/tracker/Planning.tsx:551
+#: src/tracker/Planning.tsx:565
+msgctxt "a date"
 msgid "None"
 msgstr "None"
 
@@ -1642,6 +1658,7 @@ msgid "Not started"
 msgstr "Not started"
 
 #: src/tracker/Settings.tsx:951
+msgctxt "a delivery"
 msgid "Note"
 msgstr "Note"
 
@@ -1674,6 +1691,7 @@ msgid "Nothing yet"
 msgstr "Nothing yet"
 
 #: src/tracker/Settings.tsx:489
+msgctxt "a kind of field"
 msgid "Number"
 msgstr "Number"
 
@@ -1803,6 +1821,7 @@ msgid "Periods follow each other without gaps. Add one after the last or before 
 msgstr "Periods follow each other without gaps. Add one after the last or before the first. Only the first or the last can be deleted, when nothing is planned for it."
 
 #: src/tracker/Settings.tsx:493
+msgctxt "a kind of field"
 msgid "Person"
 msgstr "Person"
 
@@ -2060,7 +2079,7 @@ msgid "Retake start record"
 msgstr "Retake start record"
 
 #: src/tracker/CreateTask.tsx:235
-#: src/tracker/Home.tsx:197
+#: src/tracker/Home.tsx:198
 #: src/tracker/index.ts:34
 #: src/tracker/Roadmap.tsx:147
 msgid "Roadmap"
@@ -2344,7 +2363,7 @@ msgstr "Text"
 msgid "The automation <0>{automation}</0>"
 msgstr "The automation <0>{automation}</0>"
 
-#: src/tracker/Home.tsx:193
+#: src/tracker/Home.tsx:194
 msgid "The big picture"
 msgstr "The big picture"
 

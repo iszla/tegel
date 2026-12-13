@@ -378,6 +378,7 @@ msgid "Nobody yet."
 msgstr "Nobody yet."
 
 #: src/customers/Fields.tsx:16
+msgctxt "a kind of field"
 msgid "Number"
 msgstr "Number"
 
@@ -387,6 +388,7 @@ msgstr "One on each line."
 
 #: src/customers/CustomerForm.tsx:63
 #: src/customers/CustomerPage.tsx:39
+msgctxt "a kind of customer"
 msgid "Person"
 msgstr "Person"
 
@@ -521,6 +523,7 @@ msgid "Website"
 msgstr "Website"
 
 #: src/customers/Import.tsx:245
+msgctxt "about a row"
 msgid "What"
 msgstr "What"
 

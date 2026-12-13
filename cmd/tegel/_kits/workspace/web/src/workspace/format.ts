@@ -26,6 +26,8 @@ export function useFormat() {
       // ago: yesterday, 3 days ago, in 2 days.
       ago: (d: Date | string) => new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(daysFromNow(d), "day"),
       number: (n: number) => new Intl.NumberFormat(locale).format(n),
+      // percent takes a share of 1: 0.85 is 85% in English and 85 % in Swedish.
+      percent: (share: number) => new Intl.NumberFormat(locale, { style: "percent" }).format(share),
       // money takes the amount in the currency's smallest unit (öre), and
       // leaves out ,00, or with whole every öre.
       money: (minor: number, currency: string, whole = false) => {
