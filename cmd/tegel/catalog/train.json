@@ -1,12 +1,12 @@
 {
-  "train": "v0.10.0",
+  "train": "v0.10.1",
   "modules": {
-    "github.com/iszla/tegel/cmd/tegel": "v0.9.0",
+    "github.com/iszla/tegel/cmd/tegel": "v0.9.1",
     "github.com/iszla/tegel/core": "v0.4.0",
     "github.com/iszla/tegel/modules/audit": "v0.4.2",
     "github.com/iszla/tegel/modules/auth": "v0.7.0",
     "github.com/iszla/tegel/modules/auth/local": "v0.5.3",
-    "github.com/iszla/tegel/modules/auth/oidc": "v0.6.2",
+    "github.com/iszla/tegel/modules/auth/oidc": "v0.6.3",
     "github.com/iszla/tegel/modules/auth/totp": "v0.3.2",
     "github.com/iszla/tegel/modules/authz": "v0.4.0",
     "github.com/iszla/tegel/modules/automations": "v0.1.1",
