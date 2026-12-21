@@ -102,6 +102,6 @@ Discovery runs at start. If the provider is unreachable, the app still starts wi
 | `login_path`, `callback_path`, `logout_path` | `/auth/login`, `/auth/callback`, `/auth/logout` | |
 | `post_logout_redirect_url` | | sent as `post_logout_redirect_uri`; must be registered at the provider |
 | `backchannel_logout`, `backchannel_logout_path` | `true`, `/auth/backchannel-logout` | see [Back-channel logout](#back-channel-logout) |
-| `signing_algs` | provider's discovery list | signature algorithms to accept, e.g. `[ML-DSA-65]`. go-oidc ignores algorithms it doesn't know, ML-DSA-65 among them; list them here to accept them |
+| `signing_algs` | provider's discovery list | signature algorithms to accept, e.g. `[RS256]`. Empty accepts what the provider lists that tegel verifies (RS, PS, ES, EdDSA and ML-DSA-65). When a token uses one of those that the provider hadn't listed (grind lists ML-DSA-65 once an app uses it), the provider is asked again, at most every 10 seconds. Set it to narrow what is accepted; it is then never widened |
 
 Code-only: `WithHTTPClient` (for example with `telemetry.Transport`).

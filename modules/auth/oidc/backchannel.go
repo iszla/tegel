@@ -62,7 +62,7 @@ func (o *OIDC) verifyLogoutToken(ctx context.Context, raw string) (*logoutToken,
 		return nil, err
 	}
 	var fetchErr error
-	tok, err := o.verifier(o.cfg.ClientID).Verify(withFetchErr(ctx, &fetchErr), raw)
+	tok, err := o.verify(withFetchErr(ctx, &fetchErr), o.cfg.ClientID, raw)
 	if fetchErr != nil {
 		return nil, fmt.Errorf("%w: %w", auth.ErrUnavailable, fetchErr)
 	}

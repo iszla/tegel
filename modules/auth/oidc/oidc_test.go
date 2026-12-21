@@ -307,23 +307,58 @@ func TestIDTokensAreNotBearerTokens(t *testing.T) {
 	}
 }
 
-// go-oidc only trusts the algorithms it knows from discovery; ML-DSA
-// needs signing_algs.
+// A provider that advertises ML-DSA-65 works without configuration: tegel
+// verifies it itself, though go-oidc doesn't know it. signing_algs still
+// narrows what is accepted.
 func TestSigningAlgs(t *testing.T) {
 	p := newIDP(t, jose.MLDSA65)
-	plain := setupWith(t, p)
-	res, _ := plain.do(t, http.MethodGet, "/auth/login")
-	res, _ = plain.do(t, http.MethodGet, res.Header.Get("Location"))
-	if res, _ = plain.do(t, http.MethodGet, res.Header.Get("Location")); res.StatusCode == http.StatusFound {
-		t.Fatal("ML-DSA accepted without signing_algs")
-	}
-	a := setupWith(t, p, "TEGEL_OIDC_SIGNING_ALGS=ML-DSA-65")
+	p.advertise("ES256", "RS256", "ML-DSA-65") // as grind does
+	a := setupWith(t, p)
 	if dest := a.login(t, "/auth/login?return_to=/me"); dest != "/me" {
-		t.Fatalf("login with signing_algs: %q", dest)
+		t.Fatalf("login with an advertised ML-DSA-65: %q", dest)
 	}
 	good := p.sign(map[string]any{"aud": "shop-api", "sub": "svc-1", "preferred_username": "billing"})
 	if res, body := a.do(t, http.MethodGet, "/me", "Authorization", "Bearer "+good); res.StatusCode != http.StatusOK {
 		t.Fatalf("bearer: %d %s", res.StatusCode, body)
+	}
+
+	narrow := setupWith(t, p, "TEGEL_OIDC_SIGNING_ALGS=RS256")
+	res, _ := narrow.do(t, http.MethodGet, "/auth/login")
+	res, _ = narrow.do(t, http.MethodGet, res.Header.Get("Location"))
+	if res, _ = narrow.do(t, http.MethodGet, res.Header.Get("Location")); res.StatusCode == http.StatusFound {
+		t.Fatal("ML-DSA accepted though signing_algs is RS256")
+	}
+}
+
+// A provider that starts using an algorithm after the app read its metadata
+// (grind lists ML-DSA-65 once an app is set to it) is asked again, at most
+// every 10 seconds, instead of refusing every login until a restart.
+func TestProviderStartsAdvertisingAlg(t *testing.T) {
+	p := newIDP(t, jose.MLDSA65)
+	p.advertise("ES256", "RS256")
+	a := setupWith(t, p)
+	// Discovery runs at start, with the old list.
+	if res, _ := a.do(t, http.MethodGet, "/me"); res.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("me: %d", res.StatusCode)
+	}
+	p.advertise("ES256", "RS256", "ML-DSA-65")
+	if dest := a.login(t, "/auth/login?return_to=/me"); dest != "/me" {
+		t.Fatalf("login after the provider added ML-DSA-65: %q", dest)
+	}
+	p.mu.Lock()
+	n := p.discoveries
+	p.mu.Unlock()
+	// A token in an algorithm the provider doesn't list doesn't make every
+	// request ask again.
+	bad := p.sign(map[string]any{"aud": "shop-api", "sub": "svc-1"})
+	p.advertise("ES256", "RS256")
+	for range 3 {
+		a.do(t, http.MethodGet, "/me", "Authorization", "Bearer "+bad)
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.discoveries > n+1 {
+		t.Errorf("%d discoveries for 3 requests", p.discoveries-n)
 	}
 }
 

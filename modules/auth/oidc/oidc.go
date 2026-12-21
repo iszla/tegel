@@ -24,6 +24,7 @@ import (
 
 	gooidc "github.com/coreos/go-oidc/v3/oidc"
 	"github.com/go-chi/chi/v5"
+	jose "github.com/go-jose/go-jose/v4"
 	"golang.org/x/oauth2"
 
 	"github.com/iszla/tegel/core"
@@ -107,10 +108,13 @@ type OIDC struct {
 	issuer   string
 	keys     *keySet
 	algs     []string // signing algorithms tokens may use
-	endSess  string
-	attempt  chan struct{} // closed when the discovery in progress ends
-	failed   error         // the last discovery error, until retryAt
-	retryAt  time.Time
+	// reasked is when the provider was last asked again for an algorithm
+	// it hadn't listed; at most every refetchAfter.
+	reasked time.Time
+	endSess string
+	attempt chan struct{} // closed when the discovery in progress ends
+	failed  error         // the last discovery error, until retryAt
+	retryAt time.Time
 }
 
 // flowLifetime is how long a session created by the login route lasts
@@ -258,10 +262,11 @@ func (o *OIDC) fetchProvider(ctx context.Context) (*gooidc.Provider, error) {
 	o.provider, o.issuer, o.endSess = p, meta.Issuer, meta.EndSession
 	o.algs = o.cfg.SigningAlgs
 	if len(o.algs) == 0 {
-		// The discovery list, minus the algorithms go-oidc doesn't know.
+		// The discovery list, minus the algorithms tegel can't verify
+		// (keySet verifies ML-DSA-65 too, which go-oidc doesn't know).
 		// Empty leaves go-oidc's default, RS256.
 		for _, a := range meta.Algs {
-			if slices.Contains(goOIDCAlgs(), a) {
+			if slices.Contains(verifiableAlgs(), a) {
 				o.algs = append(o.algs, a)
 			}
 		}
@@ -273,8 +278,51 @@ func (o *OIDC) fetchProvider(ctx context.Context) (*gooidc.Provider, error) {
 // verifier checks tokens for clientID (the aud they must carry) against the
 // provider's long-lived key set.
 func (o *OIDC) verifier(clientID string) *gooidc.IDTokenVerifier {
+	o.mu.Lock()
+	defer o.mu.Unlock()
 	cfg := &gooidc.Config{ClientID: clientID, SupportedSigningAlgs: o.algs}
 	return gooidc.NewVerifier(o.issuer, o.keys, cfg)
+}
+
+// verify checks raw for clientID. A token signed with an algorithm tegel can
+// verify but the provider didn't list when it was asked (grind lists
+// ML-DSA-65 once an app uses it) makes it ask the provider again, at most
+// every refetchAfter, and try once more. Configured signing_algs are final.
+func (o *OIDC) verify(ctx context.Context, clientID, raw string) (*gooidc.IDToken, error) {
+	tok, err := o.verifier(clientID).Verify(ctx, raw)
+	if err == nil || len(o.cfg.SigningAlgs) > 0 || !o.reask(ctx, raw) {
+		return tok, err
+	}
+	return o.verifier(clientID).Verify(ctx, raw)
+}
+
+// reask asks the provider for its metadata again when raw's algorithm is
+// one tegel verifies but missing from the list; it reports whether it did.
+func (o *OIDC) reask(ctx context.Context, raw string) bool {
+	alg := tokenAlg(raw)
+	o.mu.Lock()
+	if alg == "" || slices.Contains(o.algs, alg) || o.now().Sub(o.reasked) < refetchAfter {
+		o.mu.Unlock()
+		return false
+	}
+	o.reasked = o.now()
+	o.mu.Unlock()
+	_, err := o.fetchProvider(ctx)
+	return err == nil
+}
+
+// tokenAlg is the signature algorithm in raw's header when tegel can
+// verify it, else "".
+func tokenAlg(raw string) string {
+	var algs []jose.SignatureAlgorithm
+	for _, a := range verifiableAlgs() {
+		algs = append(algs, jose.SignatureAlgorithm(a))
+	}
+	jws, err := jose.ParseSignedCompact(raw, algs)
+	if err != nil || len(jws.Signatures) != 1 {
+		return ""
+	}
+	return jws.Signatures[0].Header.Algorithm
 }
 
 // Bearer returns an authenticator for JWT access tokens issued by the
@@ -290,7 +338,7 @@ func (o *OIDC) Bearer() auth.Authenticator {
 			return nil, err
 		}
 		var fetchErr error
-		tok, err := o.verifier(o.cfg.Audience).Verify(withFetchErr(ctx, &fetchErr), token)
+		tok, err := o.verify(withFetchErr(ctx, &fetchErr), o.cfg.Audience, token)
 		if fetchErr != nil {
 			return nil, fmt.Errorf("%w: %w", auth.ErrUnavailable, fetchErr)
 		}
@@ -466,7 +514,7 @@ func (o *OIDC) callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	raw, _ := tok.Extra("id_token").(string)
-	id, err := o.verifier(o.cfg.ClientID).Verify(ctx, raw)
+	id, err := o.verify(ctx, o.cfg.ClientID, raw)
 	if err != nil || id.Nonce != f.Nonce {
 		o.fail(w, r, fmt.Errorf("id token: %w", errors.Join(err, errors.New("or nonce mismatch"))), http.StatusUnauthorized, "invalid ID token")
 		return

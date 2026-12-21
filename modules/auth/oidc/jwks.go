@@ -32,6 +32,12 @@ type keySet struct {
 
 const refetchAfter = 10 * time.Second
 
+// verifiableAlgs are the algorithms keySet verifies: go-oidc's and
+// ML-DSA-65, which go-jose verifies but go-oidc drops from key sets.
+func verifiableAlgs() []string {
+	return append(goOIDCAlgs(), string(jose.MLDSA65))
+}
+
 // goOIDCAlgs are the algorithms go-oidc knows. The verifier still narrows
 // them to the provider's discovery list before the key set sees a token.
 func goOIDCAlgs() []string {

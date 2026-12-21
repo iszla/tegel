@@ -30,6 +30,16 @@ type idp struct {
 	codes     map[string]codeGrant
 	lastToken url.Values
 	claims    map[string]any // added to the next ID tokens
+	// advertised replaces id_token_signing_alg_values_supported when set,
+	// as grind lists ML-DSA-65 only once an app uses it.
+	advertised  []string
+	discoveries int
+}
+
+func (p *idp) advertise(algs ...string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.advertised = algs
 }
 
 type codeGrant struct {
@@ -60,13 +70,20 @@ func newIDP(t *testing.T, alg ...jose.SignatureAlgorithm) *idp {
 	p := &idp{t: t, key: key, signer: signer, codes: map[string]codeGrant{}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /.well-known/openid-configuration", func(w http.ResponseWriter, _ *http.Request) {
+		p.mu.Lock()
+		algs := []string{string(sigAlg)}
+		if p.advertised != nil {
+			algs = p.advertised
+		}
+		p.discoveries++
+		p.mu.Unlock()
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"issuer":                                p.URL,
 			"authorization_endpoint":                p.URL + "/authorize",
 			"token_endpoint":                        p.URL + "/token",
 			"jwks_uri":                              p.URL + "/jwks",
 			"end_session_endpoint":                  p.URL + "/logout",
-			"id_token_signing_alg_values_supported": []string{string(sigAlg)},
+			"id_token_signing_alg_values_supported": algs,
 		})
 	})
 	mux.HandleFunc("GET /jwks", func(w http.ResponseWriter, _ *http.Request) {
