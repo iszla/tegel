@@ -47,7 +47,7 @@ func TestOverHTTP(t *testing.T) {
 	if res := srv.Get("/api/customers"); res.Status != http.StatusUnauthorized {
 		t.Fatalf("list without a session: %d", res.Status)
 	}
-	const fields = `"kind":"company","name":"Acme","number":"556016-0680","vatNumber":"","email":"a@acme.example","phone":"","website":"","address":"","postcode":"","city":"Uppsala","country":"","language":"","owner":"","tags":["vip"],"values":{}`
+	const fields = `"kind":"company","name":"Acme","number":"559999-0008","vatNumber":"","email":"a@acme.example","phone":"","website":"","address":"","postcode":"","city":"Uppsala","country":"","language":"","owner":"","tags":["vip"],"values":{}`
 	var made struct{ ID string }
 	if err := json.Unmarshal([]byte(do("POST", "/api/customers", `{`+fields+`,"contacts":[{"name":"Ali","title":"","email":"","phone":""}]}`, 200)), &made); err != nil {
 		t.Fatal(err)
@@ -59,7 +59,7 @@ func TestOverHTTP(t *testing.T) {
 	if body := do("PUT", "/api/customers/"+made.ID, `{`+fields+`,"version":1}`, 409); !strings.Contains(body, "Någon annan") {
 		t.Fatal(body)
 	}
-	if body := do("POST", "/api/customers", `{`+strings.Replace(fields, "0680", "0681", 1)+`}`, 422); !strings.Contains(body, "Organisationsnumret stämmer inte") {
+	if body := do("POST", "/api/customers", `{`+strings.Replace(fields, "0008", "0009", 1)+`}`, 422); !strings.Contains(body, "Organisationsnumret stämmer inte") {
 		t.Fatal(body)
 	}
 	for q, want := range map[string]string{"q=acme&kind=company&tag=vip": `"total":1`, "kind=person": `"total":0`, "archived=true": `"total":0`} {

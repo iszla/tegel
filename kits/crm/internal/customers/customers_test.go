@@ -168,12 +168,12 @@ func (e *env) every() {
 		t.Fatalf("%+v", fields)
 	}
 	id := e.add(ctx, customers.Customer{
-		Name: " Brf  Åsen ", Number: "5560160680", VATNumber: "se 556016-0680 01", Email: "Info@Asen.example", Phone: "018-12 34 56", Website: "asen.example",
+		Name: " Brf  Åsen ", Number: "5599990008", VATNumber: "se 559999-0008 01", Email: "Info@Asen.example", Phone: "018-12 34 56", Website: "asen.example",
 		City: "Uppsala", Owner: "anna", Tags: []string{"VIP", "vip", " new  "}, Values: map[string]string{fields[0].ID: "1 200,5", fields[1].ID: "south"},
 		Contacts: []customers.Contact{{Name: "Örjan Öst", Email: "orjan@asen.example", Phone: "070-111 22 33"}},
 	})
 	x := e.get(ctx, id)
-	if x.Name != "Brf Åsen" || x.Number != "556016-0680" || x.VATNumber != "SE556016068001" || x.Email != "info@asen.example" || x.Website != "https://asen.example" || x.Country != "SE" ||
+	if x.Name != "Brf Åsen" || x.Number != "559999-0008" || x.VATNumber != "SE559999000801" || x.Email != "info@asen.example" || x.Website != "https://asen.example" || x.Country != "SE" ||
 		!slices.Equal(x.Tags, []string{"new", "vip"}) || x.Values[fields[0].ID] != "1200.5" || x.Values[fields[1].ID] != "South" || len(x.Contacts) != 1 || x.Version != 1 {
 		t.Fatalf("%+v", x)
 	}
@@ -192,7 +192,7 @@ func (e *env) every() {
 		{customers.Filter{Q: "uppsala brf"}, "Brf Åsen"},
 		{customers.Filter{Q: "örjan"}, "Brf Åsen"},
 		{customers.Filter{Q: "0701112"}, "Brf Åsen"},
-		{customers.Filter{Q: "556016068"}, "Brf Åsen"},
+		{customers.Filter{Q: "559999000"}, "Brf Åsen"},
 		{customers.Filter{Q: "%"}, ""},
 		{customers.Filter{Tag: "vip", Q: "eva", Kind: "person"}, "eva Berg"},
 		{customers.Filter{Limit: 1, Offset: 1}, "eva Berg"},
@@ -212,7 +212,7 @@ func (e *env) every() {
 		t.Fatalf("contacts left the search: %q", got)
 	}
 
-	for _, like := range []customers.Customer{{Name: "brf  åsen 2"}, {Email: "INFO@asen.example"}, {Number: "556016-0680"}} {
+	for _, like := range []customers.Customer{{Name: "brf  åsen 2"}, {Email: "INFO@asen.example"}, {Number: "559999-0008"}} {
 		if l, err := e.c.Like(ctx, like); err != nil || len(l) != 1 || l[0].ID != id {
 			t.Errorf("like %+v: %+v %v", like, l, err)
 		}
@@ -271,7 +271,7 @@ func TestRefusesWhatCantBeRight(t *testing.T) {
 	e := start(t)
 	for text, x := range map[string]customers.Customer{
 		"customers.name_length":   {Name: " "},
-		"customers.number":        {Name: "x", Number: "556016-0681"},
+		"customers.number":        {Name: "x", Number: "559999-0009"},
 		"customers.vat_number":    {Name: "x", VATNumber: "SE1"},
 		"customers.email":         {Name: "x", Email: "x"},
 		"customers.phone":         {Name: "x", Phone: "ring!"},
@@ -280,7 +280,7 @@ func TestRefusesWhatCantBeRight(t *testing.T) {
 		"customers.owner":         {Name: "x", Owner: "nobody"},
 		"customers.tag":           {Name: "x", Tags: []string{"a,b"}},
 		"customers.no_such_field": {Name: "x", Values: map[string]string{"nope": "1"}},
-		"customers.number_person": {Name: "x", Kind: customers.KindPerson, Number: "556016-0680"},
+		"customers.number_person": {Name: "x", Kind: customers.KindPerson, Number: "559999-0008"},
 		"customers.language":      {Name: "x", Language: "xx"},
 	} {
 		if x.Kind == "" {
@@ -387,7 +387,7 @@ func TestImport(t *testing.T) {
 	must(t, e.c.SetFields(as(a, "olle"), []customers.Field{{Name: "Fönster", Kind: customers.FieldNumber}}))
 	e.add(ctx, customers.Customer{Name: "Finns Redan AB"})
 	file := "\ufeffKundnamn;Orgnr;E-post;Fönster;Fax;Kontaktperson\r\n" +
-		"Nya AB;5560160680;ny@nya.example;12;1;\"Holm; Karin\"\r\n" +
+		"Nya AB;5599990008;ny@nya.example;12;1;\"Holm; Karin\"\r\n" +
 		"Fel AB;123;;;;\r\n" +
 		"finns redan ab;;;;;\r\n" +
 		"Eva Berg;;eva@berg.example;;;\r\n" +

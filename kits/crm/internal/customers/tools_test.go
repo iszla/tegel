@@ -32,7 +32,7 @@ func TestAssistantKeepsCustomers(t *testing.T) {
 		Contacts                          []struct{ ID, Name, Email string }
 	}
 	var acme, got customer
-	anna.Call("customers_create", args{"kind": "company", "name": "Acme", "number": "556016-0680", "city": "Uppsala", "owner": "me", "tags": []string{"vip"}, "fields": args{"windows": "12"}, "contacts": []args{{"name": "Ali", "email": "ali@acme.example"}}}, &acme)
+	anna.Call("customers_create", args{"kind": "company", "name": "Acme", "number": "559999-0008", "city": "Uppsala", "owner": "me", "tags": []string{"vip"}, "fields": args{"windows": "12"}, "contacts": []args{{"name": "Ali", "email": "ali@acme.example"}}}, &acme)
 	if acme.Owner != "Anna" || acme.Fields["Windows"] != "12" || len(acme.Contacts) != 1 || !strings.HasSuffix(acme.URL, "/app/customers/"+acme.ID) {
 		t.Fatalf("%+v", acme)
 	}

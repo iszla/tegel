@@ -15,10 +15,10 @@ import (
 
 func TestCompanyNumbers(t *testing.T) {
 	for in, want := range map[string]string{
-		"556016-0680":   "556016-0680",
-		"5560160680":    "556016-0680",
-		"556016 - 0680": "556016-0680",
-		"16556016-0680": "556016-0680", // the 12-digit form authorities use
+		"559999-0008":   "559999-0008",
+		"5599990008":    "559999-0008",
+		"559999 - 0008": "559999-0008",
+		"16559999-0008": "559999-0008", // the 12-digit form authorities use
 		"202100-5448":   "202100-5448",
 	} {
 		got, err := se.ParseCompanyNumber(in)
@@ -26,7 +26,7 @@ func TestCompanyNumbers(t *testing.T) {
 			t.Errorf("%q: %v, %v", in, got, err)
 		}
 	}
-	for _, in := range []string{"", "556016-0681", "556016-068", "55601606800", "19556016-0680", "556016-068x", "５５６０１６0680", "121212-1212", "556016+0680"} {
+	for _, in := range []string{"", "559999-0009", "559999-000", "55999900080", "19559999-0008", "559999-000x", "５５９９９９0008", "121212-1212", "559999+0008"} {
 		if got, err := se.ParseCompanyNumber(in); !errors.Is(err, se.ErrInvalid) {
 			t.Errorf("%q: %v, %v", in, got, err)
 		}
@@ -52,7 +52,7 @@ func TestPersonalNumbers(t *testing.T) {
 	if err != nil || !co.Coordination() || co.Born() != time.Date(1970, 10, 3, 0, 0, 0, 0, time.UTC) {
 		t.Errorf("coordination number: %v %v %v", co.Coordination(), co.Born(), err)
 	}
-	for _, in := range []string{"", "121212-1213", "20121312-1212", "20120230-1212", "556016-0680", "20991212-1212", "1212-121212", "18121212-1212"} {
+	for _, in := range []string{"", "121212-1213", "20121312-1212", "20120230-1212", "559999-0008", "20991212-1212", "1212-121212", "18121212-1212"} {
 		if _, err := se.ParsePersonalNumber(in, now); !errors.Is(err, se.ErrInvalid) {
 			t.Errorf("%q: %v", in, err)
 		}
@@ -80,13 +80,13 @@ func TestPersonalNumbersAreMasked(t *testing.T) {
 }
 
 func TestVATNumbers(t *testing.T) {
-	c, err := se.ParseCompanyNumber("556016-0680")
-	if err != nil || c.VAT() != "SE556016068001" {
+	c, err := se.ParseCompanyNumber("559999-0008")
+	if err != nil || c.VAT() != "SE559999000801" {
 		t.Fatalf("%v %v", c.VAT(), err)
 	}
 	for in, want := range map[string]string{
-		"SE556016068001":    "SE556016068001",
-		"se 556016-0680 01": "SE556016068001",
+		"SE559999000801":    "SE559999000801",
+		"se 559999-0008 01": "SE559999000801",
 		"ATU12345678":       "ATU12345678",
 		"DE 123 456 789":    "DE123456789",
 		"EL123456789":       "EL123456789",
@@ -98,7 +98,7 @@ func TestVATNumbers(t *testing.T) {
 			t.Errorf("%q: %v, %v", in, got, err)
 		}
 	}
-	for _, in := range []string{"", "SE", "SE556016068101", "SE556016068000", "SE5560160680", "GB123456789", "AT12345678", "DE12345678", "556016068001", "GR123456789"} {
+	for _, in := range []string{"", "SE", "SE559999000901", "SE559999000800", "SE5599990008", "GB123456789", "AT12345678", "DE12345678", "559999000801", "GR123456789"} {
 		if got, err := se.ParseVATNumber(in); !errors.Is(err, se.ErrInvalid) {
 			t.Errorf("%q: %v, %v", in, got, err)
 		}

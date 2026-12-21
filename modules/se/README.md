@@ -3,8 +3,8 @@
 Checks and formats numbers a Swedish business meets, and knows the rates that change. Plain functions: no configuration, no network, nothing to wire.
 
 ```go
-c, err := se.ParseCompanyNumber("5560160680") // c.String() == "556016-0680", c.VAT() == "SE556016068001"
-v, err := se.ParseVATNumber("se 5560160680 01") // any EU country, or XI for Northern Ireland
+c, err := se.ParseCompanyNumber("5599990008") // c.String() == "559999-0008", c.VAT() == "SE559999000801"
+v, err := se.ParseVATNumber("se 5599990008 01") // any EU country, or XI for Northern Ireland
 p, err := se.ParsePersonalNumber("121212-1212", time.Now())
 ```
 

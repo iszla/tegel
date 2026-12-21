@@ -38,7 +38,7 @@ type CompanyNumber struct{ digits string }
 
 var companyForm = regexp.MustCompile(`^(?:16)?([0-9]{6})-?([0-9]{4})$`)
 
-// ParseCompanyNumber reads "556016-0680", with or without the dash and the
+// ParseCompanyNumber reads "559999-0008", with or without the dash and the
 // prefix 16. A sole trader uses their personal number instead.
 func ParseCompanyNumber(s string) (CompanyNumber, error) {
 	m := companyForm.FindStringSubmatch(strings.ReplaceAll(s, " ", ""))
@@ -49,7 +49,7 @@ func ParseCompanyNumber(s string) (CompanyNumber, error) {
 	return CompanyNumber{m[1] + m[2]}, nil
 }
 
-// String is the usual form, 556016-0680.
+// String is the usual form, 559999-0008.
 func (c CompanyNumber) String() string {
 	if c.digits == "" {
 		return ""
@@ -203,7 +203,7 @@ func ParseVATNumber(s string) (VATNumber, error) {
 			return VATNumber{s}, nil
 		}
 	}
-	return VATNumber{}, fmt.Errorf("%w: not an EU VAT number (it starts with the country, like SE556016068001)", ErrInvalid)
+	return VATNumber{}, fmt.Errorf("%w: not an EU VAT number (it starts with the country, like SE559999000801)", ErrInvalid)
 }
 
 // String is the number with its country, without spaces.
