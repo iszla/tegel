@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `cmd/tegel`: `ratelimit` is in the module list, so `tegel new --with ratelimit` adds it.
 - **Kits are marked as a starting point, not production ready**, in the README, in every kit's README and in the CLI: `tegel new --kit` and `tegel add kit` show a warning and ask before writing anything, or take `--yes`. Without a terminal and without `--yes` they stop. `tegel kits` says so too.
 - **`modules/mcp`** (new) **and AI assistants in every business kit:** people connect an assistant such as Claude under Settings → AI assistants, and it works in the tracker, customers and CRM with their rights, or only reads. The tracker's history says when an assistant did something (ADR-0028). A service that gets a kit with `tegel add kit` needs the module first: `go get github.com/iszla/tegel/modules/mcp`, and `mcp.New(app, tokens)` in `main.go` (with `auth.NewTokens` passed to `auth.New`).
 - `modules/auth`: `TokenInfo.Attrs` has what a token was issued with.

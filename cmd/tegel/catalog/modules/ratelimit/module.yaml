@@ -1,0 +1,5 @@
+id: ratelimit
+title: Rate limits
+description: "Per-key token buckets: login brute-force protection, expensive endpoints, fair use per client."
+path: modules/ratelimit
+order: 2
