@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.10.0 — 2026-12-21
 
 - **Guests** (ADR-0029): `auth.NewGuest` lets someone without an account into one resource through a link. `Require` refuses guests unless a route adds `auth.Guests()`; `authz` gives them nothing; `live` families with `Guests: true` stream to them. `Principal.Expires` ends any principal at a set time.
 - `cmd/tegel`: `ratelimit` is in the module list, so `tegel new --with ratelimit` adds it.
