@@ -20,6 +20,7 @@ import (
 // stream is one open connection.
 type stream struct {
 	tenant, user, subject string
+	guest                 bool // only "" and its own user scope (ADR-0029)
 	topics                map[string]bool
 	events                chan row
 	stale                 atomic.Bool
@@ -52,19 +53,27 @@ func (l *Live) serve(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "sign in", http.StatusUnauthorized)
 		return
 	}
-	// Only the tenant's members get its streams; events with an empty
-	// scope go to every stream.
-	member, err := l.isMember(ctx, p)
-	if err != nil {
-		l.log.ErrorContext(ctx, "member check failed", "error", err)
-		http.Error(w, "member check failed", http.StatusInternalServerError)
-		return
+	// Only the tenant's members get its streams, and guests of something
+	// in it (ADR-0029); events with an empty scope go to every stream.
+	guest := p.IsGuest()
+	if guest {
+		if p.Guest.Tenant != tenantID {
+			http.Error(w, http.StatusText(http.StatusForbidden), http.StatusForbidden)
+			return
+		}
+	} else {
+		member, err := l.isMember(ctx, p)
+		if err != nil {
+			l.log.ErrorContext(ctx, "member check failed", "error", err)
+			http.Error(w, "member check failed", http.StatusInternalServerError)
+			return
+		}
+		if !member {
+			http.Error(w, http.StatusText(http.StatusForbidden), http.StatusForbidden)
+			return
+		}
 	}
-	if !member {
-		http.Error(w, http.StatusText(http.StatusForbidden), http.StatusForbidden)
-		return
-	}
-	topics, status, err := l.allowedTopics(ctx, r.URL.Query().Get("topics"))
+	topics, status, err := l.allowedTopics(ctx, r.URL.Query().Get("topics"), guest)
 	if err != nil {
 		l.log.ErrorContext(ctx, "topic check failed", "error", err)
 		http.Error(w, "topic check failed", http.StatusInternalServerError)
@@ -89,7 +98,7 @@ func (l *Live) serve(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s := &stream{
-		tenant: tenantID, user: p.Subject, subject: authz.SubjectOf(p), topics: topics,
+		tenant: tenantID, user: p.Subject, subject: authz.SubjectOf(p), guest: guest, topics: topics,
 		events: make(chan row, bufferSize), closed: make(chan struct{}),
 	}
 	cursor, err := l.attach(ctx, s)
@@ -182,7 +191,7 @@ func (l *Live) serve(w http.ResponseWriter, r *http.Request) {
 
 // allowedTopics parses topics and keeps those the topic check allows. A
 // non-zero status refuses the stream.
-func (l *Live) allowedTopics(ctx context.Context, list string) (map[string]bool, int, error) {
+func (l *Live) allowedTopics(ctx context.Context, list string, guest bool) (map[string]bool, int, error) {
 	out := map[string]bool{}
 	asked := 0
 	for t := range strings.SplitSeq(list, ",") {
@@ -193,7 +202,7 @@ func (l *Live) allowedTopics(ctx context.Context, list string) (map[string]bool,
 			return nil, http.StatusBadRequest, nil
 		}
 		f, found := l.family(t)
-		if !found {
+		if !found || (guest && !f.Guests) {
 			continue
 		}
 		ok := true
@@ -297,6 +306,8 @@ func (l *Live) inScope(ctx context.Context, s *stream, topic, scope string) (boo
 		return true, nil
 	case strings.HasPrefix(scope, "user:"):
 		return scope == "user:"+s.user, nil
+	case s.guest:
+		return false, nil
 	}
 	f, _ := l.family(topic)
 	if f.ViewPermission == "" {

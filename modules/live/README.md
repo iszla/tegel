@@ -10,6 +10,7 @@ az.OnChange(l.Invalidate) // grant changes reach open streams at once
 l.Topics(
     live.Family{Prefix: "board:", ViewPermission: "tracker.task.view"},                        // board:<id>
     live.Family{Prefix: "admin", Check: isAdmin, ViewPermission: "tracker.task.view"},          // exactly "admin"
+    live.Family{Prefix: "retro:", Guests: true, Check: memberOrOwnGuest},                      // guests too
 )
 
 // Inside the transaction that makes the change:
@@ -28,6 +29,7 @@ The browser opens one stream per tab: `new EventSource("/live?topics=board:1,use
 - **Topic families.** A topic belongs to the first registered `Family` it matches (`"tasks"` exactly, or `"task:"` as a prefix). `user:<id>` is built in, for that user only. Unregistered topics are refused.
 - **Two checks.** At connect, each topic goes through its family's `Check` (nil: any signed-in user); topics that fail are dropped, and a stream with none left is refused (403). Per event, the scope decides: `""` reaches every subscriber, `user:<id>` only that user, anything else users with the family's `ViewPermission` on it (`authz.Scopes`; no permission: never). Scopes are cached per stream until `Invalidate` or `scope_ttl`.
 - **Tenants:** a stream only ever sees its tenant's events.
+- **Guests** (ADR-0029): a guest gets a stream in the tenant of its resource, for families with `Guests: true` (and `user:<own id>`) only. Such a family needs a `Check`, which must accept only the guest's own resource (`p.GuestOf(tenant, topic)`); without one, startup fails. A guest gets events scoped `""` or to its own `user:<id>`, never wider scopes.
 - **Resume:** the first message (`event: ready`) carries the current sequence as its id. A reconnect with `Last-Event-ID` (or `?since=`) replays what it missed; if any of it was pruned (older than `window`), or the id is beyond the tenant's latest sequence, it gets `event: resync` and should reload its data. An id from `Seq` that this instance hasn't polled up to yet is fine: the stream skips the events the client already has.
 - **Long-lived requests:** the stream replaces the server's write timeout with its own per write, `write_timeout`, so a client that stops reading is cut off instead of pinning the stream (every response-writer wrapper must have `Unwrap`; core's access log and telemetry do), sends heartbeat comments, ends after `max_stream` (the client reconnects and is authenticated again) and at shutdown (`app.Stopping()`).
 - Messages: `id: <seq>` and `data: {"topic", "type", "id", "version"}`.

@@ -5,11 +5,14 @@ package auth
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"slices"
+	"time"
 
 	"github.com/iszla/tegel/core"
 	"github.com/iszla/tegel/core/problem"
@@ -34,6 +37,39 @@ type Principal struct {
 	Attrs   map[string]string `json:"attrs,omitempty"`
 	// Scheme is the name of the authenticator that accepted the request.
 	Scheme string `json:"scheme,omitempty"`
+	// Guest is set for someone without an account, let in to one resource
+	// through a link (ADR-0029). Require refuses guests unless the route
+	// lets them in with Guests.
+	Guest *Guest `json:"guest,omitempty"`
+	// Expires, when set, is when the principal stops being accepted: the
+	// request is then anonymous (session) or refused (other schemes).
+	Expires time.Time `json:"expires,omitzero"`
+}
+
+// Guest is what a guest principal was let in to.
+type Guest struct {
+	Tenant   string `json:"tenant"`
+	Resource string `json:"resource"` // e.g. "retro:<id>"
+}
+
+// NewGuest returns a principal for a guest of resource in tenant, named
+// name, valid for ttl. Its subject is "guest:" and 128 random bits, so it
+// is nobody's user id. Log it in with Login.
+func NewGuest(tenantID, resource, name string, ttl time.Duration) *Principal {
+	b := make([]byte, 16)
+	_, _ = rand.Read(b)
+	return &Principal{
+		Subject: "guest:" + hex.EncodeToString(b), Name: name,
+		Guest: &Guest{Tenant: tenantID, Resource: resource}, Expires: time.Now().Add(ttl),
+	}
+}
+
+// IsGuest reports whether p is a guest (ADR-0029).
+func (p *Principal) IsGuest() bool { return p.Guest != nil }
+
+// GuestOf reports whether p is a guest of resource in tenant.
+func (p *Principal) GuestOf(tenantID, resource string) bool {
+	return p.Guest != nil && p.Guest.Tenant == tenantID && p.Guest.Resource == resource
 }
 
 // HasRole reports whether p has role.
@@ -151,7 +187,11 @@ func (a *Auth) middleware(next http.Handler) http.Handler {
 				cp := *p // checks may narrow it; the authenticator's value stays as is
 				p = &cp
 				p.Scheme = au.Scheme().Name
-				err = a.check(r.Context(), p)
+				if !p.Expires.IsZero() && !time.Now().Before(p.Expires) {
+					err = ErrInvalidCredentials
+				} else {
+					err = a.check(r.Context(), p)
+				}
 			}
 			switch {
 			case errors.Is(err, ErrInvalidCredentials):
@@ -193,6 +233,8 @@ type Policy struct {
 	Roles     []string
 	Schemes   []string
 	Challenge []string
+	// Guests lets guests through (ADR-0029); without it they get 403.
+	Guests bool
 }
 
 // Roles lets through principals having at least one of roles.
@@ -203,6 +245,11 @@ func Roles(roles ...string) Rule { return func(p *Policy) { p.Roles = append(p.R
 func Schemes(names ...string) Rule {
 	return func(p *Policy) { p.Schemes = append(p.Schemes, names...) }
 }
+
+// Guests lets guests through as well as everyone else the other rules
+// allow. A route for guests must still check that the guest belongs to
+// what it serves (Principal.GuestOf).
+func Guests() Rule { return func(p *Policy) { p.Guests = true } }
 
 // Challenge picks the schemes whose WWW-Authenticate challenge is sent with
 // 401. Use it to keep browsers from showing a Basic login dialog on API
@@ -246,6 +293,9 @@ func (a *Auth) Check(ctx context.Context, pol Policy) (int, []string) {
 			names = pol.Schemes
 		}
 		return http.StatusUnauthorized, a.challenges(names)
+	}
+	if p.IsGuest() && !pol.Guests {
+		return http.StatusForbidden, nil
 	}
 	if len(pol.Schemes) > 0 && !slices.Contains(pol.Schemes, p.Scheme) {
 		return http.StatusForbidden, nil

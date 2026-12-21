@@ -90,6 +90,10 @@ type Family struct {
 	// scoped to anything but "" or "user:<id>" reaches a stream only if its
 	// user has this permission on the scope. Empty: only those two.
 	ViewPermission string
+	// Guests lets guests (ADR-0029) subscribe, through Check, which is then
+	// required and must accept only a guest's own resource. A guest gets
+	// only the events scoped "" or to its own "user:<id>".
+	Guests bool
 }
 
 func (f Family) matches(topic string) bool {
@@ -152,7 +156,7 @@ func New(app *core.App, database *db.DB, az *authz.Authz, opts ...Option) *Live 
 		},
 		hubs: map[string]*hub{}, perUser: map[string]int{},
 	}
-	l.families = []Family{{Prefix: "user:", Check: ownUserTopic}}
+	l.families = []Family{{Prefix: "user:", Check: ownUserTopic, Guests: true}}
 	for _, o := range opts {
 		o(l)
 	}
@@ -168,6 +172,11 @@ func New(app *core.App, database *db.DB, az *authz.Authz, opts ...Option) *Live 
 // in the consumer's constructor; topics no family matches are refused.
 // "user:<id>" is built in: only that user may subscribe.
 func (l *Live) Topics(families ...Family) {
+	for _, f := range families {
+		if f.Guests && f.Check == nil {
+			l.app.AddError(fmt.Errorf("live: topic family %q lets guests in without a Check", f.Prefix))
+		}
+	}
 	l.famMu.Lock()
 	defer l.famMu.Unlock()
 	l.families = append(l.families, families...)

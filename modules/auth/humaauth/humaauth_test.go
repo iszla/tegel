@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 
@@ -38,6 +39,8 @@ func setup(t *testing.T) (*tegeltest.Server, *openapi.API) {
 				return &auth.Principal{Subject: "1", Name: "anna", Roles: []string{"admin"}}, nil
 			case "user":
 				return &auth.Principal{Subject: "2", Name: "bert", Roles: []string{"user"}}, nil
+			case "guest":
+				return auth.NewGuest("acme", "retro:7", "Viktor", time.Hour), nil
 			}
 			return nil, auth.ErrInvalidCredentials
 		}),
@@ -51,6 +54,7 @@ func setup(t *testing.T) (*tegeltest.Server, *openapi.API) {
 	huma.Register(api, sec.Protect(huma.Operation{Method: http.MethodGet, Path: "/api/me"}), handler)
 	huma.Register(api, sec.Protect(huma.Operation{Method: http.MethodGet, Path: "/api/admin"}, auth.Roles("admin")), handler)
 	huma.Register(api, sec.Protect(huma.Operation{Method: http.MethodGet, Path: "/api/bearer-only"}, auth.Schemes("bearer")), handler)
+	huma.Register(api, sec.Protect(huma.Operation{Method: http.MethodGet, Path: "/api/retro"}, auth.Guests()), handler)
 	return tegeltest.Start(t, app), api
 }
 
@@ -112,5 +116,15 @@ func TestSpecDocumentsSecuritySchemes(t *testing.T) {
 	}
 	if pub := spec.Paths["/api/public"].Get; len(pub.Security) != 0 {
 		t.Fatalf("public %+v", pub.Security)
+	}
+}
+
+func TestGuestsOnlyWhereLetIn(t *testing.T) {
+	srv, _ := setup(t)
+	if res := call(srv, "/api/me", "guest"); res.Status != http.StatusForbidden {
+		t.Fatalf("plain Protect: %+v", res)
+	}
+	if res := call(srv, "/api/retro", "guest"); res.Status != http.StatusOK || !strings.Contains(res.Body, "Viktor") {
+		t.Fatalf("Protect with Guests: %+v", res)
 	}
 }

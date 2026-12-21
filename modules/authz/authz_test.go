@@ -45,6 +45,9 @@ func (bearer) Authenticate(r *http.Request) (*auth.Principal, error) {
 	if id, ok := strings.CutPrefix(sub, "app-"); ok {
 		p.Attrs = map[string]string{authz.SubjectAttr: "app:" + id}
 	}
+	if id, ok := strings.CutPrefix(sub, "guest-"); ok { // a guest of retro:1 in acme (ADR-0029)
+		p.Subject, p.Guest = "guest:"+id, &auth.Guest{Tenant: "acme", Resource: "retro:1"}
+	}
 	return p, nil
 }
 
@@ -753,5 +756,34 @@ func TestNoAutoJoinByDefault(t *testing.T) {
 	e.can(t, "default", "anna", "task.view", "project:x")
 	if ok, _ := e.az.IsMember(tenant.With(context.Background(), "default"), "anna"); ok {
 		t.Fatal("joined without auto_join_tenants")
+	}
+}
+
+// A guest is nobody in authz: never a member, never the owner, no grants,
+// not even those given to everyone (ADR-0029).
+func TestGuestsGetNothing(t *testing.T) {
+	e := setup(t, "TEGEL_AUTHZ_BOOTSTRAP_ROLE=admin", "TEGEL_AUTHZ_BOOTSTRAP_TENANTS=acme", "TEGEL_AUTHZ_AUTO_JOIN_TENANTS=acme")
+	must(t, e.az.PutRole(acme, viewer))
+	must(t, e.az.Grant(acme, authz.Everyone, "viewer", "project:public"))
+	// The request reaches authz's middleware (where joining and the owner
+	// bootstrap happen) and is then refused by auth.
+	if got := e.can(t, "acme", "guest-v:admin", "task.view", "project:public"); got == "yes" {
+		t.Fatalf("guest: %q", got)
+	}
+	if members, _ := e.az.Members(acme); len(members) != 0 {
+		t.Fatalf("a guest joined or was made the owner: %v", members)
+	}
+	if got := e.can(t, "acme", "root:admin", "anything", "project:be"); got != "yes" {
+		t.Fatalf("the first member is still the owner: %q", got)
+	}
+	g := auth.NewGuest("acme", "retro:1", "Viktor", time.Hour)
+	if got := authz.SubjectOf(g); got != g.Subject || !strings.HasPrefix(got, "guest:") {
+		t.Fatalf("SubjectOf(guest) = %q", got)
+	}
+	if ok, err := e.az.For("acme", authz.SubjectOf(g)).Can(context.Background(), "task.view", "project:public"); err != nil || ok {
+		t.Fatalf("a guest got a grant to everyone: %v %v", ok, err)
+	}
+	if err := e.az.Grant(acme, g.Subject, "viewer", "project:public"); !errors.Is(err, authz.ErrInvalid) {
+		t.Fatalf("granting a guest: %v", err)
 	}
 }

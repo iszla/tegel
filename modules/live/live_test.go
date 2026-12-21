@@ -37,6 +37,12 @@ func (bearer) Authenticate(r *http.Request) (*auth.Principal, error) {
 	if !ok {
 		return nil, nil
 	}
+	// "guest-<id>@<tenant>/<resource>": a guest (ADR-0029).
+	if g, ok := strings.CutPrefix(user, "guest-"); ok {
+		id, rest, _ := strings.Cut(g, "@")
+		t, res, _ := strings.Cut(rest, "/")
+		return &auth.Principal{Subject: "guest:" + id, Guest: &auth.Guest{Tenant: t, Resource: res}}, nil
+	}
 	return &auth.Principal{Subject: user}, nil
 }
 
@@ -89,6 +95,11 @@ func setupOn(t *testing.T, open func(*core.App) *db.DB, before func(*core.App), 
 	l := live.New(app, d, az)
 	// Boards are open to anyone, their events checked with task.view.
 	l.Topics(live.Family{Prefix: "board:", ViewPermission: "task.view"})
+	// Retros admit their guests; members may open any.
+	l.Topics(live.Family{Prefix: "retro:", Guests: true, Check: func(ctx context.Context, topic string) (bool, error) {
+		p, _ := auth.From(ctx)
+		return !p.IsGuest() || p.GuestOf(tenant.From(ctx), topic), nil
+	}})
 	az.OnChange(l.Invalidate)
 	e := &env{t: t, srv: tegeltest.Start(t, app), db: d, az: az, live: l}
 	// Its own transport, closed before the server stops: connections it
@@ -556,4 +567,51 @@ func TestFamiliesHaveTheirOwnPermission(t *testing.T) {
 		t.Fatalf("%+v", m)
 	}
 	s.quiet(t)
+}
+
+func TestGuestsGetTheirOwnResourceOnly(t *testing.T) {
+	e := setup(t)
+	viktor := "guest-v@acme/retro:7"
+	s := e.open("acme", viktor, "topics=retro:7,user:guest:v")
+	if s.status != http.StatusOK {
+		t.Fatalf("guest on its retro: %d", s.status)
+	}
+	s.ready(t)
+	e.publish("acme", "retro:7", "", "card.added", "c1")
+	e.publish("acme", "retro:7", "project:a", "secret", "x") // scopes other than "" and its own user: never
+	e.publish("acme", "user:guest:v", "user:guest:v", "note.saved", "n1")
+	e.publish("acme", "user:anna", "user:anna", "note.saved", "n2")
+	e.publish("acme", "retro:8", "", "card.added", "c2")
+	for _, want := range []string{"c1", "n1"} {
+		if m := s.next(t); m.Data["id"] != want {
+			t.Fatalf("got %v, want %s", m.Data, want)
+		}
+	}
+	s.quiet(t)
+
+	for name, c := range map[string]struct{ tenant, query string }{
+		"another retro":           {"acme", "topics=retro:8"},
+		"a family without guests": {"acme", "topics=board:1"},
+		"another user's topic":    {"acme", "topics=user:anna"},
+		"another tenant":          {"globex", "topics=retro:7"},
+	} {
+		if s := e.open(c.tenant, viktor, c.query); s.status != http.StatusForbidden {
+			t.Errorf("%s: %d", name, s.status)
+		}
+	}
+	// Members still open the family.
+	if s := e.open("acme", "anna", "topics=retro:7"); s.status != http.StatusOK {
+		t.Fatalf("member: %d", s.status)
+	}
+}
+
+func TestFamiliesForGuestsNeedACheck(t *testing.T) {
+	app := tegeltest.New(t)
+	d := sqlite.New(app, sqlite.WithPath(t.TempDir()+"/live.db"))
+	auth.New(app, bearer{})
+	l := live.New(app, d, authz.New(app, d))
+	l.Topics(live.Family{Prefix: "retro:", Guests: true})
+	if err := app.Err(); err == nil || !strings.Contains(err.Error(), "retro:") {
+		t.Fatalf("want a config error naming the family, got %v", err)
+	}
 }

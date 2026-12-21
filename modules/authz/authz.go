@@ -761,8 +761,13 @@ func (c Checks) caller(ctx context.Context) (*Checker, error) {
 	return c.For(t, SubjectOf(p)), nil
 }
 
-// SubjectOf returns the authz subject of an authenticated principal.
+// SubjectOf returns the authz subject of an authenticated principal. A
+// guest (ADR-0029) is its own subject, "guest:<id>": never a user, so it is
+// never a member, never the owner and never joins a tenant.
 func SubjectOf(p *auth.Principal) string {
+	if p.IsGuest() {
+		return p.Subject
+	}
 	if s := p.Attrs[SubjectAttr]; s != "" {
 		return s
 	}
@@ -940,6 +945,10 @@ func (a *Authz) load(ctx context.Context, q Querier, t, subject string, roles []
 		args = append(args, Everyone, t, id)
 	case "app":
 		query = `g.subject = $2`
+	case "guest":
+		// Guests have no permissions here; what they may do inside their
+		// resource is the owning kit's (ADR-0029). Grant refuses them.
+		return perms, nil
 	default:
 		return nil, fmt.Errorf("%w: subject %q", ErrInvalid, subject)
 	}

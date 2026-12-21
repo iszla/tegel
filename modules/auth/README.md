@@ -43,6 +43,20 @@ p, ok := auth.From(ctx)
 | `auth.Roles("admin", "editor")` | at least one of these roles |
 | `auth.Schemes("dav")` | authenticated by one of these schemes (e.g. device-only sync routes: `auth.Schemes("token")`) |
 | `auth.Challenge("bearer")` | send only these challenges with 401. Use it to avoid Basic login dialogs on API routes. Defaults to `Schemes`, else all |
+| `auth.Guests()` | let guests in as well; without it they get 403 |
+
+## Guests
+
+Someone without an account, let in to one resource through a link (ADR-0029):
+
+```go
+p := auth.NewGuest(tenantID, "retro:"+id, name, 24*time.Hour) // subject guest:<128 random bits>, no roles
+err := auth.Login(ctx, p)
+
+r.With(a.Require(auth.Guests())).Get("/retros/{id}", h) // in h: p.GuestOf(tenantID, "retro:"+id) or a member
+```
+
+Every other `Require` refuses a guest with 403, and `authz` gives it no grants. A principal with `Expires` in the past is anonymous (session) or refused (other schemes); to remove one guest early, reject it in `CheckSubjects`.
 
 ## API tokens
 
