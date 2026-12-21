@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.10.1 — 2026-12-21
+
+- `modules/auth/oidc`: a provider that signs with ML-DSA-65, such as grind for an app set to it, works without `signing_algs`. Every algorithm the provider lists that tegel verifies is accepted, ML-DSA-65 included (go-oidc drops it). When a token uses one the provider hadn't listed when asked, it is asked again, at most every 10 seconds. `signing_algs` still narrows what is accepted.
+- Kits embedded in `cmd/tegel` match the v0.10.0 module versions again.
+
 ## v0.10.0 — 2026-12-21
 
 - **Guests** (ADR-0029): `auth.NewGuest` lets someone without an account into one resource through a link. `Require` refuses guests unless a route adds `auth.Guests()`; `authz` gives them nothing; `live` families with `Guests: true` stream to them. `Principal.Expires` ends any principal at a set time.
