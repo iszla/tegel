@@ -2,6 +2,9 @@
 
 Work tracking: tasks nested to any depth (initiatives → epics → tasks → sub-tasks), projects with keys (`BE-42`), statuses mapped to four categories, progress rolled up through the tree, history, filters and search. It was copied into this service by `tegel add kit tracker` (or `tegel new --kit tracker`) and is this service's own code now. Change anything; there are no updates to merge.
 
+> [!WARNING]
+> This kit is a starting point and not production ready. It is tested only by its own tests and has not been reviewed against any business's rules or laws. Read the code and test it for what you use it for before anyone relies on it.
+
 
 ## Where things are
 

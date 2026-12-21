@@ -18,7 +18,7 @@ func TestNewWithKitBuildsAndPasses(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := filepath.Join(t.TempDir(), "shop")
-	if out, err := runWithKits(t, "new", dir, "--module", "github.com/acme/shop", "--local", repo, "--kit", "greet"); err != nil {
+	if out, err := runWithKits(t, "new", dir, "--module", "github.com/acme/shop", "--local", repo, "--kit", "greet", "--yes"); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	lint := filepath.Join(repo, ".bin", "golangci-lint")
@@ -92,7 +92,7 @@ func newWithTest(t *testing.T, test, ids string, flags ...string) {
 		t.Fatal(err)
 	}
 	dir := filepath.Join(t.TempDir(), "svc")
-	out, err := runCLI(t, append([]string{"new", dir, "--module", "github.com/acme/svc", "--local", repo, "--kit", ids}, flags...)...)
+	out, err := runCLI(t, append([]string{"new", dir, "--module", "github.com/acme/svc", "--local", repo, "--yes", "--kit", ids}, flags...)...)
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}

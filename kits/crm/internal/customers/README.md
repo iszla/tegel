@@ -1,6 +1,9 @@
 # customers (kit)
 
-The companies and people a business deals with, in the workspace at `/app/customers`. Other kits, such as a CRM or invoicing, build on it. It was copied into this service by `tegel new --kit customers`, or because another kit needs it, and is this service's own code now. Change anything; there are no updates to merge.
+The companies and people a business deals with, in the workspace at `/app/customers`. Other kits, such as the CRM, build on it. It was copied into this service by `tegel new --kit customers`, or because another kit needs it, and is this service's own code now. Change anything; there are no updates to merge.
+
+> [!WARNING]
+> This kit is a starting point and not production ready. It is tested only by its own tests and has not been reviewed against any business's rules or laws. Read the code and test it for what you use it for before anyone relies on it.
 
 ## Where things are
 

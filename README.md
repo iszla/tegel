@@ -31,6 +31,9 @@ tegel new shop --module github.com/acme/shop --kit tracker --local "$PWD"
 
 See [cmd/tegel](cmd/tegel/README.md) for every command and flag, and for what `--local` means for `task verify`.
 
+> [!WARNING]
+> **Kits are a starting point, not finished products, and are not production ready.** A kit (`--kit`, `tegel add kit`) is copied into your service as source code that is yours from then on. Kits are tested only by their own tests, have not been reviewed against any business's rules or laws, and change without notice. Read the code and test it for what you use it for before anyone relies on it. The CLI asks you to confirm this, or takes `--yes`.
+
 > **Status:** early development; releases are trains of module versions (see `release/trains/` and Releasing below), and APIs still change between trains. See [STATUS.md](STATUS.md).
 
 The design and the reasons behind it are in [docs/adr/](docs/adr/). The conventions for working in this repo are in [CLAUDE.md](CLAUDE.md).

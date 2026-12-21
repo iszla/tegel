@@ -30,7 +30,7 @@ func TestKitsLists(t *testing.T) {
 
 func TestNewWithKitWiresAndRecordsIt(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "shop")
-	out, err := runWithKits(t, "new", dir, "--module", "github.com/acme/shop", "--kit", "greet", "--skip-install")
+	out, err := runWithKits(t, "new", dir, "--module", "github.com/acme/shop", "--kit", "greet", "--skip-install", "--yes")
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
@@ -61,7 +61,7 @@ func TestAddKitToExistingService(t *testing.T) {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	before, _ := os.ReadFile(filepath.Join(dir, "main.go"))
-	out, err := runWithKits(t, "add", "kit", "greet", "--dir", dir, "--skip-install")
+	out, err := runWithKits(t, "add", "kit", "greet", "--dir", dir, "--skip-install", "--yes")
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
@@ -77,7 +77,7 @@ func TestAddKitToExistingService(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "migrations", "V2__greet_hellos.sql")); err != nil {
 		t.Fatal(err)
 	}
-	if out, err := runWithKits(t, "add", "kit", "greet", "--dir", dir, "--skip-install"); err == nil || !strings.Contains(err.Error(), "already") {
+	if out, err := runWithKits(t, "add", "kit", "greet", "--dir", dir, "--skip-install", "--yes"); err == nil || !strings.Contains(err.Error(), "already") {
 		t.Fatalf("adding twice: %v\n%s", err, out)
 	}
 }
@@ -87,7 +87,7 @@ func TestAddKitRefusesServiceWithoutItsModules(t *testing.T) {
 	if out, err := runWithKits(t, "new", dir, "--module", "github.com/acme/shop", "--with", "openapi", "--skip-install"); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
-	_, err := runWithKits(t, "add", "kit", "greet", "--dir", dir, "--skip-install")
+	_, err := runWithKits(t, "add", "kit", "greet", "--dir", dir, "--skip-install", "--yes")
 	if err == nil || !strings.Contains(err.Error(), "migrate") || !strings.Contains(err.Error(), "ssr") {
 		t.Fatalf("want the missing modules named, got %v", err)
 	}
@@ -100,7 +100,7 @@ func TestAddKitRefusesServiceWithoutItsModules(t *testing.T) {
 }
 
 func TestUnknownKit(t *testing.T) {
-	_, err := runWithKits(t, "new", filepath.Join(t.TempDir(), "x"), "--module", "example.com/x", "--kit", "ghost", "--skip-install")
+	_, err := runWithKits(t, "new", filepath.Join(t.TempDir(), "x"), "--module", "example.com/x", "--kit", "ghost", "--skip-install", "--yes")
 	if err == nil || !strings.Contains(err.Error(), "greet") {
 		t.Fatalf("want the available kits listed, got %v", err)
 	}
@@ -124,7 +124,7 @@ func TestAddKitsCopyNothingWhenAnyWouldOverwrite(t *testing.T) {
 	}
 	writeFile(t, dir, "go.mod", string(mod))
 	writeFile(t, dir, "internal/tracker/api_apps.go", "package tracker // mine\n")
-	out, err := runCLI(t, "add", "kit", "blog,tracker", "--dir", dir, "--skip-install")
+	out, err := runCLI(t, "add", "kit", "blog,tracker", "--dir", dir, "--skip-install", "--yes")
 	if err == nil || !strings.Contains(err.Error(), "internal/tracker/api_apps.go") {
 		t.Fatalf("want the conflict named, got %v\n%s", err, out)
 	}
@@ -138,7 +138,7 @@ func TestAddKitsCopyNothingWhenAnyWouldOverwrite(t *testing.T) {
 
 func TestEmbeddedBlogKitRenders(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "news")
-	out, err := runCLI(t, "new", dir, "--module", "github.com/acme/news", "--kit", "blog", "--skip-install")
+	out, err := runCLI(t, "new", dir, "--module", "github.com/acme/news", "--kit", "blog", "--skip-install", "--yes")
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
@@ -167,7 +167,7 @@ func TestEmbeddedBlogKitRenders(t *testing.T) {
 // Both kits take their users from whichever module signs them in.
 func TestKitsWithOpenIDConnect(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "svc")
-	out, err := runCLI(t, "new", dir, "--module", "example.com/svc", "--with", "auth-oidc", "--kit", "blog,tracker", "--skip-install")
+	out, err := runCLI(t, "new", dir, "--module", "example.com/svc", "--with", "auth-oidc", "--kit", "blog,tracker", "--skip-install", "--yes")
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}

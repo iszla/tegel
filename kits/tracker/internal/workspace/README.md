@@ -2,6 +2,9 @@
 
 The frame around the business kits: one signed-in app at `/app` (`/<tenant>/app` in tenant path mode) with a menu, search, languages, a company switcher, members and settings. Other kits add their pages to it. It was copied into this service by `tegel new --kit workspace`, or because another kit needs it, and is this service's own code now. Change anything; there are no updates to merge.
 
+> [!WARNING]
+> This kit is a starting point and not production ready. It is tested only by its own tests and has not been reviewed against any business's rules or laws. Read the code and test it for what you use it for before anyone relies on it.
+
 ## Where things are
 
 | | |
@@ -33,10 +36,10 @@ huma.Register(api, op, workspace.Handle(ws, fn))              // 401, 403 and er
 return workspace.Refuse(workspace.ErrConflict, "customers.has_invoices", "Name", c.Name) // in the reader's language
 ```
 
-**Postings:** a kit whose changes belong in the books says so in the same transaction, and the bookkeeping kit books them. Lines name roles, never accounts; without that kit it does nothing.
+**Postings:** a kit whose changes belong in the books says so in the same transaction, and a bookkeeping kit books them. Lines name roles, never accounts; without that kit it does nothing.
 
 ```go
-ws.PostingRoles(workspace.PostingRole{ID: "bank", Label: "invoicing.role_bank", Kind: "asset"}, …) // in New
+ws.PostingRoles(workspace.PostingRole{ID: "bank", Label: "sales.role_bank", Kind: "asset"}, …) // in New
 err := ws.Post(ctx, tx, workspace.Posting{ID: "payment:" + id, Settles: "invoice:" + invoice, Date: day, Text: text, Path: "invoices/" + invoice, Lines: …})
 ```
 

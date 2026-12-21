@@ -43,6 +43,10 @@ Flags for new:
   --local <dir>       build against a local tegel checkout (replace directives)
   --skip-install      only write files: no go mod tidy, no npm
   --verbose           show the output of go and npm (else only when they fail)
+  --yes               accept that kits are a starting point, not production
+                      ready, without being asked (also for add kit)
+
+` + kitNotice + `
 `
 
 func main() {
@@ -106,6 +110,7 @@ func dispatch(args []string, stdin io.Reader, stdout, stderr io.Writer, tty cons
 		if err != nil {
 			return err
 		}
+		fmt.Fprintf(stdout, "%s Read and test a kit's code before anyone relies on it.\n\n", kitNotice)
 		tw := tabwriter.NewWriter(stdout, 0, 4, 2, ' ', 0)
 		for _, id := range ks.IDs() {
 			k, _ := ks.Get(id)
@@ -127,7 +132,7 @@ func dispatch(args []string, stdin io.Reader, stdout, stderr io.Writer, tty cons
 		if len(args) < 2 || args[1] != "kit" {
 			return errors.New("usage: tegel add kit <ids> [--dir <service>] [--skip-install]")
 		}
-		return runAddKit(c, args[2:], stdout, stderr, tty)
+		return runAddKit(c, args[2:], stdin, stdout, stderr, tty)
 	default:
 		return fmt.Errorf("unknown command %q\n\n%s", args[0], usage)
 	}
@@ -146,6 +151,7 @@ func runNew(c *catalog.Catalog, args []string, stdin io.Reader, stdout, stderr i
 	fs.StringVar(&o.Local, "local", "", "local tegel checkout")
 	fs.BoolVar(&skipInstall, "skip-install", false, "only write files")
 	verbose := fs.Bool("verbose", false, "show the output of go and npm")
+	yes := fs.Bool("yes", false, "accept that kits are a starting point, not production ready")
 
 	// Allow the directory anywhere among the flags, but nothing else:
 	// a stray argument would silently drop the flags after it.
@@ -214,6 +220,9 @@ func runNew(c *catalog.Catalog, args []string, stdin io.Reader, stdout, stderr i
 				return err
 			}
 			o.Kits = append(o.Kits, scaffold.KitWire{Imports: imports, Wire: wire, Web: k.Web, Area: k.Area})
+		}
+		if err := acceptKits(kits, *yes, stdin, stdout, stderr, tty); err != nil {
+			return err
 		}
 	}
 
@@ -299,12 +308,13 @@ func trainName(c *catalog.Catalog) string {
 	return c.Train.Train
 }
 
-func runAddKit(c *catalog.Catalog, args []string, stdout, stderr io.Writer, tty console) error {
+func runAddKit(c *catalog.Catalog, args []string, stdin io.Reader, stdout, stderr io.Writer, tty console) error {
 	fs := flag.NewFlagSet("add kit", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	dir := fs.String("dir", ".", "the service directory")
 	skipInstall := fs.Bool("skip-install", false, "only copy files: no go get, go mod tidy or npm")
 	verbose := fs.Bool("verbose", false, "show the output of go and npm")
+	yes := fs.Bool("yes", false, "accept that kits are a starting point, not production ready")
 	var ids []string
 	for len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 		ids, args = append(ids, strings.Split(args[0], ",")...), args[1:]
@@ -314,7 +324,7 @@ func runAddKit(c *catalog.Catalog, args []string, stdout, stderr io.Writer, tty 
 	}
 	ids = append(ids, fs.Args()...)
 	if len(ids) == 0 {
-		return errors.New("usage: tegel add kit <ids> [--dir <service>]")
+		return errors.New("usage: tegel add kit <ids> [--dir <service>] [--yes]")
 	}
 	ks, err := loadKits(tty)
 	if err != nil {
@@ -340,6 +350,9 @@ func runAddKit(c *catalog.Catalog, args []string, stdout, stderr io.Writer, tty 
 		todo = append(todo, k)
 	}
 	if err := errors.Join(errs...); err != nil {
+		return err
+	}
+	if err := acceptKits(todo, *yes, stdin, stdout, stderr, tty); err != nil {
 		return err
 	}
 	if err := tg.Add(trainName(c), todo...); err != nil {

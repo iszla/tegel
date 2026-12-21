@@ -23,6 +23,7 @@ tegel migrations --dir shop    # copy new module migrations, e.g. after upgradin
 | `--local <dir>` | build against a local tegel checkout (`replace` directives for every tegel module). Such a service fails `task verify`, `task ci` and the pre-push hook on purpose until it requires released versions instead; skip `task hooks` meanwhile |
 | `--skip-install` | only write files: no `go mod tidy`, no npm |
 | `--verbose` | show the output of go and npm (by default only a failing step shows it); also for `tegel add kit` |
+| `--yes` | accept that kits are a starting point and not production ready, without being asked; also for `tegel add kit`. Without it, a terminal asks and anything else stops before writing a file. |
 
 ## Module migrations
 
@@ -51,6 +52,9 @@ Modules add their own files:
 | `spa` | `web/`: Vite, React, TypeScript 7, and with `openapi` a typed hey-api client generated from the Go handlers (`task web:api`) |
 
 ## Kits
+
+> [!WARNING]
+> **Kits are a starting point and not production ready.** They are tested only by their own tests, have not been reviewed against any business's rules or laws, and change without notice. Read the code and test it for what you use it for before anyone relies on it. `tegel new --kit` and `tegel add kit` show this and ask before writing anything, or take `--yes`.
 
 A kit is a feature area (a blog, a CRM) copied into the service as source that the service then owns (ADR-0012). It has no version and gets no updates; fixes that must reach every service live in modules.
 

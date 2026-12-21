@@ -1,5 +1,5 @@
 // Package customers keeps the companies and people a business deals with.
-// Other kits, such as a CRM or invoicing, build on it (ADR-0024).
+// Other kits, such as the CRM, build on it (ADR-0024).
 package customers
 
 import (
