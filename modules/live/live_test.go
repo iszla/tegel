@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -62,6 +63,8 @@ type env struct {
 	db     *db.DB
 	az     *authz.Authz
 	live   *live.Live
+	// signedOut has the users who may no longer listen.
+	signedOut sync.Map
 }
 
 func in(id string) context.Context { return tenant.With(context.Background(), id) }
@@ -89,7 +92,13 @@ func setupOn(t *testing.T, open func(*core.App) *db.DB, before func(*core.App), 
 	}
 	app.Use(tenantFromHeader)
 	d := open(app)
-	auth.New(app, bearer{})
+	e := &env{t: t, db: d}
+	auth.New(app, bearer{}).CheckSubjects(func(_ context.Context, p *auth.Principal) error {
+		if _, out := e.signedOut.Load(p.Subject); out {
+			return auth.ErrInvalidCredentials
+		}
+		return nil
+	})
 	migrate.New(app, d, migrate.MustMerge(authz.Migrations, live.Migrations))
 	az := authz.New(app, d)
 	l := live.New(app, d, az)
@@ -101,7 +110,7 @@ func setupOn(t *testing.T, open func(*core.App) *db.DB, before func(*core.App), 
 		return !p.IsGuest() || p.GuestOf(tenant.From(ctx), topic), nil
 	}})
 	az.OnChange(l.Invalidate)
-	e := &env{t: t, srv: tegeltest.Start(t, app), db: d, az: az, live: l}
+	e.srv, e.az, e.live = tegeltest.Start(t, app), az, l
 	// Its own transport, closed before the server stops: connections it
 	// dialled but never used would hold graceful shutdown for 5s.
 	tr := &http.Transport{}
@@ -470,6 +479,24 @@ func TestQuietStreamsOutliveTheWriteTimeoutOnHTTP2(t *testing.T) {
 	time.Sleep(400 * time.Millisecond)
 	e.publish("acme", "board:1", "project:a", "x", "late")
 	if m := s.next(t); m.Data["id"] != "late" {
+		t.Fatalf("%+v", m)
+	}
+}
+
+func TestSignOutEndsTheStream(t *testing.T) {
+	e := setup(t, "TEGEL_LIVE_RECHECK=20ms")
+	anna := e.open("acme", "anna", "topics=board:1")
+	anna.ready(t)
+	bert := e.open("acme", "bert", "topics=board:1")
+	bert.ready(t)
+	e.signedOut.Store("anna", true)
+	select {
+	case <-anna.done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("anna still listens")
+	}
+	e.publish("acme", "board:1", "", "x", "after")
+	if m := bert.next(t); m.Data["id"] != "after" {
 		t.Fatalf("%+v", m)
 	}
 }

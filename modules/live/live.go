@@ -45,6 +45,9 @@ type Config struct {
 	// WriteTimeout ends a stream whose client stops reading: a write that
 	// can't finish in time.
 	WriteTimeout time.Duration `config:"write_timeout"`
+	// Recheck is how often a stream checks that its user is still signed
+	// in and hasn't been disabled.
+	Recheck time.Duration `config:"recheck"`
 	// ScopeTTL is how long a stream trusts its user's scopes without an
 	// Invalidate.
 	ScopeTTL time.Duration `config:"scope_ttl"`
@@ -58,7 +61,7 @@ func (c Config) Validate() error {
 	if !strings.HasPrefix(c.Path, "/") {
 		errs = append(errs, fmt.Errorf("live.path %q must start with /", c.Path))
 	}
-	for name, d := range map[string]time.Duration{"poll": c.Poll, "window": c.Window, "max_stream": c.MaxStream, "heartbeat": c.Heartbeat, "write_timeout": c.WriteTimeout, "scope_ttl": c.ScopeTTL} {
+	for name, d := range map[string]time.Duration{"poll": c.Poll, "window": c.Window, "max_stream": c.MaxStream, "heartbeat": c.Heartbeat, "write_timeout": c.WriteTimeout, "recheck": c.Recheck, "scope_ttl": c.ScopeTTL} {
 		if d <= 0 {
 			errs = append(errs, fmt.Errorf("live.%s must be positive", name))
 		}
@@ -152,7 +155,7 @@ func New(app *core.App, database *db.DB, az *authz.Authz, opts ...Option) *Live 
 		app: app, db: database, az: az, log: app.Logger("live"), now: time.Now,
 		cfg: Config{
 			Path: "/live", Poll: 250 * time.Millisecond, Window: 5 * time.Minute, MaxStream: 15 * time.Minute,
-			Heartbeat: 25 * time.Second, WriteTimeout: 10 * time.Second, ScopeTTL: time.Minute, MaxStreamsPerUser: 10,
+			Heartbeat: 25 * time.Second, WriteTimeout: 10 * time.Second, Recheck: 30 * time.Second, ScopeTTL: time.Minute, MaxStreamsPerUser: 10,
 		},
 		hubs: map[string]*hub{}, perUser: map[string]int{},
 	}

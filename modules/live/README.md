@@ -31,7 +31,8 @@ The browser opens one stream per tab: `new EventSource("/live?topics=board:1,use
 - **Tenants:** a stream only ever sees its tenant's events.
 - **Guests** (ADR-0029): a guest gets a stream in the tenant of its resource, for families with `Guests: true` (and `user:<own id>`) only. Such a family needs a `Check`, which must accept only the guest's own resource (`p.GuestOf(tenant, topic)`); without one, startup fails. A guest gets events scoped `""` or to its own `user:<id>`, never wider scopes.
 - **Resume:** the first message (`event: ready`) carries the current sequence as its id. A reconnect with `Last-Event-ID` (or `?since=`) replays what it missed; if any of it was pruned (older than `window`), or the id is beyond the tenant's latest sequence, it gets `event: resync` and should reload its data. An id from `Seq` that this instance hasn't polled up to yet is fine: the stream skips the events the client already has.
-- **Long-lived requests:** the stream replaces the server's write timeout with its own per write, `write_timeout`, so a client that stops reading is cut off instead of pinning the stream (every response-writer wrapper must have `Unwrap`; core's access log and telemetry do), sends heartbeat comments, ends after `max_stream` (the client reconnects and is authenticated again) and at shutdown (`app.Stopping()`).
+- **The connection** is [`sse`](../sse)'s: a client that stops reading is let go after `write_timeout`, heartbeats keep it open, it ends after `max_stream` (the client reconnects and is authenticated again) and at shutdown. Every response-writer wrapper must have `Unwrap`; core's access log and telemetry do.
+- **Signing out** ends the user's streams within `recheck` (`auth.Recheck`). So do a revoked token and a user that `CheckSubjects` rejects.
 - Messages: `id: <seq>` and `data: {"topic", "type", "id", "version"}`.
 
 ## Configuration (`live` section)
@@ -44,6 +45,7 @@ The browser opens one stream per tab: `new EventSource("/live?topics=board:1,use
 | `max_stream` | `15m` | a stream's lifetime |
 | `heartbeat` | `25s` | keep-alive comment interval |
 | `write_timeout` | `10s` | longest a single write may block; a stalled client's stream ends |
+| `recheck` | `30s` | how often a stream checks that its user is still signed in |
 | `scope_ttl` | `60s` | how long scopes are trusted without `Invalidate` |
 | `max_streams_per_user` | `10` | per user and instance (429 beyond) |
 

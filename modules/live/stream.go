@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -14,11 +13,13 @@ import (
 
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/authz"
+	"github.com/iszla/tegel/modules/sse"
 	"github.com/iszla/tegel/modules/tenant"
 )
 
 // stream is one open connection.
 type stream struct {
+	conn                  *sse.Stream
 	tenant, user, subject string
 	guest                 bool // only "" and its own user scope (ADR-0029)
 	topics                map[string]bool
@@ -88,15 +89,6 @@ func (l *Live) serve(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad Last-Event-ID or since", http.StatusBadRequest)
 		return
 	}
-	rc := http.NewResponseController(w)
-	if err := rc.SetWriteDeadline(time.Time{}); err != nil {
-		// A response writer wrapper without Unwrap: the server's write
-		// timeout would cut the stream, so fail loudly instead.
-		l.log.ErrorContext(ctx, "can't clear the write deadline", "error", err)
-		http.Error(w, "streaming unsupported", http.StatusInternalServerError)
-		return
-	}
-
 	s := &stream{
 		tenant: tenantID, user: p.Subject, subject: authz.SubjectOf(p), guest: guest, topics: topics,
 		events: make(chan row, bufferSize), closed: make(chan struct{}),
@@ -127,70 +119,48 @@ func (l *Live) serve(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	h := w.Header()
-	h.Set("Content-Type", "text/event-stream")
-	h.Set("Cache-Control", "no-cache")
-	h.Set("X-Accel-Buffering", "no")
-	w.WriteHeader(http.StatusOK)
-	send := func(format string, args ...any) bool {
-		// A client that stops reading would block the write, and with it
-		// the checks of the stream's lifetime and of shutdown.
-		if rc.SetWriteDeadline(time.Now().Add(l.cfg.WriteTimeout)) != nil {
-			return false
-		}
-		if _, err := fmt.Fprintf(w, format, args...); err != nil { //nolint:gosec // constant event-stream formats; args are integers and server-encoded JSON
-			return false
-		}
-		if rc.Flush() != nil {
-			return false
-		}
-		// HTTP/2 resets the stream when a deadline passes, even if nothing
-		// is being written.
-		return rc.SetWriteDeadline(time.Time{}) == nil
+	conn, err := sse.Open(w, r, sse.Options{
+		Heartbeat: l.cfg.Heartbeat, WriteTimeout: l.cfg.WriteTimeout, Lifetime: l.cfg.MaxStream, Stopping: l.app.Stopping(),
+		Recheck: auth.Recheck, RecheckEvery: l.cfg.Recheck,
+		RecheckFailed: func(err error) { l.log.WarnContext(ctx, "rechecking the user failed", "error", err) },
+	})
+	if errors.Is(err, sse.ErrUnsupported) {
+		// The server's write timeout would cut the stream, so fail loudly.
+		l.log.ErrorContext(ctx, "can't stream", "error", err)
+		http.Error(w, "streaming unsupported", http.StatusInternalServerError)
+		return
 	}
-	// What the server writes after the handler, to a client that may have
-	// stalled.
-	defer func() { _ = rc.SetWriteDeadline(time.Now().Add(l.cfg.WriteTimeout)) }()
+	if err != nil {
+		return // the client is gone
+	}
+	defer conn.Close()
+	s.conn = conn
 	// The ready event carries the cursor as its id, so a reconnect without
 	// since resumes from here.
-	if !send("retry: 2000\nid: %d\nevent: ready\ndata: {}\n\n", cursor) {
+	if conn.SendMessage(sse.Message{ID: strconv.FormatInt(cursor, 10), Event: "ready", Data: struct{}{}}) != nil {
 		return
 	}
 	if hasSince {
-		ok, err := l.replay(ctx, s, since, cursor, send)
+		ok, err := l.replay(ctx, s, since, cursor)
 		if err != nil {
 			l.log.WarnContext(ctx, "replay failed", "error", err)
 			return
 		}
-		if !ok && !send("event: resync\ndata: {}\n\n") {
+		if !ok && conn.Send("resync", struct{}{}) != nil {
 			return
 		}
 	}
-
-	stopping := l.app.Stopping()
-	lifetime := time.NewTimer(l.cfg.MaxStream)
-	defer lifetime.Stop()
-	beat := time.NewTicker(l.cfg.Heartbeat)
-	defer beat.Stop()
 	for {
 		select {
-		case <-ctx.Done():
-			return
-		case <-lifetime.C:
-			return
-		case <-stopping:
+		case <-conn.Done():
 			return
 		case <-s.closed:
 			return
-		case <-beat.C:
-			if !send(": ping\n\n") {
-				return
-			}
 		case ev := <-s.events:
 			if ev.seq <= s.floor {
 				continue
 			}
-			if !l.deliver(ctx, s, ev, send) {
+			if !l.deliver(ctx, s, ev) {
 				return
 			}
 		}
@@ -250,7 +220,7 @@ func sinceOf(r *http.Request) (int64, bool, error) {
 
 // replay sends the stream's events in (since, cursor]. It reports false if
 // any of them are gone (or since is ahead), so the client must resync.
-func (l *Live) replay(ctx context.Context, s *stream, since, cursor int64, send func(string, ...any) bool) (bool, error) {
+func (l *Live) replay(ctx context.Context, s *stream, since, cursor int64) (bool, error) {
 	if since > cursor {
 		return false, nil
 	}
@@ -279,7 +249,7 @@ WHERE tenant_id = $1 AND seq > $2 AND seq <= $3 ORDER BY seq`), s.tenant, since,
 		return false, nil // pruned: sequences are contiguous per tenant
 	}
 	for _, r := range got {
-		if s.topics[r.topic] && !l.deliver(ctx, s, r, send) {
+		if s.topics[r.topic] && !l.deliver(ctx, s, r) {
 			return true, ctx.Err()
 		}
 	}
@@ -288,7 +258,7 @@ WHERE tenant_id = $1 AND seq > $2 AND seq <= $3 ORDER BY seq`), s.tenant, since,
 
 // deliver sends ev if the stream's user may see its scope. It reports
 // false when the stream should end.
-func (l *Live) deliver(ctx context.Context, s *stream, ev row, send func(string, ...any) bool) bool {
+func (l *Live) deliver(ctx context.Context, s *stream, ev row) bool {
 	ok, err := l.inScope(ctx, s, ev.topic, ev.scope)
 	if err != nil {
 		l.log.WarnContext(ctx, "scope check failed", "error", err)
@@ -301,11 +271,10 @@ func (l *Live) deliver(ctx context.Context, s *stream, ev row, send func(string,
 	if err := json.Unmarshal([]byte(ev.payload), &e); err != nil {
 		return true
 	}
-	data, _ := json.Marshal(struct {
+	return s.conn.SendMessage(sse.Message{ID: strconv.FormatInt(ev.seq, 10), Data: struct {
 		Topic string `json:"topic"`
 		Event
-	}{ev.topic, e})
-	return send("id: %d\ndata: %s\n\n", ev.seq, data)
+	}{ev.topic, e}}) == nil
 }
 
 func (l *Live) inScope(ctx context.Context, s *stream, topic, scope string) (bool, error) {
