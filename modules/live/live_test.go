@@ -456,6 +456,24 @@ func TestStreamsOutliveTheWriteTimeout(t *testing.T) {
 	}
 }
 
+// On HTTP/2 a write deadline that passes resets the stream, also when
+// nothing is being written: a stream may be quiet for longer than
+// write_timeout.
+func TestQuietStreamsOutliveTheWriteTimeoutOnHTTP2(t *testing.T) {
+	e := setup(t, "TEGEL_LIVE_WRITE_TIMEOUT=100ms", "TEGEL_LIVE_HEARTBEAT=10s")
+	tr := &http.Transport{Protocols: new(http.Protocols)}
+	tr.Protocols.SetUnencryptedHTTP2(true)
+	e.client = &http.Client{Transport: tr}
+	t.Cleanup(tr.CloseIdleConnections)
+	s := e.open("acme", "anna", "topics=board:1")
+	s.ready(t)
+	time.Sleep(400 * time.Millisecond)
+	e.publish("acme", "board:1", "project:a", "x", "late")
+	if m := s.next(t); m.Data["id"] != "late" {
+		t.Fatalf("%+v", m)
+	}
+}
+
 func TestStreamsEndAfterTheirLifetime(t *testing.T) {
 	e := setup(t, "TEGEL_LIVE_MAX_STREAM=200ms")
 	s := e.open("acme", "anna", "topics=board:1")
