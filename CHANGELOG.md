@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.12.0 — 2026-12-26
 
 - **`modules/webhooks/signature`** (new): checks and makes the signatures of webhooks, for services that receive them. It needs no other module.
 - **breaking** `modules/webhooks`: `Verify`, `Sign`, `ErrSignature` and the `Header…` names are in `modules/webhooks/signature` (`ErrSignature` is `signature.ErrInvalid`). `webhooks.AuthzAccess(az, "x")` is `az.SubjectCan("x")`. The module no longer brings authz and audit with it.
