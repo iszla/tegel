@@ -60,15 +60,12 @@ type infoResponse struct {
 func (a *App) handleInfo(w http.ResponseWriter, _ *http.Request) {
 	info := infoResponse{
 		Name:      a.Name(),
-		Version:   "(devel)",
+		Version:   Version(),
 		GoVersion: runtime.Version(),
 		StartedAt: a.started.UTC(),
 		Uptime:    time.Since(a.started).Round(time.Second).String(),
 	}
 	if bi, ok := debug.ReadBuildInfo(); ok {
-		if bi.Main.Version != "" {
-			info.Version = bi.Main.Version
-		}
 		for _, s := range bi.Settings {
 			switch s.Key {
 			case "vcs.revision":

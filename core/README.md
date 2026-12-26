@@ -36,7 +36,7 @@ func main() {
   | Endpoint | Purpose |
   |---|---|
   | `/health/live`, `/health/ready`, `/health` | probes (JSON; 200 or 503) |
-  | `/info` | name, version, VCS revision, Go version, uptime |
+  | `/info` | name, version (`core.Version()`), VCS revision, Go version, uptime |
   | `/loggers` (GET), `/loggers/{name}` (PUT `{"level":"debug"}`, DELETE) | runtime log levels; `root` is the root logger |
   | `/debug/pprof/` | profiling, only with `management.pprof: true` |
 
