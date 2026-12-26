@@ -247,16 +247,71 @@ func TestKitAreasAreWiredIntoTheWorkspace(t *testing.T) {
 	}
 }
 
-// The languages module sets up translations of the React app too.
+// A new frontend is Svelte with tegel's components, which the Go code imports
+// so that they are a module of the service.
+func TestFrontendIsSvelte(t *testing.T) {
+	files := render(t, cases()["sqlite-full"])
+	for p, want := range map[string]string{
+		"web/package.json":          `"svelte"`,
+		"web/index.html":            `/src/main.ts"`,
+		"web/web.go":                `_ "github.com/iszla/tegel/modules/ui"`,
+		"web/src/routes.ts":         "new Router([",
+		"web/src/App.svelte":        "<Pages {router} />",
+		"web/src/pages/Home.svelte": "await greet(",
+		"web/src/test-setup.ts":     "fake-navigation",
+		"Taskfile.yml":              "- task: web:test",
+	} {
+		if !strings.Contains(string(files[p]), want) {
+			t.Errorf("%s lacks %q:\n%s", p, want, files[p])
+		}
+	}
+	for p, b := range files {
+		if strings.HasSuffix(p, ".tsx") || strings.HasPrefix(p, "web/") && strings.Contains(string(b), "react") {
+			t.Errorf("%s is for React:\n%s", p, b)
+		}
+	}
+}
+
+// The kits' screens are React (ADR-0032), so a service made with one is too.
+func TestFrontendOfKitsIsReact(t *testing.T) {
+	o := cases()["sqlite-full"]
+	o.Kits = []scaffold.KitWire{{Area: &kit.Area{Export: "crm", From: "./crm"}}}
+	files := render(t, o)
+	for p, b := range files {
+		if strings.HasSuffix(p, ".svelte") || strings.HasPrefix(p, "web/") && (strings.Contains(string(b), "svelte") || strings.Contains(string(b), "modules/ui")) {
+			t.Errorf("%s is for Svelte:\n%s", p, b)
+		}
+	}
+	for p, want := range map[string]string{"web/index.html": `/src/main.tsx"`, "web/src/main.tsx": "createRoot", "web/src/App.tsx": "export function App()"} {
+		if !strings.Contains(string(files[p]), want) {
+			t.Errorf("%s lacks %q:\n%s", p, want, files[p])
+		}
+	}
+	// Without a screen a kit doesn't decide.
+	o.Kits = []scaffold.KitWire{{Wire: "greet.New(app)"}}
+	if files := render(t, o); files["web/src/App.svelte"] == nil {
+		t.Error("a kit without a screen made the frontend React")
+	}
+}
+
+// The languages module sets up translations of the React app too. Svelte
+// has none yet (ADR-0032).
 func TestLanguagesInTheReactApp(t *testing.T) {
 	o := cases()["minimal"]
-	o.Modules = []string{"spa"}
-	if files := render(t, o); files["web/lingui.config.ts"] != nil || strings.Contains(string(files["web/package.json"]), "lingui") {
-		t.Error("a service without i18n has Lingui")
+	screen := []scaffold.KitWire{{Web: &kit.Screen{Component: "Greet", From: "./greet", Path: "^/hello"}}}
+	for _, without := range []struct {
+		mods string
+		kits []scaffold.KitWire
+	}{{"spa", screen}, {"spa,i18n", nil}} {
+		o.Modules, o.Kits = strings.Split(without.mods, ","), without.kits
+		files := render(t, o)
+		if files["web/lingui.config.ts"] != nil || strings.Contains(string(files["web/package.json"])+string(files["Taskfile.yml"]), "lingui") {
+			t.Errorf("a service with %s has Lingui", without.mods)
+		}
 	}
-	o.Modules = []string{"spa", "i18n"}
+	o.Modules, o.Kits = []string{"spa", "i18n"}, screen
 	files := render(t, o)
-	for p, want := range map[string]string{"web/lingui.config.ts": "sourceLocale", "web/package.json": `"texts": "lingui extract"`, "web/vite.config.ts": "descriptorFields", "web/tsconfig.json": "lingui.config.ts"} {
+	for p, want := range map[string]string{"web/lingui.config.ts": "sourceLocale", "web/package.json": `"texts": "lingui extract"`, "web/vite.config.ts": "descriptorFields", "web/tsconfig.json": "lingui.config.ts", "Taskfile.yml": "npm --prefix web run texts"} {
 		if !strings.Contains(string(files[p]), want) {
 			t.Errorf("%s lacks %q:\n%s", p, want, files[p])
 		}

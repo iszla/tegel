@@ -1,3 +1,4 @@
+{{if .React -}}
 {{- if .ReactImports -}}
 import { {{.ReactImports}} } from "react";
 {{end -}}
@@ -41,3 +42,4 @@ export function App() {
   );
 {{- end}}
 }
+{{end -}}

@@ -124,7 +124,8 @@ func (t *Target) replaced(modPath string) bool {
 }
 
 // Check reports why k can't be added: added before, a required module
-// missing, or tegel modules older than the train the kit was tested with.
+// missing, screens that don't fit the service's frontend, or tegel modules
+// older than the train the kit was tested with.
 func (t *Target) Check(k *Kit, c *catalog.Catalog) error {
 	if t.Has(k.ID) {
 		return fmt.Errorf("kit %s was already added (see %s)", k.ID, RecordPath)
@@ -138,6 +139,13 @@ func (t *Target) Check(k *Kit, c *catalog.Catalog) error {
 	var errs []error
 	if len(missing) > 0 {
 		errs = append(errs, fmt.Errorf("kit %s needs modules this service doesn't have: %s (adding modules to an existing service isn't supported yet; `tegel new <dir> --kit %s` creates a service with every module the kit needs: %s)", k.ID, strings.Join(missing, ", "), k.ID, strings.Join(k.Requires.Modules, ",")))
+	}
+	if k.Web != nil || k.Area != nil {
+		if _, svelte, err := t.frontend(); err != nil {
+			errs = append(errs, err)
+		} else if svelte {
+			errs = append(errs, fmt.Errorf("kit %s has screens in React, and this service's frontend is Svelte: kits can't be used there until their screens have moved to it (`tegel new <dir> --kit %s` creates a service with a React frontend)", k.ID, k.ID))
+		}
 	}
 	var old []string
 	for _, r := range t.gomod.Require {

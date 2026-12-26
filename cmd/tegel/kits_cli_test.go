@@ -99,6 +99,22 @@ func TestAddKitRefusesServiceWithoutItsModules(t *testing.T) {
 	}
 }
 
+// A kit's React screens would do nothing in a Svelte frontend.
+func TestAddKitWithScreensRefusesSvelte(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "svc")
+	with := "migrate,ssr,spa,openapi,images,storage,jobs,keyring,tenant,auth-local,authz"
+	if out, err := runCLI(t, "new", dir, "--module", "example.com/svc", "--with", with, "--skip-install"); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	_, err := runCLI(t, "add", "kit", "blog", "--dir", dir, "--skip-install", "--yes")
+	if err == nil || !strings.Contains(err.Error(), "Svelte") || !strings.Contains(err.Error(), "tegel new <dir> --kit blog") {
+		t.Fatalf("want the reason and the way to get a service with the kit, got %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "internal", "blog")); err == nil {
+		t.Error("the kit was copied")
+	}
+}
+
 func TestUnknownKit(t *testing.T) {
 	_, err := runWithKits(t, "new", filepath.Join(t.TempDir(), "x"), "--module", "example.com/x", "--kit", "ghost", "--skip-install", "--yes")
 	if err == nil || !strings.Contains(err.Error(), "greet") {
@@ -123,6 +139,7 @@ func TestAddKitsCopyNothingWhenAnyWouldOverwrite(t *testing.T) {
 		}
 	}
 	writeFile(t, dir, "go.mod", string(mod))
+	writeFile(t, dir, "web/package.json", `{"dependencies": {"react": "19"}}`) // as in services from before Svelte
 	writeFile(t, dir, "internal/tracker/api_apps.go", "package tracker // mine\n")
 	out, err := runCLI(t, "add", "kit", "blog,tracker", "--dir", dir, "--skip-install", "--yes")
 	if err == nil || !strings.Contains(err.Error(), "internal/tracker/api_apps.go") {

@@ -1,0 +1,32 @@
+{{if not .React -}}
+<script lang="ts">
+{{- if .Has "openapi"}}
+  import { greet } from "../client";
+  import Failure from "../tegel/ui/Failure.svelte";
+  import { Load } from "../tegel/ui/load.svelte";
+{{- end}}
+  import { pageTitle } from "../tegel/ui/page.svelte";
+  import PageHead from "../tegel/ui/PageHead.svelte";
+
+  pageTitle("{{.Name}}", () => "Home");
+{{- if .Has "openapi"}}
+
+  const greeting = new Load(async () => {
+    const { data, error } = await greet({ path: { name: "world" } });
+    if (!data) throw new Error(error?.detail ?? "The server can't be reached.");
+    return data.message;
+  });
+{{- end}}
+</script>
+
+<div class="ui-stack">
+  <PageHead title="{{.Name}}" />
+{{- if .Has "openapi"}}
+  <Failure text={greeting.error} onretry={greeting.reload} />
+  {#if greeting.data}<p>{greeting.data}</p>{/if}
+  <p><a class="ui-link" href="/docs">API docs</a></p>
+{{- else}}
+  <p>This page is web/src/pages/Home.svelte. Run task dev and task web:dev, and changes to it show here at once.</p>
+{{- end}}
+</div>
+{{end -}}

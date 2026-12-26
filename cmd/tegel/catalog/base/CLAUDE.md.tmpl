@@ -14,6 +14,9 @@ A backend service built from [tegel](https://github.com/iszla/tegel) modules. Se
 {{- if and (.Has "spa") (.Has "openapi")}}
 - `task web:api` — regenerate the typed frontend client after changing handlers
 {{- end}}
+{{- if and (.Has "spa") (not .React)}}
+- `task web:test` — the frontend's tests; `npm run check` in `web/` checks types, where warnings count as errors
+{{- end}}
 - `go run . config print` — effective config and where each value came from
 
 ## Rules
@@ -27,5 +30,10 @@ A backend service built from [tegel](https://github.com/iszla/tegel) modules. Se
 {{- if .Has "migrate"}}
 - **Migrations** are forward-only: `migrations/V<n>__description.sql`. Never edit an applied migration.
 - **Search uses LIKE**, not SQLite FTS5.
+{{- end}}
+{{- if and (.Has "spa") (not .React)}}
+- **Frontend:** Svelte 5 in `web/src`. Build on the components in `web/src/tegel/ui` ([what there is](https://github.com/iszla/tegel/blob/main/modules/ui/README.md)). Never edit them: `tegel sync` replaces them.
+- **The look** is in `web/src/theme.css`. A component's own `<style>` uses the theme's variables (`--surface`, `--muted`, `--accent-text`), never fixed colours.
+- **Pages** are listed in `web/src/routes.ts`. Links are plain `<a href>`.
 {{- end}}
 - Upgrade tegel modules together (Renovate groups them as one release train).

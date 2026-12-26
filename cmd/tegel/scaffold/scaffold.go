@@ -92,6 +92,11 @@ type data struct {
 // Has reports whether module id is part of the service.
 func (d data) Has(id string) bool { return d.has[id] }
 
+// React reports whether the frontend is made with React: the kits' screens
+// are, until they move to Svelte (ADR-0032). Without them it is Svelte with
+// tegel's components.
+func (d data) React() bool { return len(d.Screens)+len(d.Areas) > 0 }
+
 // Const declares a kit's screen in App.tsx.
 func (d data) Const(s kit.Screen) string { return s.Const(d.Areas...) }
 
@@ -166,7 +171,11 @@ func Render(c *catalog.Catalog, o Options) (map[string][]byte, error) {
 	}
 	d.ImportBlock = importBlock(std, tegel, local)
 	if o.Local == "" {
-		d.Requires = pins(c.Train, mods)
+		var extra []string
+		if d.Has("spa") && !d.React() {
+			extra = append(extra, uiModule)
+		}
+		d.Requires = pins(c.Train, mods, extra...)
 	}
 	d.Wire = strings.Join(wire, "\n")
 
@@ -183,10 +192,13 @@ func Render(c *catalog.Catalog, o Options) (map[string][]byte, error) {
 	return files, nil
 }
 
-// pins lists the train's versions of core, tegeltest and the selected
-// modules. Modules the train doesn't know are left to go mod tidy.
-func pins(train catalog.Train, mods []catalog.Module) []string {
-	paths := []string{"core", "tegeltest"}
+// uiModule has the components of a Svelte frontend.
+const uiModule = "modules/ui"
+
+// pins lists the train's versions of core, tegeltest, the selected modules
+// and those at the paths in extra. Modules the train doesn't know are left to go mod tidy.
+func pins(train catalog.Train, mods []catalog.Module, extra ...string) []string {
+	paths := append([]string{"core", "tegeltest"}, extra...)
 	for _, m := range mods {
 		paths = append(paths, m.Path)
 		if m.ID == "postgres" {

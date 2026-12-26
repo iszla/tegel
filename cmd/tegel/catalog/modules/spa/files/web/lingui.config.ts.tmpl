@@ -1,4 +1,4 @@
-{{if .Has "i18n" -}}
+{{if and .React (.Has "i18n") -}}
 import { existsSync, readdirSync } from "node:fs";
 import { defineConfig } from "@lingui/cli";
 
