@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## v0.11.1 — 2026-12-26
 
-- **`tegel upgrade`** (new command) raises a service's tegel modules to the latest release, runs `go mod tidy`, copies new migrations and browser files as `tegel sync` does, and checks that the code compiles: `go run github.com/iszla/tegel/cmd/tegel@latest upgrade`. It works where `go get` fails because a module version is also the number of a release.
+- **`tegel upgrade`** (new command) raises a service's tegel modules to the latest release, runs `go mod tidy`, copies new migrations and browser files as `tegel sync` does, and checks that the code compiles: `go run github.com/iszla/tegel/cmd/tegel@latest upgrade`.
 - `modules/sse` and `modules/live`: the browser modules tell the page when contact with the server is lost, with `onLost`, so it doesn't go on showing old figures as if they were current. `onReconnect` tells when it is back.
 
 ## v0.11.0 — 2026-12-26

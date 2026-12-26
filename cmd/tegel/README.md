@@ -34,7 +34,6 @@ tegel sync --dir shop          # copy the modules' new migrations and update the
 - If the new versions can't be resolved, `go.mod` and `go.sum` are put back.
 - If the code no longer compiles, the upgrade stays and the errors are shown. The [changelog](../../CHANGELOG.md) says what to change.
 - A module whose migrations the service had none of before gets none now: the service builds with it but doesn't use its tables. `tegel sync` copies them.
-- `go get` with a tegel module's version can fail with "404 Not Found" from `sum.golang.org`, when a release has the same number: go then looks for a module at the repo's root. Use `tegel upgrade`, or edit `go.mod` and run `go mod tidy`.
 
 ## Module migrations
 

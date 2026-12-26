@@ -19,9 +19,8 @@ type Upgraded struct{ Path, From, To string }
 // already, or that the train doesn't have, stay as they are. So do those
 // with a replace, which it returns too: their version means nothing.
 //
-// It edits go.mod itself, because `go get <module>@<version>` fails for a
-// module version that is also the name of a train (v0.8.0): go then tries
-// the repo's root as a module, and there is none.
+// It edits go.mod itself, so that go mod tidy then resolves all of the
+// train's versions together.
 func (t *Target) Upgrade(train catalog.Train) (changed []Upgraded, replaced []string, err error) {
 	for _, r := range slices.Clone(t.gomod.Require) {
 		path, from, to := r.Mod.Path, r.Mod.Version, train.Modules[r.Mod.Path]
