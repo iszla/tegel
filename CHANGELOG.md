@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.11.0 — 2026-12-26
 
 - **`modules/sse`** (new): a server-sent event stream to one reader, for pages that follow something live without `live`'s topics and permissions (ADR-0031). It handles write deadlines, heartbeats, shutdown and rechecking access, and comes with a small JavaScript module that connects again and lets go in hidden tabs. Only the standard library, so it works in any Go service.
 - `examples/process` (new): a page that follows a running command, with `modules/sse` alone.
