@@ -1,5 +1,6 @@
 <!-- @component Saves or undoes the changes to a page of settings, at the bottom of the window while there are any. Inside a <form> it sends the form when there is no `onsave`. -->
 <script lang="ts">
+  import { bar } from './bar'
   import Button from './Button.svelte'
   import Failure from './Failure.svelte'
   import { language } from './words.svelte'
@@ -15,7 +16,7 @@
 </script>
 
 {#if dirty || busy}
-  <div class="ui-bulk">
+  <div {@attach bar} class="ui-bulk">
     {#if error}<div style:flex-basis="100%"><Failure text={error} /></div>{/if}
     <span class="ui-bulk-text" role="status">{busy ? language.t.saving : text ?? language.t.unsaved}</span>
     {#if onreset}<Button variant="ghost" disabled={busy} onclick={onreset}>{language.t.undo}</Button>{/if}

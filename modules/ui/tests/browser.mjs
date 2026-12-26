@@ -77,6 +77,16 @@ await Promise.all([
       await check(page, `sign-in failed ${show} ${width}`)
     })))
   }),
+  test('messages are above a bar at the bottom', async () => {
+    const page = await open('/forms')
+    const lift = () => page.evaluate(() => getComputedStyle(document.querySelector('.ui-toasts')).bottom)
+    const before = parseFloat(await lift())
+    await page.getByRole('region', { name: 'SaveBar' }).getByRole('textbox').first().fill('changed')
+    const bar = await page.locator('.ui-bulk').boundingBox()
+    assert.ok(parseFloat(await lift()) >= before + bar.height, 'above it')
+    await page.getByRole('button', { name: 'Undo changes' }).click()
+    assert.equal(parseFloat(await lift()), before)
+  }),
   test('folder picker', async () => {
     for (const width of [1280, 360]) {
       const page = await open('/overlays', { width })
@@ -91,6 +101,14 @@ await Promise.all([
       await page.getByText('/media/Books', { exact: true }).waitFor()
       assert.equal(await focused(page), 'Choose a folder')
     }
+  }),
+  test('radio buttons without a choice look empty', async () => {
+    const page = await open('/forms')
+    const radios = page.locator('main .ui-check input[type="radio"]')
+    const name = await radios.first().getAttribute('name')
+    // Filled, the border has the same colour.
+    const filled = await page.locator(`input[name="${name}"]`).evaluateAll((all) => { for (const radio of all) radio.checked = false; return all.map((radio) => getComputedStyle(radio).borderColor === getComputedStyle(radio).backgroundColor) })
+    assert.ok(filled.length > 1 && !filled.includes(true))
   }),
   test('one theme.css changes everything', async () => {
     const page = await open('/')
@@ -338,6 +356,8 @@ await Promise.all([
       assert.ok(tip.x >= plot.x - 1 && tip.x + tip.width <= plot.x + plot.width + 1, 'the tip stays over the chart')
     }
     await page.getByRole('button', { name: 'Show as table' }).first().click()
+    // Nothing on the page is half behind the bar at the top.
+    await page.evaluate(() => scrollTo(0, 0))
     await check(page, 'chart as table')
   }),
   test('a button in a message stays on one line', async () => {

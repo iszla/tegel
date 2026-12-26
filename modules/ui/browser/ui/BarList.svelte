@@ -1,9 +1,10 @@
 <!-- @component The largest of something, longest bar first as the caller sorts them. Every value is written out. -->
-<script lang="ts" generics="T extends { name: string; value: number; href?: string }">
+<script lang="ts" generics="T extends { name: string; value: number; href?: string; note?: string }">
   import { language } from './words.svelte'
 
   let { label, items, format = (value) => language.number(value), max, color = 1 }: {
     label: string
+    /** `note` is more about one of them, on a line of its own. */
     items: T[]
     /** Gets the item too, for what else there is to say about it. */
     format?: (value: number, item: T) => string
@@ -21,6 +22,7 @@
       <span class="ui-bars-name">{#if item.href}<a class="ui-link" href={item.href}>{item.name}</a>{:else}{item.name}{/if}</span>
       <span class="ui-bars-value">{format(item.value, item)}</span>
       <span class="ui-bars-track" aria-hidden="true">{#if item.value > 0}<span style:width="{most ? Math.min(100, (item.value / most) * 100) : 0}%"></span>{/if}</span>
+      {#if item.note}<span class="ui-bars-note">{item.note}</span>{/if}
     </li>
   {/each}
 </ul>

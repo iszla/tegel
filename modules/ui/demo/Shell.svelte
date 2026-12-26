@@ -23,6 +23,7 @@
   {#snippet brand()}aklat{/snippet}
   {#snippet search()}<SearchInput label="Search books" onsearch={(next) => { text = next }} />{/snippet}
   {#snippet tools()}<Avatar name="Tove Jansson" alone />{/snippet}
+  {#snippet foot()}Version 1.2.0{/snippet}
   <PageHead title="Books" sub="41 of them" />
   {#each books as book (book)}<div style:margin-top="1rem"><Card>{book}</Card></div>{/each}
 </AppShell>

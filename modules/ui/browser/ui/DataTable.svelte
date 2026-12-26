@@ -112,7 +112,7 @@ reader choose columns (`choose`), select rows (`selectable`) and open them
 
 {#snippet everything(text: boolean)}
   {#snippet words()}{language.t.selectAll}{/snippet}
-  <Checkbox label={language.t.selectAll} children={text ? words : undefined} bind:checked={() => all, () => { selected = all ? [] : rows.map(key) }} indeterminate={chosen.size > 0 && !all} />
+  <Checkbox aria-label={text ? undefined : language.t.selectAll} children={text ? words : undefined} bind:checked={() => all, () => { selected = all ? [] : rows.map(key) }} indeterminate={chosen.size > 0 && !all} />
 {/snippet}
 
 {#snippet show(column: Column<T>, row: T)}{#if column.cell}{@render column.cell(row)}{:else}{column.text?.(row) ?? write(read(column, row))}{/if}{/snippet}
@@ -160,7 +160,7 @@ reader choose columns (`choose`), select rows (`selectable`) and open them
         {const k = $derived(key(row))}
         {const address = $derived(href?.(row))}
         <tr aria-selected={selectable ? chosen.has(k) : undefined}>
-          {#if selectable}<td class="ui-tight"><Checkbox label={language.t.select(called(row))} bind:checked={() => chosen.has(k), () => { selected = toggle([...chosen], k) }} /></td>{/if}
+          {#if selectable}<td class="ui-tight"><Checkbox aria-label={language.t.select(called(row))} bind:checked={() => chosen.has(k), () => { selected = toggle([...chosen], k) }} /></td>{/if}
           {#each shown as column, j (column.key)}
             <td data-label={column.bare ? undefined : column.label} class={{ 'ui-end': column.end, 'ui-table-name': j === 0 }}>{#if j === 0 && address !== undefined}<a class="ui-table-link" href={address}>{@render show(column, row)}</a>{:else}{@render show(column, row)}{/if}</td>
           {/each}

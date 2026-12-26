@@ -7,19 +7,22 @@
 
   let { groups, path, across = false, onpick, head }: { groups: NavGroup[]; path: string; across?: boolean; onpick?: () => void; head?: Snippet } = $props()
 
+  const id = $props.id()
   const current = $derived(currentItem(groups, path))
 </script>
 
 <nav aria-label={language.t.navigation} class={['ui-nav', across && 'ui-nav-across']}>
   {@render head?.()}
   {#each groups as group, i (i)}
-    {#if group.label}<div class="ui-nav-head">{group.label}</div>{/if}
-    {#each group.items as item (item.href)}
-      <a href={item.href} aria-current={item === current ? 'page' : undefined} onclick={onpick}>
-        {#if typeof item.icon === 'string'}<Icon name={item.icon} />{:else if item.icon}<item.icon class="ui-icon" aria-hidden="true" />{/if}
-        {item.label}
-        {#if item.count}<span class={['ui-count', item.tone && `ui-tone-${item.tone}`]} title={item.about} aria-hidden={item.about ? 'true' : undefined}>{language.number(item.count)}</span>{#if item.about}<span class="ui-hidden">{item.about}</span>{/if}{/if}
-      </a>
-    {/each}
+    <div class="ui-nav-group" role={group.label ? 'group' : undefined} aria-labelledby={group.label ? `${id}-${i}` : undefined}>
+      {#if group.label}<div class="ui-nav-head" id="{id}-{i}">{group.label}</div>{/if}
+      {#each group.items as item (item.href)}
+        <a href={item.href} aria-current={item === current ? 'page' : undefined} onclick={onpick}>
+          {#if typeof item.icon === 'string'}<Icon name={item.icon} />{:else if item.icon}<item.icon class="ui-icon" aria-hidden="true" />{/if}
+          {item.label}
+          {#if item.count}<span class={['ui-count', item.tone && `ui-tone-${item.tone}`]} title={item.about} aria-hidden={item.about ? 'true' : undefined}>{language.number(item.count)}</span>{#if item.about}<span class="ui-hidden">{item.about}</span>{/if}{/if}
+        </a>
+      {/each}
+    </div>
   {/each}
 </nav>
