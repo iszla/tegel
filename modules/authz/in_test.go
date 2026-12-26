@@ -79,3 +79,33 @@ func TestChecksInATransactionUseCtxLikeCan(t *testing.T) {
 		return nil
 	}))
 }
+
+// SubjectCan reads through what it is given, so it sees what a transaction
+// has written so far.
+func TestSubjectCan(t *testing.T) {
+	e := setup(t)
+	must(t, e.az.PutRole(acme, viewer))
+	must(t, e.az.AddMember(acme, "anna"))
+	view := e.az.SubjectCan("task.view")
+	can := func(q authz.Querier, subject string) bool {
+		t.Helper()
+		ok, err := view(acme, q, subject, "project:be")
+		must(t, err)
+		return ok
+	}
+	if can(e.db, "user:anna") {
+		t.Error("without a grant")
+	}
+	must(t, e.db.Tx(acme, func(tx *sql.Tx) error {
+		if _, err := tx.Exec(`INSERT INTO tegel_authz_grants (tenant_id, subject, role_id, scope) VALUES ('acme', 'user:anna', 'viewer', 'project:be')`); err != nil {
+			return err
+		}
+		if !can(tx, "user:anna") {
+			t.Error("not read through the transaction")
+		}
+		return nil
+	}))
+	if !can(e.db, "user:anna") || can(e.db, "user:bo") {
+		t.Error("anna has the grant, bo doesn't")
+	}
+}

@@ -40,7 +40,6 @@ require (
 	github.com/go-ole/go-ole v1.3.0 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
-	github.com/iszla/tegel/modules/audit v0.4.3 // indirect
 	github.com/iszla/tegel/modules/session v0.5.0 // indirect
 	github.com/iszla/tegel/modules/sse v0.2.0 // indirect
 	github.com/jackc/pgpassfile v1.0.0 // indirect

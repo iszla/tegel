@@ -5,6 +5,7 @@ package audit_test
 import (
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -33,6 +34,16 @@ func TestPostgres(t *testing.T) {
 	if _, err := log.Prune(ctx); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func TestPostgresKeepsTheOrderOfTheSameMoment(t *testing.T) {
+	app := tegeltest.New(t, tegeltest.WithEnv("TEGEL_DB_URL="+containers.Postgres(t)))
+	d := postgres.New(app)
+	migrate.New(app, d, migrate.MustMerge(audit.Migrations))
+	now := time.Now()
+	log := audit.New(app, d, audit.WithClock(func() time.Time { return now }))
+	tegeltest.Start(t, app)
+	keepsOrder(t, log)
 }
 
 // Postgres rejects invalid UTF-8 in text columns, so a client must not be

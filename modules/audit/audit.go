@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/iszla/tegel/core"
@@ -83,6 +84,8 @@ type Log struct {
 	log   *slog.Logger
 	now   func() time.Time
 	actor func(context.Context) string
+	// seq counts events, to keep those of one millisecond in order.
+	seq atomic.Uint32
 }
 
 var placeholder = regexp.MustCompile(`\$\d+`)
@@ -184,8 +187,10 @@ func (l *Log) Record(ctx context.Context, e Event) error {
 	for _, s := range []*string{&e.Action, &e.Actor, &e.Target, &e.IP, &e.UserAgent, &e.RequestID, &e.Tenant} {
 		*s = text(*s)
 	}
-	// IDs sort by time, so they double as paging cursors.
-	e.ID = fmt.Sprintf("evt_%013d%s", e.Time.UnixMilli(), strings.ToLower(rand.Text()[:10]))
+	// IDs sort by time and then by the order they were recorded in, so they
+	// double as paging cursors. The random part keeps those of several
+	// instances of a service apart.
+	e.ID = fmt.Sprintf("evt_%013d%08x%s", e.Time.UnixMilli(), l.seq.Add(1), strings.ToLower(rand.Text()[:10]))
 	data := []byte("{}")
 	if len(e.Data) > 0 {
 		var err error
@@ -200,6 +205,12 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`), e.ID, e.Time.UnixMilli(), e.
 		return fmt.Errorf("audit: %w", err)
 	}
 	return nil
+}
+
+// RecordChange is Record for modules that report changes, such as authz,
+// without having to import this one.
+func (l *Log) RecordChange(ctx context.Context, action, actor, target string, data map[string]any) error {
+	return l.Record(ctx, Event{Action: action, Actor: actor, Target: target, Data: data})
 }
 
 // text makes s storable in a text column: Postgres rejects invalid UTF-8

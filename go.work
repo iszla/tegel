@@ -54,6 +54,7 @@ use (
 	./modules/telemetry
 	./modules/tenant
 	./modules/webhooks
+	./modules/webhooks/signature
 	./tegeltest
 	./tegeltest/containers
 	./tools/repo

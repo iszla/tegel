@@ -59,7 +59,7 @@ func wire(app *core.App) {
 	_ = ib // ib.Kinds(...), ib.Source("thing:", resolve); in a write: ib.Notify(ctx, tx, inbox.Notification{...})
 	j := jobs.New(app, jobs.WithStore(jobs.NewSQLStore(db)), jobs.WithTenant(tenant.Lookup, tenant.With))
 	_ = j // j.Every("cleanup", time.Hour, fn), j.Cron("report", "0 3 * * *", fn)
-	hooks := webhooks.New(app, db, j, keys, webhooks.AuthzAccess(az, "webhooks.receive"))
+	hooks := webhooks.New(app, db, j, keys, az.SubjectCan("webhooks.receive"))
 	_ = hooks // hooks.Subscribe(ctx, webhooks.NewSubscription{...}); in a write: hooks.Emit(ctx, tx, webhooks.Event{...}, build)
 	mailer := mail.New(app, db, j)
 	_ = mailer // in a write: mailer.Send(ctx, tx, mail.Message{To: ..., Subject: ..., Text: ...})

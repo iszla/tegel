@@ -147,7 +147,7 @@ func startOn(t testing.TB, app *core.App, d *db.DB) *env {
 	j := jobs.New(app, jobs.WithStore(jobs.NewSQLStore(d)), jobs.WithTenant(tenant.Lookup, tenant.With))
 	e.au = automations.New(app, d, j, az, automations.WithQueueOptions(jobs.PollInterval(5*time.Millisecond)))
 	mailer := mail.New(app, d, j, mail.WithSender(e.mail))
-	hooks := webhooks.New(app, d, j, keyring.New(app), webhooks.AuthzAccess(az, "webhooks.receive"))
+	hooks := webhooks.New(app, d, j, keyring.New(app), az.SubjectCan("webhooks.receive"))
 	e.hooks = hooks
 	e.files = storage.New(app).Dir("crm")
 	tenants := tenant.New(app)

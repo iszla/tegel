@@ -23,7 +23,6 @@ import (
 
 	"github.com/iszla/tegel/core"
 	"github.com/iszla/tegel/core/problem"
-	"github.com/iszla/tegel/modules/audit"
 	"github.com/iszla/tegel/modules/auth"
 	"github.com/iszla/tegel/modules/db"
 	"github.com/iszla/tegel/modules/tenant"
@@ -107,8 +106,15 @@ type ChangeFunc func(ctx context.Context, tenant string, users []string)
 // Option configures New.
 type Option func(*Authz)
 
+// Recorder keeps a record of changes; *audit.Log is one.
+type Recorder interface {
+	// RecordChange records what actor did to target, both subjects such as
+	// "user:<id>", in the tenant of ctx. action is a dotted name.
+	RecordChange(ctx context.Context, action, actor, target string, data map[string]any) error
+}
+
 // WithAudit records every change in log.
-func WithAudit(log *audit.Log) Option { return func(a *Authz) { a.audit = log } }
+func WithAudit(log Recorder) Option { return func(a *Authz) { a.audit = log } }
 
 // WithBootstrapRole sets the default of bootstrap_role: the first user
 // with this auth role to use a tenant without an owner becomes its owner.
@@ -126,7 +132,7 @@ type Authz struct {
 	tenants  *tenant.Resolver
 	cfg      Config
 	log      *slog.Logger
-	audit    *audit.Log
+	audit    Recorder
 	now      func() time.Time
 	mu       sync.Mutex
 	onChange []ChangeFunc
@@ -230,7 +236,7 @@ func (a *Authz) change(ctx context.Context, action, target string, data map[stri
 		return err
 	}
 	if a.audit != nil {
-		if err := a.audit.Record(ctx, audit.Event{Action: action, Actor: actor(ctx), Target: target, Data: data}); err != nil {
+		if err := a.audit.RecordChange(ctx, action, actor(ctx), target, data); err != nil {
 			a.log.ErrorContext(ctx, "auditing authz change", "action", action, "err", err)
 		}
 	}
@@ -694,10 +700,7 @@ func (a *Authz) For(tenantID, subject string) *Checker {
 
 // Querier is what checks read through: a transaction (*sql.Tx), the pool
 // (*db.DB, *sql.DB) or sqlc's DBTX.
-type Querier interface {
-	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
-	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
-}
+type Querier = db.Querier
 
 // Checks are permission checks that read through a Querier, from In.
 type Checks struct {
@@ -759,6 +762,15 @@ func (c Checks) caller(ctx context.Context) (*Checker, error) {
 		return nil, nil
 	}
 	return c.For(t, SubjectOf(p)), nil
+}
+
+// SubjectCan returns a check of whether subject has perm on scope, in the
+// tenant of ctx and read through q. It is the access check that modules such
+// as webhooks ask for.
+func (a *Authz) SubjectCan(perm string) func(ctx context.Context, q Querier, subject, scope string) (bool, error) {
+	return func(ctx context.Context, q Querier, subject, scope string) (bool, error) {
+		return a.In(q).For(tenant.From(ctx), subject).Can(ctx, perm, scope)
+	}
 }
 
 // SubjectOf returns the authz subject of an authenticated principal. A
@@ -1077,7 +1089,7 @@ ON CONFLICT (tenant_id, user_id) DO NOTHING`), t, user, now)
 func (a *Authz) announce(ctx context.Context, t, user, action string) {
 	ctx = tenant.With(ctx, t)
 	if a.audit != nil {
-		_ = a.audit.Record(ctx, audit.Event{Action: action, Actor: actor(ctx), Target: "user:" + user})
+		_ = a.audit.RecordChange(ctx, action, actor(ctx), "user:"+user, nil)
 	}
 	a.mu.Lock()
 	hooks := slices.Clone(a.onChange)

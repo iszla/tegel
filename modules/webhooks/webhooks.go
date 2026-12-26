@@ -23,12 +23,12 @@ import (
 	"time"
 
 	"github.com/iszla/tegel/core"
-	"github.com/iszla/tegel/modules/authz"
 	"github.com/iszla/tegel/modules/db"
 	"github.com/iszla/tegel/modules/httpclient"
 	"github.com/iszla/tegel/modules/jobs"
 	"github.com/iszla/tegel/modules/keyring"
 	"github.com/iszla/tegel/modules/tenant"
+	"github.com/iszla/tegel/modules/webhooks/signature"
 )
 
 // Errors.
@@ -71,15 +71,9 @@ func (c Config) Validate() error {
 // emitting, with q the caller's transaction, and before every attempt,
 // with q the pool. Read through q only: a query through the pool while
 // Emit's transaction holds a connection needs a second one, and
-// concurrent emitters then wait on each other.
-type Access func(ctx context.Context, q authz.Querier, owner, scope string) (bool, error)
-
-// AuthzAccess is the usual Access: owner needs perm on the scope.
-func AuthzAccess(az *authz.Authz, perm string) Access {
-	return func(ctx context.Context, q authz.Querier, owner, scope string) (bool, error) {
-		return az.In(q).For(tenant.From(ctx), owner).Can(ctx, perm, scope)
-	}
-}
+// concurrent emitters then wait on each other. The usual one is authz's:
+// az.SubjectCan("task.view").
+type Access func(ctx context.Context, q db.Querier, owner, scope string) (bool, error)
 
 // Event is what happened, as the consumer emits it.
 type Event struct {
@@ -266,7 +260,7 @@ func (w *Webhooks) Subscribe(ctx context.Context, n NewSubscription) (Subscripti
 	}
 	tenantID := tenant.From(ctx)
 	id := newID("whs_")
-	secret := newSecret()
+	secret := signature.NewSecret()
 	sealed, err := w.keys.Seal([]byte(secret), w.aad(tenantID, id))
 	if err != nil {
 		return Subscription{}, "", fmt.Errorf("webhooks: %w", err)
@@ -377,7 +371,7 @@ func (w *Webhooks) Update(ctx context.Context, id, rawURL string, events []strin
 // RotateSecret replaces a subscription's secret and returns the new one.
 // Attempts from now on are signed with it only.
 func (w *Webhooks) RotateSecret(ctx context.Context, id string) (string, error) {
-	secret := newSecret()
+	secret := signature.NewSecret()
 	sealed, err := w.keys.Seal([]byte(secret), w.aad(tenant.From(ctx), id))
 	if err != nil {
 		return "", fmt.Errorf("webhooks: %w", err)

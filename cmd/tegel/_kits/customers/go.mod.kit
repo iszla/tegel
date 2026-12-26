@@ -172,3 +172,5 @@ replace github.com/iszla/tegel/modules/automations => ../../modules/automations
 replace github.com/iszla/tegel/modules/mcp => ../../modules/mcp
 
 replace github.com/iszla/tegel/modules/sse => ../../modules/sse
+
+replace github.com/iszla/tegel/modules/webhooks/signature => ../../modules/webhooks/signature

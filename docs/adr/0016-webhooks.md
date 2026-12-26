@@ -19,6 +19,7 @@ A new module, `modules/webhooks`.
 - **Auto-disable** after 5 days (configurable) without a single success, with an event the consumer can surface to the user.
 - **Outgoing requests** use `httpclient` with its new SSRF guard option. Private, loopback and link-local addresses are blocked by default, checked after DNS resolution and again on every redirect. Config can allow them.
 - Every table is tenant-aware and carries `tenant_id`; SQL is portable.
+- **Amended 2026-12-26: a receiver doesn't need the module.** krymp only checks signatures, and got the job queue, the keyring, authz and audit with it. Signing is now a module of its own, `modules/webhooks/signature`, that imports nothing of tegel. webhooks doesn't import authz any more: `Access` reads through `db.Querier`, and `az.SubjectCan(perm)` makes one. authz in turn takes any `Recorder` for its changes instead of importing audit.
 
 ## Considered
 

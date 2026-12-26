@@ -1,4 +1,7 @@
-package webhooks
+// Package signature signs and checks webhooks as the Standard Webhooks spec
+// says. modules/webhooks sends with it. A service that receives webhooks
+// needs only this package, which imports nothing else of tegel.
+package signature
 
 import (
 	"crypto/hmac"
@@ -22,10 +25,11 @@ const (
 
 const secretPrefix = "whsec_"
 
-// ErrSignature means Verify rejected a request.
-var ErrSignature = errors.New("webhooks: invalid signature")
+// ErrInvalid means Verify rejected a request.
+var ErrInvalid = errors.New("webhooks: invalid signature")
 
-func newSecret() string {
+// NewSecret returns a random secret for a sender and a receiver to share.
+func NewSecret() string {
 	b := make([]byte, 32)
 	_, _ = rand.Read(b)
 	return secretPrefix + base64.StdEncoding.EncodeToString(b)
@@ -53,15 +57,16 @@ func Sign(secret, id string, ts time.Time, body []byte) (string, error) {
 }
 
 // Verify checks a received delivery's signature, and that its timestamp is
-// within tolerance of now. Receivers written in Go can use it as is.
+// within tolerance of now. The error is ErrInvalid, unless the secret isn't
+// one.
 func Verify(secret string, h http.Header, body []byte, tolerance time.Duration) error {
 	sec, err := strconv.ParseInt(h.Get(HeaderTimestamp), 10, 64)
 	if err != nil {
-		return fmt.Errorf("%w: bad timestamp", ErrSignature)
+		return fmt.Errorf("%w: bad timestamp", ErrInvalid)
 	}
 	ts := time.Unix(sec, 0)
 	if d := time.Since(ts); d > tolerance || d < -tolerance {
-		return fmt.Errorf("%w: timestamp outside tolerance", ErrSignature)
+		return fmt.Errorf("%w: timestamp outside tolerance", ErrInvalid)
 	}
 	want, err := Sign(secret, h.Get(HeaderID), ts, body)
 	if err != nil {
@@ -72,5 +77,5 @@ func Verify(secret string, h http.Header, body []byte, tolerance time.Duration) 
 			return nil
 		}
 	}
-	return ErrSignature
+	return ErrInvalid
 }

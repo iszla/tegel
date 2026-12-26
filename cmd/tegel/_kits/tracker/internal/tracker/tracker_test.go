@@ -48,7 +48,7 @@ type startOption func(app *core.App, ws *workspace.Deps, deps *tracker.Deps)
 // withHooks wires webhooks (the env needs a keyring key).
 func withHooks(opts ...jobs.QueueOption) startOption {
 	return func(app *core.App, ws *workspace.Deps, deps *tracker.Deps) {
-		deps.Webhooks = webhooks.New(app, ws.DB, jobs.New(app, jobs.WithStore(jobs.NewSQLStore(ws.DB))), keyring.New(app), webhooks.AuthzAccess(ws.Authz, tracker.PermWebhooks), webhooks.WithQueueOptions(opts...))
+		deps.Webhooks = webhooks.New(app, ws.DB, jobs.New(app, jobs.WithStore(jobs.NewSQLStore(ws.DB))), keyring.New(app), ws.Authz.SubjectCan(tracker.PermWebhooks), webhooks.WithQueueOptions(opts...))
 	}
 }
 

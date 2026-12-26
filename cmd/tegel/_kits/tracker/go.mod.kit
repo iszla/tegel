@@ -60,6 +60,7 @@ require (
 	github.com/iszla/tegel/modules/httpclient v0.3.2 // indirect
 	github.com/iszla/tegel/modules/ratelimit v0.2.3 // indirect
 	github.com/iszla/tegel/modules/sse v0.2.0 // indirect
+	github.com/iszla/tegel/modules/webhooks/signature v0.0.0 // indirect
 	github.com/jackc/pgpassfile v1.0.0 // indirect
 	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect
 	github.com/jackc/pgx/v5 v5.13.0 // indirect
@@ -176,3 +177,5 @@ replace github.com/iszla/tegel/modules/i18n => ../../modules/i18n
 replace github.com/iszla/tegel/modules/mcp => ../../modules/mcp
 
 replace github.com/iszla/tegel/modules/sse => ../../modules/sse
+
+replace github.com/iszla/tegel/modules/webhooks/signature => ../../modules/webhooks/signature

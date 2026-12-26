@@ -297,3 +297,40 @@ func TestRestartAfterStop(t *testing.T) {
 		}
 	}
 }
+
+// Several events often fall in one millisecond, such as a new member and
+// their role.
+func TestEventsOfTheSameMomentKeepTheirOrder(t *testing.T) {
+	log, _, _ := setup(t)
+	keepsOrder(t, log)
+}
+
+// keepsOrder needs a log whose clock stands still.
+func keepsOrder(t *testing.T, log *audit.Log) {
+	t.Helper()
+	const n = 30
+	for i := range n {
+		if err := log.Record(ctx, audit.Event{Action: fmt.Sprintf("a%02d", i)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var got []string
+	for before, more := "", true; more; {
+		p, err := log.List(ctx, audit.Filter{Before: before, Limit: 7})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, e := range p.Events {
+			got = append(got, e.Action)
+		}
+		before, more = p.Next, p.Next != ""
+	}
+	if len(got) != n {
+		t.Fatalf("%d events: %v", len(got), got)
+	}
+	for i, action := range got {
+		if want := fmt.Sprintf("a%02d", n-1-i); action != want {
+			t.Fatalf("event %d is %s, want %s: %v", i, action, want, got)
+		}
+	}
+}
