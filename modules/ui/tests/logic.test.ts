@@ -62,6 +62,14 @@ it('finds the page an address is under', () => {
   expect(currentItem(groups, '/books/new')).toBe(one)
   expect(currentItem(groups, '/bookshelf')).toBeUndefined()
 })
+it('finds the page in the menu for a service with # addresses', () => {
+  const [home, books] = [{ href: '#/', label: 'Home' }, { href: '#/books', label: 'Books' }]
+  const groups = [{ items: [home, books] }]
+  expect(currentItem(groups, '#/')).toBe(home)
+  expect(currentItem(groups, '#/books')).toBe(books)
+  expect(currentItem(groups, '#/books/5')).toBe(books)
+  expect(currentItem(groups, '#/other')).toBeUndefined()
+})
 
 describe('shortcuts', () => {
   const press = (listener: (e: KeyboardEvent) => void, key: string, init: KeyboardEventInit = {}, target: Element = document.body) => {

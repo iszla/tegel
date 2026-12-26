@@ -18,7 +18,7 @@
       <a href={item.href} aria-current={item === current ? 'page' : undefined} onclick={onpick}>
         {#if typeof item.icon === 'string'}<Icon name={item.icon} />{:else if item.icon}<item.icon class="ui-icon" aria-hidden="true" />{/if}
         {item.label}
-        {#if item.count}<span class="ui-count">{language.number(item.count)}</span>{/if}
+        {#if item.count}<span class={['ui-count', item.tone && `ui-tone-${item.tone}`]}>{language.number(item.count)}</span>{/if}
       </a>
     {/each}
   {/each}

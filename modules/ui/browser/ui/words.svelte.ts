@@ -20,6 +20,12 @@ const en = {
   wrongType: (name: string) => `${name} is not a type of file that can be used here.`,
   tooLarge: (name: string, max: string) => `${name} is larger than ${max}.`, oneFile: 'Only one file at a time.',
   unsaved: 'You have changes that aren’t saved.',
+  folder: 'Folder', filterFolders: 'Filter these folders', noFolders: 'There are no folders in here.', noFolderLike: (text: string) => `No folder here matches “${text}”.`,
+  choose: (name: string) => `Choose ${name}`, openToChoose: 'Open a folder to choose it',
+  signIn: 'Sign in', signInWith: (name: string) => `Sign in with ${name}`, or: 'or', username: 'Username', password: 'Password', createAccount: 'Create account',
+  passwordLength: (least: number) => `At least ${least} characters.`,
+  wrongSignIn: 'Wrong username or password.', tooManyTries: 'Too many tries. Wait a moment and try again.',
+  signInFailed: (status: number) => `Signing in didn’t work (${status}). Try again.`, unreachable: 'The server can’t be reached. Try again.',
 }
 export type Words = typeof en
 
@@ -45,6 +51,12 @@ const sv: Words = {
   wrongType: (name) => `${name} är inte en filtyp som går att använda här.`,
   tooLarge: (name, max) => `${name} är större än ${max}.`, oneFile: 'Bara en fil åt gången.',
   unsaved: 'Du har ändringar som inte är sparade.',
+  folder: 'Mapp', filterFolders: 'Filtrera mapparna', noFolders: 'Det finns inga mappar här.', noFolderLike: (text) => `Ingen mapp här matchar ”${text}”.`,
+  choose: (name) => `Välj ${name}`, openToChoose: 'Öppna en mapp för att välja den',
+  signIn: 'Logga in', signInWith: (name) => `Logga in med ${name}`, or: 'eller', username: 'Användarnamn', password: 'Lösenord', createAccount: 'Skapa konto',
+  passwordLength: (least) => `Minst ${least} tecken.`,
+  wrongSignIn: 'Fel användarnamn eller lösenord.', tooManyTries: 'För många försök. Vänta en stund och försök igen.',
+  signInFailed: (status) => `Det gick inte att logga in (${status}). Försök igen.`, unreachable: 'Servern går inte att nå. Försök igen.',
 }
 
 /**

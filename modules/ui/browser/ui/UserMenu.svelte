@@ -7,12 +7,14 @@
   import { theme, type ThemeChoice } from './page.svelte'
   import { language } from './words.svelte'
 
-  let { name, id, sub, src, onsignout, children }: {
+  let { name, id, sub, src, fixed = false, onsignout, children }: {
     name: string
     id?: string
     /** Such as the e-mail address. */
     sub?: string
     src?: string
+    /** For a service that is always dark, or always light. */
+    fixed?: boolean
     onsignout?: () => void
     children?: Snippet
   } = $props()
@@ -27,10 +29,12 @@
 <Menu {button} variant="ghost" square align="end">
   <div class="ui-menu-head"><b>{name}</b>{#if sub}<br />{sub}{/if}</div>
   {#if children}<hr />{@render children()}{/if}
-  <hr />
-  <div class="ui-menu-head">{language.t.theme}</div>
-  {#each themes as { value, label, icon } (value)}
-    <MenuItem {icon} checked={theme.choice === value} onclick={() => theme.set(value)}>{label}</MenuItem>
-  {/each}
+  {#if !fixed}
+    <hr />
+    <div class="ui-menu-head">{language.t.theme}</div>
+    {#each themes as { value, label, icon } (value)}
+      <MenuItem {icon} checked={theme.choice === value} onclick={() => theme.set(value)}>{label}</MenuItem>
+    {/each}
+  {/if}
   {#if onsignout}<hr /><MenuItem icon="sign-out" onclick={onsignout}>{language.t.signOut}</MenuItem>{/if}
 </Menu>

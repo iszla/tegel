@@ -5,7 +5,7 @@
   let { label, value, tone = 'accent', text, bare = false }: {
     label: string
     value?: number
-    tone?: 'accent' | 'ok' | 'warn' | 'bad'
+    tone?: 'accent' | 'info' | 'ok' | 'warn' | 'bad'
     /** Instead of the percentage: "12 of 30". */
     text?: string
     /** Only the bar. */

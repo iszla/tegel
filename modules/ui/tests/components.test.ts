@@ -1,10 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { createRawSnippet } from 'svelte'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import Avatar from '../browser/ui/Avatar.svelte'
 import BulkBar from '../browser/ui/BulkBar.svelte'
 import Button from '../browser/ui/Button.svelte'
+import CheckboxGroup from '../browser/ui/CheckboxGroup.svelte'
 import Choice from '../browser/ui/Choice.svelte'
 import ColumnChart from '../browser/ui/ColumnChart.svelte'
 import Combobox from '../browser/ui/Combobox.svelte'
@@ -13,6 +14,7 @@ import CopyField from '../browser/ui/CopyField.svelte'
 import DataTable, { type Column } from '../browser/ui/DataTable.svelte'
 import Dialog from '../browser/ui/Dialog.svelte'
 import FileDrop from '../browser/ui/FileDrop.svelte'
+import FolderPicker from '../browser/ui/FolderPicker.svelte'
 import FormDialog from '../browser/ui/FormDialog.svelte'
 import NumberInput from '../browser/ui/NumberInput.svelte'
 import Pager from '../browser/ui/Pager.svelte'
@@ -20,9 +22,13 @@ import PeriodNav from '../browser/ui/PeriodNav.svelte'
 import SaveBar from '../browser/ui/SaveBar.svelte'
 import SearchInput from '../browser/ui/SearchInput.svelte'
 import SearchPalette from '../browser/ui/SearchPalette.svelte'
+import SignIn from '../browser/ui/SignIn.svelte'
 import SortableList from '../browser/ui/SortableList.svelte'
+import UserMenu from '../browser/ui/UserMenu.svelte'
+import SplitBar from '../browser/ui/SplitBar.svelte'
 import Switch from '../browser/ui/Switch.svelte'
 import { confirm } from '../browser/ui/confirm.svelte'
+import { signIn } from '../browser/ui/signin'
 import FieldExample from '../demo/examples/forms/Field.svelte'
 import MenuExample from '../demo/examples/actions/Menu.svelte'
 import TabsExample from '../demo/examples/content/Tabs.svelte'
@@ -450,5 +456,118 @@ describe('Load and Action', () => {
     render(LoadHarness, { fetch: async () => '', id: 1, action })
     await userEvent.dblClick(screen.getByRole('button'))
     await waitFor(() => expect(screen.getByRole('button')).toHaveTextContent('idle No'))
+  })
+})
+
+it('UserMenu lets the reader choose light or dark, unless the service is always one', async () => {
+  const { rerender } = render(UserMenu, { name: 'Tove Jansson', onsignout: () => {} })
+  await userEvent.click(screen.getByRole('button', { name: 'Tove Jansson' }))
+  expect(screen.getAllByRole('menuitemcheckbox', { hidden: true })).toHaveLength(3)
+  await rerender({ fixed: true })
+  expect(screen.queryAllByRole('menuitemcheckbox', { hidden: true })).toHaveLength(0)
+  expect(screen.getByRole('menuitem', { name: 'Sign out', hidden: true })).toBeInTheDocument()
+})
+
+describe('CheckboxGroup', () => {
+  it('adds and removes what is ticked, and keeps a value it has no box for', async () => {
+    let value = ['hevc', 'mpeg2']
+    render(CheckboxGroup, { label: 'Leave alone', options: [{ value: 'hevc', label: 'HEVC' }, { value: 'av1', label: 'AV1' }], get value() { return value }, set value(next) { value = next } })
+    expect(screen.getByRole('group', { name: 'Leave alone' })).toBeInTheDocument()
+    await userEvent.click(screen.getByLabelText('AV1'))
+    expect(value).toEqual(['hevc', 'mpeg2', 'av1'])
+  })
+})
+
+describe('SplitBar', () => {
+  it('says its parts, leaves out empty ones, and leaves room up to the total', () => {
+    const { container } = render(SplitBar, { label: 'Files', total: 10, parts: [{ name: 'Fine', value: 3 }, { name: 'Odd', value: 0 }, { name: 'New', value: 2 }] })
+    expect(screen.getByRole('img', { name: 'Files: Fine 3, Odd 0, New 2' })).toBeInTheDocument()
+    expect([...container.querySelectorAll<HTMLElement>('.ui-split > span')].map((part) => part.style.flexGrow)).toEqual(['3', '2', '5'])
+  })
+  it('is hidden without a label', () => {
+    const { container } = render(SplitBar, { parts: [{ name: 'Fine', value: 3 }] })
+    expect(container.querySelector('.ui-split')).toHaveAttribute('aria-hidden', 'true')
+  })
+})
+
+describe('FolderPicker', () => {
+  const tree: Record<string, string[]> = { '/media': ['/media/Films', '/media/TV'], '/media/TV': ['/media/TV/Show'], '/media/TV/Show': [] }
+  const folders = async (path: string) => { if (!tree[path]) throw new Error('No such folder'); return tree[path] }
+
+  it('walks down and back up, but not above the root', async () => {
+    const onpick = vi.fn()
+    render(FolderPicker, { open: true, title: 'Choose', root: '/media', folders, onpick })
+    expect(screen.getByRole('button', { name: 'Open a folder to choose it' })).toBeDisabled()
+    await userEvent.click(await screen.findByRole('button', { name: 'TV' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Show' }))
+    expect(await screen.findByText('There are no folders in here.')).toBeInTheDocument()
+    await userEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: 'TV' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Choose TV' }))
+    expect(onpick).toHaveBeenCalledExactlyOnceWith('/media/TV')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+  it('begins where it is told, and gets out of a folder that is gone', async () => {
+    render(FolderPicker, { open: true, title: 'Choose', root: '/media', start: '/media/Old', folders, onpick: () => {} })
+    expect(await screen.findByRole('alert')).toHaveTextContent('No such folder')
+    await userEvent.click(screen.getByRole('button', { name: '/media' }))
+    expect(await screen.findByRole('button', { name: 'Films' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+  it('does not send a form it stands in when Enter is pressed in the filter', async () => {
+    const form = document.body.appendChild(document.createElement('form'))
+    const sent = vi.fn((event: Event) => event.preventDefault())
+    form.addEventListener('submit', sent)
+    form.append(document.createElement('button'))
+    render(FolderPicker, { target: form, props: { open: true, title: 'Choose', root: '/media', folders, onpick: () => {} } })
+    await userEvent.type(screen.getByRole('searchbox'), 'fil{Enter}')
+    expect(screen.getByRole('button', { name: 'Films' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'TV' })).toBeNull()
+    expect(sent).not.toHaveBeenCalled()
+    form.remove()
+  })
+})
+
+describe('SignIn', () => {
+  it('gives the name and password, and says why it failed', async () => {
+    const onsignin = vi.fn(async () => { throw new Error('Wrong username or password.') })
+    render(SignIn, { onsignin })
+    expect(screen.getByLabelText('Username')).toHaveFocus()
+    await userEvent.type(screen.getByLabelText('Username'), 'tove')
+    await userEvent.type(screen.getByLabelText('Password'), 'secret{Enter}')
+    expect(onsignin).toHaveBeenCalledExactlyOnceWith({ username: 'tove', password: 'secret' })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Wrong username or password.')
+  })
+  it('makes the first account with a new password', () => {
+    render(SignIn, { first: true, onsignin: () => {} })
+    expect(screen.getByLabelText(/^Password/)).toHaveAttribute('autocomplete', 'new-password')
+    expect(screen.getByLabelText(/^Password/)).toHaveAttribute('minlength', '8')
+    expect(screen.getByRole('button', { name: 'Create account' })).toBeInTheDocument()
+  })
+  it('has only the way to the provider without onsignin', () => {
+    render(SignIn, { provider: { name: 'grind', href: '/auth/login' } })
+    expect(screen.getByRole('link', { name: 'Sign in with grind' })).toHaveAttribute('href', '/auth/login')
+    expect(screen.queryByLabelText('Password')).toBeNull()
+  })
+})
+
+describe('signIn', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const answer = (status: number, body?: object) => vi.stubGlobal('fetch', vi.fn(async () => new Response(body && JSON.stringify(body), { status })))
+  const who = { username: 'tove', password: 'secret' }
+
+  it('is done when the server says yes', async () => {
+    answer(204)
+    await expect(signIn(who)).resolves.toBeUndefined()
+    expect(fetch).toHaveBeenCalledWith('/auth/login', expect.objectContaining({ method: 'POST', body: JSON.stringify(who) }))
+  })
+  it('says what went wrong', async () => {
+    answer(401)
+    await expect(signIn(who)).rejects.toThrow('Wrong username or password.')
+    answer(429)
+    await expect(signIn(who)).rejects.toThrow('Too many tries. Wait a moment and try again.')
+    answer(500)
+    await expect(signIn(who)).rejects.toThrow('Signing in didn’t work (500). Try again.')
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch') }))
+    await expect(signIn(who)).rejects.toThrow('The server can’t be reached. Try again.')
   })
 })

@@ -335,6 +335,7 @@
   .ui-tab:focus-visible { outline-offset: -3px; }
   .ui-count { display: inline-block; min-width: 1.6em; padding: 0.05em 0.45em; border-radius: 1em; background: var(--surface-3); color: var(--ink-2); font-size: var(--ui-tiny); font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; }
 
+  .ui-count.ui-tone-bad { background: var(--ui-tone-soft); color: var(--ui-tone); }
   .ui-tag { display: inline-flex; align-items: center; gap: 0.35em; max-width: 100%; padding: 0.1em 0.55em; border-radius: var(--radius-sm); background: var(--ui-tone-soft); color: var(--ui-tone); font-size: var(--ui-small); font-weight: 500; line-height: 1.5; text-decoration: none; }
   .ui-tag.ui-tone-plain { color: var(--ink-2); }
   .ui-tag-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -386,6 +387,16 @@
   .ui-palette .ui-control-start { inset-inline-start: 1.2em; }
   .ui-palette-list { flex: 1; min-height: 0; overflow-y: auto; padding: 0.35rem 0.5rem 0.5rem; }
 
+  .ui-folder-path { display: flex; flex-wrap: wrap; align-items: center; }
+  .ui-folder-list { height: min(22rem, 45dvh); overflow-y: auto; list-style: none; }
+
+  .ui-signin { width: min(21rem, 100% - 2rem); margin: 0 auto; padding-block: 18vh 3rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space); }
+  .ui-signin h1 { font-size: calc(var(--text) * 1.7); }
+  .ui-signin .ui-signin-brand { font-size: calc(var(--text) * 2.4); overflow-wrap: anywhere; }
+  .ui-signin form > .ui-button { justify-self: stretch; }
+  .ui-signin-or { display: flex; align-items: center; gap: 0.75rem; color: var(--muted); font-size: var(--ui-small); }
+  .ui-signin-or::before, .ui-signin-or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+
   /* Charts */
   .ui-chart { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
   .ui-chart-plot { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.6rem; }
@@ -408,6 +419,9 @@
   .ui-swatch { width: 0.7em; height: 0.7em; flex: none; border-radius: 2px; background: var(--ui-series); }
   .ui-legend { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; list-style: none; font-size: var(--ui-small); color: var(--ink-2); }
   .ui-legend > li { display: inline-flex; align-items: center; gap: 0.45em; }
+  .ui-split { display: flex; gap: 2px; height: 1.1rem; border-radius: var(--radius-sm); overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); }
+  .ui-split > span { flex-basis: 0; min-width: 3px; background: var(--ui-series); }
+  .ui-split > .ui-split-rest { background: none; }
   .ui-bars { display: grid; gap: calc(0.65rem * var(--density)); list-style: none; }
   .ui-bars-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 1rem; }
   .ui-bars-name { overflow-wrap: anywhere; }
@@ -464,7 +478,7 @@
   }
   @media (forced-colors: active) {
     /* Colours that carry meaning by themselves would be gone. */
-    .ui-chart-stack > span, .ui-bars-track > span, .ui-swatch, .ui-tag-dot { forced-color-adjust: none; }
+    .ui-chart-stack > span, .ui-bars-track > span, .ui-split > span, .ui-swatch, .ui-tag-dot { forced-color-adjust: none; }
     .ui-check input:is(:checked, :indeterminate), .ui-choice label:has(:checked), .ui-item:focus-visible, .ui-item[data-active="true"] { outline: 2px solid; }
   }
 }

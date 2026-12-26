@@ -64,6 +64,34 @@ const inside = async (page, locator) => {
 }
 
 await Promise.all([
+  test('signing in', async () => {
+    await Promise.all(['both', 'first', 'provider'].flatMap((show) => [[1280, 'light'], [360, 'dark']].map(async ([width, mode]) => {
+      const page = await open(`/shell.html?signin=${show}`, { width, mode, touch: width < 500 })
+      await check(page, `sign-in ${show} ${width}`)
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'not too wide')
+      if (show === 'provider') return
+      await page.getByLabel('Username').fill('tove')
+      await page.getByLabel('Password').fill('long enough')
+      await page.keyboard.press('Enter')
+      await page.getByRole('alert').getByText('Nobody can sign in').waitFor()
+      await check(page, `sign-in failed ${show} ${width}`)
+    })))
+  }),
+  test('folder picker', async () => {
+    for (const width of [1280, 360]) {
+      const page = await open('/overlays', { width })
+      await page.getByRole('button', { name: 'Choose a folder', exact: true }).click()
+      const dialog = page.getByRole('dialog', { name: 'Choose a folder' })
+      assert.equal(await focused(page), 'Filter these folders')
+      await dialog.getByRole('button', { name: 'Books', exact: true }).click()
+      assert.equal(await focused(page), 'Filter these folders', 'the focus stays in the dialog')
+      await inside(page, dialog)
+      await check(page, `folder picker ${width}`)
+      await dialog.getByRole('button', { name: 'Choose Books' }).click()
+      await page.getByText('/media/Books', { exact: true }).waitFor()
+      assert.equal(await focused(page), 'Choose a folder')
+    }
+  }),
   test('one theme.css changes everything', async () => {
     const page = await open('/')
     const button = page.locator('main').getByRole('button', { name: 'Save', exact: true })
