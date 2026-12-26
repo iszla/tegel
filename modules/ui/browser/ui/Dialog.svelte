@@ -2,7 +2,8 @@
 @component
 A window over the page. The browser keeps the keyboard inside, and gives the
 focus back when it closes. Escape, the cross and a press outside close it,
-unless `mayclose` says no.
+unless `mayclose` says no. It is as high as it needs, up to the window. With `ui-dialog-list` on a list in
+it, only the list scrolls and what is around it stays in view.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte'

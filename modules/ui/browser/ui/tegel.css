@@ -14,6 +14,8 @@
     --line: light-dark(#E3E3DE, #2A2E35);
     --line-strong: light-dark(#8B8F96, #6A717C);
     --shade: rgb(16 18 22 / 0.4);
+    /* --bg under --shade, for beside a page that is behind a dialog. */
+    --bg-shaded: color-mix(in srgb, rgb(from var(--shade) r g b / 1) 40%, var(--bg));
 
     /* Text */
     --ink: light-dark(#1A1C20, #ECEEF1);
@@ -87,6 +89,10 @@
 
   /* Reset */
   *, *::before, *::after { box-sizing: border-box; }
+  /* There is always room for the scrollbar, so nothing moves when a page needs one and the next doesn't. */
+  html { scrollbar-gutter: stable; }
+  /* The page behind a dialog stays where it is. That room is as dark as the rest of it. */
+  html:has(dialog:modal) { overflow: hidden; background: var(--bg-shaded); }
   body { margin: 0; font: var(--text)/1.5 var(--font); color: var(--ink); background: var(--bg); -webkit-text-size-adjust: 100%; }
   h1, h2, h3, h4, p, ul, ol, dl, dd, figure, fieldset { margin: 0; padding: 0; }
   h1, h2, h3, h4 { font-family: var(--font-heading); font-weight: var(--weight-heading); line-height: 1.25; text-wrap: balance; }
@@ -209,7 +215,7 @@
   /* Bridges the gap, so the pointer can go over to the text. */
   .ui-tip-text::before { content: ""; position: absolute; inset: -0.5rem 0; z-index: -1; }
 
-  .ui-dialog { width: min(30rem, calc(100vw - 1.5rem)); max-width: none; max-height: min(50rem, calc(100dvh - 1.5rem)); margin: auto; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-pop); overflow: hidden; }
+  .ui-dialog { width: min(30rem, calc(100vw - 1.5rem)); max-width: none; max-height: calc(100dvh - 1.5rem); margin: auto; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-pop); overflow: hidden; }
   .ui-dialog[open] { display: flex; }
   .ui-dialog:focus { outline: none; }
   .ui-dialog-sm { width: min(24rem, calc(100vw - 1.5rem)); }
@@ -220,7 +226,11 @@
   .ui-dialog-in > form { display: contents; }
   .ui-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: calc(0.6rem * var(--density)) 0.75rem calc(0.6rem * var(--density)) 1.25rem; border-bottom: 1px solid var(--line); }
   .ui-dialog-head h2 { font-size: calc(var(--text) * 1.15); overflow-wrap: anywhere; min-width: 0; }
-  .ui-dialog-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space); align-content: start; padding: var(--ui-space) 1.25rem 1.25rem; overflow-y: auto; overscroll-behavior: contain; }
+  .ui-dialog-body { --ui-above: 0px; --ui-below: 0px; --ui-bar: 0px; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space); align-content: start; padding: var(--ui-space) 1.25rem 1.25rem; overflow-y: auto; overscroll-behavior: contain; }
+  /* A list in a dialog that scrolls by itself, once the dialog is as high as the window: what is around it stays in view. */
+  .ui-dialog-body:has(> .ui-dialog-list) { display: flex; flex-direction: column; }
+  .ui-dialog-body:has(> .ui-dialog-list) > * { flex: none; }
+  .ui-dialog-body > .ui-dialog-list { flex: 0 1 auto; min-height: 8rem; overflow-y: auto; }
   .ui-dialog-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; padding: calc(0.75rem * var(--density)) 1.25rem; border-top: 1px solid var(--line); }
   .ui-dialog-extra { margin-inline-end: auto; }
 
@@ -318,6 +328,28 @@
   .ui-table tr:hover .ui-table-link { text-decoration: underline; text-underline-offset: 0.2em; }
   :where(.ui-table tr:has(.ui-table-link)) :where(.ui-tight, a:not(.ui-table-link), button:not(.ui-table-link), .ui-control) { position: relative; z-index: 1; }
   .ui-table-more > td { background: var(--surface-2); }
+  /* Many columns. Clipped, not hidden: the headings couldn't stay in the window then. */
+  .ui-table-wide { overflow: clip; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+  .ui-table-wide .ui-table { border: 0; border-radius: 0; }
+  .ui-table-wide > [aria-hidden] { position: sticky; top: var(--ui-above, 0px); z-index: 3; height: 0; }
+  .ui-table-wide > [aria-hidden] > .ui-table { overflow: hidden; }
+  .ui-table-wide td { overflow-wrap: anywhere; }
+  .ui-table-wide .ui-table-name { position: relative; }
+  .ui-table-wide tr:not(:has(.ui-table-name:hover)) .ui-table-link { text-decoration: none; }
+  @media (min-width: 48rem) {
+    /* Backgrounds of their own, or the columns would show through as they pass below. */
+    .ui-table-wide .ui-table-stay { position: sticky; inset-inline-start: 0; z-index: 2; background: var(--surface); }
+    .ui-table-wide.ui-selectable .ui-table-stay:not(.ui-tight) { inset-inline-start: var(--ui-select, 2.75rem); }
+    .ui-table-wide thead .ui-table-stay { background: var(--surface-2); }
+    .ui-table-wide tbody tr:hover > .ui-table-stay { background: color-mix(in oklab, var(--surface-2) 60%, var(--surface)); }
+    .ui-table-wide tbody tr[aria-selected="true"] > .ui-table-stay { background: linear-gradient(var(--accent-soft), var(--accent-soft)) var(--surface); }
+    .ui-table-wide.ui-scrolled .ui-table-stay:not(.ui-tight)::before { content: ""; position: absolute; inset-block: 0; inset-inline-end: 0; border-inline-end: 1px solid var(--line-strong); }
+  }
+  .ui-sideways { position: sticky; bottom: calc(var(--ui-below, 0px) + var(--ui-bar, 0px)); z-index: 4; padding: 0.25rem 0; background: var(--bg); }
+  .ui-sideways > div { position: relative; height: 0.75rem; border-radius: 1rem; background: var(--surface-3); cursor: pointer; touch-action: none; user-select: none; }
+  .ui-sideways span { position: absolute; inset-block: 2px; border-radius: 1rem; background: var(--icon); opacity: 0.6; }
+  .ui-sideways > div:hover span { opacity: 0.8; }
+  .ui-sideways > div:active span { opacity: 1; }
   @media (max-width: 40rem) {
     span.ui-phone { display: inline-flex; }
     div.ui-phone { display: flex; }
@@ -397,10 +429,16 @@
   .ui-palette .ui-control > .ui-input { border-color: transparent; }
   .ui-palette .ui-control > .ui-input:focus-visible { outline: none; }
   .ui-palette .ui-control-start { inset-inline-start: 1.2em; }
+  .ui-search-button { display: flex; align-items: center; gap: 0.6em; color: var(--muted); text-align: start; cursor: pointer; }
+  .ui-search-button > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 40rem) { .ui-search-button > .ui-kbd { display: none; } }
+  /* The hint goes below the label when there isn't room beside it. */
+  .ui-palette-hit { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 1rem; overflow-wrap: anywhere; }
+  .ui-palette-hit > * { margin: 0; }
   .ui-palette-list { flex: 1; min-height: 0; overflow-y: auto; padding: 0.35rem 0.5rem 0.5rem; }
 
   .ui-folder-path { display: flex; flex-wrap: wrap; align-items: center; }
-  .ui-folder-list { height: min(22rem, 45dvh); overflow-y: auto; list-style: none; }
+  .ui-dialog-body > .ui-folder-list { flex: 1 1 auto; min-height: min(22rem, 45dvh); list-style: none; }
 
   .ui-signin { width: min(21rem, 100% - 2rem); margin: 0 auto; padding-block: 18vh 3rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space); }
   .ui-signin h1 { font-size: calc(var(--text) * 1.7); }
@@ -447,7 +485,7 @@
   .ui-shell-menu .ui-count { position: absolute; top: -0.15rem; inset-inline-end: -0.3rem; }
   .ui-skip { position: absolute; top: 0.5rem; left: 0.5rem; z-index: 50; translate: 0 -200%; }
   .ui-skip:focus { translate: none; }
-  .ui-shell { min-height: 100dvh; display: flex; flex-direction: column; }
+  .ui-shell { --ui-above: 3.5rem; min-height: 100dvh; display: flex; flex-direction: column; }
   .ui-shell-bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 0.75rem; min-height: 3.5rem; padding: 0.4rem 1rem; border-bottom: 1px solid var(--line); background: var(--bg); }
   .ui-shell-search { flex: 1; min-width: 0; max-width: 36rem; }
   .ui-shell-tools { display: flex; align-items: center; gap: 0.5rem; margin-inline-start: auto; }
@@ -463,7 +501,7 @@
   .ui-nav a > .ui-count { margin-inline-start: auto; }
   .ui-nav-across { display: flex; gap: 0.15rem; }
   .ui-nav-across .ui-nav-head { display: none; }
-  .ui-shell-foot { margin-top: auto; padding: 0.9rem 0.65rem 0.25rem; color: var(--muted); font-size: var(--ui-small); }
+  .ui-shell-foot { overflow-wrap: anywhere; margin-top: auto; padding: 0.9rem 0.65rem 0.25rem; color: var(--muted); font-size: var(--ui-small); }
   .ui-shell-side { display: none; }
   .ui-shell-bar > .ui-nav { display: none; }
   .ui-drawer { position: fixed; inset: 0 auto 0 0; width: min(18rem, 85vw); height: 100dvh; max-height: none; margin: 0; padding: 0.75rem; border: 0; border-inline-end: 1px solid var(--line); background: var(--bg); color: var(--ink); overflow-y: auto; }

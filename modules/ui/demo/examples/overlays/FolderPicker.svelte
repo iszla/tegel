@@ -6,7 +6,7 @@
   let chosen = $state('')
   const names = ['Archive', 'Books', 'Comics', 'Films', 'Series']
   // A service asks its server.
-  const folders = async (path: string) => (path.split('/').length > 4 ? [] : names.map((name) => `${path}/${name}`))
+  const folders = async (path: string) => (path.split('/').length > 4 ? [] : path.endsWith('Archive') ? Array.from({ length: 60 }, (_, i) => `${path}/${1966 + i}`) : names.map((name) => `${path}/${name}`))
 </script>
 
 <div class="ui-row">

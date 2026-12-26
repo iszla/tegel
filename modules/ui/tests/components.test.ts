@@ -13,6 +13,7 @@ import ColumnChart from '../browser/ui/ColumnChart.svelte'
 import Combobox from '../browser/ui/Combobox.svelte'
 import Confirm from '../browser/ui/Confirm.svelte'
 import CopyField from '../browser/ui/CopyField.svelte'
+import Sideways from '../browser/ui/Sideways.svelte'
 import DataTable, { type Column } from '../browser/ui/DataTable.svelte'
 import Dialog from '../browser/ui/Dialog.svelte'
 import FileDrop from '../browser/ui/FileDrop.svelte'
@@ -422,17 +423,74 @@ describe('DataTable', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Pages' }))
     expect(titles()).toEqual(['Ösp', 'Emma', 'Zorn'])
   })
+  it('has no menu for sorting when nothing can be sorted by', () => {
+    const view = render(DataTable<Row>, { ...props })
+    expect(screen.getByRole('button', { name: 'Sort by' })).toBeTruthy()
+    view.unmount()
+    render(DataTable<Row>, { ...props, columns: columns.map((column) => ({ ...column, unsortable: true })) })
+    expect(screen.queryByRole('button', { name: 'Sort by' })).toBeNull()
+  })
   it('names a column of buttons only for a screen reader', () => {
     render(DataTable<Row>, { ...props, columns: [columns[0], { key: 'edit', label: 'Actions', bare: true, text: () => 'Edit' }] })
     expect(screen.getByText('Actions')).toHaveClass('ui-hidden')
     expect(screen.queryByRole('button', { name: 'Actions' })).not.toBeInTheDocument()
     expect(screen.getAllByText('Edit')[0]).not.toHaveAttribute('data-label')
   })
+  it('when wide, keeps a copy of its headings that only the mouse can use', async () => {
+    render(DataTable<Row>, { ...props, wide: true, selectable: true, columns: [{ ...columns[0], width: 20 }, columns[1]] })
+    expect(screen.getAllByRole('columnheader', { name: 'Pages' })).toHaveLength(1)
+    expect(screen.getByRole('table')).toHaveStyle({ minWidth: '32.75rem' })
+    expect(screen.queryByRole('button', { name: 'Sort by' })).not.toBeInTheDocument()
+    const copy = document.querySelector<HTMLElement>('[aria-hidden="true"] thead')!
+    for (const part of copy.querySelectorAll('button, input')) expect(part).toHaveAttribute('tabindex', '-1')
+    await userEvent.click(within(copy).getByText('Pages'))
+    expect(titles()).toEqual(['Ösp', 'Emma', 'Zorn'])
+    expect(screen.getByRole('columnheader', { name: 'Pages' })).toHaveAttribute('aria-sort', 'ascending')
+    expect(copy.contains(document.activeElement)).toBe(false)
+  })
+  it('can’t select all of it while there are more rows elsewhere', async () => {
+    const view = render(DataTable<Row>, { ...props, selectable: true, partial: true })
+    const all = within(screen.getByRole('table')).getByRole('checkbox', { name: 'Select all' })
+    expect(all).toBeDisabled()
+    expect(all.closest('th')).toHaveAttribute('title', 'Load all rows to select them all')
+    await view.rerender({ partial: false })
+    expect(all).toBeEnabled()
+  })
   it('goes back to the columns it began with', async () => {
     render(DataTable<Row>, { ...props, choose: true, hidden: [], hiddenFirst: ['pages'] })
     await userEvent.click(screen.getByRole('button', { name: 'Columns' }))
     await userEvent.click(screen.getByRole('menuitem', { name: 'Reset' }))
     expect(screen.queryByRole('columnheader', { name: 'Pages' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Sideways', () => {
+  function scroller(view: number, content: number) {
+    const element = document.createElement('div')
+    element.id = 'scroller'
+    Object.defineProperties(element, { clientWidth: { value: view }, scrollWidth: { value: content } })
+    document.body.append(element)
+    return element
+  }
+  afterEach(() => document.getElementById('scroller')?.remove())
+
+  it('is only there for something too wide', () => {
+    scroller(1000, 1000)
+    render(Sideways, { controls: 'scroller' })
+    expect(screen.queryByRole('scrollbar')).not.toBeInTheDocument()
+  })
+  it('follows what it scrolls, and scrolls it with the keyboard', async () => {
+    const element = scroller(500, 1500)
+    render(Sideways, { controls: 'scroller' })
+    const thumb = await screen.findByRole('scrollbar', { name: 'Scroll the table sideways' })
+    element.scrollLeft = 500
+    element.dispatchEvent(new Event('scroll'))
+    await waitFor(() => expect(thumb).toHaveAttribute('aria-valuenow', '50'))
+    thumb.focus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(element.scrollLeft).toBe(580)
+    await userEvent.keyboard('{End}')
+    expect(element.scrollLeft).toBe(1000)
   })
 })
 
@@ -488,7 +546,28 @@ it('FileDrop refuses what it can’t take, with the reason', async () => {
   expect(screen.getByRole('alert')).toHaveTextContent(/c\.txt is not a type.*d\.epub is larger/)
 })
 
+it('SearchInput searches for the same text again after something else emptied it', async () => {
+  const onsearch = vi.fn()
+  const view = render(SearchInput, { value: '', onsearch, wait: 1 })
+  await userEvent.type(screen.getByRole('searchbox'), 'dune{Enter}')
+  expect(onsearch).toHaveBeenCalledWith('dune')
+  await view.rerender({ value: '' })
+  onsearch.mockClear()
+  await userEvent.type(screen.getByRole('searchbox'), 'dune{Enter}')
+  expect(onsearch).toHaveBeenCalledWith('dune')
+})
+
 describe('SearchPalette', () => {
+  it('opens the first hit when Enter comes before it', async () => {
+    const run = vi.fn()
+    render(SearchPalette, { open: true, wait: 20, search: (what: string) => (what === 'dune' ? [{ label: 'Dune', run }] : []) })
+    await userEvent.type(screen.getByRole('combobox', { name: 'Search' }), 'dune{Enter}')
+    await waitFor(() => expect(run).toHaveBeenCalledOnce())
+  })
+  it('has a picture beside a hit', async () => {
+    render(SearchPalette, { open: true, search: () => [{ label: 'Dune', icon: 'search' as const }], picture: html('<i>Cover</i>') })
+    expect(await screen.findByRole('option', { name: 'Cover Dune' })).toBeInTheDocument()
+  })
   it('follows the chosen hit and forgets an older answer', async () => {
     const run = vi.fn()
     const search = vi.fn((what: string) => new Promise<{ label: string; run: () => void }[]>((done) => setTimeout(() => done([{ label: 'First', run: vi.fn() }, { label: `Hit ${what}`, run }]), what === 'd' ? 60 : 1)))
@@ -608,12 +687,12 @@ describe('FolderPicker', () => {
 })
 
 describe('AppShell', () => {
-  it('names its groups of pages, and has what is under them in the menu too', async () => {
-    render(AppShell, { brand: text, groups: [{ items: [{ href: '/', label: 'Home' }] }, { label: 'Manage', items: [{ href: '/users', label: 'Users' }] }], path: '/users', foot: html('<span>Version 1.2</span>'), children: text })
+  it('names its groups of pages, and has the version in the menu too', async () => {
+    render(AppShell, { brand: text, groups: [{ items: [{ href: '/', label: 'Home' }] }, { label: 'Manage', items: [{ href: '/users', label: 'Users' }] }], path: '/users', version: 'v1.2.0', children: text })
     expect(within(screen.getByRole('group', { name: 'Manage' })).getByRole('link')).toHaveTextContent('Users')
     expect(screen.getAllByRole('group')).toHaveLength(1)
     await userEvent.click(screen.getByRole('button', { name: 'Menu' }))
-    expect(screen.getByRole('dialog')).toHaveTextContent('Version 1.2')
+    expect(screen.getByRole('dialog')).toHaveTextContent('Version 1.2.0')
   })
 })
 

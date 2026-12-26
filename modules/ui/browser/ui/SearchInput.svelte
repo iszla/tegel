@@ -18,8 +18,11 @@
 
   let timer: ReturnType<typeof setTimeout> | undefined
   let last = value
+  // Something else changed the text: that isn't searched for, but what is typed after it is.
+  $effect(() => { const now = value; if (!timer) last = now })
   function tell() {
     clearTimeout(timer)
+    timer = undefined
     if (value === last) return
     last = value
     onsearch?.(value)

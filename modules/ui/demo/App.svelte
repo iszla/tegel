@@ -4,8 +4,8 @@
   import Choice from '../browser/ui/Choice.svelte'
   import Confirm from '../browser/ui/Confirm.svelte'
   import Field from '../browser/ui/Field.svelte'
-  import Icon from '../browser/ui/Icon.svelte'
   import PageHead from '../browser/ui/PageHead.svelte'
+  import SearchButton from '../browser/ui/SearchButton.svelte'
   import SearchPalette from '../browser/ui/SearchPalette.svelte'
   import Select from '../browser/ui/Select.svelte'
   import Textarea from '../browser/ui/Textarea.svelte'
@@ -44,7 +44,7 @@
 <AppShell path={page.href} groups={[{ label: 'Components', items: pages.map((p) => ({ ...p, count: undefined })) }]}>
   {#snippet brand()}tegel ui{/snippet}
   {#snippet search()}
-    <button type="button" class="ui-input find" onclick={() => { searching = true }}><Icon name="search" />Find a component <span class="ui-kbd">Ctrl K</span></button>
+    <SearchButton label="Find a component" onclick={() => { searching = true }} />
   {/snippet}
 
   <div class="page">
@@ -76,9 +76,6 @@
 <Toaster />
 
 <style>
-  /* Opens the palette, but looks like the field it is. */
-  .find { display: flex; align-items: center; gap: 0.6em; color: var(--muted); text-align: start; cursor: pointer; }
-  .find .ui-kbd { margin-inline-start: auto; }
   .page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
   .look { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
   .theme { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 600; }

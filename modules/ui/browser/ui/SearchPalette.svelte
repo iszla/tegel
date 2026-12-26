@@ -1,7 +1,7 @@
 <!--
 @component
 Searches everything, over the page. `search` finds the hits, which are shown
-under their `group`s in the order they come. Open it with a shortcut: see shortcuts.ts.
+under their `group`s in the order they come. `picture` is for more than an icon beside a hit. Open it with a shortcut: see shortcuts.ts.
 -->
 <script lang="ts" module>
   import type { Component } from 'svelte'
@@ -18,23 +18,28 @@ under their `group`s in the order they come. Open it with a shortcut: see shortc
   }
 </script>
 
-<script lang="ts">
+<script lang="ts" generics="H extends Hit">
+  import { tick, type Snippet } from 'svelte'
   import Icon from './Icon.svelte'
   import { modal } from './modal'
   import { language } from './words.svelte'
 
-  let { open = $bindable(false), search, label, wait = 150 }: {
+  let { open = $bindable(false), search, label, picture, wait = 150 }: {
     open?: boolean
-    search: (text: string) => Hit[] | Promise<Hit[]>
+    search: (text: string) => H[] | Promise<H[]>
     label?: string
+    /** What is beside a hit, instead of its `icon`. */
+    picture?: Snippet<[H]>
     wait?: number
   } = $props()
 
   const id = $props.id()
   let text = $state('')
-  let hits = $state.raw<Hit[]>([])
+  let hits = $state.raw<H[]>([])
   let active = $state(0)
   let status = $state<'busy' | 'failed'>()
+  /** Enter came before the hits: the first is opened when they do. */
+  let eager = false
 
   // Asks again for each text, and forgets the answer to an older one.
   $effect(() => {
@@ -42,10 +47,11 @@ under their `group`s in the order they come. Open it with a shortcut: see shortc
     const what = text.trim()
     let current = true
     status = 'busy'
+    eager = false
     const timer = setTimeout(async () => {
       try {
         const found = await search(what)
-        if (current) { hits = found; active = 0; status = undefined }
+        if (current) { hits = found; active = 0; status = undefined; if (eager) void tick().then(follow) }
       } catch {
         if (current) { hits = []; status = 'failed' }
       }
@@ -53,7 +59,10 @@ under their `group`s in the order they come. Open it with a shortcut: see shortc
     return () => { current = false; clearTimeout(timer) }
   })
 
-  function pick(hit: Hit) {
+  // As a click, so that a link is followed like any other.
+  const follow = () => document.getElementById(`${id}-${active}`)?.click()
+
+  function pick(hit: H) {
     open = false
     hit.run?.()
   }
@@ -66,8 +75,8 @@ under their `group`s in the order they come. Open it with a shortcut: see shortc
       document.getElementById(`${id}-${active}`)?.scrollIntoView({ block: 'nearest' })
     } else if (event.key === 'Enter') {
       event.preventDefault()
-      // As a click, so that a link is followed like any other.
-      if (status !== 'busy') document.getElementById(`${id}-${active}`)?.click()
+      if (status === 'busy') eager = true
+      else follow()
     }
   }
 </script>
@@ -88,9 +97,8 @@ under their `group`s in the order they come. Open it with a shortcut: see shortc
             {#if hit.group && hit.group !== hits[i - 1]?.group}<div class="ui-list-head" role="presentation">{hit.group}</div>{/if}
             <svelte:element this={hit.href === undefined ? 'div' : 'a'} href={hit.href} id="{id}-{i}" role="option" tabindex="-1" aria-selected={i === active} data-active={i === active} class="ui-item"
               onclick={() => setTimeout(() => pick(hit))} onpointermove={() => { active = i }}>
-              {#if typeof hit.icon === 'string'}<Icon name={hit.icon} />{:else if hit.icon}<hit.icon class="ui-icon" aria-hidden="true" />{/if}
-              <span class="ui-item-text">{hit.label}</span>
-              {#if hit.hint}<span class="ui-item-hint">{hit.hint}</span>{/if}
+              {#if picture}{@render picture(hit)}{:else if typeof hit.icon === 'string'}<Icon name={hit.icon} />{:else if hit.icon}<hit.icon class="ui-icon" aria-hidden="true" />{/if}
+              <span class="ui-palette-hit"><span>{hit.label}</span>{#if hit.hint}<span class="ui-item-hint">{hit.hint}</span>{/if}</span>
             </svelte:element>
           {/each}
         </div>

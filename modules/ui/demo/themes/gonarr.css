@@ -1,27 +1,28 @@
-/* gonarr and krymp: always dark, amber, and tighter. */
-:root, :root[data-theme] {
-  color-scheme: dark;
-  --bg: #111418;
-  --surface: #191d23;
-  --surface-2: #20252d;
-  --surface-3: #2b313b;
-  --line: #2b313b;
-  --line-strong: #6b7482;
-  --ink: #e4e7ec;
-  --ink-2: #c3c8d1;
-  --muted: #9aa3b1;
-  --icon: #8b94a3;
+/* gonarr and krymp: amber, and tighter. */
+:root {
+  --bg: light-dark(#f5f6f8, #111418);
+  --surface: light-dark(#ffffff, #191d23);
+  --surface-2: light-dark(#eef0f3, #20252d);
+  --surface-3: light-dark(#e3e6eb, #2b313b);
+  --line: light-dark(#dde1e7, #2b313b);
+  --line-strong: light-dark(#838b98, #6b7482);
+  --ink: light-dark(#16191e, #e4e7ec);
+  --ink-2: light-dark(#3c434e, #c3c8d1);
+  --muted: light-dark(#59616d, #9aa3b1);
+  --icon: light-dark(#68707d, #8b94a3);
   --accent: #e0a526;
+  /* Amber is too pale for text on white, and brown when it is only made darker: so it is more orange. */
+  --accent-text: light-dark(#ad5000, color-mix(in oklab, var(--accent) 82%, var(--ink)));
   --accent-ink: #1a1404;
-  --ok: #4caf7d;
-  --warn: #e0a526;
-  --bad: #ee6a6a;
-  --info: #6aa5ee;
-  --font: "Familjen Grotesk Variable", "Familjen Grotesk", system-ui, sans-serif;
+  --ok: light-dark(#18703e, #4caf7d);
+  --warn: light-dark(#ad5000, #e0a526);
+  --bad: light-dark(#c8322b, #ee6a6a);
+  --info: light-dark(#1b64a2, #6aa5ee);
+  --font: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --weight-heading: 600;
-  --text: 0.9375rem;
-  --radius-sm: 3px;
-  --radius: 4px;
+  --text: 0.875rem;
+  --radius-sm: 4px;
+  --radius: 6px;
   --radius-lg: 6px;
-  --density: 0.85;
+  --density: 0.9;
 }

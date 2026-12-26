@@ -10,7 +10,7 @@ npm ci
 npm run dev      # http://localhost:5180
 ```
 
-It shows every component with its code, in light and dark, English and Swedish, and with themes like those of aklat, gonarr, timerep and card-collector. "Edit theme.css" changes the look while you type.
+It shows every component with its code, in light and dark, English and Swedish, and with themes like those of aklat, gonarr, grind, timerep and card-collector. "Edit theme.css" changes the look while you type.
 
 ## In a service
 
@@ -60,9 +60,9 @@ Beside the pages, once:
 | Overlays | `Dialog`, `FormDialog`, `FolderPicker`, `Confirm`, `Popover`, `Tooltip`, `Toaster` |
 | Messages | `Notice`, `Failure`, `Empty`, `Skeleton`, `ProgressBar` |
 | Content | `PageHead`, `Section`, `Card`, `Tabs`, `Tag`, `Avatar`, `Stat`, `PeriodNav`, `Icon` |
-| Tables and lists | `Table`, `DataTable`, `BulkBar`, `Pager`, `SortableList` |
+| Tables and lists | `Table`, `DataTable` (`wide` for many columns), `Sideways`, `BulkBar`, `Pager`, `SortableList` |
 | Charts | `ColumnChart`, `BarList`, `SplitBar`, `Legend` |
-| Frame | `AppShell`, `UserMenu`, `SearchPalette`, `SignIn` |
+| Frame | `AppShell`, `UserMenu`, `SearchPalette` with `SearchButton`, `SignIn` |
 
 | File | What it has |
 |---|---|

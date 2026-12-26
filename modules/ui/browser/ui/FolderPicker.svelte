@@ -61,7 +61,7 @@ folders in it, or null for none as Go's empty lists may be.
   <!-- Enter would send a form that this stands in. -->
   <SearchInput bind:element={search} bind:value={filter} autofocus label={language.t.filterFolders} placeholder={language.t.filterFolders} onkeydown={(event) => { if (event.key === 'Enter') event.preventDefault() }} />
   <Failure text={listing.error} />
-  <ul class="ui-folder-list">
+  <ul class="ui-dialog-list ui-folder-list">
     {#each shown as path (path)}<li><Button variant="ghost" onclick={() => go(path)}>{last(path)}</Button></li>{/each}
     {#if all && !shown.length}<li class="ui-muted">{filter ? language.t.noFolderLike(filter) : language.t.noFolders}</li>{/if}
   </ul>

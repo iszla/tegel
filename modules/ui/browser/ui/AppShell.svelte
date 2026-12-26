@@ -13,7 +13,7 @@ The frame around every page: the service's name, its pages at the side or, with
   import Nav from './Nav.svelte'
   import { language } from './words.svelte'
 
-  let { brand, home = '/', groups, path, nav = 'side', search, tools, foot, children }: {
+  let { brand, home = '/', groups, path, nav = 'side', search, tools, version, children }: {
     brand: Snippet
     home?: string
     groups: NavGroup[]
@@ -22,8 +22,8 @@ The frame around every page: the service's name, its pages at the side or, with
     /** Such as a `SearchInput`. */
     search?: Snippet
     tools?: Snippet
-    /** Below the pages at the side and in the menu, such as the version. */
-    foot?: Snippet
+    /** The version of the service: at the bottom of the side, and of the menu on a phone. */
+    version?: string
     children: Snippet
   } = $props()
 
@@ -35,7 +35,7 @@ The frame around every page: the service's name, its pages at the side or, with
   $effect(() => { void path; drawer = false })
 </script>
 
-{#snippet below()}{#if foot}<footer class="ui-shell-foot">{@render foot()}</footer>{/if}{/snippet}
+{#snippet below()}{#if version}<footer class="ui-shell-foot">{language.t.version(version.replace(/^v(?=\d)/, ''))}</footer>{/if}{/snippet}
 {#snippet name()}<a class="ui-shell-brand" href={home}>{@render brand()}</a>{/snippet}
 
 <button type="button" class="ui-button ui-skip" onclick={() => { main.focus(); main.scrollIntoView() }}>{language.t.skip}</button>
