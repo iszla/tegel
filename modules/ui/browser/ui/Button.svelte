@@ -1,7 +1,8 @@
 <!--
 @component
 A button, or a link that looks like one with `href`. `square` is for an icon
-alone and needs an `aria-label`. While `busy` it can't be pressed, but keeps the focus.
+alone and needs an `aria-label`. One that turns something on and off says
+which with `aria-pressed`. While `busy` it can't be pressed, but keeps the focus.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte'

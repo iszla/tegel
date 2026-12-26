@@ -4,11 +4,12 @@
   import Field from './Field.svelte'
   import Icon from './Icon.svelte'
   import Input from './Input.svelte'
+  import Textarea from './Textarea.svelte'
   import { language } from './words.svelte'
 
-  let { label, value, help }: { label: string; value: string; help?: string } = $props()
+  let { label, value, help, rows = 1 }: { label: string; value: string; help?: string; /** For a long one, such as a command. */ rows?: number } = $props()
 
-  let element = $state<HTMLInputElement>()
+  let element = $state<HTMLInputElement | HTMLTextAreaElement>()
   let result = $state<'copied' | 'failed'>()
   let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -27,8 +28,9 @@
 </script>
 
 <Field {label} {help} error={result === 'failed' ? language.t.copyFailed : undefined}>
-  <div class="ui-row" style:flex-wrap="nowrap">
-    <Input bind:element {value} readonly onfocus={() => element?.select()} />
+  <div class="ui-row" style:flex-wrap="nowrap" style:align-items={rows > 1 ? 'flex-start' : undefined}>
+    {#if rows > 1}<Textarea {rows} {value} readonly class="ui-copy-long" onfocus={(event) => { element = event.currentTarget; element.select() }} />
+    {:else}<Input bind:element={() => element as HTMLInputElement, (next) => { element = next }} {value} readonly onfocus={() => element?.select()} />{/if}
     <Button onclick={copy}><Icon name={result === 'copied' ? 'check' : 'copy'} />{result === 'copied' ? language.t.copied : language.t.copy}</Button>
   </div>
 </Field>

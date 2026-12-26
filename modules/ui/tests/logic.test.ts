@@ -65,6 +65,9 @@ it('finds the page an address is under', () => {
   expect(currentItem(groups, '/books/5')).toBe(books)
   expect(currentItem(groups, '/books/new')).toBe(one)
   expect(currentItem(groups, '/bookshelf')).toBeUndefined()
+  const first = { href: '/app', label: '', exact: true }
+  expect(currentItem([{ items: [first] }], '/app')).toBe(first)
+  expect(currentItem([{ items: [first] }], '/app/week')).toBeUndefined()
 })
 
 describe('shortcuts', () => {
@@ -98,6 +101,12 @@ describe('shortcuts', () => {
     document.body.innerHTML = '<dialog open></dialog>'
     press(listener, '/')
     expect(run).toHaveBeenCalledOnce()
+    document.body.innerHTML = '<dialog open class="ui-panel"></dialog>'
+    press(listener, '/')
+    expect(run).toHaveBeenCalledTimes(2)
+    document.body.innerHTML = '<input type="checkbox">'
+    press(listener, '/', {}, document.querySelector('input')!)
+    expect(run).toHaveBeenCalledTimes(3)
   })
 })
 

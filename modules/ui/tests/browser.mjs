@@ -379,6 +379,7 @@ await Promise.all([
     const page = await open('/tables')
     const table = page.getByRole('table', { name: 'Books' })
     const boxes = table.getByRole('checkbox')
+    await table.scrollIntoViewIfNeeded()
     const [head, row] = [await boxes.nth(0).boundingBox(), await boxes.nth(1).boundingBox()]
     assert.deepEqual([head.x, head.width], [row.x, row.width], 'under each other')
     const left = (cell) => cell.evaluate((td) => { const r = document.createRange(); r.selectNodeContents(td); return r.getBoundingClientRect().left })
@@ -449,6 +450,34 @@ await Promise.all([
     await page.mouse.move(from.x + 8, to.y + to.height / 2 + 6, { steps: 10 })
     await page.mouse.up()
     assert.match(await rows.nth(2).innerText(), /Wizard/)
+  }),
+  test('cards of a board', async () => {
+    const page = await open('/tables')
+    const card = page.getByRole('link', { name: 'Emma Jane Austen' })
+    await card.scrollIntoViewIfNeeded()
+    await card.dragTo(page.getByRole('list', { name: /^Read / }), { targetPosition: { x: 40, y: 40 } })
+    assert.equal(await page.getByRole('list', { name: /^Read / }).getByRole('link').count(), 1)
+    await page.getByRole('link', { name: 'Persuasion Jane Austen' }).dragTo(page.getByText('Give away'))
+    await page.getByText('Persuasion was given away').waitFor()
+    await page.getByText('By author').click()
+    await page.getByRole('button', { name: /^Bram Stoker/ }).click()
+    assert.equal(await page.getByRole('link', { name: /Dracula/ }).count(), 0)
+  }),
+  test('a panel beside the page, and over it on a phone', async () => {
+    for (const width of [1280, 360]) {
+      const page = await open('/overlays', { width, touch: width < 500 })
+      await page.getByRole('button', { name: 'Emma' }).click()
+      const panel = page.getByRole('dialog', { name: 'Emma' })
+      await check(page, `panel ${width}`)
+      assert.equal(await panel.evaluate((dialog) => dialog.matches(':modal')), width < 500, `${width}: over the page`)
+      if (width > 500) {
+        await page.getByRole('button', { name: 'Dracula' }).click()
+        await page.getByRole('dialog', { name: 'Dracula' }).getByText('Bram Stoker').waitFor()
+      }
+      await page.getByRole('dialog').focus()
+      await page.keyboard.press('Escape')
+      assert.equal(await page.getByRole('dialog').count(), 0)
+    }
   }),
   test('drawer of the frame on a phone', async () => {
     const page = await open('/forms', { width: 360, height: 700, touch: true })

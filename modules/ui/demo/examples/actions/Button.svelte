@@ -3,6 +3,7 @@
   import Icon from '../../../browser/ui/Icon.svelte'
 
   let busy = $state(false)
+  let bold = $state(true)
   function work() {
     busy = true
     setTimeout(() => { busy = false }, 2000)
@@ -24,6 +25,7 @@
     <Button><Icon name="plus" />With an icon</Button>
     <Button square aria-label="Add"><Icon name="plus" /></Button>
     <Button small square variant="ghost" aria-label="Close"><Icon name="x" /></Button>
+    <Button aria-pressed={bold} onclick={() => { bold = !bold }}>Bold</Button>
     <Button variant="primary" {busy} onclick={work}>Press me</Button>
   </div>
 </div>

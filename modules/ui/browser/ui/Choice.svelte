@@ -2,9 +2,13 @@
 <script lang="ts" generics="T extends string | number">
   import Icon, { type IconName } from './Icon.svelte'
 
-  let { label, value = $bindable(), options, disabled = false, onchange }: {
-    /** Not shown: what is chosen. */
+  let { label, caption = false, help, value = $bindable(), options, disabled = false, onchange }: {
+    /** What is chosen. */
     label: string
+    /** Shows the label above it, as a `Field` does. */
+    caption?: boolean
+    /** Under it, with a caption. */
+    help?: string
     value?: T
     options: { value: T; label: string; icon?: IconName; disabled?: boolean }[]
     disabled?: boolean
@@ -14,7 +18,8 @@
   const id = $props.id()
 </script>
 
-<div class="ui-choice" role="radiogroup" aria-label={label}>
+{#snippet choice()}
+<div class="ui-choice" role="radiogroup" aria-label={label} aria-describedby={caption && help ? `${id}-help` : undefined}>
   {#each options as option (option.value)}
     <label>
       <input type="radio" name={id} value={option.value} bind:group={value} disabled={disabled || option.disabled} onchange={() => onchange?.(option.value)} />
@@ -22,3 +27,12 @@
     </label>
   {/each}
 </div>
+{/snippet}
+
+{#if caption}
+  <div class="ui-field">
+    <span class="ui-field-label" aria-hidden="true">{label}</span>
+    <div>{@render choice()}</div>
+    {#if help}<p class="ui-field-help" id="{id}-help">{help}</p>{/if}
+  </div>
+{:else}{@render choice()}{/if}

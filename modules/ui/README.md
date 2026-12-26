@@ -51,18 +51,20 @@ Beside the pages, once:
 <Confirm />
 ```
 
+A few classes are for the service's own markup: `ui-stack` for the parts of a page, `ui-row` for things on a line, `ui-fields` for short fields beside each other, `ui-stats` around several `Stat`, and `ui-prose` around text that was written with headings and lists, such as rendered Markdown.
+
 ## What there is
 
 | Group | Components |
 |---|---|
 | Actions | `Button`, `Menu` with `MenuItem`, `CopyField` |
 | Forms | `Field`, `Input`, `NumberInput`, `DateInput`, `Textarea`, `Select`, `Combobox`, `Checkbox`, `CheckboxGroup`, `Radio`, `Switch`, `Choice`, `ThemeChoice`, `SearchInput`, `FileDrop`, `SaveBar` |
-| Overlays | `Dialog`, `FormDialog`, `FolderPicker`, `Confirm`, `Popover`, `Tooltip`, `Toaster` |
+| Overlays | `Dialog`, `FormDialog`, `Panel`, `FolderPicker`, `Confirm`, `Popover`, `Tooltip`, `Toaster` |
 | Messages | `Notice`, `Failure`, `Empty`, `Skeleton`, `ProgressBar` |
-| Content | `PageHead`, `Section`, `Card`, `Tabs`, `Tag`, `Avatar`, `Stat`, `PeriodNav`, `Icon` |
-| Tables and lists | `Table`, `DataTable` (`wide` for many columns), `Sideways`, `BulkBar`, `Pager`, `SortableList` |
+| Content | `PageHead`, `Section`, `Card`, `Tabs`, `Aside`, `Details`, `Facts` with `Fact`, `Timeline` with `TimelineItem`, `Tag`, `Avatar`, `Stat`, `PeriodNav`, `Icon` |
+| Tables and lists | `List` with `ListItem`, `Table`, `DataTable` (`wide` for many columns), `Sideways`, `BulkBar`, `Pager`, `SortableList`, `Board` |
 | Charts | `ColumnChart`, `BarList`, `SplitBar`, `Legend` |
-| Frame | `AppShell`, `Pages`, `UserMenu`, `SearchPalette` with `SearchButton`, `SignIn` |
+| Frame | `AppShell`, `SubNav`, `Pages`, `UserMenu`, `Inbox`, `SearchPalette` with `SearchButton`, `SignIn` |
 
 | File | What it has |
 |---|---|
