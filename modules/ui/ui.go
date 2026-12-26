@@ -13,5 +13,5 @@ import _ "embed"
 // variables in a service's theme.css, which is to come after it. Its classes
 // work on plain HTML, such as pages rendered with modules/ssr.
 //
-//go:embed browser/tegel.css
+//go:embed browser/ui/tegel.css
 var CSS string

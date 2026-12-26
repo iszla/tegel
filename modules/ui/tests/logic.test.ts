@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ticks } from '../browser/chart'
-import { currentItem } from '../browser/nav'
-import { parseNumber } from '../browser/number'
-import { theme } from '../browser/page.svelte'
-import { endOf, move, startOf, today, weekOf } from '../browser/period'
-import { resolvePlace } from '../browser/popup'
-import { shortcuts } from '../browser/shortcuts'
-import { toast } from '../browser/toast.svelte'
-import { language } from '../browser/words.svelte'
+import { ticks } from '../browser/ui/chart'
+import { currentItem } from '../browser/ui/nav'
+import { parseNumber } from '../browser/ui/number'
+import { theme } from '../browser/ui/page.svelte'
+import { endOf, move, startOf, today, weekOf } from '../browser/ui/period'
+import { resolvePlace } from '../browser/ui/popup'
+import { shortcuts } from '../browser/ui/shortcuts'
+import { toast } from '../browser/ui/toast.svelte'
+import { language } from '../browser/ui/words.svelte'
 
 describe('parseNumber', () => {
   it.each([

@@ -7,5 +7,5 @@
 
 <div role="status" class="ui-skeleton">
   <b class="ui-hidden">{label ?? language.t.loading}</b>
-  {#each { length: height ? 1 : lines } as _, i (i)}<span style:height></span>{/each}
+  {#each { length: height ? 1 : lines }}<span style:height></span>{/each}
 </div>

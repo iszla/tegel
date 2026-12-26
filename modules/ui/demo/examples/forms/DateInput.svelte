@@ -1,6 +1,6 @@
 <script lang="ts">
-  import DateInput from '../../../browser/DateInput.svelte'
-  import Field from '../../../browser/Field.svelte'
+  import DateInput from '../../../browser/ui/DateInput.svelte'
+  import Field from '../../../browser/ui/Field.svelte'
 
   let day = $state('2026-12-26')
   let time = $state('14:30')

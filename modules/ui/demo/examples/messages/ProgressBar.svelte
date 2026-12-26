@@ -1,6 +1,6 @@
 <script lang="ts">
-  import Button from '../../../browser/Button.svelte'
-  import ProgressBar from '../../../browser/ProgressBar.svelte'
+  import Button from '../../../browser/ui/Button.svelte'
+  import ProgressBar from '../../../browser/ui/ProgressBar.svelte'
 
   let at = $state(0.4)
 </script>

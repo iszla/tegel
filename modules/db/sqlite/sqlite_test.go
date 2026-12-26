@@ -215,7 +215,7 @@ func TestCheckTables(t *testing.T) {
 		"audit:",
 		"tegel_audit lacks columns actor, tenant_id",
 		"table tegel_audit_other is missing",
-		"tegel migrations",
+		"tegel migrations audit",
 	} {
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("missing %q in %v", want, err)

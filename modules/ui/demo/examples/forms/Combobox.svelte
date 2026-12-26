@@ -1,6 +1,6 @@
 <script lang="ts">
-  import Combobox from '../../../browser/Combobox.svelte'
-  import Field from '../../../browser/Field.svelte'
+  import Combobox from '../../../browser/ui/Combobox.svelte'
+  import Field from '../../../browser/ui/Field.svelte'
 
   let author = $state('3')
   let genre = $state('')

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import Button from '../../../browser/Button.svelte'
-  import Section from '../../../browser/Section.svelte'
+  import Button from '../../../browser/ui/Button.svelte'
+  import Section from '../../../browser/ui/Section.svelte'
 </script>
 
 <Section title="Devices" sub="Those that are signed in as you." level={3}>

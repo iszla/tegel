@@ -1,9 +1,9 @@
 <script lang="ts">
-  import AppShell from '../browser/AppShell.svelte'
-  import Avatar from '../browser/Avatar.svelte'
-  import Card from '../browser/Card.svelte'
-  import PageHead from '../browser/PageHead.svelte'
-  import SearchInput from '../browser/SearchInput.svelte'
+  import AppShell from '../browser/ui/AppShell.svelte'
+  import Avatar from '../browser/ui/Avatar.svelte'
+  import Card from '../browser/ui/Card.svelte'
+  import PageHead from '../browser/ui/PageHead.svelte'
+  import SearchInput from '../browser/ui/SearchInput.svelte'
 
   const nav = new URLSearchParams(location.search).get('nav') === 'side' ? 'side' : 'top'
   let text = $state('')

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import Switch from '../../../browser/Switch.svelte'
-  import { toast } from '../../../browser/toast.svelte'
+  import Switch from '../../../browser/ui/Switch.svelte'
+  import { toast } from '../../../browser/ui/toast.svelte'
 
   let on = $state(true)
   let allowed = $state(false)

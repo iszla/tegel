@@ -1,7 +1,7 @@
 <script lang="ts">
-  import Button from '../../../browser/Button.svelte'
-  import Icon from '../../../browser/Icon.svelte'
-  import Tooltip from '../../../browser/Tooltip.svelte'
+  import Button from '../../../browser/ui/Button.svelte'
+  import Icon from '../../../browser/ui/Icon.svelte'
+  import Tooltip from '../../../browser/ui/Tooltip.svelte'
 </script>
 
 <div class="ui-row">

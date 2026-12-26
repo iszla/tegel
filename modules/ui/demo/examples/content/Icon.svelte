@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Icon from '../../../browser/Icon.svelte'
+  import Icon from '../../../browser/ui/Icon.svelte'
 
   const names = ['x', 'check', 'plus', 'down', 'up', 'left', 'right', 'arrow-up', 'arrow-down', 'search', 'copy', 'menu', 'more', 'sort', 'columns', 'grip', 'info', 'ok', 'warn', 'bad', 'upload', 'sun', 'moon', 'system', 'sign-out', 'empty', 'spinner'] as const
 </script>

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import Field from '../../../browser/Field.svelte'
-  import Select from '../../../browser/Select.svelte'
+  import Field from '../../../browser/ui/Field.svelte'
+  import Select from '../../../browser/ui/Select.svelte'
 
   let format = $state('epub')
 </script>

@@ -1,12 +1,12 @@
 <script lang="ts">
-  import Button from '../../../browser/Button.svelte'
-  import Combobox from '../../../browser/Combobox.svelte'
-  import Dialog from '../../../browser/Dialog.svelte'
-  import Field from '../../../browser/Field.svelte'
-  import Input from '../../../browser/Input.svelte'
-  import Menu from '../../../browser/Menu.svelte'
-  import MenuItem from '../../../browser/MenuItem.svelte'
-  import { confirm } from '../../../browser/confirm.svelte'
+  import Button from '../../../browser/ui/Button.svelte'
+  import Combobox from '../../../browser/ui/Combobox.svelte'
+  import Dialog from '../../../browser/ui/Dialog.svelte'
+  import Field from '../../../browser/ui/Field.svelte'
+  import Input from '../../../browser/ui/Input.svelte'
+  import Menu from '../../../browser/ui/Menu.svelte'
+  import MenuItem from '../../../browser/ui/MenuItem.svelte'
+  import { confirm } from '../../../browser/ui/confirm.svelte'
 
   let open = $state(false)
   let inner = $state(false)
@@ -33,7 +33,7 @@
 </Dialog>
 
 <Dialog bind:open={large} title="Terms" size="lg">
-  {#each { length: 25 } as _, i (i)}<p>{i + 1}. The heading and the buttons stay in view while this scrolls.</p>{/each}
+  {#each { length: 25 }, i}<p>{i + 1}. The heading and the buttons stay in view while this scrolls.</p>{/each}
   {#snippet foot(close)}<Button onclick={close}>Close</Button>{/snippet}
 </Dialog>
 

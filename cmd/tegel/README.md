@@ -33,17 +33,21 @@ tegel sync --dir shop          # copy the modules' new migrations and update the
 - Modules with a `replace`, or newer than the release, stay as they are.
 - If the new versions can't be resolved, `go.mod` and `go.sum` are put back.
 - If the code no longer compiles, the upgrade stays and the errors are shown. The [changelog](../../CHANGELOG.md) says what to change.
-- A module whose migrations the service had none of before gets none now: the service builds with it but doesn't use its tables. `tegel sync` copies them.
+- A module whose migrations the service had none of before gets none now: the service builds with it but doesn't use its tables. If it does, name the module: `tegel migrations audit`.
 
 ## Module migrations
 
-Modules never create tables. Each one with tables ships its SQL as `migrations/V<n>__<module>_<what>.sql`, and `tegel new`, `tegel add kit` and `tegel sync` copy the ones your service doesn't have yet into its `migrations/`, numbered after your own. Every table is then in your migration history and in git, where you can review it. The modules that count are the ones whose packages the service builds (`go list -deps`), at the versions in its `go.mod`. A service without `migrate` gets none, since nothing would apply them. A copied file is recognised by its name after the version (`V7__audit_init.sql` is audit's `V1__audit_init.sql`), so running `tegel sync` again after an upgrade copies only new ones. A module whose tables or columns are missing refuses to start and says so.
+Modules never create tables. Each one with tables ships its SQL as `migrations/V<n>__<module>_<what>.sql`, and the CLI copies the ones your service doesn't have yet into its `migrations/`, numbered after your own. Every table is then in your migration history and in git, where you can review it. The modules that count are the ones whose packages the service builds (`go list -deps`), at the versions in its `go.mod`. `tegel new` and `tegel add kit` copy for all of them. `tegel sync` copies only for modules the service has some migrations of, and names the others: a service can build with a module without using its tables, because another module imports it. A service without `migrate` gets none, since nothing would apply them. A copied file is recognised by its name after the version (`V7__audit_init.sql` is audit's `V1__audit_init.sql`), so running `tegel sync` again after an upgrade copies only new ones. A module whose tables or columns are missing refuses to start and says so.
 
-`tegel migrations` does this part of `tegel sync` alone.
+`tegel migrations` does this part of `tegel sync` alone. After you add a module yourself, name it to get its first ones: `tegel migrations audit auth/oidc`.
 
 ## Browser files
 
 `sse` and `live` come with JavaScript for the browser. In a service with a frontend build (`web/package.json`) the same commands copy it to `web/src/tegel/`: `import { live } from "./tegel/live.js"`. The files belong to tegel and change with its versions, so `tegel sync` replaces old ones. Their first line has the version and a hash. A file you have edited is left alone, with a message. Services without a build serve the files from the modules instead; see the modules' READMEs.
+
+`ui` comes with Svelte components, which go to `web/src/tegel/ui/` in the same way when `web/package.json` has `svelte`. The first time, `web/src/theme.css` is written too, if there is none; tegel never changes it after that.
+
+A file that its module no longer has is removed. If you have edited it, it stays, with a message.
 
 `ACCESSIBLE=1` switches the prompts to plain line-based input for screen readers.
 

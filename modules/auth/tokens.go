@@ -71,7 +71,7 @@ func (t *Tokens) q(query string) string {
 }
 
 func (t *Tokens) init(ctx context.Context) error {
-	return t.db.CheckTables(ctx, "auth tokens", map[string][]string{
+	return t.db.CheckTables(ctx, "auth", map[string][]string{
 		"tegel_api_tokens": {"id", "hash", "subject", "label", "principal", "created_ms", "expires_ms", "last_used_ms", "tenant_id"},
 	})
 }

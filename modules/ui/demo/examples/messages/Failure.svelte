@@ -1,7 +1,7 @@
 <script lang="ts">
-  import Failure from '../../../browser/Failure.svelte'
-  import Skeleton from '../../../browser/Skeleton.svelte'
-  import { Load } from '../../../browser/load.svelte'
+  import Failure from '../../../browser/ui/Failure.svelte'
+  import Skeleton from '../../../browser/ui/Skeleton.svelte'
+  import { Load } from '../../../browser/ui/load.svelte'
 
   let tries = 0
   const load = new Load(async () => {

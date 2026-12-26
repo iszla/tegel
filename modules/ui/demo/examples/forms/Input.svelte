@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Input from '../../../browser/Input.svelte'
+  import Input from '../../../browser/ui/Input.svelte'
 
   let site = $state('example.org')
 </script>

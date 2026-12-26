@@ -22,11 +22,11 @@ export const pages = [
 
 const components = import.meta.glob<Component>('./examples/*/*.svelte', { import: 'default', eager: true })
 const codes = import.meta.glob<string>('./examples/*/*.svelte', { query: '?raw', import: 'default', eager: true })
-const sources = import.meta.glob<string>('../browser/*.svelte', { query: '?raw', import: 'default', eager: true })
+const sources = import.meta.glob<string>('../browser/ui/*.svelte', { query: '?raw', import: 'default', eager: true })
 
 export const about = (source = '') => /@component\s+([\s\S]*?)\s*-->/.exec(source)?.[1].replace(/\s+/g, ' ').replaceAll('`', '') ?? ''
 
 export const examples: Example[] = Object.entries(components).map(([file, component]) => {
   const [, page, name] = /examples\/(.*)\/(.*)\.svelte/.exec(file)!
-  return { name, page, component, code: codes[file].replaceAll('../../../browser/', './tegel/ui/').trim(), about: about(sources[`../browser/${name}.svelte`]) }
+  return { name, page, component, code: codes[file].replaceAll('../../../browser/ui/', './tegel/ui/').trim(), about: about(sources[`../browser/ui/${name}.svelte`]) }
 })

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import Button from '../../../browser/Button.svelte'
-  import Empty from '../../../browser/Empty.svelte'
+  import Button from '../../../browser/ui/Button.svelte'
+  import Empty from '../../../browser/ui/Empty.svelte'
 </script>
 
 <Empty title="No books yet" icon="search">

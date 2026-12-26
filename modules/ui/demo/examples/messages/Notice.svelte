@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Notice from '../../../browser/Notice.svelte'
+  import Notice from '../../../browser/ui/Notice.svelte'
 
   let shown = $state(true)
 </script>

@@ -220,7 +220,8 @@ func (d *DB) Tx(ctx context.Context, fn func(tx *sql.Tx) error) (err error) {
 // CheckTables makes sure the tables a module needs exist with the given
 // columns. Modules call it at start instead of creating tables: their SQL
 // is in the service's migrations. The error names what is missing and
-// how to get it, prefixed with module.
+// how to get it, prefixed with module: its path in tegel's modules/, such
+// as auth/oidc, which `tegel migrations` takes.
 func (d *DB) CheckTables(ctx context.Context, module string, tables map[string][]string) error {
 	var problems []string
 	for _, table := range slices.Sorted(maps.Keys(tables)) {
@@ -244,5 +245,5 @@ func (d *DB) CheckTables(ctx context.Context, module string, tables map[string][
 	if len(problems) == 0 {
 		return nil
 	}
-	return fmt.Errorf("%s: %s; add the module's migrations to the service's migrations/ (`tegel migrations`) and let migrate apply them", module, strings.Join(problems, "; "))
+	return fmt.Errorf("%s: %s; add the module's migrations to the service's migrations/ (`tegel migrations %s`) and let migrate apply them", module, strings.Join(problems, "; "), module)
 }

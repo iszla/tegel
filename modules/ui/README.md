@@ -2,8 +2,6 @@
 
 Svelte 5 components that tegel's services share, with their look in plain CSS (ADR-0032). One `theme.css` in each service decides how all of it looks.
 
-`tegel sync` doesn't copy the components into services yet; that is the next step.
-
 ## The demo
 
 ```sh
@@ -15,6 +13,16 @@ npm run dev      # http://localhost:5180
 It shows every component with its code, in light and dark, English and Swedish, and with themes like those of aklat, gonarr, timerep and card-collector. "Edit theme.css" changes the look while you type.
 
 ## In a service
+
+With `svelte` in `web/package.json`, import the module in the Go code, next to the embedded frontend. That line is what makes it a module of the service:
+
+```go
+import _ "github.com/iszla/tegel/modules/ui"
+```
+
+Then `go get github.com/iszla/tegel/modules/ui` and `tegel sync`. It copies the components to `web/src/tegel/ui/` and writes a first `web/src/theme.css`, which is yours from then on. The components belong to tegel: later syncs replace them and remove those that tegel no longer has, but leave files you have edited alone. To change what a component does, use its properties and snippets, or copy it to a folder of your own.
+
+Load the look before the service's own CSS:
 
 ```ts
 import './tegel/ui/tegel.css'
@@ -34,7 +42,7 @@ import './theme.css'
 
 `--accent-text`, and the `-soft` colours of the accent, `--ok`, `--warn`, `--bad` and `--info`, are made from their colours unless a theme sets them. An accent needs its `--accent-ink`: the text on it.
 
-Everything is in `@layer ui`, so a service's own CSS wins. Build both files together: Vite may rewrite `light-dark()` for older browsers, which only works when it sees them all.
+Everything is in `@layer ui`, so a service's own CSS wins, also rules for plain elements: `button { … }` or Tailwind's preflight changes the components too. Put such rules in a layer before `ui`, or remove them. Build both files together: Vite may rewrite `light-dark()` for older browsers, which only works when it sees them all.
 
 Beside the pages, once:
 

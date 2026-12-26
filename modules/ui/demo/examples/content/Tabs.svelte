@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Tabs from '../../../browser/Tabs.svelte'
+  import Tabs from '../../../browser/ui/Tabs.svelte'
 
   let tab = $state('about')
 </script>

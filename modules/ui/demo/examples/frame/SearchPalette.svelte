@@ -1,8 +1,8 @@
 <script lang="ts">
-  import Button from '../../../browser/Button.svelte'
-  import SearchPalette from '../../../browser/SearchPalette.svelte'
-  import type { Hit } from '../../../browser/SearchPalette.svelte'
-  import { toast } from '../../../browser/toast.svelte'
+  import Button from '../../../browser/ui/Button.svelte'
+  import SearchPalette from '../../../browser/ui/SearchPalette.svelte'
+  import type { Hit } from '../../../browser/ui/SearchPalette.svelte'
+  import { toast } from '../../../browser/ui/toast.svelte'
 
   let open = $state(false)
 

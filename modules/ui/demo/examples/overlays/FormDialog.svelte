@@ -1,9 +1,9 @@
 <script lang="ts">
-  import Button from '../../../browser/Button.svelte'
-  import Field from '../../../browser/Field.svelte'
-  import FormDialog from '../../../browser/FormDialog.svelte'
-  import Input from '../../../browser/Input.svelte'
-  import { toast } from '../../../browser/toast.svelte'
+  import Button from '../../../browser/ui/Button.svelte'
+  import Field from '../../../browser/ui/Field.svelte'
+  import FormDialog from '../../../browser/ui/FormDialog.svelte'
+  import Input from '../../../browser/ui/Input.svelte'
+  import { toast } from '../../../browser/ui/toast.svelte'
 
   let open = $state(false)
 

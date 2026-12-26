@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Checkbox from '../../../browser/Checkbox.svelte'
+  import Checkbox from '../../../browser/ui/Checkbox.svelte'
 
   let mail = $state(true)
   let push = $state(false)

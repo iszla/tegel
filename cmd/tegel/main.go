@@ -33,11 +33,12 @@ Usage:
                             An installed tegel only knows its own release, so
                             go run github.com/iszla/tegel/cmd/tegel@latest upgrade
   tegel sync                bring the service up to date with its tegel modules:
-                            copy the migrations it doesn't have yet into
+                            copy new migrations of those it has some of into
                             migrations/, and add or update the files for its
                             frontend in web/src/tegel/ (--dir, default .); run
                             it after upgrading tegel modules
-  tegel migrations          only the migrations
+  tegel migrations [names]  only the migrations; with names, also those of
+                            modules it has none of yet, e.g. audit auth/oidc
   tegel modules             list the modules
   tegel kits                list the kits: feature areas copied in as source
   tegel version
@@ -131,13 +132,24 @@ func dispatch(args []string, stdin io.Reader, stdout, stderr io.Writer, tty cons
 		fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
 		fs.SetOutput(stderr)
 		dir := fs.String("dir", ".", "the service directory")
-		if err := fs.Parse(args[1:]); err != nil {
-			return err
+		// Module names may come before the flags.
+		var names []string
+		for rest := args[1:]; ; {
+			if err := fs.Parse(rest); err != nil {
+				return err
+			}
+			if fs.NArg() == 0 {
+				break
+			}
+			names, rest = append(names, fs.Arg(0)), fs.Args()[1:]
 		}
 		if args[0] == "sync" {
+			if len(names) > 0 {
+				return fmt.Errorf("unexpected arguments: %s", strings.Join(names, " "))
+			}
 			return scaffold.Sync(context.Background(), *dir, stdout)
 		}
-		return scaffold.CopyModuleMigrations(context.Background(), *dir, stdout)
+		return scaffold.CopyModuleMigrations(context.Background(), *dir, stdout, names...)
 	case "upgrade":
 		fs := flag.NewFlagSet("upgrade", flag.ContinueOnError)
 		fs.SetOutput(stderr)

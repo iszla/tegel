@@ -102,8 +102,9 @@ As ADR-0031 does for browser files: the copies belong to tegel, their first line
 
 `tegel sync` needs to learn:
 
-- **Other files:** today it copies `*.js` and `*.d.ts` from one folder. It also needs `.svelte`, `.svelte.ts` and `.css`, in a folder of their own, each with its kind of comment on the first line.
+- **Other files:** today it copies `*.js` and `*.d.ts` from one folder. It also needs `.svelte`, `.ts` and `.css`, in a folder of their own, each with its kind of comment on the first line.
 - **Removing:** a component that tegel no longer has is deleted, if it wasn't edited.
+- **Only with Svelte:** a service without `svelte` in `web/package.json` gets a message instead of components.
 - **`theme.css`** is written when it is missing, and never after that.
 - **Which modules count:** only those whose Go packages the service compiles, and `go mod tidy` drops a module that no Go code imports. So `modules/ui` has a small Go package. It serves `tegel.css` to `ssr` pages, and a service with only a frontend imports it for its side effect of being there: `import _ "github.com/iszla/tegel/modules/ui"`, next to the `embed` of its frontend. The CLI writes that line in new services.
 

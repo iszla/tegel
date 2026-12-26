@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Avatar from '../../../browser/Avatar.svelte'
+  import Avatar from '../../../browser/ui/Avatar.svelte'
 </script>
 
 <div class="ui-row">

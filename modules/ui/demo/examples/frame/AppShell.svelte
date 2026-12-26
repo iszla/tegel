@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Choice from '../../../browser/Choice.svelte'
+  import Choice from '../../../browser/ui/Choice.svelte'
 
   let nav = $state<'side' | 'top'>('top')
   let width = $state('100%')

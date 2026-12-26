@@ -1,6 +1,6 @@
 <script lang="ts">
-  import Field from '../../../browser/Field.svelte'
-  import Textarea from '../../../browser/Textarea.svelte'
+  import Field from '../../../browser/ui/Field.svelte'
+  import Textarea from '../../../browser/ui/Textarea.svelte'
 
   let text = $state('Press Enter a few times\nat the end of this.')
 </script>

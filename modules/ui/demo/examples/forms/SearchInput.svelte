@@ -1,5 +1,5 @@
 <script lang="ts">
-  import SearchInput from '../../../browser/SearchInput.svelte'
+  import SearchInput from '../../../browser/ui/SearchInput.svelte'
 
   let asked = $state('')
 </script>

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Skeleton from '../../../browser/Skeleton.svelte'
+  import Skeleton from '../../../browser/ui/Skeleton.svelte'
 </script>
 
 <div class="ui-stack">

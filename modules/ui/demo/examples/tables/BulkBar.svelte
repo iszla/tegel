@@ -1,6 +1,6 @@
 <script lang="ts">
-  import BulkBar from '../../../browser/BulkBar.svelte'
-  import Button from '../../../browser/Button.svelte'
+  import BulkBar from '../../../browser/ui/BulkBar.svelte'
+  import Button from '../../../browser/ui/Button.svelte'
 
   let count = $state(0)
 </script>

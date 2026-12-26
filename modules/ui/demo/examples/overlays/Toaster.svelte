@@ -1,6 +1,6 @@
 <script lang="ts">
-  import Button from '../../../browser/Button.svelte'
-  import { toast } from '../../../browser/toast.svelte'
+  import Button from '../../../browser/ui/Button.svelte'
+  import { toast } from '../../../browser/ui/toast.svelte'
 </script>
 
 <div class="ui-row">

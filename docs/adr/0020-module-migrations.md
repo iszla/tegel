@@ -13,6 +13,7 @@ Modules with tables (audit, auth tokens, auth/local, totp, authz, session, jobs,
 - Table-name options are removed (`WithTable`, `WithTokenTable`).
 - `sqlite` and `postgres` require `migrate` in the catalog. `migrate` applies on start for every command, not only `serve`.
 - Module tests and the kits apply the module migrations through `migrate.Merge`, so they run the SQL services get.
+- **Amended 2026-12-26:** `tegel sync` and `tegel migrations` copy only for modules the service already has a migration of, as `tegel upgrade` does, and name the others. What a service builds is more than what it uses: krymp got the tables of authz and audit because it checks a webhook's signature, and aklat would have got tables it has under names of its own. `tegel migrations <module>` gets a module's first ones, and the table check at start names that command. `tegel new` and `tegel add kit` still copy for every module.
 
 ## Considered
 

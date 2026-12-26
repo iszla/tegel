@@ -1,10 +1,10 @@
 <script lang="ts">
-  import Button from '../../../browser/Button.svelte'
-  import Checkbox from '../../../browser/Checkbox.svelte'
-  import Field from '../../../browser/Field.svelte'
-  import Icon from '../../../browser/Icon.svelte'
-  import Popover from '../../../browser/Popover.svelte'
-  import Select from '../../../browser/Select.svelte'
+  import Button from '../../../browser/ui/Button.svelte'
+  import Checkbox from '../../../browser/ui/Checkbox.svelte'
+  import Field from '../../../browser/ui/Field.svelte'
+  import Icon from '../../../browser/ui/Icon.svelte'
+  import Popover from '../../../browser/ui/Popover.svelte'
+  import Select from '../../../browser/ui/Select.svelte'
 </script>
 
 <div class="ui-row">

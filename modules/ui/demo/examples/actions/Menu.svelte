@@ -1,8 +1,8 @@
 <script lang="ts">
-  import Icon from '../../../browser/Icon.svelte'
-  import Menu from '../../../browser/Menu.svelte'
-  import MenuItem from '../../../browser/MenuItem.svelte'
-  import { toast } from '../../../browser/toast.svelte'
+  import Icon from '../../../browser/ui/Icon.svelte'
+  import Menu from '../../../browser/ui/Menu.svelte'
+  import MenuItem from '../../../browser/ui/MenuItem.svelte'
+  import { toast } from '../../../browser/ui/toast.svelte'
 
   let covers = $state(true)
   let series = $state(false)

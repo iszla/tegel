@@ -1,5 +1,5 @@
 <script lang="ts">
-  import BarList from '../../../browser/BarList.svelte'
+  import BarList from '../../../browser/ui/BarList.svelte'
 </script>
 
 <BarList label="Most read authors" items={[

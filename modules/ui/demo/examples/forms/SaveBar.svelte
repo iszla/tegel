@@ -1,9 +1,9 @@
 <script lang="ts">
-  import Checkbox from '../../../browser/Checkbox.svelte'
-  import Field from '../../../browser/Field.svelte'
-  import Input from '../../../browser/Input.svelte'
-  import SaveBar from '../../../browser/SaveBar.svelte'
-  import { Action } from '../../../browser/load.svelte'
+  import Checkbox from '../../../browser/ui/Checkbox.svelte'
+  import Field from '../../../browser/ui/Field.svelte'
+  import Input from '../../../browser/ui/Input.svelte'
+  import SaveBar from '../../../browser/ui/SaveBar.svelte'
+  import { Action } from '../../../browser/ui/load.svelte'
 
   let saved = $state('Books')
   let name = $state('Books')

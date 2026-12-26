@@ -1,6 +1,6 @@
 <script lang="ts">
-  import Button from '../../../browser/Button.svelte'
-  import Icon from '../../../browser/Icon.svelte'
+  import Button from '../../../browser/ui/Button.svelte'
+  import Icon from '../../../browser/ui/Icon.svelte'
 
   let busy = $state(false)
   function work() {

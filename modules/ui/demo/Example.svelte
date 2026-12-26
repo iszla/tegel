@@ -1,8 +1,8 @@
 <script lang="ts">
   import { tick } from 'svelte'
-  import Button from '../browser/Button.svelte'
-  import Card from '../browser/Card.svelte'
-  import Section from '../browser/Section.svelte'
+  import Button from '../browser/ui/Button.svelte'
+  import Card from '../browser/ui/Card.svelte'
+  import Section from '../browser/ui/Section.svelte'
   import type { Example } from './examples'
 
   let { example }: { example: Example } = $props()

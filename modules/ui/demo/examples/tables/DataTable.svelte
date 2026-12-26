@@ -1,11 +1,11 @@
 <script lang="ts">
-  import BulkBar from '../../../browser/BulkBar.svelte'
-  import Button from '../../../browser/Button.svelte'
-  import DataTable from '../../../browser/DataTable.svelte'
-  import Tag from '../../../browser/Tag.svelte'
-  import type { Column, Sort } from '../../../browser/DataTable.svelte'
-  import { toast } from '../../../browser/toast.svelte'
-  import { language } from '../../../browser/words.svelte'
+  import BulkBar from '../../../browser/ui/BulkBar.svelte'
+  import Button from '../../../browser/ui/Button.svelte'
+  import DataTable from '../../../browser/ui/DataTable.svelte'
+  import Tag from '../../../browser/ui/Tag.svelte'
+  import type { Column, Sort } from '../../../browser/ui/DataTable.svelte'
+  import { toast } from '../../../browser/ui/toast.svelte'
+  import { language } from '../../../browser/ui/words.svelte'
 
   interface Book { id: number; title: string; author: string; pages: number; added: Date; read: boolean }
 

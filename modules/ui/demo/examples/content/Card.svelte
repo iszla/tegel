@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Card from '../../../browser/Card.svelte'
+  import Card from '../../../browser/ui/Card.svelte'
 </script>
 
 <div class="ui-stats">

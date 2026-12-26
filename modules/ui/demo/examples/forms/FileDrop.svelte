@@ -1,5 +1,5 @@
 <script lang="ts">
-  import FileDrop from '../../../browser/FileDrop.svelte'
+  import FileDrop from '../../../browser/ui/FileDrop.svelte'
 
   let names = $state<string[]>([])
 </script>

@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-const css = readFileSync('browser/tegel.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
-const components = readdirSync('browser').filter((file) => file.endsWith('.svelte'))
+const css = readFileSync('browser/ui/tegel.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+const components = readdirSync('browser/ui').filter((file) => file.endsWith('.svelte'))
 const COLOUR = /#[0-9a-f]{3,8}\b|\b(rgb|rgba|hsl|hsla|oklch|oklab|lab|lch)\(|(?<![-\w])(white|black|red|green|blue|gr[ae]y|orange|yellow|purple)(?![-\w])/i
 
 describe('tegel.css', () => {
@@ -24,7 +24,7 @@ describe('tegel.css', () => {
   })
   it('uses no variable that it doesn’t have', () => {
     const known = new Set([...css.matchAll(/(--[\w-]+):/g)].map((match) => match[1]))
-    const all = css + components.map((file) => readFileSync(`browser/${file}`, 'utf8')).join('\n')
+    const all = css + components.map((file) => readFileSync(`browser/ui/${file}`, 'utf8')).join('\n')
     // Set by a component or a service, with a value here for when they aren't.
     const used = [...all.matchAll(/var\((--[\w-]+)(,)?/g)].filter((match) => !match[2]).map((match) => match[1]).filter((name) => name !== '--chart-')
     expect([...new Set(used)].filter((name) => !known.has(name) && !['--ui-hue', '--ui-series'].includes(name))).toEqual([])
@@ -34,14 +34,14 @@ describe('tegel.css', () => {
 describe('the components', () => {
   it('have no colours or styles of their own', () => {
     for (const file of components) {
-      const code = readFileSync(`browser/${file}`, 'utf8')
+      const code = readFileSync(`browser/ui/${file}`, 'utf8')
       expect(code, file).not.toMatch(/<style/)
       expect(code.replace(/href="#|`#|'#/g, ''), file).not.toMatch(/#[0-9a-f]{6}\b|\b(rgb|hsl|oklch)\(/i)
     }
   })
   it('use only classes that tegel.css has', () => {
     for (const file of components) {
-      for (const [name] of readFileSync(`browser/${file}`, 'utf8').matchAll(/(?<![-\w$])ui-[a-z][\w-]*(?![-\w{$])/g)) {
+      for (const [name] of readFileSync(`browser/ui/${file}`, 'utf8').matchAll(/(?<![-\w$])ui-[a-z][\w-]*(?![-\w{$])/g)) {
         if (name.endsWith('-')) continue
         expect(css, `${name} in ${file}`).toContain(`.${name}`)
       }
@@ -52,7 +52,7 @@ describe('the components', () => {
     // Parts of another component's example.
     const parts = ['MenuItem.svelte', 'Nav.svelte']
     for (const file of components) {
-      expect(readFileSync(`browser/${file}`, 'utf8'), file).toContain('@component')
+      expect(readFileSync(`browser/ui/${file}`, 'utf8'), file).toContain('@component')
       if (!parts.includes(file)) expect(examples, file).toContain(file)
     }
   })

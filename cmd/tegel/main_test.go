@@ -180,10 +180,54 @@ func TestMigrationsNeedTheMigrateModule(t *testing.T) {
 	}
 }
 
+// A service compiles modules it doesn't use, such as authz by way of
+// webhooks, or has their tables under another name. So sync goes on with the
+// modules the service has migrations of, and only names the others.
+func TestOnlyModulesInUseGetMigrations(t *testing.T) {
+	mods := map[string][]string{"migrate": nil, "audit": {"V1__audit_init.sql", "V2__audit_more.sql"}, "authz": {"V1__authz_init.sql"}, "jobs": {"V1__jobs_init.sql"}}
+	dir := moduleService(t, mods)
+	writeFile(t, dir, "migrations/V1__audit_init.sql", "-- audit\n")
+	files := func() string {
+		t.Helper()
+		got, err := filepath.Glob(filepath.Join(dir, "migrations", "*"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i := range got {
+			got[i] = filepath.Base(got[i])
+		}
+		return strings.Join(got, " ")
+	}
+	for _, cmd := range []string{"sync", "migrations"} {
+		out, err := runCLI(t, cmd, "--dir", dir)
+		if err != nil || !strings.Contains(out, "tegel migrations authz jobs") {
+			t.Fatalf("%s: %q %v", cmd, out, err)
+		}
+		if got := files(); got != "V1__audit_init.sql V2__audit_more.sql" {
+			t.Fatalf("%s: %s", cmd, got)
+		}
+	}
+
+	if out, err := runCLI(t, "migrations", "nope", "--dir", dir); err == nil || !strings.Contains(err.Error(), "audit, authz, jobs") {
+		t.Fatalf("%q %v", out, err)
+	}
+	if out, err := runCLI(t, "sync", "authz", "--dir", dir); err == nil {
+		t.Fatalf("sync takes no modules: %q", out)
+	}
+	// The path in go.mod works too.
+	out, err := runCLI(t, "migrations", "modules/authz", "--dir", dir)
+	if err != nil || !strings.Contains(out, "Added migrations/V3__authz_init.sql") || !strings.Contains(out, "tegel migrations jobs") {
+		t.Fatalf("%q %v", out, err)
+	}
+	if got := files(); got != "V1__audit_init.sql V2__audit_more.sql V3__authz_init.sql" {
+		t.Fatal(got)
+	}
+}
+
 func TestMigrationsCopiesModuleMigrations(t *testing.T) {
 	dir := moduleService(t, map[string][]string{"migrate": nil, "audit": {"V1__audit_init.sql"}})
 	writeFile(t, dir, "migrations/V1__init.sql", "-- app\n")
-	out, err := runCLI(t, "migrations", "--dir", dir)
+	out, err := runCLI(t, "migrations", "audit", "--dir", dir)
 	if err != nil || !strings.Contains(out, "migrations/V2__audit_init.sql") {
 		t.Fatalf("%q %v", out, err)
 	}
@@ -197,7 +241,8 @@ func TestMigrationsCopiesModuleMigrations(t *testing.T) {
 
 // sync is migrations and the browser files of modules.
 func TestSync(t *testing.T) {
-	dir := moduleService(t, map[string][]string{"migrate": nil, "audit": {"V1__audit_init.sql"}, "sse": nil})
+	dir := moduleService(t, map[string][]string{"migrate": nil, "audit": {"V1__audit_init.sql", "V2__audit_more.sql"}, "sse": nil})
+	writeFile(t, dir, "migrations/V1__audit_init.sql", "-- audit\n")
 	gomod, err := os.ReadFile(filepath.Join(dir, "go.mod"))
 	if err != nil {
 		t.Fatal(err)
@@ -207,7 +252,7 @@ func TestSync(t *testing.T) {
 	writeFile(t, sse, "browser/sse.js", "export {};\n")
 	writeFile(t, dir, "web/package.json", "{}\n")
 	out, err := runCLI(t, "sync", "--dir", dir)
-	if err != nil || !strings.Contains(out, "Added migrations/V1__audit_init.sql") || !strings.Contains(out, "Wrote web/src/tegel/sse.js") {
+	if err != nil || !strings.Contains(out, "Added migrations/V2__audit_more.sql") || !strings.Contains(out, "Wrote web/src/tegel/sse.js") {
 		t.Fatalf("%q %v", out, err)
 	}
 	if out, err = runCLI(t, "sync", "--dir", dir); err != nil || strings.Contains(out, "Wrote") || !strings.Contains(out, "Browser files are up to date") {
@@ -217,6 +262,47 @@ func TestSync(t *testing.T) {
 	if out, err = runCLI(t, "sync", "--dir", dir); err != nil || !strings.Contains(out, "web/src/tegel/sse.js was edited") {
 		t.Fatalf("edited: %q %v", out, err)
 	}
+}
+
+// Every outcome for a component has its own line.
+func TestSyncComponents(t *testing.T) {
+	dir := moduleService(t, map[string][]string{"ui": nil})
+	gomod, err := os.ReadFile(filepath.Join(dir, "go.mod"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, after, _ := strings.Cut(string(gomod), "modules/ui => ")
+	ui, _, _ := strings.Cut(after, "\n")
+	for _, name := range []string{"browser/ui/A.svelte", "browser/ui/B.svelte", "browser/ui/C.svelte", "starter/theme.css"} {
+		writeFile(t, ui, name, name+"\n")
+	}
+	sync := func(want ...string) {
+		t.Helper()
+		out, err := runCLI(t, "sync", "--dir", dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, w := range want {
+			if !strings.Contains(out, w) {
+				t.Errorf("no %q in %q", w, out)
+			}
+		}
+	}
+	writeFile(t, dir, "web/package.json", "{}\n")
+	sync("components of modules/ui are not copied")
+	writeFile(t, dir, "web/package.json", `{"devDependencies": {"svelte": "5"}}`)
+	sync("Wrote web/src/tegel/ui/A.svelte", "Wrote web/src/theme.css")
+	b, err := os.ReadFile(filepath.Join(dir, "web/src/tegel/ui/B.svelte"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, dir, "web/src/tegel/ui/B.svelte", string(b)+"mine\n")
+	for _, name := range []string{"A", "B"} {
+		if err := os.Remove(filepath.Join(ui, "browser", "ui", name+".svelte")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sync("Removed web/src/tegel/ui/A.svelte", "web/src/tegel/ui/B.svelte was edited, so it is left as it is, but tegel no longer has it")
 }
 
 func writeFile(t *testing.T, dir, name, content string) {

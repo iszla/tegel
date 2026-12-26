@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Table from '../../../browser/Table.svelte'
+  import Table from '../../../browser/ui/Table.svelte'
 </script>
 
 <Table label="Devices" caption>

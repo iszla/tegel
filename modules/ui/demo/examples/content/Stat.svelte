@@ -1,7 +1,7 @@
 <script lang="ts">
-  import Icon from '../../../browser/Icon.svelte'
-  import Stat from '../../../browser/Stat.svelte'
-  import { language } from '../../../browser/words.svelte'
+  import Icon from '../../../browser/ui/Icon.svelte'
+  import Stat from '../../../browser/ui/Stat.svelte'
+  import { language } from '../../../browser/ui/words.svelte'
 </script>
 
 <div class="ui-stats">

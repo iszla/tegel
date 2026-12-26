@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Action, Load } from '../browser/load.svelte'
+  import { Action, Load } from '../browser/ui/load.svelte'
 
   let { fetch, id, action = async () => {} }: { fetch: (id: number) => Promise<string>; id: number; action?: () => Promise<void> } = $props()
   const load = new Load(() => fetch(id))

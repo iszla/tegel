@@ -1,6 +1,6 @@
 <script lang="ts">
-  import ColumnChart from '../../../browser/ColumnChart.svelte'
-  import { language } from '../../../browser/words.svelte'
+  import ColumnChart from '../../../browser/ui/ColumnChart.svelte'
+  import { language } from '../../../browser/ui/words.svelte'
 
   const format = (hours: number) => `${language.number(hours, { maximumFractionDigits: 1 })} h`
   const days = Array.from({ length: 30 }, (_, i) => ({ name: String(i + 1), title: `${i + 1} November`, values: [Math.round(Math.abs(Math.sin(i * 1.7)) * 35) / 10] }))

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import SortableList from '../../../browser/SortableList.svelte'
+  import SortableList from '../../../browser/ui/SortableList.svelte'
 
   let items = $state(['A Wizard of Earthsea', 'The Tombs of Atuan', 'The Farthest Shore', 'Tehanu', 'Tales from Earthsea'])
 </script>

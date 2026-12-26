@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/iszla/tegel/cmd/tegel/catalog"
@@ -122,15 +123,15 @@ func browserFiles(set *kit.Set, src string) error {
 				mods = append(mods, kit.ModuleSource{Path: path, Dir: mod})
 			}
 		}
-		written, edited, err := t.SyncBrowserFiles(mods)
+		files, err := t.SyncBrowserFiles(mods)
 		if err != nil {
 			return err
 		}
-		if len(edited) > 0 {
+		if edited := slices.Concat(files.Edited, files.Orphans); len(edited) > 0 {
 			return fmt.Errorf("%s: %v were edited: change them in their module", id, edited)
 		}
-		if len(written) > 0 {
-			fmt.Println("wrote", written, "in", id)
+		if changed := slices.Concat(files.Written, files.Removed); len(changed) > 0 {
+			fmt.Println("wrote or removed", changed, "in", id)
 		}
 	}
 	return nil

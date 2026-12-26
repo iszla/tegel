@@ -75,7 +75,7 @@ func Upgrade(ctx context.Context, dir string, c *catalog.Catalog, f FinalizeOpti
 			fmt.Fprintf(f.Stdout, "  %s %s → %s\n", short(u.Path), u.From, u.To)
 		}
 	}
-	if err := sync(ctx, dir, f.Stdout, unused); err != nil {
+	if err := sync(ctx, dir, f.Stdout, func(*kit.Target, []kit.ModuleSource) ([]string, error) { return unused, nil }); err != nil {
 		return err
 	}
 	if len(changed) == 0 {

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Radio from '../../../browser/Radio.svelte'
+  import Radio from '../../../browser/ui/Radio.svelte'
 
   let where = $state('keep')
   let size = $state(1)

@@ -11,7 +11,8 @@ export default tseslint.config(
     languageOptions: { globals: globals.browser },
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      // No exceptions: services lint their copies with rules of their own.
+      '@typescript-eslint/no-unused-vars': 'error',
       // svelte-check knows the types' names, eslint doesn't.
       'no-undef': 'off',
       // Links are plain; the service's router handles them.

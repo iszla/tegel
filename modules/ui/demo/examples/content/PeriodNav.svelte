@@ -1,6 +1,6 @@
 <script lang="ts">
-  import PeriodNav from '../../../browser/PeriodNav.svelte'
-  import { today } from '../../../browser/period'
+  import PeriodNav from '../../../browser/ui/PeriodNav.svelte'
+  import { today } from '../../../browser/ui/period'
 
   let day = $state(today())
 </script>

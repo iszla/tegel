@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Tag from '../../../browser/Tag.svelte'
+  import Tag from '../../../browser/ui/Tag.svelte'
 
   let filters = $state(['Unread', 'EPUB', 'Tove Jansson'])
 </script>

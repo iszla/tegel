@@ -1,6 +1,6 @@
 <script lang="ts">
-  import Field from '../../../browser/Field.svelte'
-  import NumberInput from '../../../browser/NumberInput.svelte'
+  import Field from '../../../browser/ui/Field.svelte'
+  import NumberInput from '../../../browser/ui/NumberInput.svelte'
 
   let rate = $state<number | undefined>(1250)
 </script>
