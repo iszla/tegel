@@ -494,8 +494,18 @@ func TestQuietGapStartsANewFailingSpell(t *testing.T) {
 	eventually(t, "the new delivery failing", func() bool {
 		return len(e.attempts(ctx, webhooks.AttemptFilter{Subscription: s.ID, Limit: 200})) > n
 	})
-	got, err := e.hooks.Get(ctx, s.ID)
-	e.must(err)
+	// An attempt is logged before it updates the subscription.
+	var got webhooks.Subscription
+	deadline := time.Now().Add(5 * time.Second)
+	for got.FailingSince.Before(start.Add(24*time.Hour)) && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+		var err error
+		got, err = e.hooks.Get(ctx, s.ID)
+		e.must(err)
+		if !got.Enabled {
+			break
+		}
+	}
 	if !got.Enabled || !got.FailingSince.Equal(time.UnixMilli(later.UnixMilli()).UTC()) {
 		t.Fatalf("after one failure following a quiet gap: enabled %v, failing since %v, want %v", got.Enabled, got.FailingSince, later.UTC())
 	}
