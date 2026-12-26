@@ -166,7 +166,7 @@
   .ui-check:has(:disabled) { cursor: default; color: var(--muted); }
   .ui-check input { appearance: none; flex: none; display: grid; place-items: center; width: 1.2em; height: 1.2em; margin: 0.15em 0 0; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); cursor: inherit; }
   .ui-check input[type="radio"] { border-radius: 50%; }
-  .ui-check input:is(:checked, :indeterminate) { background: var(--accent); border-color: var(--accent); }
+  .ui-check input:is(:checked, [type="checkbox"]:indeterminate) { background: var(--accent); border-color: var(--accent); }
   .ui-check input:disabled { opacity: 0.55; }
   .ui-check input::before { content: ""; }
   .ui-check input[type="checkbox"]:checked::before { width: 0.35em; height: 0.65em; border: solid var(--accent-ink); border-width: 0 0.14em 0.14em 0; transform: translateY(-0.06em) rotate(45deg); }
@@ -427,6 +427,7 @@
   .ui-bars-name { overflow-wrap: anywhere; }
   .ui-bars-value { font-variant-numeric: tabular-nums; color: var(--ink-2); }
   .ui-bars-track { grid-column: 1 / -1; height: 0.6rem; }
+  .ui-bars-note { grid-column: 1 / -1; color: var(--muted); font-size: var(--ui-small); }
   .ui-bars-track > span { display: block; height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--ui-series); }
 
   /* The frame around the pages */
@@ -440,6 +441,7 @@
   .ui-shell-main { flex: 1; width: 100%; min-width: 0; max-width: var(--ui-page, 76rem); margin-inline: auto; padding: calc(1.5rem * var(--density)) 1rem 3rem; }
   .ui-shell-main:focus { outline: none; }
   .ui-nav { display: grid; gap: 0.15rem; align-content: start; }
+  .ui-nav-group { display: contents; }
   .ui-nav-head { padding: 0.9rem 0.65rem 0.25rem; color: var(--muted); font-size: var(--ui-tiny); font-weight: 600; }
   .ui-nav a:not(.ui-shell-brand) { display: flex; align-items: center; gap: 0.65em; min-height: var(--ui-height); padding: 0.25em 0.65em; border-radius: var(--radius); color: var(--ink-2); font-weight: 500; text-decoration: none; }
   .ui-nav a:not(.ui-shell-brand):hover { background: color-mix(in oklab, var(--ink) 7%, transparent); color: var(--ink); }
@@ -447,6 +449,7 @@
   .ui-nav a > .ui-count { margin-inline-start: auto; }
   .ui-nav-across { display: flex; gap: 0.15rem; }
   .ui-nav-across .ui-nav-head { display: none; }
+  .ui-shell-foot { margin-top: auto; padding: 0.9rem 0.65rem 0.25rem; color: var(--muted); font-size: var(--ui-small); }
   .ui-shell-side { display: none; }
   .ui-shell-bar > .ui-nav { display: none; }
   .ui-drawer { position: fixed; inset: 0 auto 0 0; width: min(18rem, 85vw); height: 100dvh; max-height: none; margin: 0; padding: 0.75rem; border: 0; border-inline-end: 1px solid var(--line); background: var(--bg); color: var(--ink); overflow-y: auto; }
@@ -464,7 +467,7 @@
     .ui-shell-with-side > .ui-shell-bar { grid-area: bar; padding-inline: 2rem; }
     .ui-shell-with-side > .ui-shell-bar > .ui-shell-brand { display: none; }
     .ui-shell-with-side > .ui-shell-main { grid-area: main; padding-inline: 2rem; }
-    .ui-shell-side { grid-area: side; position: sticky; top: 0; height: 100dvh; display: block; padding: 0.9rem 0.6rem; border-inline-end: 1px solid var(--line); overflow-y: auto; }
+    .ui-shell-side { grid-area: side; position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; padding: 0.9rem 0.6rem; border-inline-end: 1px solid var(--line); overflow-y: auto; }
     .ui-shell-side .ui-shell-brand { padding: 0.15rem 0.65rem 0.9rem; }
   }
 

@@ -2,7 +2,9 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/sve
 import userEvent from '@testing-library/user-event'
 import { createRawSnippet } from 'svelte'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import AppShell from '../browser/ui/AppShell.svelte'
 import Avatar from '../browser/ui/Avatar.svelte'
+import BarList from '../browser/ui/BarList.svelte'
 import BulkBar from '../browser/ui/BulkBar.svelte'
 import Button from '../browser/ui/Button.svelte'
 import CheckboxGroup from '../browser/ui/CheckboxGroup.svelte'
@@ -257,6 +259,17 @@ describe('Tabs', () => {
 })
 
 describe('Combobox', () => {
+  it('replaces what is chosen when somebody clicks and types', async () => {
+    render(Combobox, { options: ['Crime', 'Fantasy'], 'aria-label': 'Genre', value: 'Crime' })
+    const input = screen.getByRole<HTMLInputElement>('combobox', { name: 'Genre' })
+    await userEvent.click(input)
+    await userEvent.keyboard('fan{Enter}')
+    expect(input).toHaveValue('Fantasy')
+    // Another click puts the cursor in the text.
+    await userEvent.click(input)
+    await userEvent.click(input)
+    expect(input.selectionStart).toBe(input.selectionEnd)
+  })
   const options = [{ value: '1', label: 'Tove Jansson' }, { value: '2', label: 'Terry Pratchett' }]
   it('takes one of its suggestions and nothing else', async () => {
     const onchange = vi.fn()
@@ -527,6 +540,16 @@ describe('FolderPicker', () => {
   })
 })
 
+describe('AppShell', () => {
+  it('names its groups of pages, and has what is under them in the menu too', async () => {
+    render(AppShell, { brand: text, groups: [{ items: [{ href: '/', label: 'Home' }] }, { label: 'Manage', items: [{ href: '/users', label: 'Users' }] }], path: '/users', foot: html('<span>Version 1.2</span>'), children: text })
+    expect(within(screen.getByRole('group', { name: 'Manage' })).getByRole('link')).toHaveTextContent('Users')
+    expect(screen.getAllByRole('group')).toHaveLength(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Menu' }))
+    expect(screen.getByRole('dialog')).toHaveTextContent('Version 1.2')
+  })
+})
+
 describe('SignIn', () => {
   it('gives the name and password, and says why it failed', async () => {
     const onsignin = vi.fn(async () => { throw new Error('Wrong username or password.') })
@@ -548,6 +571,13 @@ describe('SignIn', () => {
     expect(screen.getByRole('link', { name: 'Sign in with grind' })).toHaveAttribute('href', '/auth/login')
     expect(screen.queryByLabelText('Password')).toBeNull()
   })
+})
+
+it('BarList says more about a bar when there is more', () => {
+  render(BarList, { label: 'Authors', items: [{ name: 'Tove', value: 3, note: '2 finished' }, { name: 'Ursula', value: 1 }] })
+  const [first, second] = within(screen.getByRole('list', { name: 'Authors' })).getAllByRole('listitem')
+  expect(first).toHaveTextContent(/Tove\s*3\s*2 finished/)
+  expect(second.querySelector('.ui-bars-note')).toBeNull()
 })
 
 describe('signIn', () => {

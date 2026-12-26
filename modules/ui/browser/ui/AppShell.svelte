@@ -13,7 +13,7 @@ The frame around every page: the service's name, its pages at the side or, with
   import Nav from './Nav.svelte'
   import { language } from './words.svelte'
 
-  let { brand, home = '/', groups, path, nav = 'side', search, tools, children }: {
+  let { brand, home = '/', groups, path, nav = 'side', search, tools, foot, children }: {
     brand: Snippet
     home?: string
     groups: NavGroup[]
@@ -22,6 +22,8 @@ The frame around every page: the service's name, its pages at the side or, with
     /** Such as a `SearchInput`. */
     search?: Snippet
     tools?: Snippet
+    /** Below the pages at the side and in the menu, such as the version. */
+    foot?: Snippet
     children: Snippet
   } = $props()
 
@@ -32,11 +34,12 @@ The frame around every page: the service's name, its pages at the side or, with
   $effect(() => { void path; drawer = false })
 </script>
 
+{#snippet below()}{#if foot}<footer class="ui-shell-foot">{@render foot()}</footer>{/if}{/snippet}
 {#snippet name()}<a class="ui-shell-brand" href={home}>{@render brand()}</a>{/snippet}
 
 <button type="button" class="ui-button ui-skip" onclick={() => { main.focus(); main.scrollIntoView() }}>{language.t.skip}</button>
 <div class={['ui-shell', nav === 'side' && 'ui-shell-with-side']}>
-  {#if nav === 'side'}<div class="ui-shell-side"><Nav {groups} {path} head={name} /></div>{/if}
+  {#if nav === 'side'}<div class="ui-shell-side"><Nav {groups} {path} head={name} />{@render below()}</div>{/if}
   <header class="ui-shell-bar">
     <span class="ui-shell-menu"><Button variant="ghost" square aria-label={language.t.menu} aria-haspopup="dialog" aria-expanded={drawer} onclick={() => { drawer = true }}><Icon name="menu" /></Button></span>
     {@render name()}
@@ -54,5 +57,6 @@ The frame around every page: the service's name, its pages at the side or, with
     onpointerdown={(event) => { if (event.clientX > event.currentTarget.getBoundingClientRect().right) drawer = false }}>
     <div class="ui-drawer-head">{@render name()}<Button variant="ghost" square aria-label={language.t.close} onclick={() => { drawer = false }}><Icon name="x" /></Button></div>
     <Nav {groups} {path} onpick={() => { drawer = false }} />
+    {@render below()}
   </dialog>
 {/if}

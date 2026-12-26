@@ -24,7 +24,7 @@ stacked, at most six. The same numbers can be shown as a table, which screen rea
   let asTable = $state(false)
 
   const sum = (values: number[]) => values.reduce((all, value) => all + value, 0)
-  const axis = $derived(ticks(Math.max(0, ...data.map(({ values }) => sum(values)))))
+  const axis = $derived(ticks(Math.max(0, ...data.map(({ values }) => sum(values))), data.every(({ values }) => values.every(Number.isInteger))))
   const top = $derived(axis.at(-1)!)
   const longest = $derived(axis.map(format).reduce((one, other) => (other.length > one.length ? other : one)))
   // Every name that has room, counted from the last.

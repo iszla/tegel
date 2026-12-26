@@ -52,6 +52,10 @@ it('puts round numbers on an axis, up to the largest value', () => {
   expect(ticks(100)).toEqual([0, 25, 50, 75, 100])
   expect(ticks(0.3)).toEqual([0, 0.1, 0.2, 0.3])
   expect(ticks(0)).toEqual([0, 1])
+  // There is no half book.
+  expect(ticks(1, true)).toEqual([0, 1])
+  expect(ticks(9, true)).toEqual([0, 5, 10])
+  expect(ticks(7, true)).toEqual([0, 2, 4, 6, 8])
 })
 
 it('finds the page an address is under', () => {

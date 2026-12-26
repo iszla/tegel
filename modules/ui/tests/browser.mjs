@@ -92,6 +92,14 @@ await Promise.all([
       assert.equal(await focused(page), 'Choose a folder')
     }
   }),
+  test('radio buttons without a choice look empty', async () => {
+    const page = await open('/forms')
+    const radios = page.locator('main .ui-check input[type="radio"]')
+    const name = await radios.first().getAttribute('name')
+    // Filled, the border has the same colour.
+    const filled = await page.locator(`input[name="${name}"]`).evaluateAll((all) => { for (const radio of all) radio.checked = false; return all.map((radio) => getComputedStyle(radio).borderColor === getComputedStyle(radio).backgroundColor) })
+    assert.ok(filled.length > 1 && !filled.includes(true))
+  }),
   test('one theme.css changes everything', async () => {
     const page = await open('/')
     const button = page.locator('main').getByRole('button', { name: 'Save', exact: true })
@@ -327,6 +335,8 @@ await Promise.all([
       assert.ok(tip.x >= plot.x - 1 && tip.x + tip.width <= plot.x + plot.width + 1, 'the tip stays over the chart')
     }
     await page.getByRole('button', { name: 'Show as table' }).first().click()
+    // Nothing on the page is half behind the bar at the top.
+    await page.evaluate(() => scrollTo(0, 0))
     await check(page, 'chart as table')
   }),
   test('the reader’s choice of theme, and Swedish', async () => {
