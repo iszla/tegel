@@ -1,0 +1,20 @@
+/* timerep: black, white and grey. */
+:root {
+  --bg: light-dark(oklch(1 0 0), oklch(0.145 0 0));
+  --surface: light-dark(oklch(1 0 0), oklch(0.205 0 0));
+  --surface-2: light-dark(oklch(0.97 0 0), oklch(0.25 0 0));
+  --surface-3: light-dark(oklch(0.92 0 0), oklch(0.31 0 0));
+  --line: light-dark(oklch(0.922 0 0), oklch(0.3 0 0));
+  --line-strong: light-dark(oklch(0.62 0 0), oklch(0.56 0 0));
+  --ink: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
+  --ink-2: light-dark(oklch(0.35 0 0), oklch(0.85 0 0));
+  --muted: light-dark(oklch(0.5 0 0), oklch(0.72 0 0));
+  --icon: light-dark(oklch(0.52 0 0), oklch(0.68 0 0));
+  --accent: light-dark(oklch(0.205 0 0), oklch(0.922 0 0));
+  --accent-ink: light-dark(oklch(0.985 0 0), oklch(0.205 0 0));
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 14px;
+  --shadow: none;
+  --text: 0.875rem;
+}

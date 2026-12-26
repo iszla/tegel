@@ -1,0 +1,22 @@
+/* aklat: warm purple, with a serif for headings. */
+:root {
+  --bg: light-dark(hsl(285 33% 98%), hsl(278 21% 9%));
+  --surface: light-dark(hsl(0 0% 100%), hsl(280 20% 14%));
+  --surface-2: light-dark(hsl(285 20% 95%), hsl(280 16% 18%));
+  --surface-3: light-dark(hsl(285 20% 90%), hsl(280 16% 24%));
+  --line: light-dark(hsl(282 17% 85%), hsl(280 15% 26%));
+  --line-strong: light-dark(hsl(282 9% 55%), hsl(280 10% 50%));
+  --ink: light-dark(hsl(282 19% 14%), hsl(280 39% 96%));
+  --ink-2: light-dark(hsl(282 12% 28%), hsl(280 20% 86%));
+  --muted: light-dark(hsl(279 9% 39%), hsl(277 16% 75%));
+  --icon: light-dark(hsl(279 9% 46%), hsl(277 14% 68%));
+  --accent: light-dark(hsl(277 33% 41%), hsl(278 59% 78%));
+  --accent-ink: light-dark(hsl(0 0% 100%), hsl(278 21% 9%));
+  --font: "Inter", system-ui, sans-serif;
+  --font-heading: "Bitter", Georgia, serif;
+  --weight-heading: 500;
+  --text: 1rem;
+  --radius-sm: 5px;
+  --radius: 8px;
+  --radius-lg: 12px;
+}

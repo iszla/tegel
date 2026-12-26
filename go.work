@@ -53,6 +53,7 @@ use (
 	./modules/storage
 	./modules/telemetry
 	./modules/tenant
+	./modules/ui
 	./modules/webhooks
 	./tegeltest
 	./tegeltest/containers

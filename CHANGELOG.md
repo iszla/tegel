@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **`modules/ui`** (new): Svelte 5 components that services share, with one `theme.css` for the look of all of them (ADR-0032), and a demo that shows every one. `tegel sync` doesn't copy them yet.
 - `modules/auth/oidc`: `allowed_domains` lets in only accounts of your organisation's domains. It checks what each provider vouches for: `email_verified` as in the standard, `hd` at Google or `xms_edov` at Microsoft. Google and Microsoft are recognised by their issuer; `provider` overrides that. The README says how sign-in with both works.
 - `modules/auth/oidc`: Microsoft's `common`, `organizations` and `consumers` issuers, which never worked, now stop the app at start and say why.
 

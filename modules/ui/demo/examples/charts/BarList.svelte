@@ -1,0 +1,11 @@
+<script lang="ts">
+  import BarList from '../../../browser/BarList.svelte'
+</script>
+
+<BarList label="Most read authors" items={[
+  { name: 'Terry Pratchett', value: 41, href: '/tables' },
+  { name: 'Ursula K. Le Guin', value: 23, href: '/tables' },
+  { name: 'Octavia E. Butler', value: 15 },
+  { name: 'Tove Jansson', value: 13 },
+  { name: 'Nobody', value: 0 },
+]} />

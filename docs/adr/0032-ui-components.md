@@ -111,7 +111,7 @@ As ADR-0031 does for browser files: the copies belong to tegel, their first line
 
 - **Behaviour** in Vitest, in `modules/ui`, by role and keyboard. This gives tegel its first Node dependencies outside the kits. They are for development only; `task test` runs them.
 - **In a real browser** for what jsdom doesn't have: focus, the top layer, popover positions, phone widths.
-- **`examples/ui` shows every component** in every state, and switches between themes like aklat's, gonarr's and the workspace's. If one of them needs more than `theme.css`, the variables are wrong.
+- **`modules/ui/demo` shows every component** in every state, and switches between themes like aklat's, gonarr's and the workspace's. If one of them needs more than `theme.css`, the variables are wrong.
 
 ## Consequences
 
@@ -125,7 +125,7 @@ As ADR-0031 does for browser files: the copies belong to tegel, their first line
 
 ## Order
 
-1. The theme and `tegel.css`, with Button, Field, Input, Dialog and Table, in `examples/ui` with three themes. This shows whether one file really decides the look.
+1. The theme and `tegel.css`, with Button, Field, Input, Dialog and Table, in a demo with several themes. This shows whether one file really decides the look.
 2. `tegel sync`.
 3. The rest of the first group.
 4. krymp uses them, then aklat, which leaves Tailwind page by page: both are in Svelte already.
