@@ -8,8 +8,8 @@ require (
 	connectrpc.com/grpcreflect v1.3.1
 	connectrpc.com/otelconnect v0.12.0
 	github.com/go-chi/chi/v5 v5.5.0
-	github.com/iszla/tegel/core v0.4.0
-	github.com/iszla/tegel/tegeltest v0.2.3
+	github.com/iszla/tegel/core v0.5.0
+	github.com/iszla/tegel/tegeltest v0.2.4
 	google.golang.org/protobuf v1.36.11
 )
 

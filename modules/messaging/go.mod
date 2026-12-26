@@ -4,8 +4,8 @@ go 1.27
 
 require (
 	github.com/ThreeDotsLabs/watermill v1.5.3
-	github.com/iszla/tegel/core v0.4.0
-	github.com/iszla/tegel/tegeltest v0.2.3
+	github.com/iszla/tegel/core v0.5.0
+	github.com/iszla/tegel/tegeltest v0.2.4
 	go.opentelemetry.io/otel v1.47.0
 	go.opentelemetry.io/otel/sdk v1.47.0
 	go.opentelemetry.io/otel/trace v1.47.0

@@ -4,8 +4,8 @@ go 1.27
 
 require (
 	github.com/go-chi/chi/v5 v5.5.0
-	github.com/iszla/tegel/core v0.4.0
-	github.com/iszla/tegel/tegeltest v0.2.3
+	github.com/iszla/tegel/core v0.5.0
+	github.com/iszla/tegel/tegeltest v0.2.4
 	github.com/prometheus/client_golang v1.25.0
 	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.72.0
 	go.opentelemetry.io/contrib/instrumentation/runtime v0.72.0
