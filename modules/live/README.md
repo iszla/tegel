@@ -20,7 +20,28 @@ l.Publish(ctx, tx, "board:"+boardID, "project:"+projectID, live.Event{Type: "tas
 seq, _ := l.Seq(ctx)
 ```
 
-The browser opens one stream per tab: `new EventSource("/live?topics=board:1,user:42&since=" + seq)`.
+In the browser, `browser/live.js` keeps one stream for the whole page and follows the topics that its parts need:
+
+```js
+import { live } from "./live.js"; // needs sse.js of modules/sse beside it
+
+const page = live("/live", { onRefused: (status) => location.reload() });
+const stop = page.listen({
+  topics: ["board:1", "user:42"],
+  since: seq,                        // from the view's data; without it onResync is called once connected
+  onEvent: (e) => refetch(e.id),
+  onResync: () => refetchEverything(),
+});
+```
+
+A service without a frontend build serves the two files:
+
+```go
+r.Handle("/browser/sse.js", http.FileServerFS(sse.Browser))
+r.Handle("/browser/live.js", http.FileServerFS(live.Browser))
+```
+
+In a service with one, `tegel sync` copies them to `web/src/tegel/` and keeps them up to date. Without them, `new EventSource("/live?topics=board:1,user:42&since=" + seq)` works too.
 
 ## Who may listen
 

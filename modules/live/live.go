@@ -151,6 +151,12 @@ type hub struct {
 //go:embed migrations/*.sql
 var Migrations embed.FS
 
+// Browser has browser/live.js, which listens for a whole page on one stream,
+// and its types. It needs browser/sse.js of modules/sse beside it.
+//
+//go:embed browser/live.js browser/live.d.ts
+var Browser embed.FS
+
 // New serves streams at the configured path to those access lets in: Grants
 // or SignedIn. Its tables come from
 // Migrations and are checked at start.
