@@ -49,8 +49,8 @@ describe('the components', () => {
   })
   it('each say what they are, and have an example', () => {
     const examples = readdirSync('demo/examples', { recursive: true }).map((file) => String(file).split('/').pop())
-    // Parts of another component's example.
-    const parts = ['MenuItem.svelte', 'Nav.svelte']
+    // Parts of another component's example. Pages shows the demo's own pages.
+    const parts = ['MenuItem.svelte', 'Nav.svelte', 'Pages.svelte']
     for (const file of components) {
       expect(readFileSync(`browser/ui/${file}`, 'utf8'), file).toContain('@component')
       if (!parts.includes(file)) expect(examples, file).toContain(file)

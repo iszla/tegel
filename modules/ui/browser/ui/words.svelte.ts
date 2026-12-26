@@ -26,6 +26,7 @@ const en = {
   passwordLength: (least: number) => `At least ${least} characters.`,
   wrongSignIn: 'Wrong username or password.', tooManyTries: 'Too many tries. Wait a moment and try again.',
   signInFailed: (status: number) => `Signing in didn’t work (${status}). Try again.`, unreachable: 'The server can’t be reached. Try again.',
+  noPage: 'There is no page at this address', toStart: 'Go to the start page', pageFailed: 'This page could not be loaded.',
 }
 export type Words = typeof en
 
@@ -57,6 +58,7 @@ const sv: Words = {
   passwordLength: (least) => `Minst ${least} tecken.`,
   wrongSignIn: 'Fel användarnamn eller lösenord.', tooManyTries: 'För många försök. Vänta en stund och försök igen.',
   signInFailed: (status) => `Det gick inte att logga in (${status}). Försök igen.`, unreachable: 'Servern går inte att nå. Försök igen.',
+  noPage: 'Det finns ingen sida på den här adressen', toStart: 'Gå till startsidan', pageFailed: 'Sidan gick inte att hämta.',
 }
 
 /**

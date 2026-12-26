@@ -108,6 +108,18 @@ As ADR-0031 does for browser files: the copies belong to tegel, their first line
 - **`theme.css`** is written when it is missing, and never after that.
 - **Which modules count:** only those whose Go packages the service compiles, and `go mod tidy` drops a module that no Go code imports. So `modules/ui` has a small Go package. It serves `tegel.css` to `ssr` pages, and a service with only a frontend imports it for its side effect of being there: `import _ "github.com/iszla/tegel/modules/ui"`, next to the `embed` of its frontend. The CLI writes that line in new services.
 
+### The router
+
+`router.svelte.ts` and `Pages.svelte` come with the components, on the browser's **Navigation API**. A service lists its pages, each with a path and how to load its code. Links are `<a href>`, and no other component depends on the router.
+
+- **The browser does much of what routers get wrong:** it reports every navigation in one place, scrolls to the top on a new page, and lets a page with unsaved changes refuse to be left.
+- **Only addresses of listed pages are taken.** All others load from the server, so `/api`, `/docs` or `/auth` need no exceptions.
+- **Going back to a scroll position is ours:** Firefox doesn't do it for a page whose content is fetched after it opens.
+- **Older browsers:** Chrome 102, Firefox 147 and Safari 26.2 have the API, all three since January 2026. Before that a link loads the whole page, which still works, since the server answers every path with the app.
+- **Tried** in aklat with Chromium and Firefox. Safari remains.
+- **Not SvelteKit:** a framework with its own project layout and build.
+- **Not sv-router** (0.20.0): one maintainer, before 1.0, doesn't restore the scroll position on Back, and leaves a wrong address after a blocked one. Most web apps in Svelte use SvelteKit, so the routers beside it have few users.
+
 ### Testing
 
 - **Behaviour** in Vitest, in `modules/ui`, by role and keyboard. This gives tegel its first Node dependencies outside the kits. They are for development only; `task test` runs them.
@@ -131,19 +143,14 @@ As ADR-0031 does for browser files: the copies belong to tegel, their first line
 3. The rest of the first group.
 4. krymp uses them, then aklat, which leaves Tailwind page by page: both are in Svelte already.
 5. The second group, each when its first service moves to it.
-6. Translations, the CLI's frontend template, then the kits, workspace first.
+6. The CLI's frontend template: Svelte, or React for a service made with a kit that has screens.
+7. Translations, then the kits, workspace first.
 
 gonarr, grind, timerep and card-collector are ported when there is a reason to work on their screens.
 
 ## Open
 
-- **The router.** No component depends on one, and links are `<a href>`. The proposal is a small one in tegel on the browser's **Navigation API**, delivered like the components. aklat has the first version.
-  - The browser does much of what routers get wrong: it reports every navigation in one place, scrolls to the top on a new page, and lets a page with unsaved changes refuse to be left. Tried in aklat with Chromium and Firefox, in about 150 lines; Safari remains.
-  - Going back to a scroll position is ours: Firefox doesn't do it for a page whose content is fetched after it opens.
-  - What is left for tegel is matching a path to a page, its parameters, loading its code, and the query as text.
-  - Chrome 102, Firefox 147 and Safari 26.2 have it, all three since January 2026. In an older browser a link loads the whole page, which still works, since the server answers every path with the app.
-  - Not SvelteKit: a framework with its own project layout and build.
-  - Not sv-router (0.20.0): one maintainer, before 1.0, doesn't restore the scroll position on Back, and leaves a wrong address after a blocked one. Most web apps in Svelte use SvelteKit, so the routers beside it have few users.
+- **Translations of a Svelte frontend.** `tegel new` sets up none until Lingui has been tried with it. The components have English and Swedish of their own.
 - **gantry** has no Node build and doesn't use tegel. Left out for now.
 
 ## Considered

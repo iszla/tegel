@@ -83,6 +83,40 @@ const inside = async (page, locator) => {
 }
 
 await Promise.all([
+  test('moving between pages', async () => {
+    const page = await open('/tables')
+    let documents = 0
+    page.on('request', (r) => { if (r.isNavigationRequest()) documents++ })
+    const heading = (name) => page.getByRole('heading', { name, level: 1 }).waitFor()
+    const at = () => page.evaluate(() => Math.round(scrollY))
+    await page.evaluate(() => scrollTo(0, 900))
+    await page.getByRole('navigation').getByRole('link', { name: 'Charts' }).click()
+    await heading('Charts')
+    await page.waitForFunction(() => scrollY === 0)
+    await page.goBack()
+    await heading('Tables and lists')
+    await page.waitForTimeout(300)
+    assert.ok(Math.abs(await at() - 900) <= 2, `Back returns to the same place: ${await at()}`)
+    assert.equal(documents, 0, 'without loading the document again')
+    // Not one of the pages: left to the server, which answers with the app.
+    await page.evaluate(() => { document.querySelector('nav a').href = '/nowhere' })
+    await page.getByRole('navigation').getByRole('link').first().click()
+    await page.getByText('There is no page at this address').waitFor()
+    assert.equal(documents, 1)
+    await page.getByRole('link', { name: 'Go to the start page' }).click()
+    await heading('Actions')
+    assert.equal(documents, 1)
+  }),
+  test('moving between pages in a browser without the Navigation API', async () => {
+    const page = await open('/')
+    await page.addInitScript(() => { delete Window.prototype.navigation; delete window.navigation })
+    await page.reload()
+    assert.equal(await page.evaluate(() => 'navigation' in window), false)
+    await page.getByRole('navigation').getByRole('link', { name: 'Charts' }).click()
+    await page.getByRole('heading', { name: 'Charts', level: 1 }).waitFor()
+    await page.goBack()
+    await page.getByRole('heading', { name: 'Actions', level: 1 }).waitFor()
+  }),
   test('signing in', async () => {
     await Promise.all(['both', 'first', 'provider'].flatMap((show) => [[1280, 'light'], [360, 'dark']].map(async ([width, mode]) => {
       const page = await open(`/shell.html?signin=${show}`, { width, mode, touch: width < 500 })
