@@ -58,7 +58,7 @@ Go version: track the latest Go release only (currently 1.27).
 - **API uses DTOs only.** Never expose domain or DB structs in Huma handlers; use DTOs with explicit json tags.
 - **Search uses LIKE.** Never SQLite FTS5.
 - **Migrations are Flyway-style** (`V1__name.sql`, `R__name.sql`, checksums, forward-only) via `modules/migrate`. Modules never create tables: their SQL ships in `modules/<m>/migrations/` (`<pkg>.Migrations`), the CLI copies it into services (`tegel sync`), and modules only `CheckTables` at start. See ADR-0020.
-- **Browser code of modules** is plain JavaScript with types in `modules/<m>/browser/`, tested in Node through `go test`. `tegel sync` copies it into services' `web/src/tegel/`; run `task kits:sync` after changing it. See ADR-0031.
+- **Browser code of modules** is plain JavaScript with types in `modules/<m>/browser/`, tested in Node through `go test`. Shared Svelte components are in `modules/ui` (ADR-0032; its README has the demo and tests). `tegel sync` copies it into services' `web/src/tegel/`; run `task kits:sync` after changing it. See ADR-0031.
 - Every module README documents its zero-config defaults, config keys and override options.
 
 ## Stack

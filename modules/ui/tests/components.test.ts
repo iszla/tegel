@@ -1,0 +1,454 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte'
+import userEvent from '@testing-library/user-event'
+import { createRawSnippet } from 'svelte'
+import { describe, expect, it, vi } from 'vitest'
+import Avatar from '../browser/ui/Avatar.svelte'
+import BulkBar from '../browser/ui/BulkBar.svelte'
+import Button from '../browser/ui/Button.svelte'
+import Choice from '../browser/ui/Choice.svelte'
+import ColumnChart from '../browser/ui/ColumnChart.svelte'
+import Combobox from '../browser/ui/Combobox.svelte'
+import Confirm from '../browser/ui/Confirm.svelte'
+import CopyField from '../browser/ui/CopyField.svelte'
+import DataTable, { type Column } from '../browser/ui/DataTable.svelte'
+import Dialog from '../browser/ui/Dialog.svelte'
+import FileDrop from '../browser/ui/FileDrop.svelte'
+import FormDialog from '../browser/ui/FormDialog.svelte'
+import NumberInput from '../browser/ui/NumberInput.svelte'
+import Pager from '../browser/ui/Pager.svelte'
+import PeriodNav from '../browser/ui/PeriodNav.svelte'
+import SaveBar from '../browser/ui/SaveBar.svelte'
+import SearchInput from '../browser/ui/SearchInput.svelte'
+import SearchPalette from '../browser/ui/SearchPalette.svelte'
+import SortableList from '../browser/ui/SortableList.svelte'
+import Switch from '../browser/ui/Switch.svelte'
+import { confirm } from '../browser/ui/confirm.svelte'
+import FieldExample from '../demo/examples/forms/Field.svelte'
+import MenuExample from '../demo/examples/actions/Menu.svelte'
+import TabsExample from '../demo/examples/content/Tabs.svelte'
+import LoadHarness from './Load.harness.svelte'
+
+const html = (markup: string) => createRawSnippet(() => ({ render: () => markup }))
+const text = html('<span>Text</span>')
+
+describe('Button', () => {
+  it('can’t be pressed while busy, but keeps the focus', async () => {
+    const onclick = vi.fn()
+    const { rerender } = render(Button, { onclick, children: text })
+    const button = screen.getByRole('button')
+    await userEvent.click(button)
+    await rerender({ busy: true })
+    await userEvent.click(button)
+    expect(onclick).toHaveBeenCalledOnce()
+    expect(button).toHaveFocus()
+    expect(button).toHaveAttribute('aria-busy', 'true')
+  })
+  it('is a link with an address, and sends no form by itself', () => {
+    render(Button, { href: '/x', children: text })
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/x')
+    render(Button, { children: text })
+    expect(screen.getByRole('button')).toHaveAttribute('type', 'button')
+  })
+})
+
+describe('Field', () => {
+  it('ties the label, the help and the error to the control', async () => {
+    render(FieldExample)
+    expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('Shown to everybody.')
+    const email = screen.getByLabelText('E-mail')
+    expect(email).toBeInvalid()
+    expect(email).toHaveAccessibleDescription('An address has an @ in it.')
+    await userEvent.type(email, '@x.org')
+    expect(email).toBeValid()
+    expect(email).not.toHaveAccessibleDescription()
+    expect(screen.getByLabelText('Telephone (optional)')).toBeInTheDocument()
+  })
+})
+
+describe('NumberInput', () => {
+  it('shows and reads numbers in the language of the page', async () => {
+    document.documentElement.lang = 'sv'
+    let value: number | undefined = 1234.5
+    render(NumberInput, { get value() { return value }, set value(next) { value = next }, 'aria-label': 'N', max: 5000 })
+    const input = screen.getByLabelText<HTMLInputElement>('N')
+    await waitFor(() => expect(input.value.replace(/\s/g, ' ')).toBe('1 234,5'))
+    await userEvent.clear(input)
+    expect(value).toBeUndefined()
+    await userEvent.type(input, '99 999,5')
+    expect(value).toBe(99999.5)
+    await userEvent.tab()
+    expect(value).toBe(5000)
+  })
+  it('steps with the arrow keys and keeps what isn’t a number to be corrected', async () => {
+    let value: number | undefined = 1
+    render(NumberInput, { get value() { return value }, set value(next) { value = next }, 'aria-label': 'N', step: 0.1, min: 0 })
+    const input = screen.getByLabelText<HTMLInputElement>('N')
+    await userEvent.type(input, '{ArrowUp}{ArrowUp}')
+    expect(value).toBe(1.2)
+    await userEvent.clear(input)
+    await userEvent.type(input, 'two')
+    await userEvent.tab()
+    expect(input).toHaveValue('two')
+    expect(input).toBeInvalid()
+    expect(input.validationMessage).toBe('Write a number.')
+    expect(value).toBeUndefined()
+  })
+})
+
+describe('Switch', () => {
+  it('never shows a change that was refused', async () => {
+    const onchange = vi.fn()
+    const { rerender } = render(Switch, { checked: false, onchange, children: text })
+    const input = screen.getByRole('switch')
+    await userEvent.click(input)
+    expect(onchange).toHaveBeenCalledWith(true)
+    expect(input).not.toBeChecked()
+    await rerender({ checked: true })
+    expect(input).toBeChecked()
+  })
+})
+
+it('Choice is a group of radios', async () => {
+  const onchange = vi.fn()
+  render(Choice, { label: 'View', value: 'a', options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }], onchange })
+  await userEvent.click(screen.getByRole('radio', { name: 'B' }))
+  expect(onchange).toHaveBeenCalledWith('b')
+  expect(screen.getByRole('radio', { name: 'B' })).toBeChecked()
+})
+
+describe('SearchInput', () => {
+  it('asks when typing pauses, at once on Enter and when cleared', async () => {
+    const onsearch = vi.fn()
+    render(SearchInput, { onsearch, wait: 40 })
+    const input = screen.getByRole('searchbox', { name: 'Search' })
+    await userEvent.type(input, 'dune')
+    expect(onsearch).not.toHaveBeenCalled()
+    await waitFor(() => expect(onsearch).toHaveBeenCalledExactlyOnceWith('dune'))
+    await userEvent.type(input, 's{Enter}')
+    expect(onsearch).toHaveBeenLastCalledWith('dunes')
+    await userEvent.click(screen.getByRole('button', { name: 'Clear' }))
+    expect(onsearch).toHaveBeenLastCalledWith('')
+    expect(input).toHaveFocus()
+    await new Promise((done) => setTimeout(done, 80))
+    expect(onsearch).toHaveBeenCalledTimes(3)
+  })
+})
+
+describe('CopyField', () => {
+  it('copies, and says so when it can’t', async () => {
+    const user = userEvent.setup()
+    render(CopyField, { label: 'Key', value: 'abc' })
+    await user.click(screen.getByRole('button', { name: 'Copy' }))
+    expect(await navigator.clipboard.readText()).toBe('abc')
+    expect(screen.getByRole('status')).toHaveTextContent('Copied')
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('no'))
+    await user.click(screen.getByRole('button', { name: 'Copied' }))
+    expect(await screen.findByText(/Couldn’t copy/)).toBeInTheDocument()
+  })
+})
+
+describe('Menu', () => {
+  it('goes through its items with the keyboard and closes on a choice', async () => {
+    render(MenuExample)
+    const button = screen.getByRole('button', { name: 'New' })
+    button.focus()
+    await userEvent.keyboard('{ArrowDown}')
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'List' })).toHaveFocus())
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}')
+    expect(screen.getByRole('menuitem', { name: 'Delete everything' })).toHaveFocus()
+    await userEvent.keyboard('a')
+    expect(screen.getByRole('menuitem', { name: /A link/ })).toHaveFocus()
+    await userEvent.keyboard('{Home}{Enter}')
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(button).toHaveFocus()
+  })
+  it('stays open for what is on or off', async () => {
+    render(MenuExample)
+    await userEvent.click(screen.getByRole('button', { name: 'Show' }))
+    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Series' }))
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Series' })).toBeChecked()
+    await userEvent.click(screen.getByRole('button', { name: 'Show' }))
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+})
+
+describe('Dialog', () => {
+  it('closes on Escape, the cross and a press outside, unless it may not', async () => {
+    const onclose = vi.fn()
+    const mayclose = vi.fn(() => false)
+    const { rerender } = render(Dialog, { open: true, title: 'Note', mayclose, onclose, children: text })
+    const dialog = screen.getByRole('dialog', { name: 'Note' })
+    await fireEvent.keyDown(dialog, { key: 'Escape' })
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await fireEvent.pointerDown(dialog)
+    expect(mayclose).toHaveBeenCalledTimes(3)
+    expect(onclose).not.toHaveBeenCalled()
+    await rerender({ mayclose: undefined })
+    await fireEvent.keyDown(dialog, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(onclose).toHaveBeenCalledOnce()
+  })
+})
+
+it('Dialog gives the focus back, although its element is gone by then', async () => {
+  document.body.append(Object.assign(document.createElement('button'), { id: 'before' }))
+  const before = document.getElementById('before')!
+  before.focus()
+  const { rerender } = render(Dialog, { open: true, title: 'Note', children: text })
+  expect(before).not.toHaveFocus()
+  await rerender({ open: false })
+  expect(before).toHaveFocus()
+  before.remove()
+})
+
+describe('FormDialog', () => {
+  it('stays open and says why when saving fails', async () => {
+    const onsave = vi.fn(async (form: FormData) => { if (form.get('name') === 'x') throw new Error('Taken') })
+    render(FormDialog, { open: true, title: 'New', onsave, children: html('<input name="name" aria-label="Name">') })
+    await userEvent.type(screen.getByLabelText('Name'), 'x{Enter}')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Taken')
+    await userEvent.type(screen.getByLabelText('Name'), 'y')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+  it('can’t be sent twice or closed while it saves', async () => {
+    let finish = () => {}
+    const onsave = vi.fn(() => new Promise<void>((done) => { finish = done }))
+    render(FormDialog, { open: true, title: 'New', onsave, children: text })
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(onsave).toHaveBeenCalledOnce()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    finish()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+})
+
+describe('Confirm', () => {
+  it('answers with the button that was pressed, and no when it is closed', async () => {
+    render(Confirm)
+    const first = confirm({ title: 'Delete it?', action: 'Delete', danger: true })
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+    expect(await first).toBe(true)
+    const second = confirm({ title: 'Sure?' })
+    await fireEvent.keyDown(await screen.findByRole('dialog', { name: 'Sure?' }), { key: 'Escape' })
+    expect(await second).toBe(false)
+  })
+})
+
+describe('Tabs', () => {
+  it('has one tab in reach, and arrow keys to the others', async () => {
+    render(TabsExample)
+    const about = screen.getByRole('tab', { name: 'About' })
+    about.focus()
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(screen.getByRole('tab', { name: 'Files' })).toHaveFocus()
+    expect(screen.getByRole('tabpanel', { name: 'Files' })).toHaveTextContent('“files”')
+    expect(about).toHaveAttribute('tabindex', '-1')
+    expect(screen.getByRole('link', { name: 'These are links' })).toHaveAttribute('aria-current', 'page')
+  })
+})
+
+describe('Combobox', () => {
+  const options = [{ value: '1', label: 'Tove Jansson' }, { value: '2', label: 'Terry Pratchett' }]
+  it('takes one of its suggestions and nothing else', async () => {
+    const onchange = vi.fn()
+    render(Combobox, { options, 'aria-label': 'Author', onchange, value: '1' })
+    const input = screen.getByRole('combobox', { name: 'Author' })
+    expect(input).toHaveValue('Tove Jansson')
+    await userEvent.clear(input)
+    await userEvent.type(input, 'pratch{Enter}')
+    expect(onchange).toHaveBeenLastCalledWith('2')
+    expect(input).toHaveValue('Terry Pratchett')
+    await userEvent.type(input, 'zzz')
+    expect(screen.getByRole('status')).toHaveTextContent('No matches')
+    await userEvent.tab()
+    expect(input).toHaveValue('Terry Pratchett')
+    await userEvent.clear(input)
+    await userEvent.tab()
+    expect(onchange).toHaveBeenLastCalledWith('')
+  })
+  it('goes through them with the arrow keys, and Escape closes only the list', async () => {
+    render(Combobox, { options, 'aria-label': 'Author' })
+    const input = screen.getByRole('combobox')
+    input.focus()
+    await userEvent.keyboard('{ArrowDown}{ArrowUp}')
+    expect(screen.getAllByRole('option')[1]).toHaveAttribute('id', input.getAttribute('aria-activedescendant'))
+    const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true })
+    input.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(true)
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument())
+  })
+  it('takes any text when it is free', async () => {
+    const onchange = vi.fn()
+    render(Combobox, { options: ['Crime'], free: true, 'aria-label': 'Genre', onchange })
+    await userEvent.type(screen.getByRole('combobox'), 'Cr')
+    await userEvent.keyboard('{Enter}')
+    expect(onchange).toHaveBeenLastCalledWith('Cr')
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}')
+    expect(onchange).toHaveBeenLastCalledWith('Crime')
+  })
+  it('forgets an older answer from the server', async () => {
+    const search = vi.fn((text: string) => new Promise<string[]>((done) => setTimeout(() => done([`for ${text}`]), text === 'a' ? 60 : 5)))
+    render(Combobox, { search, wait: 0, 'aria-label': 'City' })
+    await userEvent.type(screen.getByRole('combobox'), 'a')
+    await waitFor(() => expect(search).toHaveBeenCalledWith('a'))
+    await userEvent.type(screen.getByRole('combobox'), 'b')
+    expect(await screen.findByRole('option', { name: 'for ab' })).toBeInTheDocument()
+    await new Promise((done) => setTimeout(done, 80))
+    expect(screen.queryByRole('option', { name: 'for a' })).not.toBeInTheDocument()
+  })
+})
+
+describe('DataTable', () => {
+  interface Row { id: number; title: string; pages?: number }
+  const rows: Row[] = [{ id: 1, title: 'Ösp', pages: 90 }, { id: 2, title: 'Emma', pages: 1200 }, { id: 3, title: 'Zorn', pages: undefined }]
+  const columns: Column<Row>[] = [{ key: 'title', label: 'Title', always: true }, { key: 'pages', label: 'Pages', end: true }]
+  const props = { label: 'Books', rows, columns, key: (row: Row) => row.id }
+  const titles = () => screen.getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell').find((cell) => cell.dataset.label === 'Title')!.textContent)
+
+  it('sorts as the language does, with empty values last both ways', async () => {
+    document.documentElement.lang = 'sv'
+    render(DataTable<Row>, { ...props })
+    await userEvent.click(screen.getByRole('button', { name: 'Title' }))
+    await waitFor(() => expect(titles()).toEqual(['Emma', 'Zorn', 'Ösp']))
+    await userEvent.click(screen.getByRole('button', { name: 'Pages' }))
+    expect(titles()).toEqual(['Ösp', 'Emma', 'Zorn'])
+    await userEvent.click(screen.getByRole('button', { name: 'Pages' }))
+    expect(titles()).toEqual(['Emma', 'Ösp', 'Zorn'])
+    expect(screen.getByRole('columnheader', { name: 'Pages' })).toHaveAttribute('aria-sort', 'descending')
+  })
+  it('leaves the order to the server when it is asked', async () => {
+    const onsort = vi.fn()
+    render(DataTable<Row>, { ...props, onsort })
+    await userEvent.click(screen.getByRole('button', { name: 'Pages' }))
+    expect(onsort).toHaveBeenCalledWith({ by: 'pages', desc: false })
+    expect(titles()).toEqual(['Ösp', 'Emma', 'Zorn'])
+  })
+  it('selects rows, on every page, and forgets those that are gone', async () => {
+    let selected: (string | number)[] = [99]
+    render(DataTable<Row>, { ...props, selectable: true, size: 2, get selected() { return selected }, set selected(next) { selected = next } })
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Emma' }))
+    expect(selected).toEqual([2])
+    await userEvent.click(within(screen.getByRole('table')).getByRole('checkbox', { name: 'Select all' }))
+    expect(selected).toEqual([1, 2, 3])
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(titles()).toEqual(['Zorn'])
+  })
+  it('opens a row, hides a column and says when there is nothing', async () => {
+    const view = render(DataTable<Row>, { ...props, choose: true, more: html('<i>More</i>') })
+    const open = screen.getByRole('button', { name: 'Details of Emma' })
+    await userEvent.click(open)
+    expect(open).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('More')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Columns' }))
+    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Pages' }))
+    expect(screen.queryByRole('columnheader', { name: 'Pages' })).not.toBeInTheDocument()
+    await view.rerender({ rows: [] })
+    expect(screen.getByText('Nothing here yet')).toBeInTheDocument()
+  })
+})
+
+it('Pager stops at both ends', async () => {
+  render(Pager, { total: 120, size: 50 })
+  expect(screen.getByRole('status')).toHaveTextContent('1 to 50 of 120')
+  const next = screen.getByRole('button', { name: 'Next' })
+  for (let i = 0; i < 4; i++) await userEvent.click(next)
+  expect(screen.getByRole('status')).toHaveTextContent('101 to 120 of 120')
+  expect(next).toHaveAttribute('aria-disabled', 'true')
+})
+
+it('BulkBar and SaveBar are there only when there is something to do', async () => {
+  const bulk = render(BulkBar, { count: 0, onclear: vi.fn(), children: text })
+  expect(screen.queryByRole('group')).not.toBeInTheDocument()
+  await bulk.rerender({ count: 2 })
+  expect(screen.getByRole('group')).toHaveTextContent('2 selected')
+  const onsave = vi.fn()
+  const save = render(SaveBar, { dirty: false, onsave })
+  expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+  await save.rerender({ dirty: true, error: 'No' })
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(onsave).toHaveBeenCalledOnce()
+  expect(screen.getByRole('alert')).toHaveTextContent('No')
+})
+
+it('PeriodNav goes no further than it may', async () => {
+  const onchange = vi.fn()
+  render(PeriodNav, { kind: 'week', value: '2026-12-26', max: '2026-12-30', onchange })
+  expect(screen.getByRole('group')).toHaveTextContent('Week 52, 2026')
+  await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+  expect(onchange).toHaveBeenLastCalledWith('2026-12-28')
+  await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+  expect(onchange).toHaveBeenCalledOnce()
+})
+
+it('SortableList moves a row with the keyboard, and Escape puts it back', async () => {
+  const onreorder = vi.fn()
+  render(SortableList, { items: ['a', 'b', 'c'], key: (item: string) => item, name: (item: string) => item, onreorder, children: text } as never)
+  screen.getByRole('button', { name: 'Move a' }).focus()
+  await userEvent.keyboard('{Enter}{ArrowDown}{Escape}')
+  expect(onreorder).not.toHaveBeenCalled()
+  await userEvent.keyboard('{Enter}{ArrowDown}{Enter}')
+  expect(onreorder).toHaveBeenCalledWith(['b', 'a', 'c'])
+})
+
+it('FileDrop refuses what it can’t take, with the reason', async () => {
+  const onfiles = vi.fn()
+  render(FileDrop, { onfiles, accept: '.epub,image/*', max: 3, multiple: true })
+  const file = (name: string, size = 1, type = '') => new File(['x'.repeat(size)], name, { type })
+  await fireEvent.drop(screen.getByRole('group'), { dataTransfer: { types: ['Files'], files: [file('a.EPUB'), file('b.png', 1, 'image/png'), file('c.txt'), file('d.epub', 9)] } })
+  expect(onfiles.mock.calls[0][0].map((f: File) => f.name)).toEqual(['a.EPUB', 'b.png'])
+  expect(screen.getByRole('alert')).toHaveTextContent(/c\.txt is not a type.*d\.epub is larger/)
+})
+
+describe('SearchPalette', () => {
+  it('follows the chosen hit and forgets an older answer', async () => {
+    const run = vi.fn()
+    const search = vi.fn((what: string) => new Promise<{ label: string; run: () => void }[]>((done) => setTimeout(() => done([{ label: 'First', run: vi.fn() }, { label: `Hit ${what}`, run }]), what === 'd' ? 60 : 1)))
+    render(SearchPalette, { open: true, search, wait: 0 })
+    const input = screen.getByRole('combobox', { name: 'Search' })
+    await userEvent.type(input, 'd')
+    await waitFor(() => expect(search).toHaveBeenCalledWith('d'))
+    await userEvent.type(input, 'u')
+    await screen.findByRole('option', { name: 'Hit du' })
+    await new Promise((done) => setTimeout(done, 80))
+    expect(screen.queryByRole('option', { name: 'Hit d' })).not.toBeInTheDocument()
+    await userEvent.keyboard('{ArrowDown}{Enter}')
+    await waitFor(() => expect(run).toHaveBeenCalledOnce())
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
+
+it('ColumnChart always has its numbers as a table', async () => {
+  render(ColumnChart, { label: 'Read', series: ['EPUB', 'CBZ'], data: [{ name: 'Jan', title: 'January', values: [2, 1] }] })
+  expect(within(screen.getByRole('table', { name: 'Read' })).getByRole('row', { name: 'January 2 1' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Show as table' }))
+  expect(screen.getAllByRole('table')).toHaveLength(1)
+})
+
+it('Avatar has the initials when there is no picture', async () => {
+  const { container } = render(Avatar, { name: 'Selma Ottilia Lagerlöf', src: '/none' })
+  await fireEvent.error(container.querySelector('img')!)
+  expect(container).toHaveTextContent('SL')
+})
+
+describe('Load and Action', () => {
+  it('drops an older answer, and keeps the data when a later try fails', async () => {
+    const answers = new Map<number, (value: string) => void>()
+    const fetch = (id: number) => (id === 3 ? Promise.reject(new Error('Down')) : new Promise<string>((done) => answers.set(id, done)))
+    const { container, rerender } = render(LoadHarness, { fetch, id: 1 })
+    await rerender({ id: 2 })
+    answers.get(2)!('two')
+    answers.get(1)!('one')
+    await waitFor(() => expect(container.querySelector('p')).toHaveTextContent('still two -'))
+    await rerender({ id: 3 })
+    await waitFor(() => expect(container.querySelector('p')).toHaveTextContent('still two Down'))
+  })
+  it('does one thing at a time and keeps why it failed', async () => {
+    const action = vi.fn(async () => { throw new Error('No') })
+    render(LoadHarness, { fetch: async () => '', id: 1, action })
+    await userEvent.dblClick(screen.getByRole('button'))
+    await waitFor(() => expect(screen.getByRole('button')).toHaveTextContent('idle No'))
+  })
+})

@@ -102,8 +102,9 @@ As ADR-0031 does for browser files: the copies belong to tegel, their first line
 
 `tegel sync` needs to learn:
 
-- **Other files:** today it copies `*.js` and `*.d.ts` from one folder. It also needs `.svelte`, `.svelte.ts` and `.css`, in a folder of their own, each with its kind of comment on the first line.
+- **Other files:** today it copies `*.js` and `*.d.ts` from one folder. It also needs `.svelte`, `.ts` and `.css`, in a folder of their own, each with its kind of comment on the first line.
 - **Removing:** a component that tegel no longer has is deleted, if it wasn't edited.
+- **Only with Svelte:** a service without `svelte` in `web/package.json` gets a message instead of components.
 - **`theme.css`** is written when it is missing, and never after that.
 - **Which modules count:** only those whose Go packages the service compiles, and `go mod tidy` drops a module that no Go code imports. So `modules/ui` has a small Go package. It serves `tegel.css` to `ssr` pages, and a service with only a frontend imports it for its side effect of being there: `import _ "github.com/iszla/tegel/modules/ui"`, next to the `embed` of its frontend. The CLI writes that line in new services.
 
@@ -111,7 +112,7 @@ As ADR-0031 does for browser files: the copies belong to tegel, their first line
 
 - **Behaviour** in Vitest, in `modules/ui`, by role and keyboard. This gives tegel its first Node dependencies outside the kits. They are for development only; `task test` runs them.
 - **In a real browser** for what jsdom doesn't have: focus, the top layer, popover positions, phone widths.
-- **`examples/ui` shows every component** in every state, and switches between themes like aklat's, gonarr's and the workspace's. If one of them needs more than `theme.css`, the variables are wrong.
+- **`modules/ui/demo` shows every component** in every state, and switches between themes like aklat's, gonarr's and the workspace's. If one of them needs more than `theme.css`, the variables are wrong.
 
 ## Consequences
 
@@ -125,7 +126,7 @@ As ADR-0031 does for browser files: the copies belong to tegel, their first line
 
 ## Order
 
-1. The theme and `tegel.css`, with Button, Field, Input, Dialog and Table, in `examples/ui` with three themes. This shows whether one file really decides the look.
+1. The theme and `tegel.css`, with Button, Field, Input, Dialog and Table, in a demo with several themes. This shows whether one file really decides the look.
 2. `tegel sync`.
 3. The rest of the first group.
 4. krymp uses them, then aklat, which leaves Tailwind page by page: both are in Svelte already.

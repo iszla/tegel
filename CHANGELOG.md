@@ -6,6 +6,9 @@
 - **breaking** `modules/webhooks`: `Verify`, `Sign`, `ErrSignature` and the `Header…` names are in `modules/webhooks/signature` (`ErrSignature` is `signature.ErrInvalid`). `webhooks.AuthzAccess(az, "x")` is `az.SubjectCan("x")`. The module no longer brings authz and audit with it.
 - `modules/authz`: `WithAudit` takes anything with `RecordChange`, which `*audit.Log` has, so authz no longer brings audit with it. Code that passes an `*audit.Log` stays as it is, but upgrade both modules together.
 - `modules/audit`: events of the same millisecond are listed in the order they were recorded. They came in random order.
+- **`modules/ui`** (new): Svelte 5 components that services share, with one `theme.css` for the look of all of them (ADR-0032), and a demo that shows every one.
+- **`tegel sync`** and `tegel upgrade` copy those components to `web/src/tegel/ui/` in services with Svelte, write a first `web/src/theme.css`, and remove browser files that tegel no longer has. Files you have edited still stay as they are.
+- **`tegel sync`** and `tegel migrations` no longer copy migrations of modules that a service only builds with, by way of another module. They go on with the modules it has migrations of, and name the others. After adding a module yourself, run `tegel migrations <module>`, such as `tegel migrations auth/oidc`; a module whose tables are missing says so at start.
 - `modules/auth/oidc`: `allowed_domains` lets in only accounts of your organisation's domains. It checks what each provider vouches for: `email_verified` as in the standard, `hd` at Google or `xms_edov` at Microsoft. Google and Microsoft are recognised by their issuer; `provider` overrides that. The README says how sign-in with both works.
 - `modules/auth/oidc`: Microsoft's `common`, `organizations` and `consumers` issuers, which never worked, now stop the app at start and say why.
 

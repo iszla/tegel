@@ -141,7 +141,7 @@ func TestUpgrade(t *testing.T) {
 	if got, _ := filepath.Glob(filepath.Join(dir, "migrations", "*authz*")); got != nil {
 		t.Errorf("tables that the service left out came back: %v", got)
 	}
-	for _, want := range []string{"tegel v0.5.0", "modules/audit v0.4.0 → v0.5.0", "without the migrations of modules/authz", "The code compiles"} {
+	for _, want := range []string{"tegel v0.5.0", "modules/audit v0.4.0 → v0.5.0", "No migrations copied of authz", "The code compiles"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output lacks %q:\n%s", want, out)
 		}

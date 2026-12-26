@@ -1,0 +1,32 @@
+<!--
+@component
+The look of a table, whose rows are written by hand: <thead>, <tbody> and so on.
+It scrolls sideways when it is too wide. `ui-end` on a cell is for numbers.
+`DataTable` sorts, chooses columns and more.
+-->
+<script lang="ts">
+  import type { Snippet } from 'svelte'
+
+  let { label, caption, blocks = false, children }: {
+    /** What is in it. */
+    label: string
+    /** Shows the label above it. */
+    caption?: boolean
+    /** Rows as blocks on a phone; each <td> needs a `data-label`. */
+    blocks?: boolean
+    children: Snippet
+  } = $props()
+
+  let wide = $state(0)
+  let inner = $state(0)
+  // Only one that scrolls is a stop for the keyboard.
+  const scrolls = $derived(inner > wide + 1)
+</script>
+
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<div bind:clientWidth={wide} class={['ui-table', blocks && 'ui-table-blocks']} role={scrolls ? 'region' : undefined} aria-label={scrolls ? label : undefined} tabindex={scrolls ? 0 : undefined}>
+  <table aria-label={caption ? undefined : label} bind:offsetWidth={inner}>
+    {#if caption}<caption>{label}</caption>{/if}
+    {@render children()}
+  </table>
+</div>

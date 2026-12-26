@@ -1,0 +1,20 @@
+/* card-collector: violet on cool grey, round and roomy. */
+:root {
+  --bg: light-dark(hsl(214 35% 98%), hsl(217 45% 6%));
+  --surface: light-dark(hsl(0 0% 100%), hsl(217 35% 10%));
+  --surface-2: light-dark(hsl(214 32% 95%), hsl(217 30% 14%));
+  --surface-3: light-dark(hsl(214 30% 90%), hsl(217 27% 20%));
+  --line: light-dark(hsl(218 28% 88%), hsl(217 25% 20%));
+  --line-strong: light-dark(hsl(218 14% 56%), hsl(217 14% 48%));
+  --ink: light-dark(hsl(222 47% 9%), hsl(210 40% 96%));
+  --ink-2: light-dark(hsl(220 28% 26%), hsl(212 26% 84%));
+  --muted: light-dark(hsl(218 23% 40%), hsl(217 18% 68%));
+  --icon: light-dark(hsl(218 16% 48%), hsl(217 16% 62%));
+  --accent: light-dark(hsl(262 83% 58%), hsl(269 86% 72%));
+  --accent-ink: light-dark(hsl(0 0% 100%), hsl(262 60% 8%));
+  --text: 1rem;
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 18px;
+  --density: 1.1;
+}

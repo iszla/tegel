@@ -46,7 +46,7 @@ app migrate baseline [version] adopt an existing database: record a baseline, sk
 
 ## Module migrations
 
-Modules with tables ship their SQL as `migrations/V<n>__<module>_<what>.sql`, embedded as `<pkg>.Migrations`. `tegel new`, `tegel add` and `tegel sync` copy the ones a service doesn't have yet into its `migrations/`, numbered after the service's own, so every table is in the service's history and reviewable in git. A module refuses to start when its tables or columns are missing.
+Modules with tables ship their SQL as `migrations/V<n>__<module>_<what>.sql`, embedded as `<pkg>.Migrations`. `tegel new`, `tegel add` and `tegel sync` copy the ones a service doesn't have yet into its `migrations/`, numbered after the service's own, so every table is in the service's history and reviewable in git; `tegel sync` does so for modules the service has some of already, and `tegel migrations <module>` for a new one. A module refuses to start when its tables or columns are missing.
 
 Tests and runnable examples can apply module migrations directly:
 

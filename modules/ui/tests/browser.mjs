@@ -1,0 +1,320 @@
+// What jsdom doesn't have: layout, focus, the top layer, colours. Checks the
+// demo in Chromium: `npm run build && npm run test:browser`. CHROMIUM_PATH is
+// its executable; SHOTS a folder for pictures of every page.
+import assert from 'node:assert/strict'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { chromium } from 'playwright-core'
+import { preview } from 'vite'
+
+const cache = join(homedir(), '.cache/ms-playwright')
+const found = existsSync(cache) ? readdirSync(cache).filter((d) => d.startsWith('chromium_headless_shell')).map((d) => join(cache, d, 'chrome-headless-shell-linux64/chrome-headless-shell')).findLast(existsSync) : undefined
+const executablePath = process.env.CHROMIUM_PATH ?? found
+const server = await preview({ preview: { port: 0 }, logLevel: 'error' })
+const base = server.resolvedUrls.local[0].replace(/\/$/, '')
+const browser = await chromium.launch({ executablePath })
+const axe = readFileSync('node_modules/axe-core/axe.min.js', 'utf8')
+
+const pages = ['/', '/forms', '/overlays', '/messages', '/content', '/tables', '/charts', '/frame']
+const themes = readdirSync('demo/themes').map((file) => file.replace('.css', ''))
+const css = Object.fromEntries(themes.map((name) => [name, readFileSync(`demo/themes/${name}.css`, 'utf8')]))
+const problems = []
+const say = (text) => { problems.push(text) }
+
+async function open(path, { theme = 'tegel', mode = 'light', width = 1280, height = 900, touch = false } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, colorScheme: mode, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' })
+  const page = await context.newPage()
+  page.setDefaultTimeout(5000)
+  page.on('pageerror', (e) => say(`${path}: ${e.message}`))
+  page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !m.text().includes('no-such-picture') && !m.location().url.includes('no-such-picture')) say(`${path}: ${m.text()}`) })
+  await page.addInitScript(([theme, css]) => { sessionStorage.setItem('demo-theme', theme); sessionStorage.setItem('demo-css', css) }, [theme, css[theme]])
+  await page.goto(base + path)
+  await page.waitForTimeout(150)
+  return page
+}
+async function check(page, what) {
+  await page.evaluate(axe)
+  const { violations } = await page.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'], iframes: false }))
+  for (const v of violations) for (const node of v.nodes.slice(0, 4)) say(`${what}: ${v.id}: ${node.target.join(' ')} ${(node.any[0] ?? node.all[0] ?? node.none[0])?.message ?? ''}`)
+}
+const pool = async (jobs, size = 6) => { await Promise.all(Array.from({ length: size }, async () => { for (let job; (job = jobs.shift());) await job() })) }
+
+// Every page, in every theme, light and dark: accessible, with enough contrast, and not wider than the window.
+const jobs = []
+for (const theme of themes) for (const mode of ['light', 'dark']) for (const path of pages) for (const width of theme === 'tegel' ? [1280, 360] : [1280]) {
+  jobs.push(async () => {
+    const page = await open(path, { theme, mode, width, touch: width < 500 })
+    const what = `${path} ${theme} ${mode} ${width}`
+    await check(page, what)
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    if (over > 0) say(`${what}: ${over}px too wide`)
+    if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, `${path.slice(1) || 'actions'}-${theme}-${mode}-${width}.png`), fullPage: true })
+    await page.context().close()
+  })
+}
+await pool(jobs)
+
+const test = async (name, run) => { try { await run() } catch (e) { say(`${name}: ${e.message.split('\n').slice(0, 6).join(' | ')}`) } }
+const focused = (page) => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent?.trim())
+const inside = async (page, locator) => {
+  const box = await locator.boundingBox()
+  const view = page.viewportSize()
+  assert.ok(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= view.width + 1 && box.y + box.height <= view.height + 1, `inside the window: ${JSON.stringify(box)}`)
+}
+
+await Promise.all([
+  test('one theme.css changes everything', async () => {
+    const page = await open('/')
+    const button = page.locator('main').getByRole('button', { name: 'Save', exact: true })
+    const look = () => button.evaluate((b) => { const s = getComputedStyle(b); return [s.backgroundColor, s.borderRadius, s.fontSize] })
+    const before = await look()
+    await page.locator('.theme select').selectOption('card-collector')
+    const after = await look()
+    for (const i of [0, 1, 2]) assert.notEqual(after[i], before[i])
+    await page.getByRole('button', { name: 'Edit theme.css' }).click()
+    await page.getByLabel('theme.css', { exact: true }).fill(':root { --accent: rgb(1, 2, 3); }')
+    assert.equal((await look())[0], 'rgb(1, 2, 3)')
+  }),
+  test('menu', async () => {
+    const page = await open('/')
+    const button = page.getByRole('button', { name: 'New', exact: true })
+    await button.click()
+    await page.getByRole('menu').waitFor()
+    await check(page, 'menu')
+    assert.match(await focused(page), /^List/)
+    await page.keyboard.press('Escape')
+    assert.equal(await page.getByRole('menu').count(), 0)
+    assert.equal(await focused(page), 'New')
+    await button.click()
+    await button.click()
+    assert.equal(await page.getByRole('menu').count(), 0, 'a second press closes it')
+    await button.click()
+    await page.mouse.click(700, 850)
+    assert.equal(await page.getByRole('menu').count(), 0, 'a press outside closes it')
+  }),
+  test('dialogs and what is inside them', async () => {
+    const page = await open('/overlays')
+    await page.getByRole('button', { name: 'Open', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: 'About this book' })
+    await dialog.waitFor()
+    await check(page, 'dialog')
+    await dialog.getByRole('button', { name: 'A menu inside' }).click()
+    await inside(page, page.getByRole('menu'))
+    await page.getByRole('menuitem', { name: 'Two' }).click({ trial: true })
+    await page.keyboard.press('Escape')
+    assert.equal(await page.getByRole('menu').count(), 0)
+    assert.equal(await dialog.count(), 1, 'Escape closes the menu first')
+    const author = dialog.getByRole('combobox')
+    await author.click()
+    await page.getByRole('option', { name: 'Tove Jansson' }).click({ trial: true })
+    await page.keyboard.press('Escape')
+    assert.equal(await page.locator('.ui-list-pop').count(), 0)
+    assert.equal(await dialog.count(), 1, 'Escape closes the list first')
+    await dialog.getByRole('button', { name: 'Another dialog' }).click()
+    await page.keyboard.press('Escape')
+    assert.equal(await page.getByRole('dialog', { name: 'On top' }).count(), 0)
+    assert.equal(await focused(page), 'Another dialog')
+    await page.keyboard.press('Escape')
+    assert.equal(await page.getByRole('dialog').count(), 0)
+    assert.equal(await focused(page), 'Open', 'the focus goes back')
+  }),
+  test('a dialog that asks', async () => {
+    const page = await open('/overlays')
+    await page.getByRole('button', { name: 'Asks before it closes' }).click()
+    await page.getByLabel('Write something').fill('x')
+    for (let i = 0; i < 3; i++) {
+      await page.keyboard.press('Escape')
+      await page.getByRole('dialog', { name: 'Drop the note?' }).waitFor()
+      assert.equal(await focused(page), 'Cancel')
+      await page.keyboard.press('Escape')
+      await page.getByRole('dialog', { name: 'Drop the note?' }).waitFor({ state: 'detached' })
+      assert.equal(await page.getByLabel('Write something').inputValue(), 'x')
+    }
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Drop', exact: true }).click()
+    await page.getByRole('dialog').first().waitFor({ state: 'detached' })
+  }),
+  test('a long dialog on a phone', async () => {
+    const page = await open('/overlays', { width: 360, height: 640, touch: true })
+    await page.getByRole('button', { name: 'Large, with long content' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Terms' })
+    await inside(page, dialog)
+    await inside(page, dialog.getByRole('button', { name: 'Close' }).last())
+    await dialog.getByText('25. The heading').scrollIntoViewIfNeeded()
+    await inside(page, dialog.getByRole('button', { name: 'Close' }).first())
+  }),
+  test('form dialog and toast', async () => {
+    const page = await open('/overlays')
+    await page.getByRole('button', { name: 'New list' }).click()
+    await page.keyboard.type('Books')
+    await page.keyboard.press('Enter')
+    await page.getByRole('alert').getByText('There is a list').waitFor()
+    await page.keyboard.type(' 2')
+    await page.keyboard.press('Enter')
+    await page.getByRole('status').getByText('Created Books 2').waitFor()
+    await inside(page, page.getByText('Created Books 2'))
+    await check(page, 'toast')
+    await page.getByRole('button', { name: 'Dismiss' }).click()
+    assert.equal(await page.getByText('Created Books 2').count(), 0)
+  }),
+  test('tooltip', async () => {
+    const page = await open('/overlays')
+    const download = page.getByRole('button', { name: 'Download' })
+    await download.hover()
+    const tip = page.locator('.ui-tip-text')
+    await tip.waitFor()
+    await inside(page, tip)
+    const box = await tip.boundingBox()
+    await page.mouse.move(box.x + 5, box.y + 5, { steps: 8 })
+    assert.equal(await tip.count(), 1, 'the pointer can go over to it')
+    await page.keyboard.press('Escape')
+    assert.equal(await tip.count(), 0)
+    await page.mouse.move(0, 0)
+    await page.getByRole('button', { name: 'With something to press' }).focus()
+    // The button for its code is between them.
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    await tip.waitFor()
+  }),
+  test('combobox in the page', async () => {
+    const page = await open('/forms', { height: 500 })
+    const author = page.getByRole('combobox', { name: 'Author' })
+    await author.scrollIntoViewIfNeeded()
+    await author.click()
+    const list = page.locator('.ui-list-pop')
+    await inside(page, list)
+    await check(page, 'combobox')
+    const [field, pop] = [await author.boundingBox(), await list.boundingBox()]
+    assert.ok(Math.abs(field.x - pop.x) < 2 && pop.width >= field.width - 1, 'as wide as the field')
+    await page.mouse.wheel(0, 60)
+    await page.waitForTimeout(200)
+    const [field2, pop2] = [await author.boundingBox(), await list.boundingBox()]
+    assert.ok(Math.abs(Math.min(Math.abs(pop2.y - field2.y - field2.height), Math.abs(field2.y - pop2.y - pop2.height)) - 4) < 2, 'follows the field when the page scrolls')
+    await page.getByRole('option', { name: /Terry/ }).click()
+    assert.equal(await author.inputValue(), 'Terry Pratchett')
+    const city = page.getByRole('combobox', { name: 'City' })
+    await city.fill('mal')
+    await page.getByRole('option', { name: 'Malmö' }).waitFor({ timeout: 1500 }).catch(() => {})
+    await city.fill('x')
+    await page.getByText('The search didn’t work').waitFor()
+  }),
+  test('table on a phone and its menu for sorting', async () => {
+    const page = await open('/tables', { width: 360, height: 700, touch: true })
+    const table = page.getByRole('table', { name: 'Books' })
+    await page.getByRole('button', { name: 'Sort by' }).click()
+    await page.getByRole('menuitem', { name: 'Pages' }).click()
+    assert.match(await table.locator('tbody tr').first().innerText(), /Dune/)
+    const [opens, box] = [await table.getByRole('button', { name: 'Details of Dune' }).boundingBox(), await table.boundingBox()]
+    assert.ok(opens.x + opens.width <= box.x + box.width, 'the button that opens a row is not cut off')
+    await table.getByRole('checkbox', { name: 'Select Dune' }).check()
+    await inside(page, page.getByRole('group', { name: 'Actions for the selected' }))
+  }),
+  test('a toast with something to press', async () => {
+   for (const theme of themes) {
+    const page = await open('/overlays', { theme })
+    await page.getByRole('button', { name: 'With something to press' }).click()
+    const toast = page.locator('.ui-toasts .ui-notice')
+    const middle = (box) => box.y + box.height / 2
+    const all = await toast.boundingBox()
+    for (const part of [toast.getByText('Moved to the bin'), toast.getByRole('button', { name: 'Undo' }), toast.getByRole('button', { name: 'Dismiss' }), toast.locator('> svg')]) {
+      assert.ok(Math.abs(middle(await part.boundingBox()) - middle(all)) <= 1, `in the middle in ${theme}`)
+    }
+    await page.goto(base + '/messages')
+    const notice = page.locator('.ui-notice', { hasText: 'Not saved' })
+    const [cross, first] = [await notice.getByRole('button').boundingBox(), await notice.locator('.ui-notice-title').boundingBox()]
+    assert.ok(Math.abs(middle(cross) - middle(first)) <= 1, `the cross of a notice is beside its first line in ${theme}`)
+   }
+  }),
+  test('the checkboxes of a table', async () => {
+    const page = await open('/tables')
+    const table = page.getByRole('table', { name: 'Books' })
+    const boxes = table.getByRole('checkbox')
+    const [head, row] = [await boxes.nth(0).boundingBox(), await boxes.nth(1).boundingBox()]
+    assert.deepEqual([head.x, head.width], [row.x, row.width], 'under each other')
+    const left = (cell) => cell.evaluate((td) => { const r = document.createRange(); r.selectNodeContents(td); return r.getBoundingClientRect().left })
+    assert.ok(Math.abs(await left(table.locator('thead th').nth(1).locator('button')) - await left(table.locator('tbody td').nth(1))) < 1, 'the heading is above its column')
+    for (const [cell, box] of [[table.locator('tbody td').first(), boxes.nth(1)], [table.locator('thead th').first(), boxes.nth(0)]]) {
+      for (const corner of [(b) => [b.x + 2, b.y + 2], (b) => [b.x + b.width - 2, b.y + b.height - 2]]) {
+        const before = await box.isChecked()
+        await page.mouse.click(...corner(await cell.boundingBox()))
+        assert.equal(await box.isChecked(), !before, 'all of the cell selects')
+      }
+    }
+  }),
+  test('sorting by hand', async () => {
+    const page = await open('/tables')
+    const rows = page.locator('.ui-sortable > li')
+    await rows.first().scrollIntoViewIfNeeded()
+    const from = await page.getByRole('button', { name: 'Move A Wizard' }).boundingBox()
+    const to = await rows.nth(2).boundingBox()
+    await page.mouse.move(from.x + 8, from.y + 8)
+    await page.mouse.down()
+    await page.mouse.move(from.x + 8, to.y + to.height / 2 + 6, { steps: 10 })
+    await page.mouse.up()
+    assert.match(await rows.nth(2).innerText(), /Wizard/)
+  }),
+  test('drawer of the frame on a phone', async () => {
+    const page = await open('/forms', { width: 360, height: 700, touch: true })
+    await page.getByRole('button', { name: 'Menu', exact: true }).click()
+    const drawer = page.getByRole('dialog', { name: 'Menu' })
+    await check(page, 'drawer')
+    await drawer.getByRole('link', { name: 'Charts' }).click()
+    await page.getByRole('heading', { name: 'Charts', level: 1 }).waitFor()
+    assert.equal(await drawer.count(), 0)
+  }),
+  test('search in the top bar', async () => {
+    for (const nav of ['side', 'top']) for (const width of [1280, 360]) {
+      const page = await open(`/shell.html?nav=${nav}`, { width, touch: width < 500 })
+      await check(page, `shell ${nav} ${width}`)
+      const search = page.getByRole('banner').getByRole('searchbox')
+      await inside(page, search)
+      const box = await search.boundingBox()
+      assert.ok(box.width >= 200, `${nav} ${width}: room to type: ${box.width}`)
+      await inside(page, page.getByRole('banner').getByRole('img', { name: 'Tove Jansson' }))
+      await search.fill('book 12')
+      await page.getByText('Book 3', { exact: true }).waitFor({ state: 'detached' })
+      assert.equal(await page.getByText('Book 12', { exact: true }).count(), 1)
+      if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, `shell-${nav}-${width}.png`) })
+    }
+  }),
+  test('search palette', async () => {
+    const page = await open('/')
+    await page.keyboard.press('Control+k')
+    await page.keyboard.type('pager')
+    await page.getByRole('option', { name: 'Pager' }).waitFor()
+    await check(page, 'palette')
+    await page.keyboard.press('Enter')
+    await page.waitForURL('**/tables#Pager')
+    await page.getByRole('heading', { name: 'Pager', exact: true }).waitFor()
+    assert.equal(await page.getByRole('dialog').count(), 0)
+  }),
+  test('chart', async () => {
+    const page = await open('/charts')
+    await page.locator('.ui-chart-band').nth(3).hover()
+    await page.locator('.ui-chart-tip').getByText('4 November').waitFor()
+    for (const n of [0, 29]) {
+      await page.locator('.ui-chart-band').nth(n).hover()
+      const [tip, plot] = [await page.locator('.ui-chart-tip').boundingBox(), await page.locator('.ui-chart-area').first().boundingBox()]
+      assert.ok(tip.x >= plot.x - 1 && tip.x + tip.width <= plot.x + plot.width + 1, 'the tip stays over the chart')
+    }
+    await page.getByRole('button', { name: 'Show as table' }).first().click()
+    await check(page, 'chart as table')
+  }),
+  test('the reader’s choice of theme, and Swedish', async () => {
+    const page = await open('/overlays', { mode: 'dark' })
+    const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+    const dark = await bg()
+    await page.getByRole('radio', { name: 'Light' }).check({ force: true })
+    assert.notEqual(await bg(), dark)
+    await page.getByRole('radio', { name: 'Svenska' }).check({ force: true })
+    await page.getByRole('button', { name: 'Open', exact: true }).click()
+    await page.getByRole('button', { name: 'Stäng' }).waitFor()
+  }),
+])
+
+await browser.close()
+await server.close()
+const seen = [...new Set(problems)]
+if (seen.length) { console.error(seen.join('\n')); console.error(`${seen.length} problems`) } else console.log('ok')
+process.exit(seen.length ? 1 : 0)
