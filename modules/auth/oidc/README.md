@@ -85,7 +85,30 @@ a.CheckSubjects(users.Active)
 | `Attrs["email"]` | `email` |
 | `Attrs["username"]` | `preferred_username` |
 
-## Google
+## Limiting who gets in
+
+`allowed_domains` lets in only accounts that belong to your organisation's domains. Others get a 403 at sign-in and nothing is stored about them. Bearer tokens follow the same rule (401).
+
+```yaml
+oidc:
+  allowed_domains: [example.com, example.se]
+```
+
+Providers differ in how they vouch for a domain, so `provider` says which claims count. Left out, it follows from `issuer`: Google and Microsoft are recognised, all others are `standard`.
+
+| `provider` | An account belongs to a domain when | For |
+|---|---|---|
+| `standard` | `email` is in it and `email_verified` is true (OpenID Connect Core) | Keycloak, grind, Zitadel, Auth0, … |
+| `google` | `hd`, the Workspace domain, is it | Google |
+| `microsoft` | `email` is in it and `xms_edov` is true | Entra ID |
+
+- **Don't set `standard` for Google or Microsoft.** A personal Google account can have a verified work address, also from a job its owner has left, and in Entra an admin can give a user any address.
+- An account without the claims is refused. With `standard`, the provider has to mark addresses as verified, and access tokens need the claims too if you use `Bearer()`.
+- Domains match exactly, in any case: list subdomains one by one.
+- Changing it doesn't end sessions or tegel's own API tokens that exist already.
+- If the provider can decide who may use an app (Keycloak, grind and Entra can), that also works, and per person or group.
+
+### Google
 
 ```yaml
 oidc:
@@ -94,14 +117,23 @@ oidc:
   allowed_domains: [example.com]   # your Google Workspace domains
 ```
 
-Register `https://<your domain>/auth/callback` as an authorized redirect URI at Google. What to know:
+Register `https://<your domain>/auth/callback` as an authorized redirect URI at Google. Without `allowed_domains`, an app whose audience is *External* lets in anyone with a Google account once it is published. What else to know:
 
-- **Who gets in:** without `allowed_domains`, that is up to the app's audience at Google: *External* lets in anyone with a Google account once the app is published. With it, only accounts of those Workspace organisations sign in; others get a 403. It checks the `hd` claim in the verified token, never the email's domain, since a personal Google account can have any address. Subdomains are domains of their own: list each. `hd` is Google's, not part of OpenID Connect, so with another provider `allowed_domains` refuses everyone; limit who may use the app there instead.
-- Adding or changing `allowed_domains` doesn't end sessions that exist already, nor tegel's own API tokens.
 - **Roles:** Google sends none, so `Roles` is empty. With `authz`, make the first owner with `app authz grant-owner <tenant> <user-id>` (`app users list` shows the IDs).
 - **Logout** ends the session in your app only. The next sign-in may go through without a question.
 - **Removed people:** Google has no back-channel logout. Sessions last until they expire, and API tokens until you revoke them.
 - **Bearer tokens:** Google's access tokens aren't JWTs, so `Bearer()` can't check them. Use `auth.NewTokens` for API clients.
+
+### Microsoft Entra ID
+
+```yaml
+oidc:
+  issuer: https://login.microsoftonline.com/<tenant ID>/v2.0
+  client_id: …
+  allowed_domains: [example.com]   # optional
+```
+
+An issuer with your tenant ID already limits sign-in to accounts in your tenant, guests included. `allowed_domains` narrows that further, for example to keep guests out. It needs the optional claims `email` and `xms_edov` in the app's ID tokens; without them everyone is refused. `common`, `organizations` and `consumers`, for accounts of any organisation, aren't supported and stop the app at start.
 
 ## Provider availability
 
@@ -120,7 +152,8 @@ Discovery runs at start. If the provider is unreachable, the app still starts wi
 | `login_path`, `callback_path`, `logout_path` | `/auth/login`, `/auth/callback`, `/auth/logout` | |
 | `post_logout_redirect_url` | | sent as `post_logout_redirect_uri`; must be registered at the provider |
 | `backchannel_logout`, `backchannel_logout_path` | `true`, `/auth/backchannel-logout` | see [Back-channel logout](#back-channel-logout) |
-| `allowed_domains` | | Google Workspace domains whose accounts may come in, e.g. `[example.com]`; also for bearer tokens. Empty lets in everyone the provider does. Only for [Google](#google) |
+| `allowed_domains` | | domains whose accounts may come in, e.g. `[example.com]`. Empty lets in everyone the provider does. See [Limiting who gets in](#limiting-who-gets-in) |
+| `provider` | from `issuer` | `standard`, `google` or `microsoft`: how `allowed_domains` tells an account's domain |
 | `signing_algs` | provider's discovery list | signature algorithms to accept, e.g. `[RS256]`. Empty accepts what the provider lists that tegel verifies (RS, PS, ES, EdDSA and ML-DSA-65). When a token uses one of those that the provider hadn't listed (grind lists ML-DSA-65 once an app uses it), the provider is asked again, at most every 10 seconds. Set it to narrow what is accepted; it is then never widened |
 
 Code-only: `WithHTTPClient` (for example with `telemetry.Transport`).

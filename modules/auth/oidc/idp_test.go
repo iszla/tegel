@@ -34,6 +34,7 @@ type idp struct {
 	// as grind lists ML-DSA-65 only once an app uses it.
 	advertised  []string
 	discoveries int
+	issuer      string // announced instead of URL when set
 }
 
 func (p *idp) advertise(algs ...string) {
@@ -76,9 +77,13 @@ func newIDP(t *testing.T, alg ...jose.SignatureAlgorithm) *idp {
 			algs = p.advertised
 		}
 		p.discoveries++
+		issuer := p.URL
+		if p.issuer != "" {
+			issuer = p.issuer
+		}
 		p.mu.Unlock()
 		_ = json.NewEncoder(w).Encode(map[string]any{
-			"issuer":                                p.URL,
+			"issuer":                                issuer,
 			"authorization_endpoint":                p.URL + "/authorize",
 			"token_endpoint":                        p.URL + "/token",
 			"jwks_uri":                              p.URL + "/jwks",

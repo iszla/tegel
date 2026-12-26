@@ -61,9 +61,11 @@ type Config struct {
 	// the provider's discovery list, minus the algorithms go-oidc doesn't
 	// know, such as ML-DSA-65: list those here to accept them.
 	SigningAlgs []string `config:"signing_algs"`
-	// AllowedDomains lets in only accounts of these Google Workspace
-	// domains, by the hd claim. Only Google sends it: with any other
-	// provider, this refuses everyone.
+	// Provider is ProviderStandard, ProviderGoogle or ProviderMicrosoft: how
+	// to tell an account's domain for AllowedDomains. Empty goes by Issuer.
+	Provider string `config:"provider"`
+	// AllowedDomains lets in only accounts that the provider vouches belong
+	// to one of these domains.
 	AllowedDomains []string `config:"allowed_domains"`
 }
 
@@ -150,6 +152,9 @@ func New(app *core.App, opts ...Option) *OIDC {
 	if o.cfg.Audience == "" {
 		o.cfg.Audience = o.cfg.ClientID
 	}
+	if o.cfg.Provider == "" {
+		o.cfg.Provider = providerOf(o.cfg.Issuer)
+	}
 	if err := o.validate(); err != nil {
 		app.AddError(fmt.Errorf("oidc: %w", err))
 		return o
@@ -195,11 +200,7 @@ func (o *OIDC) validate() error {
 			errs = append(errs, fmt.Errorf("redirect_url %q must be an absolute URL", o.cfg.RedirectURL))
 		}
 	}
-	for _, d := range o.cfg.AllowedDomains {
-		if !strings.Contains(d, ".") || strings.ContainsAny(d, "*@:/ ") {
-			errs = append(errs, fmt.Errorf("allowed_domains: %q must be a domain such as example.com", d))
-		}
-	}
+	errs = append(errs, o.validateDomains())
 	return errors.Join(errs...)
 }
 
@@ -384,8 +385,8 @@ func (o *OIDC) principal(tok *gooidc.IDToken) (*auth.Principal, error) {
 		return nil, err
 	}
 	str := func(k string) string { s, _ := claims[k].(string); return s }
-	if !o.allowed(str("hd")) {
-		return nil, fmt.Errorf("%w: hd %q is not in allowed_domains", errDomain, str("hd"))
+	if err := o.checkDomain(claims); err != nil {
+		return nil, err
 	}
 	p := &auth.Principal{Subject: tok.Subject, Roles: stringsAt(claims, o.cfg.RolesClaim)}
 	for _, k := range []string{"name", "preferred_username", "email"} {
@@ -402,31 +403,6 @@ func (o *OIDC) principal(tok *gooidc.IDToken) (*auth.Principal, error) {
 		}
 	}
 	return p, nil
-}
-
-// errDomain refuses an account outside AllowedDomains.
-var errDomain = fmt.Errorf("%w: account of another organisation", auth.ErrInvalidCredentials)
-
-// allowed reports whether an account of the Google Workspace domain hd may
-// come in. The email's domain says nothing: a personal Google account can
-// have any address.
-func (o *OIDC) allowed(hd string) bool {
-	return len(o.cfg.AllowedDomains) == 0 ||
-		slices.ContainsFunc(o.cfg.AllowedDomains, func(d string) bool { return strings.EqualFold(d, hd) })
-}
-
-// domainHint asks Google to offer only accounts that may come in. Otherwise
-// a browser with one, personal account is sent back with it every time.
-// It is only a hint: the ID token's hd claim decides.
-func (o *OIDC) domainHint() []oauth2.AuthCodeOption {
-	switch len(o.cfg.AllowedDomains) {
-	case 0:
-		return nil
-	case 1:
-		return []oauth2.AuthCodeOption{oauth2.SetAuthURLParam("hd", o.cfg.AllowedDomains[0])}
-	default:
-		return []oauth2.AuthCodeOption{oauth2.SetAuthURLParam("hd", "*")}
-	}
 }
 
 // stringsAt reads a string array at a dot path in claims.

@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- `modules/auth/oidc`: `allowed_domains` lets in only accounts of the Google Workspace domains you list. The README says how sign-in with Google works and what Google doesn't offer.
+- `modules/auth/oidc`: `allowed_domains` lets in only accounts of your organisation's domains. It checks what each provider vouches for: `email_verified` as in the standard, `hd` at Google or `xms_edov` at Microsoft. Google and Microsoft are recognised by their issuer; `provider` overrides that. The README says how sign-in with both works.
+- `modules/auth/oidc`: Microsoft's `common`, `organizations` and `consumers` issuers, which never worked, now stop the app at start and say why.
 
 ## v0.11.1 — 2026-12-26
 
