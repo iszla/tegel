@@ -133,6 +133,7 @@ func TestStreamOfAProcessThatEnds(t *testing.T) {
 
 func TestGoesOnAfterTheLastLine(t *testing.T) {
 	c := start(t, "echo one; echo two; echo three", "secret", options{})
+	c.all("") // until all three are there: a number the log hasn't reached starts it over
 	got := c.all("2")
 	if strings.Contains(got, `"one"`) || strings.Contains(got, `"two"`) || !strings.Contains(got, "id: 3\nevent: log\n") {
 		t.Errorf("got\n%s", got)
