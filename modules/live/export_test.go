@@ -12,7 +12,7 @@ func Polling(l *Live) bool {
 // Attach registers a stream for user in tenant, as a request would, and
 // returns its detach.
 func Attach(ctx context.Context, l *Live, tenantID, user string) (cursor int64, detach func(), err error) {
-	s := &stream{tenant: tenantID, user: user, topics: map[string]bool{}, events: make(chan row, bufferSize), closed: make(chan struct{})}
+	s := &stream{tenant: tenantID, user: user, topics: map[string]bool{}, events: make(chan row, bufferSize), waiting: newWaiting(), closed: make(chan struct{})}
 	cursor, err = l.attach(ctx, s)
 	if err != nil {
 		return 0, nil, err

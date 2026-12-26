@@ -96,6 +96,10 @@ type Family struct {
 	// required and must accept only a guest's own resource. A guest gets
 	// only the events scoped "" or to its own "user:<id>".
 	Guests bool
+	// AllowEphemeral lets PublishEphemeral send events on the family's
+	// topics that aren't stored. Nobody knows if a page missed one, so a
+	// page that connects again is told to fetch these topics' data again.
+	AllowEphemeral bool
 }
 
 func (f Family) matches(topic string) bool {

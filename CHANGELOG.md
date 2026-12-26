@@ -6,6 +6,7 @@
 - `examples/process` (new): a page that follows a running command, with `modules/sse` alone.
 - `modules/auth`: `auth.Recheck` tells, during a request that stays open, whether its user has signed out, been disabled or lost the token since. `modules/session`: `Session.Stored` reads a session again without extending it.
 - **`modules/live` takes who may listen as an argument** (breaking): `live.New(app, db, az)` becomes `live.New(app, db, live.Grants(az))`. A service without permissions uses `live.SignedIn(tenants)` instead and doesn't need `authz`. `modules/tenant`: `Resolver.Mode`.
+- `modules/live`: **ephemeral events**, for progress and other things that are stale a second later. `PublishEphemeral` sends to the pages that listen right now and stores nothing, on topic families with `AllowEphemeral`. `resync` can name the topics to fetch again.
 - `modules/live`: streams end within 30 seconds (`live.recheck`) when their user signs out or is disabled, or the token is revoked, instead of after up to 15 minutes. The connection is now `modules/sse`'s: a service that builds against a local tegel checkout needs a `replace` for it too.
 - `modules/live`: a stream over HTTP/2 is no longer cut off when nothing is sent for `write_timeout` (10 s). The browser connected again each time and got what it had missed, so nothing was lost.
 

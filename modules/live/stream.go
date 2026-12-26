@@ -22,7 +22,8 @@ type stream struct {
 	tenant, user string
 	principal    *auth.Principal
 	topics       map[string]bool
-	events       chan row
+	events       chan row // stored ones
+	waiting      *waiting // ephemeral ones
 	stale        atomic.Bool
 	// floor is the sequence the client already has: events up to it are
 	// skipped.
@@ -82,7 +83,7 @@ func (l *Live) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	s := &stream{
 		tenant: tenantID, user: p.Subject, principal: p, topics: topics,
-		events: make(chan row, bufferSize), closed: make(chan struct{}),
+		events: make(chan row, bufferSize), waiting: newWaiting(), closed: make(chan struct{}),
 	}
 	cursor, err := l.attach(ctx, s)
 	if errors.Is(err, errTooMany) {
@@ -95,6 +96,7 @@ func (l *Live) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer l.detach(s)
+	hasPosition := hasSince
 	if hasSince && since > cursor {
 		// Views return Seq, which runs ahead of a busy hub by up to a poll:
 		// the stream skips what the client has instead of resyncing. Only
@@ -137,10 +139,20 @@ func (l *Live) serve(w http.ResponseWriter, r *http.Request) {
 			l.log.WarnContext(ctx, "replay failed", "error", err)
 			return
 		}
-		if !ok && conn.Send("resync", struct{}{}) != nil {
-			return
+		if !ok {
+			if !s.resync(nil) {
+				return
+			}
+			hasPosition = false // it fetches everything
 		}
 	}
+	// Nobody knows what a client with a position missed of what isn't
+	// stored.
+	if topics := l.ephemeralTopics(s); hasPosition && len(topics) > 0 && !s.resync(topics) {
+		return
+	}
+	var pause <-chan time.Time // while ephemeral events wait
+	var sent time.Time
 	for {
 		select {
 		case <-conn.Done():
@@ -151,7 +163,16 @@ func (l *Live) serve(w http.ResponseWriter, r *http.Request) {
 			if ev.seq <= s.floor {
 				continue
 			}
-			if !l.deliver(ctx, s, ev) {
+			if !l.deliverRow(ctx, s, ev) {
+				return
+			}
+		case <-s.waiting.some:
+			if pause == nil {
+				pause = time.After(ephemeralEvery - time.Since(sent))
+			}
+		case <-pause:
+			pause, sent = nil, time.Now()
+			if !l.sendWaiting(ctx, s) {
 				return
 			}
 		}
@@ -240,17 +261,33 @@ WHERE tenant_id = $1 AND seq > $2 AND seq <= $3 ORDER BY seq`), s.tenant, since,
 		return false, nil // pruned: sequences are contiguous per tenant
 	}
 	for _, r := range got {
-		if s.topics[r.topic] && !l.deliver(ctx, s, r) {
+		if s.topics[r.topic] && !l.deliverRow(ctx, s, r) {
 			return true, ctx.Err()
 		}
 	}
 	return true, nil
 }
 
-// deliver sends ev if the stream's user may see its scope. It reports
-// false when the stream should end.
-func (l *Live) deliver(ctx context.Context, s *stream, ev row) bool {
-	ok, err := l.inScope(ctx, s, ev.topic, ev.scope)
+// resync tells the page to fetch its data again: that of topics, or
+// everything if there are none. It reports whether the stream goes on.
+func (s *stream) resync(topics []string) bool {
+	return s.conn.Send("resync", struct {
+		Topics []string `json:"topics,omitempty"`
+	}{topics}) == nil
+}
+
+func (l *Live) deliverRow(ctx context.Context, s *stream, r row) bool {
+	var e Event
+	if err := json.Unmarshal([]byte(r.payload), &e); err != nil {
+		return true
+	}
+	return l.deliver(ctx, s, strconv.FormatInt(r.seq, 10), r.topic, r.scope, e)
+}
+
+// deliver sends e if the stream's user may see its scope. Only stored
+// events have an id. It reports false when the stream should end.
+func (l *Live) deliver(ctx context.Context, s *stream, id, topic, scope string, e Event) bool {
+	ok, err := l.inScope(ctx, s, topic, scope)
 	if err != nil {
 		l.log.WarnContext(ctx, "scope check failed", "error", err)
 		return false
@@ -258,14 +295,10 @@ func (l *Live) deliver(ctx context.Context, s *stream, ev row) bool {
 	if !ok {
 		return true
 	}
-	var e Event
-	if err := json.Unmarshal([]byte(ev.payload), &e); err != nil {
-		return true
-	}
-	return s.conn.SendMessage(sse.Message{ID: strconv.FormatInt(ev.seq, 10), Data: struct {
+	return s.conn.SendMessage(sse.Message{ID: id, Data: struct {
 		Topic string `json:"topic"`
 		Event
-	}{ev.topic, e}}) == nil
+	}{topic, e}}) == nil
 }
 
 func (l *Live) inScope(ctx context.Context, s *stream, topic, scope string) (bool, error) {

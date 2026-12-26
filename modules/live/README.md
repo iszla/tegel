@@ -28,6 +28,22 @@ The browser opens one stream per tab: `new EventSource("/live?topics=board:1,use
 - **`live.SignedIn(tenants)`**: every signed-in user, for a service without permissions: `live.New(app, db, live.SignedIn(tenants))`, with no `authz` at all. It needs tenant mode `single`, or startup fails. Events can have the scopes `""` and `user:<id>`; publishing with another is an error, since nobody would get it.
 - Apps are refused by both. A user's own API token works.
 
+## Ephemeral events
+
+Progress that changes every second isn't worth a database write each time. An **ephemeral** event is only sent to whoever listens right now:
+
+```go
+l.Topics(live.Family{Prefix: "progress:", Check: ownsJob, AllowEphemeral: true})
+
+l.PublishEphemeral(ctx, "progress:"+jobID, "", live.Event{Type: "progress", ID: jobID}) // after the commit
+l.Publish(ctx, tx, "progress:"+jobID, "", live.Event{Type: "done", ID: jobID})          // with the change
+```
+
+- **A family is the rule for all topics with its prefix.** With `AllowEphemeral` its topics can have both kinds. Without it `PublishEphemeral` is an error.
+- **What the flag costs:** nobody knows if a page missed an ephemeral event, so a page that connects with a position gets `resync` with those topics, and fetches their data again.
+- **Only this instance's streams** get the event. Pages on other instances neither get it nor are told. What a page must not miss, such as "done", goes through `Publish`.
+- **Merged:** each stream sends them at most every 250 ms, and only the latest with the same topic, scope, type and id. If more than 256 different ones wait, they are dropped and the page gets `resync` for their topics.
+
 ## How it works
 
 - **Publish** inserts into `tegel_live_events` inside the caller's transaction, with a per-tenant sequence from `tegel_live_seq`. Rolled back changes publish nothing; nothing is seen before commit. Both tables come from `live.Migrations` (`migrations/V1__live_init.sql`), which `tegel` copies into the service's `migrations/`; the module checks them at start.
@@ -39,7 +55,7 @@ The browser opens one stream per tab: `new EventSource("/live?topics=board:1,use
 - **Resume:** the first message (`event: ready`) carries the current sequence as its id. A reconnect with `Last-Event-ID` (or `?since=`) replays what it missed; if any of it was pruned (older than `window`), or the id is beyond the tenant's latest sequence, it gets `event: resync` and should reload its data. An id from `Seq` that this instance hasn't polled up to yet is fine: the stream skips the events the client already has.
 - **The connection** is [`sse`](../sse)'s: a client that stops reading is let go after `write_timeout`, heartbeats keep it open, it ends after `max_stream` (the client reconnects and is authenticated again) and at shutdown. Every response-writer wrapper must have `Unwrap`; core's access log and telemetry do.
 - **Signing out** ends the user's streams within `recheck` (`auth.Recheck`). So do a revoked token and a user that `CheckSubjects` rejects.
-- Messages: `id: <seq>` and `data: {"topic", "type", "id", "version"}`.
+- Messages: `id: <seq>` (not on ephemeral ones) and `data: {"topic", "type", "id", "version"}`. `resync` has `data: {"topics": […]}`; without topics it means everything.
 
 ## Configuration (`live` section)
 
