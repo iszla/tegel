@@ -47,6 +47,7 @@ use (
 	./modules/se
 	./modules/session
 	./modules/spa
+	./modules/sse
 	./modules/ssr
 	./modules/storage
 	./modules/telemetry
