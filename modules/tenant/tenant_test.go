@@ -43,6 +43,16 @@ func get(t *testing.T, srv *tegeltest.Server, host, path string) tegeltest.Respo
 	return srv.Do(req)
 }
 
+func TestModeIsToldToOthers(t *testing.T) {
+	if r, _ := serve(t); r.Mode() != tenant.Single {
+		t.Errorf("mode %q", r.Mode())
+	}
+	r, _ := serve(t, tegeltest.WithEnv("TEGEL_TENANT_MODE=path", "TEGEL_TENANT_TENANTS=acme"))
+	if r.Mode() != tenant.Path {
+		t.Errorf("mode %q", r.Mode())
+	}
+}
+
 func TestSingleModeByDefault(t *testing.T) {
 	res, srv := serve(t)
 	r := srv.Get("/whoami")

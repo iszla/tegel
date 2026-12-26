@@ -24,7 +24,6 @@ import (
 
 	"github.com/iszla/tegel/core"
 	"github.com/iszla/tegel/modules/auth"
-	"github.com/iszla/tegel/modules/authz"
 	"github.com/iszla/tegel/modules/db"
 	"github.com/iszla/tegel/modules/tenant"
 )
@@ -119,12 +118,12 @@ var placeholder = regexp.MustCompile(`\$\d+`)
 
 // Live publishes events and serves streams.
 type Live struct {
-	app *core.App
-	db  *db.DB
-	az  *authz.Authz
-	cfg Config
-	log *slog.Logger
-	now func() time.Time
+	app    *core.App
+	db     *db.DB
+	access Access
+	cfg    Config
+	log    *slog.Logger
+	now    func() time.Time
 
 	famMu    sync.RWMutex
 	families []Family
@@ -148,11 +147,12 @@ type hub struct {
 //go:embed migrations/*.sql
 var Migrations embed.FS
 
-// New serves streams at the configured path. Its tables come from
+// New serves streams at the configured path to those access lets in: Grants
+// or SignedIn. Its tables come from
 // Migrations and are checked at start.
-func New(app *core.App, database *db.DB, az *authz.Authz, opts ...Option) *Live {
+func New(app *core.App, database *db.DB, access Access, opts ...Option) *Live {
 	l := &Live{
-		app: app, db: database, az: az, log: app.Logger("live"), now: time.Now,
+		app: app, db: database, access: access, log: app.Logger("live"), now: time.Now,
 		cfg: Config{
 			Path: "/live", Poll: 250 * time.Millisecond, Window: 5 * time.Minute, MaxStream: 15 * time.Minute,
 			Heartbeat: 25 * time.Second, WriteTimeout: 10 * time.Second, Recheck: 30 * time.Second, ScopeTTL: time.Minute, MaxStreamsPerUser: 10,
@@ -165,6 +165,12 @@ func New(app *core.App, database *db.DB, az *authz.Authz, opts ...Option) *Live 
 	}
 	if app.Bind("live", &l.cfg) != nil {
 		return l
+	}
+	if v, ok := access.(interface{ validate() error }); ok {
+		if err := v.validate(); err != nil {
+			app.AddError(err)
+			return l
+		}
 	}
 	app.Routes(func(r chi.Router) { r.Get(l.cfg.Path, l.serve) })
 	app.Hook(core.Hook{Name: "live", Start: l.start, Stop: l.shutdown})
@@ -239,8 +245,8 @@ func (l *Live) shutdown(context.Context) error {
 // user, anything else users with the view permission on it. It returns
 // the event's sequence number.
 func (l *Live) Publish(ctx context.Context, tx *sql.Tx, topic, scope string, e Event) (int64, error) {
-	if topic == "" {
-		return 0, errors.New("live: empty topic")
+	if err := l.checkEvent(topic, scope); err != nil {
+		return 0, err
 	}
 	tenantID := tenant.From(ctx)
 	payload, err := json.Marshal(e)

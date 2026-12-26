@@ -142,7 +142,7 @@ func startOn(t testing.TB, app *core.App, d *db.DB) *env {
 	e.clock.set("2026-12-10 09:00")
 	az := authz.New(app, d)
 	e.az = az
-	e.lv = live.New(app, d, az)
+	e.lv = live.New(app, d, live.Grants(az))
 	e.ib = inbox.New(app, d, az)
 	j := jobs.New(app, jobs.WithStore(jobs.NewSQLStore(d)), jobs.WithTenant(tenant.Lookup, tenant.With))
 	e.au = automations.New(app, d, j, az, automations.WithQueueOptions(jobs.PollInterval(5*time.Millisecond)))

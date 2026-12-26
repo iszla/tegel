@@ -97,6 +97,9 @@ func New(app *core.App) *Resolver {
 	return r
 }
 
+// Mode is how tenants are told apart: Single, Host or Path.
+func (r *Resolver) Mode() string { return r.cfg.Mode }
+
 // All lists the configured tenants, sorted, for work that runs outside a
 // request (jobs iterate over them).
 func (r *Resolver) All() []string {

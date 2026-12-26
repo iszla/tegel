@@ -3,7 +3,7 @@
 Server-sent event streams by topic, for updating views without reloads (ADR-0015). Events are notifications (`{type, id, version}`), never data: the browser refetches through its API, which checks permissions.
 
 ```go
-l := live.New(app, db, az)
+l := live.New(app, db, live.Grants(az))
 az.OnChange(l.Invalidate) // grant changes reach open streams at once
 
 // Each consumer registers the topics it publishes on, in its constructor:
@@ -21,6 +21,12 @@ seq, _ := l.Seq(ctx)
 ```
 
 The browser opens one stream per tab: `new EventSource("/live?topics=board:1,user:42&since=" + seq)`.
+
+## Who may listen
+
+- **`live.Grants(az)`**: the tenant's members, and guests. Which scopes they see comes from `authz`.
+- **`live.SignedIn(tenants)`**: every signed-in user, for a service without permissions: `live.New(app, db, live.SignedIn(tenants))`, with no `authz` at all. It needs tenant mode `single`, or startup fails. Events can have the scopes `""` and `user:<id>`; publishing with another is an error, since nobody would get it.
+- Apps are refused by both. A user's own API token works.
 
 ## How it works
 

@@ -5,6 +5,7 @@
 - **`modules/sse`** (new): a server-sent event stream to one reader, for pages that follow something live without `live`'s topics and permissions (ADR-0031). It handles write deadlines, heartbeats, shutdown and rechecking access, and comes with a small JavaScript module that connects again and lets go in hidden tabs. Only the standard library, so it works in any Go service.
 - `examples/process` (new): a page that follows a running command, with `modules/sse` alone.
 - `modules/auth`: `auth.Recheck` tells, during a request that stays open, whether its user has signed out, been disabled or lost the token since. `modules/session`: `Session.Stored` reads a session again without extending it.
+- **`modules/live` takes who may listen as an argument** (breaking): `live.New(app, db, az)` becomes `live.New(app, db, live.Grants(az))`. A service without permissions uses `live.SignedIn(tenants)` instead and doesn't need `authz`. `modules/tenant`: `Resolver.Mode`.
 - `modules/live`: streams end within 30 seconds (`live.recheck`) when their user signs out or is disabled, or the token is revoked, instead of after up to 15 minutes. The connection is now `modules/sse`'s: a service that builds against a local tegel checkout needs a `replace` for it too.
 - `modules/live`: a stream over HTTP/2 is no longer cut off when nothing is sent for `write_timeout` (10 s). The browser connected again each time and got what it had missed, so nothing was lost.
 

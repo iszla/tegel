@@ -90,7 +90,7 @@ func startWith(t testing.TB, app *core.App, d *db.DB, opts ...startOption) *env 
 	t.Helper()
 	migrate.New(app, d, migrations.FS)
 	az := authz.New(app, d)
-	l := live.New(app, d, az)
+	l := live.New(app, d, live.Grants(az))
 	az.OnChange(l.Invalidate)
 	ib := inbox.New(app, d, az, inbox.WithLive(l))
 	files := storage.New(app).Dir("attachments")

@@ -126,7 +126,7 @@ func openBakery(t testing.TB, app *core.App, d *db.DB) *bakery {
 		})
 	})
 	az := authz.New(app, d)
-	lv := live.New(app, d, az)
+	lv := live.New(app, d, live.Grants(az))
 	ib := inbox.New(app, d, az, inbox.WithLive(lv))
 	api := openapi.New(app)
 	rules := automations.New(app, d, jobs.New(app, jobs.WithTenant(tenant.Lookup, tenant.With)), az, automations.WithQueueOptions(jobs.PollInterval(5*time.Millisecond)))

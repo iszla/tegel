@@ -52,7 +52,7 @@ func wire(app *core.App, frontend fs.FS) {
 	authn.CheckSubjects(users.Active)
 	auditLog := audit.New(app, db)
 	az := authz.New(app, db, authz.WithAudit(auditLog), authz.WithBootstrapRole("admin"), authz.WithTenants(tenants))
-	lv := live.New(app, db, az)
+	lv := live.New(app, db, live.Grants(az))
 	az.OnChange(lv.Invalidate)
 	api := openapi.New(app)
 	ib := inbox.New(app, db, az, inbox.WithLive(lv))

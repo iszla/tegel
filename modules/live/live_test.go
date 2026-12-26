@@ -44,8 +44,13 @@ func (bearer) Authenticate(r *http.Request) (*auth.Principal, error) {
 		t, res, _ := strings.Cut(rest, "/")
 		return &auth.Principal{Subject: "guest:" + id, Guest: &auth.Guest{Tenant: t, Resource: res}}, nil
 	}
+	if id, ok := strings.CutPrefix(user, "app-"); ok {
+		return &auth.Principal{Subject: id, Attrs: map[string]string{authz.SubjectAttr: "app:" + id}}, nil
+	}
 	return &auth.Principal{Subject: user}, nil
 }
+
+func allowAll(context.Context, string) (bool, error) { return true, nil }
 
 func tenantFromHeader(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -101,7 +106,7 @@ func setupOn(t *testing.T, open func(*core.App) *db.DB, before func(*core.App), 
 	})
 	migrate.New(app, d, migrate.MustMerge(authz.Migrations, live.Migrations))
 	az := authz.New(app, d)
-	l := live.New(app, d, az)
+	l := live.New(app, d, live.Grants(az))
 	// Boards are open to anyone, their events checked with task.view.
 	l.Topics(live.Family{Prefix: "board:", ViewPermission: "task.view"})
 	// Retros admit their guests; members may open any.
@@ -260,7 +265,7 @@ func TestPollsOnlyWhenServing(t *testing.T) {
 	app := tegeltest.New(t, tegeltest.WithCoreOptions(core.WithArgs([]string{"oneoff"})))
 	d := sqlite.New(app, sqlite.WithPath(t.TempDir()+"/live.db"))
 	migrate.New(app, d, migrate.MustMerge(authz.Migrations, live.Migrations))
-	l := live.New(app, d, authz.New(app, d))
+	l := live.New(app, d, live.Grants(authz.New(app, d)))
 	app.Command(core.Command{Name: "oneoff", WithHooks: true, Run: func(context.Context, []string) error {
 		if live.Polling(l) {
 			return errors.New("live polls during a CLI command")
@@ -654,7 +659,7 @@ func TestFamiliesForGuestsNeedACheck(t *testing.T) {
 	app := tegeltest.New(t)
 	d := sqlite.New(app, sqlite.WithPath(t.TempDir()+"/live.db"))
 	auth.New(app, bearer{})
-	l := live.New(app, d, authz.New(app, d))
+	l := live.New(app, d, live.Grants(authz.New(app, d)))
 	l.Topics(live.Family{Prefix: "retro:", Guests: true})
 	if err := app.Err(); err == nil || !strings.Contains(err.Error(), "retro:") {
 		t.Fatalf("want a config error naming the family, got %v", err)

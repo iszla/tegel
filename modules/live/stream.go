@@ -12,19 +12,18 @@ import (
 	"time"
 
 	"github.com/iszla/tegel/modules/auth"
-	"github.com/iszla/tegel/modules/authz"
 	"github.com/iszla/tegel/modules/sse"
 	"github.com/iszla/tegel/modules/tenant"
 )
 
 // stream is one open connection.
 type stream struct {
-	conn                  *sse.Stream
-	tenant, user, subject string
-	guest                 bool // only "" and its own user scope (ADR-0029)
-	topics                map[string]bool
-	events                chan row
-	stale                 atomic.Bool
+	conn         *sse.Stream
+	tenant, user string
+	principal    *auth.Principal
+	topics       map[string]bool
+	events       chan row
+	stale        atomic.Bool
 	// floor is the sequence the client already has: events up to it are
 	// skipped.
 	floor     int64
@@ -56,25 +55,17 @@ func (l *Live) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	// Only the tenant's members get its streams, and guests of something
 	// in it (ADR-0029); events with an empty scope go to every stream.
-	guest := p.IsGuest()
-	if guest {
-		if p.Guest.Tenant != tenantID {
-			http.Error(w, http.StatusText(http.StatusForbidden), http.StatusForbidden)
-			return
-		}
-	} else {
-		member, err := l.isMember(ctx, p)
-		if err != nil {
-			l.log.ErrorContext(ctx, "member check failed", "error", err)
-			http.Error(w, "member check failed", http.StatusInternalServerError)
-			return
-		}
-		if !member {
-			http.Error(w, http.StatusText(http.StatusForbidden), http.StatusForbidden)
-			return
-		}
+	member, err := l.access.Member(ctx, p)
+	if err != nil {
+		l.log.ErrorContext(ctx, "member check failed", "error", err)
+		http.Error(w, "member check failed", http.StatusInternalServerError)
+		return
 	}
-	topics, status, err := l.allowedTopics(ctx, r.URL.Query().Get("topics"), guest)
+	if !member {
+		http.Error(w, http.StatusText(http.StatusForbidden), http.StatusForbidden)
+		return
+	}
+	topics, status, err := l.allowedTopics(ctx, r.URL.Query().Get("topics"), p.IsGuest())
 	if err != nil {
 		l.log.ErrorContext(ctx, "topic check failed", "error", err)
 		http.Error(w, "topic check failed", http.StatusInternalServerError)
@@ -90,7 +81,7 @@ func (l *Live) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s := &stream{
-		tenant: tenantID, user: p.Subject, subject: authz.SubjectOf(p), guest: guest, topics: topics,
+		tenant: tenantID, user: p.Subject, principal: p, topics: topics,
 		events: make(chan row, bufferSize), closed: make(chan struct{}),
 	}
 	cursor, err := l.attach(ctx, s)
@@ -283,7 +274,7 @@ func (l *Live) inScope(ctx context.Context, s *stream, topic, scope string) (boo
 		return true, nil
 	case strings.HasPrefix(scope, "user:"):
 		return scope == "user:"+s.user, nil
-	case s.guest:
+	case s.principal.IsGuest(): // only "" and its own scope (ADR-0029)
 		return false, nil
 	}
 	f, _ := l.family(topic)
@@ -296,7 +287,7 @@ func (l *Live) inScope(ctx context.Context, s *stream, topic, scope string) (boo
 	}
 	c := s.scopes[f.ViewPermission]
 	if c == nil || l.now().Sub(c.fetched) > l.cfg.ScopeTTL {
-		scopes, all, err := l.az.For(s.tenant, s.subject).Scopes(ctx, f.ViewPermission)
+		scopes, all, err := l.access.Scopes(ctx, s.principal, f.ViewPermission)
 		if err != nil {
 			return false, err
 		}
@@ -310,12 +301,4 @@ func (l *Live) inScope(ctx context.Context, s *stream, topic, scope string) (boo
 		s.scopes[f.ViewPermission] = c
 	}
 	return c.all || c.set[scope], nil
-}
-
-func (l *Live) isMember(ctx context.Context, p *auth.Principal) (bool, error) {
-	user, ok := strings.CutPrefix(authz.SubjectOf(p), "user:")
-	if !ok {
-		return false, nil
-	}
-	return l.az.IsMember(ctx, user)
 }
