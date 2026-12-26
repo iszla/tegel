@@ -4,7 +4,7 @@
 
 - **`tegel new`** makes the frontend with Svelte 5 and the components of `modules/ui`: a frame with a menu, a first page, the list of pages, `theme.css` and a test (`task web:test`). With a kit that has screens it is still React, as those screens are. `i18n` no longer sets up Lingui in a service without such a kit.
 - `tegel add kit` refuses a kit with React screens in a service whose frontend is Svelte, and says why.
-- **`modules/ui`: a router** on the browser's Navigation API. `Router` has the service's pages, `Pages` shows the one at the address, and links are plain `<a href>`. Back returns to where the page was scrolled to, and a page with unsaved changes can ask before it is left. An address without a page says so. `fake-navigation.ts` stands in for the browser in tests.
+- **`modules/ui`: a router** on the browser's Navigation API. `Router` has the service's pages, `Pages` shows the one at the address, and links are plain `<a href>`. A tab can be part of the address (`/books/:id/:tab?`) without starting the page anew. Back returns to where the page was scrolled to, and a page with unsaved changes can ask before it is left. An address without a page says so. `fake-navigation.ts` stands in for the browser in tests.
 - `modules/messaging`: stopping the app waits until the message router has finished. Before, the router could still be at work, and log, for a moment after the app had stopped.
 
 ## v0.12.0 — 2026-12-26

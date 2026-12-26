@@ -11,7 +11,7 @@ const page = (load = async () => ({ default: Empty as Component<any> })) => load
 const broken = vi.fn(async () => { throw new Error('gone') })
 const router = new Router([
   ...['/', '/library', '/series', '/authors'].map((path) => ({ path, load: page() })),
-  { path: '/books/:title', load: vi.fn(page()), kind: 'admin' },
+  { path: '/books/:title/:icon?', load: vi.fn(page()), kind: 'admin' },
   { path: '/broken', load: broken },
 ])
 
@@ -30,6 +30,12 @@ describe('matchPath', () => {
     expect(matchPath('/authors/:name', '/authors/Ursula%20K.%20Le%20Guin')).toEqual({ name: 'Ursula K. Le Guin' })
     expect(matchPath('/authors/:name', '/authors/100%')).toEqual({ name: '100%' })
     expect(matchPath('/', '/')).toEqual({})
+  })
+  it('reads what may be left out', () => {
+    expect(matchPath('/settings/:tab?/:sub?', '/settings')).toEqual({})
+    expect(matchPath('/settings/:tab?/:sub?', '/settings/import/movies')).toEqual({ tab: 'import', sub: 'movies' })
+    expect(matchPath('/series/:id/:tab?', '/series')).toBeNull()
+    expect(matchPath('/series/:id/:tab?', '/series/5/history/x')).toBeNull()
   })
   it('tells a page from the page below it', () => {
     expect(matchPath('/books/:id', '/books/5/read')).toBeNull()
@@ -100,6 +106,15 @@ describe('router', () => {
     click('<a href="/authors">Authors</a>')
     expect(router.path).toBe('/authors')
   })
+  it('asks nothing when only a place in the page changes', () => {
+    router.navigate('/books/5')
+    const release = router.guard(() => false)
+    router.navigate('/books/5/check')
+    expect(router.path).toBe('/books/5/check')
+    router.navigate('/books/6')
+    expect(router.path).toBe('/books/5/check')
+    release()
+  })
   it('can load a page anew from the server, once and whatever is guarded', () => {
     const release = router.guard(() => false)
     router.load('/login')
@@ -109,7 +124,7 @@ describe('router', () => {
   })
   it('knows the page at the address, and its parameters', () => {
     router.navigate('/books/5?tab=notes')
-    expect(router.page).toMatchObject({ route: { path: '/books/:title', kind: 'admin' }, params: { title: '5' } })
+    expect(router.page).toMatchObject({ route: { path: '/books/:title/:icon?', kind: 'admin' }, params: { title: '5' } })
     expect(router.find('/nowhere')).toBeUndefined()
   })
   it('loads code ahead of time, and does not mind when it fails', async () => {
@@ -126,15 +141,21 @@ describe('Pages', () => {
     render(Pages, { router, ...props })
     await new Promise((r) => setTimeout(r))
   }
-  it('shows the page with its parameters, and loads it once for all of them', async () => {
+  it('shows the page with its parameters and what all pages get', async () => {
+    router.navigate('/books/Dune', { replace: true })
+    render(Pages, { router, title: 'the address wins', children: createRawSnippet(() => ({ render: () => '<p>Shared</p>' })) })
+    expect(await screen.findByText('Dune')).toBeInTheDocument()
+    expect(screen.getByText('Shared')).toBeInTheDocument()
+  })
+  it('starts anew for another page, and not for another place in it', async () => {
     await show('/books/Dune')
     const shown = await screen.findByText('Dune')
-    const load = vi.mocked(router.find('/books/x')!.route.load)
-    load.mockClear()
+    router.navigate('/books/Dune/check')
+    await new Promise((r) => setTimeout(r))
+    expect(screen.getByText('Dune')).toBe(shown)
     router.navigate('/books/Emma')
-    expect(await screen.findByText('Emma')).toBe(shown)
-    // By the router, which waits for it, and not by the page.
-    expect(load).toHaveBeenCalledOnce()
+    expect(await screen.findByText('Emma')).not.toBe(shown)
+    expect(shown).not.toBeInTheDocument()
   })
   it('says when a page could not be loaded', async () => {
     await show('/broken')

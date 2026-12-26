@@ -91,9 +91,10 @@ export const router = new Router([
 ])
 ```
 
-`<Pages {router} />` shows the page at the address. `Book.svelte` gets `id` as a property, and its code is loaded when it is first shown.
+`<Pages {router} />` shows the page at the address. `Book.svelte` gets `id` as a property, and its code is loaded when it is first shown. Every page also gets what else you give `Pages`: `<Pages {router} user={me} />`.
 
 - **Links are plain:** `<a href="/books/5">`. The browser's Navigation API reports them all to the router. It takes those that lead to a page in the list; any other, such as `/docs` or `/api`, loads from the server as usual.
+- **Tabs:** in `/books/:id/:tab?` the tab may be left out, and changing it stays in the page. Another `id` is another page, which starts anew.
 - **Moving from code:** `router.navigate('/books/5')`, with `{ replace: true }` to leave no step in the history.
 - **The address:** `router.path`, `router.search` (the query's parameters) and `router.setSearch(params, { replace: true })`, for filters that should survive a reload.
 - **Unsaved changes:** `$effect(() => router.guard(() => !changed || window.confirm('Drop the changes?')))` asks before another page is shown. The browser's own `beforeunload` is for leaving the app.

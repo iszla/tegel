@@ -107,6 +107,9 @@
   .ui-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
   .ui-muted { color: var(--muted); }
   .ui-num { font-variant-numeric: tabular-nums; }
+  /* Shown only if it is still there after a moment. */
+  .ui-late { animation: ui-late 0s 0.4s backwards; }
+  @keyframes ui-late { from { visibility: hidden; } }
   .ui-link { color: var(--accent-text); text-underline-offset: 0.2em; }
   .ui-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space); }
   .ui-stack > :is(.ui-button, .ui-choice) { justify-self: start; }

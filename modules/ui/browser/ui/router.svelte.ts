@@ -2,13 +2,22 @@ import { tick, type Component } from 'svelte'
 
 /** A page of the app. A service adds fields of its own, such as who may see it. */
 export interface Route {
-  /** Such as "/books/:id": the page gets `id` as a property. */
+  /**
+   * Such as "/books/:id/:tab?": the page gets `id` and `tab` as properties.
+   * Another `id` is another page, that starts anew. Another `tab`, which may
+   * be left out, is a place in the same page.
+   */
   path: string
   /** Loads the page's code: `() => import('./pages/Book.svelte')`. */
   load: () => Promise<{ default: Component<any> }>
 }
 /** The page at an address, and the parameters in it. */
-export interface Found<R extends Route = Route> { route: R; params: Record<string, string> }
+export interface Found<R extends Route = Route> {
+  route: R
+  params: Record<string, string>
+  /** The same for every address of one page. */
+  key: string
+}
 
 /** The parts of the API used here; TypeScript doesn't have it yet. */
 interface NavigateEvent extends Event {
@@ -114,7 +123,7 @@ export class Router<R extends Route = Route> {
   find(path: string): Found<R> | undefined {
     for (const route of this.routes) {
       const params = matchPath(route.path, path)
-      if (params) return { route, params }
+      if (params) return { route, params, key: route.path.replace(/:(\w+)(?!\w*\?)/g, (_, name) => encodeURIComponent(params[name])) }
     }
   }
 
@@ -129,7 +138,7 @@ export class Router<R extends Route = Route> {
     const page = this.find(url.pathname)
     if (this.#loading || !event.canIntercept || event.hashChange || event.navigationType === 'reload' ||
       event.downloadRequest !== null || event.formData || !page) return
-    const samePage = url.pathname === window.location.pathname
+    const samePage = page.key === this.find(window.location.pathname)?.key
     if (!samePage && event.cancelable && ![...this.#guards].every((mayLeave) => mayLeave())) return event.preventDefault()
 
     const leaving = navigation?.currentEntry?.key
@@ -169,15 +178,20 @@ function scrollBack(top: number, signal: AbortSignal) {
   })
 }
 
-/** The parameters of `pattern` ("/books/:id") in `path`, or null when it doesn't match. */
+/** The parameters of `pattern` ("/books/:id/:tab?") in `path`, or null when it doesn't match. */
 export function matchPath(pattern: string, path: string): Record<string, string> | null {
   const want = pattern.split('/').filter(Boolean)
   const have = path.split('/').filter(Boolean)
-  if (want.length !== have.length) return null
+  if (have.length > want.length) return null
   const params: Record<string, string> = {}
   for (const [i, part] of want.entries()) {
     if (part.startsWith(':')) {
-      try { params[part.slice(1)] = decodeURIComponent(have[i]) } catch { params[part.slice(1)] = have[i] }
+      const name = part.replace(/^:|\?$/g, '')
+      if (have[i] === undefined) {
+        if (part.endsWith('?')) continue
+        return null
+      }
+      try { params[name] = decodeURIComponent(have[i]) } catch { params[name] = have[i] }
     } else if (part !== have[i]) return null
   }
   return params
