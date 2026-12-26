@@ -79,6 +79,7 @@ l.Topics(
   - `EventSource` still works against the same stream, without these parts.
 - **It lets go of the connection in a hidden tab,** since a browser has six per address without HTTP/2, and pages then hang without an error. `keepWhenHidden: true` turns this off.
 - **`onReconnect` is called after every gap,** whatever the cause, because `sse` replays nothing. A page with log lines fetches the latest ones there.
+- **`onLost` is called when the server can't be reached or went silent,** once for each interruption (added after v0.11.0). Without it a page goes on showing old figures as if they were current. A stream that is back at the first try is not a loss, nor is a hidden tab that let go.
 - **`live` ships the topics part on top of it,** also without a framework: merging the topics of a page, `since`, `resync`. The React hooks stay in the kits as source, because they belong to the screens.
 
 ### The files in a service, and the CLI

@@ -24,7 +24,7 @@ export type Live = {
   close(): void;
 };
 
-export type Options = Pick<StreamOptions, "onOpen" | "onReconnect" | "keepWhenHidden"> & {
+export type Options = Pick<StreamOptions, "onOpen" | "onReconnect" | "onLost" | "keepWhenHidden"> & {
   /** The server said 401, 403 or 404. It is tried again when a new part listens, or by retry. */
   onRefused?: (status: number) => void;
 };

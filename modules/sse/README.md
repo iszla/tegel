@@ -33,6 +33,7 @@ import { open } from "/browser/sse.js";
 const stream = open("/status", {
   on: { usage: (u) => show(u) },
   onReconnect: () => refresh(),           // something may have been missed
+  onLost: () => showOffline(),            // what the page shows may be old
   onRefused: (status) => location.assign("/login"),
   onEnd: () => showFinished(),
 });
@@ -61,6 +62,7 @@ const stream = open("/status", {
 ## The browser
 
 - **Connects again** by itself, after 2 seconds at first and up to a minute while it fails. After 401, 403 or 404 it stops and calls `onRefused`.
+- **Tells when contact is lost:** `onLost` is called once, when the server can't be reached or went silent, and `onReconnect` when it is back (`onOpen` if it was never connected). A stream that is back at the first try, such as after its lifetime, is not a loss, and neither is a hidden tab.
 - **Notices silence:** no heartbeat for two and a half intervals means that the connection is dead.
 - **Lets go in a hidden tab** after five seconds, and connects when the tab is seen. A browser without HTTP/2 has six connections to an address, so more open tabs than that would stop pages from loading. `keepWhenHidden: true` turns it off.
 - **For a frontend that is built,** `tegel sync` copies `sse.js` and its types to `web/src/tegel/` and keeps them up to date. In other services, copy them yourself.

@@ -57,6 +57,7 @@
     },
     onOpen: () => say("Live"),
     onReconnect: () => say("Live again"),
+    onLost: () => say("No contact. This is how things were"),
     onRefused: () => location.reload(), // to the sign-in form
   });
 </script>

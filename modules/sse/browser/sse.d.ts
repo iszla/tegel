@@ -12,6 +12,13 @@ export type Options = {
   onOpen?: () => void;
   /** Connected again after a gap, whatever caused it: fetch what may have been missed. */
   onReconnect?: () => void;
+  /**
+   * The server can't be reached, or went silent: what the page shows may be
+   * old. Called once, until onOpen or onReconnect tells that it is back. Not
+   * for a stream that is connected again at the first try, such as when its
+   * lifetime ran out, nor in a hidden tab that let go.
+   */
+  onLost?: () => void;
   /** The server said 401, 403 or 404. The stream doesn't try again. */
   onRefused?: (status: number) => void;
   /** The server said that nothing more will come. */

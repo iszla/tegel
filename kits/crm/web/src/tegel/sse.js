@@ -1,4 +1,4 @@
-// From tegel modules/sse (local). Don't edit: `tegel sync` updates it. sha256:1bc78c0d20baa7bf009b59ba46fb19618fb715d6d33e9ece97bd3f3d8f1f5d68
+// From tegel modules/sse (local). Don't edit: `tegel sync` updates it. sha256:e40f8b75ddeff2e0cc7c50d600fa55a50e4b759a2314d944644f49b2953ec38d
 // Reads a server-sent event stream from tegel's modules/sse, and keeps it
 // open: see open in sse.d.ts. No dependencies.
 
@@ -8,7 +8,7 @@ const silentWithoutHeader = 60_000; // until the server says how often it beats
 const refusals = [401, 403, 404];
 
 export function open(url, options = {}) {
-  const { on = {}, onOpen, onReconnect, onRefused, onEnd, keepWhenHidden = false } = options;
+  const { on = {}, onOpen, onReconnect, onLost, onRefused, onEnd, keepWhenHidden = false } = options;
   let connection = null; // the AbortController of the current one
   let timer = 0; // until the next connection
   let hiding = 0; // until a hidden tab lets go
@@ -16,6 +16,7 @@ export function open(url, options = {}) {
   let failures = 0;
   let lastId = "";
   let opened = false;
+  let lost = false; // and the page has been told
   let asleep = false;
   let over = false;
 
@@ -37,9 +38,10 @@ export function open(url, options = {}) {
     const alive = () => {
       clearTimeout(watch);
       watch = setTimeout(() => {
-        if (!gone()) again();
+        if (!gone()) again(true);
       }, silence);
     };
+    let answered = false;
     alive();
     try {
       const headers = { Accept: "text/event-stream" };
@@ -53,9 +55,11 @@ export function open(url, options = {}) {
       }
       if (!response.ok || !response.headers.get("Content-Type")?.startsWith("text/event-stream")) {
         failures++;
-        return again();
+        return again(true);
       }
       failures = 0;
+      answered = true;
+      lost = false;
       const beat = Number(response.headers.get("Sse-Heartbeat-Ms"));
       if (beat) silence = beat * 2.5;
       alive();
@@ -88,7 +92,7 @@ export function open(url, options = {}) {
     } catch {
       if (gone()) return;
       failures++;
-      again();
+      again(!answered); // a stream that broke may be back at the next try
     } finally {
       clearTimeout(watch);
     }
@@ -101,10 +105,18 @@ export function open(url, options = {}) {
     old?.abort();
   }
 
+  // cutOff is for when the server can't be reached, not for a stream that
+  // ended and may be back at once.
+  //
   // Some randomness, so that all pages don't come back to a restarted
   // server at the same moment.
-  function again() {
+  function again(cutOff = false) {
     drop();
+    if (cutOff && !lost) {
+      lost = true;
+      call(onLost);
+      if (over) return;
+    }
     const wait = retry * 2 ** Math.max(failures - 1, 0) * (1 + Math.random() / 4);
     timer = setTimeout(connect, Math.min(wait, longestWait));
   }

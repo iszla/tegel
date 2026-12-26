@@ -1,4 +1,4 @@
-// From tegel modules/sse (local). Don't edit: `tegel sync` updates it. sha256:adee12c20807da65cd3ebd107ca9022ec8ba5893842709f13483f8bb4fa9453f
+// From tegel modules/sse (local). Don't edit: `tegel sync` updates it. sha256:71abf4a2227b9f7c572ac6440f30144311514a2571c222753bcfa18d585883d0
 export type Message = {
   /** The event's name; "message" for one without. */
   event: string;
@@ -13,6 +13,13 @@ export type Options = {
   onOpen?: () => void;
   /** Connected again after a gap, whatever caused it: fetch what may have been missed. */
   onReconnect?: () => void;
+  /**
+   * The server can't be reached, or went silent: what the page shows may be
+   * old. Called once, until onOpen or onReconnect tells that it is back. Not
+   * for a stream that is connected again at the first try, such as when its
+   * lifetime ran out, nor in a hidden tab that let go.
+   */
+  onLost?: () => void;
   /** The server said 401, 403 or 404. The stream doesn't try again. */
   onRefused?: (status: number) => void;
   /** The server said that nothing more will come. */

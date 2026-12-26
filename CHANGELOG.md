@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `modules/sse` and `modules/live`: the browser modules tell the page when contact with the server is lost, with `onLost`, so it doesn't go on showing old figures as if they were current. `onReconnect` tells when it is back.
+
 ## v0.11.0 — 2026-12-26
 
 - **`modules/sse`** (new): a server-sent event stream to one reader, for pages that follow something live without `live`'s topics and permissions (ADR-0031). It handles write deadlines, heartbeats, shutdown and rechecking access, and comes with a small JavaScript module that connects again and lets go in hidden tabs. Only the standard library, so it works in any Go service.

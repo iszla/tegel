@@ -219,6 +219,78 @@ describe("on its own", () => {
     assert.equal(calls.length, 2);
   });
 
+  describe("onLost", () => {
+    const lost = () => opened.filter((x) => x === "lost").length;
+    const onLost = () => opened.push("lost");
+
+    test("once for an interruption, when it can't connect again", async (t) => {
+      await start(t, { onLost });
+      await calls[0].accept();
+      await calls[0].close();
+      assert.equal(lost(), 0); // it may be back at the next try
+      await after(t, 2000);
+      await calls[1].refuse(502);
+      assert.deepEqual(opened, ["open", "lost"]);
+      await after(t, 2000);
+      await calls[2].fail();
+      assert.equal(lost(), 1);
+      await after(t, 4000);
+      await calls[3].accept();
+      assert.deepEqual(opened, ["open", "lost", "reconnect"]);
+      await calls[3].close();
+      await after(t, 2000);
+      await calls[4].fail();
+      assert.equal(lost(), 2); // another interruption
+    });
+
+    test("not when the stream ends as planned", async (t) => {
+      await start(t, { onLost });
+      for (let i = 0; i < 3; i++) {
+        await calls[i].accept();
+        await calls[i].close();
+        await after(t, 2000);
+      }
+      assert.equal(calls.length, 4);
+      assert.equal(lost(), 0);
+    });
+
+    test("when it goes silent", async (t) => {
+      await start(t, { onLost });
+      await calls[0].accept();
+      await after(t, 2499);
+      assert.equal(lost(), 0);
+      await after(t, 1);
+      assert.equal(lost(), 1);
+    });
+
+    test("when it never connected", async (t) => {
+      await start(t, { onLost });
+      await calls[0].fail();
+      await after(t, 2000);
+      await calls[1].accept();
+      assert.deepEqual(opened, ["lost", "open"]);
+    });
+
+    test("not for a refusal, a hidden tab or close", async (t) => {
+      await start(t, { onLost });
+      await calls[0].accept({ "Sse-Heartbeat-Ms": "60000" });
+      page(true);
+      await after(t, 600_000);
+      page(false);
+      await settle();
+      await calls[1].refuse(401);
+      await after(t, 600_000);
+      assert.deepEqual(opened, ["open"]);
+    });
+
+    test("a page that closes there is not connected again", async (t) => {
+      await start(t, { onLost: () => stream.close() });
+      await calls[0].fail();
+      await after(t, 600_000);
+      assert.equal(calls.length, 1);
+    });
+  });
+
   test("nothing happens after close, not even the rest of what has come", async (t) => {
     const got = [];
     await start(t, { on: { message: (d) => { got.push(d); stream.close(); } } });

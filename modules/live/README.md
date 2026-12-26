@@ -41,7 +41,7 @@ r.Handle("/browser/sse.js", http.FileServerFS(sse.Browser))
 r.Handle("/browser/live.js", http.FileServerFS(live.Browser))
 ```
 
-In a service with one, `tegel sync` copies them to `web/src/tegel/` and keeps them up to date. Without them, `new EventSource("/live?topics=board:1,user:42&since=" + seq)` works too.
+In a service with one, `tegel sync` copies them to `web/src/tegel/` and keeps them up to date. `onOpen`, `onReconnect`, `onLost` and `keepWhenHidden` work as in [`sse`](../sse). Without the files, `new EventSource("/live?topics=board:1,user:42&since=" + seq)` works too.
 
 ## Who may listen
 

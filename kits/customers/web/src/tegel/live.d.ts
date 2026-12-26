@@ -1,4 +1,4 @@
-// From tegel modules/live (local). Don't edit: `tegel sync` updates it. sha256:2f4f9404217c1660e6c515adbe95fa15515ced2b43e23745c14b3cc5689f71d2
+// From tegel modules/live (local). Don't edit: `tegel sync` updates it. sha256:0b8a03303124f3946a15877cb8f97fdfcea186d111441c753f5d4b6d86659d06
 import type { Options as StreamOptions } from "./sse.js";
 
 /** What changed, never its data: fetch that through the API. */
@@ -25,7 +25,7 @@ export type Live = {
   close(): void;
 };
 
-export type Options = Pick<StreamOptions, "onOpen" | "onReconnect" | "keepWhenHidden"> & {
+export type Options = Pick<StreamOptions, "onOpen" | "onReconnect" | "onLost" | "keepWhenHidden"> & {
   /** The server said 401, 403 or 404. It is tried again when a new part listens, or by retry. */
   onRefused?: (status: number) => void;
 };

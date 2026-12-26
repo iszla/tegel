@@ -145,3 +145,14 @@ test("a part that throws doesn't keep the others from hearing", async (t) => {
   await until("the event", () => a.events.length === 1);
   assert.equal(errors.mock.callCount(), 2);
 });
+
+test("tells that the server can't be reached", async () => {
+  let lost = 0;
+  const away = live("http://127.0.0.1:1/live", { onLost: () => lost++ });
+  try {
+    listener(away, ["board:1"]);
+    await until("lost", () => lost === 1);
+  } finally {
+    away.close();
+  }
+});
