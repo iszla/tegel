@@ -1,8 +1,10 @@
 package messaging_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -352,6 +354,22 @@ func TestReadinessReportsRouter(t *testing.T) {
 // CLI commands that start hooks (migrate, users, jobs run) can publish,
 // but only `serve` consumes: a short-lived process must not handle
 // messages, least of all against a schema migrate hasn't updated yet.
+func TestStopWaitsForTheRouter(t *testing.T) {
+	// On one processor the router only gets on when stop waits for it.
+	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(1))
+	var log bytes.Buffer
+	t.Run("app", func(t *testing.T) {
+		app := tegeltest.New(t, tegeltest.WithCoreOptions(core.WithStdout(&log), core.WithStderr(&log)))
+		bus := messaging.New(app, messaging.NewInMemory())
+		bus.Handle("h", "orders", func(*message.Message) error { return nil })
+		tegeltest.Start(t, app)
+	})
+	router, app := strings.Index(log.String(), "All messages processed"), strings.Index(log.String(), "msg=stopped")
+	if router < 0 || app < 0 || router > app {
+		t.Fatalf("the router should finish before the app has stopped:\n%s", log.String())
+	}
+}
+
 func TestHandlersRunOnlyWhenServing(t *testing.T) {
 	app := tegeltest.New(t, tegeltest.WithCoreOptions(core.WithArgs([]string{"oneoff"})))
 	bus := messaging.New(app, messaging.NewInMemory())

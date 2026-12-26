@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `modules/messaging`: stopping the app waits until the message router has finished. Before, the router could still be at work, and log, for a moment after the app had stopped.
+
 ## v0.12.0 — 2026-12-26
 
 - **`modules/webhooks/signature`** (new): checks and makes the signatures of webhooks, for services that receive them. It needs no other module.

@@ -153,6 +153,7 @@ type Bus struct {
 	started    bool
 	pub        message.Publisher
 	router     *message.Router
+	done       chan struct{} // closed when the router has returned
 }
 
 // New creates the bus on broker. Register handlers before the app starts.
@@ -340,7 +341,10 @@ func (b *Bus) start(ctx context.Context) error {
 	b.router = router
 	runCtx := context.WithoutCancel(ctx)
 	failed := make(chan error, 1)
+	done := make(chan struct{})
+	b.done = done
 	go func() {
+		defer close(done)
 		if err := router.Run(runCtx); err != nil {
 			b.log.ErrorContext(runCtx, "messaging router stopped", "err", err)
 			failed <- err
@@ -356,14 +360,24 @@ func (b *Bus) start(ctx context.Context) error {
 	}
 }
 
-func (b *Bus) stop(context.Context) error {
+// stop returns when the router has, so that nothing of it runs, or logs,
+// after the app has stopped.
+func (b *Bus) stop(ctx context.Context) error {
 	b.mu.Lock()
-	router := b.router
+	router, done := b.router, b.done
 	b.mu.Unlock()
 	if router == nil {
 		return nil
 	}
-	return router.Close()
+	if err := router.Close(); err != nil {
+		return err
+	}
+	select {
+	case <-done:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 
 // countDeliveries marks the error of a message's last allowed delivery,
