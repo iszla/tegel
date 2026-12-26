@@ -94,6 +94,7 @@ export function live(url, options = {}) {
         if (parts.delete(part)) later();
       };
     },
+    retry: later,
     close() {
       clearTimeout(timer);
       parts.clear();

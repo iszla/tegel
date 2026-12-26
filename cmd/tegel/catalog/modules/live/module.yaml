@@ -1,14 +1,19 @@
 id: live
 title: Live updates
-description: Server-sent event streams by topic, published inside transactions, filtered per user by scope.
+description: Server-sent event streams by topic, published inside transactions, filtered per user by scope. With authz by permission, without it for everyone signed in.
 path: modules/live
-requires: ["group:database", "authz"]
+requires: ["group:database", "tenant", "auth"]
 order: 31
 imports:
   - github.com/iszla/tegel/modules/live
 wire: |
-  lv := live.New(app, db, az)
+  {{- if .Has "authz"}}
+  lv := live.New(app, db, live.Grants(az))
   az.OnChange(lv.Invalidate)
+  {{- else}}
+  lv := live.New(app, db, live.SignedIn(tenants))
+  {{- end}}
+  _ = lv // lv.Topics(live.Family{Prefix: "order:"}); in a write: lv.Publish(ctx, tx, topic, scope, event)
 config: |
   # live:
   #   poll: 250ms

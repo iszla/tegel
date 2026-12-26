@@ -28,7 +28,7 @@ func ids(ms []catalog.Module) []string {
 
 func TestCatalogListsModulesInWiringOrder(t *testing.T) {
 	got := ids(cat(t).Modules)
-	want := []string{"telemetry", "markdown", "ratelimit", "se", "sqlite", "postgres", "images", "migrate", "keyring", "audit", "storage", "tenant", "session", "auth-local", "auth-oidc", "auth-tokens", "auth-totp", "auth", "authz", "openapi", "live", "inbox", "jobs", "webhooks", "mail", "automations", "ssr", "i18n", "mcp", "spa"}
+	want := []string{"telemetry", "markdown", "ratelimit", "se", "sse", "sqlite", "postgres", "images", "migrate", "keyring", "audit", "storage", "tenant", "session", "auth-local", "auth-oidc", "auth-tokens", "auth-totp", "auth", "authz", "openapi", "live", "inbox", "jobs", "webhooks", "mail", "automations", "ssr", "i18n", "mcp", "spa"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("got %v want %v", got, want)
 	}
@@ -53,6 +53,8 @@ func TestResolvePullsInDependenciesAndOrders(t *testing.T) {
 		"group:database":          "sqlite,migrate",                           // a kit's requirement: the group's default; module tables need migrate
 		"postgres,group:database": "postgres,migrate",                         // or the module already picked
 		"authz":                   "sqlite,migrate,tenant,session,auth,authz", // authz needs a request tenant
+		"live":                    "sqlite,migrate,tenant,session,auth,live",  // everybody signed in may listen
+		"live,inbox":              "sqlite,migrate,tenant,session,auth,authz,live,inbox",
 	} {
 		got, err := c.Resolve(strings.Split(in, ","))
 		if err != nil {

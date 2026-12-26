@@ -46,6 +46,11 @@ type Principal struct {
 	Expires time.Time `json:"expires,omitzero"`
 }
 
+// SubjectAttr is the Principal.Attrs key that names who a principal acts as
+// in authz, when that isn't the user Subject: "app:<id>" for an installed
+// app's token.
+const SubjectAttr = "authz.subject"
+
 // Guest is what a guest principal was let in to.
 type Guest struct {
 	Tenant   string `json:"tenant"`

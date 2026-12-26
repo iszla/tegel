@@ -59,7 +59,7 @@ func TestFinalizeFailureListsRemainingSteps(t *testing.T) {
 	if err == nil {
 		t.Fatal("go mod tidy must fail")
 	}
-	for _, want := range []string{"go mod tidy", "tegel migrations", "cd web && npm install", "npm run build"} {
+	for _, want := range []string{"go mod tidy", "tegel sync", "cd web && npm install", "npm run build"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("error lacks %q:\n%v", want, err)
 		}

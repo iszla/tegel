@@ -1,0 +1,5 @@
+id: sse
+title: Event streams
+description: A server-sent event stream to one reader, with the browser's end of it. For topics and many listeners, use live.
+path: modules/sse
+order: 4

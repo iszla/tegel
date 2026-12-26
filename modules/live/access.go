@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/iszla/tegel/modules/auth"
-	"github.com/iszla/tegel/modules/authz"
 	"github.com/iszla/tegel/modules/tenant"
 )
 
@@ -24,14 +23,29 @@ type Access interface {
 
 // userOf returns the ID of the user p is. Apps and guests are none; a
 // user's own API token is.
-func userOf(p *auth.Principal) (string, bool) { return strings.CutPrefix(authz.SubjectOf(p), "user:") }
+func userOf(p *auth.Principal) (string, bool) {
+	if p.IsGuest() {
+		return "", false
+	}
+	if s := p.Attrs[auth.SubjectAttr]; s != "" {
+		return strings.CutPrefix(s, "user:")
+	}
+	return p.Subject, true
+}
 
-type grants struct{ az *authz.Authz }
+// Authz is what Grants needs of *authz.Authz. It is an interface so that a
+// service with SignedIn doesn't compile authz, which would bring its tables.
+type Authz interface {
+	IsMember(ctx context.Context, user string) (bool, error)
+	ScopesOf(ctx context.Context, p *auth.Principal, permission string) (scopes []string, all bool, err error)
+}
+
+type grants struct{ az Authz }
 
 // Grants lets the members of a tenant listen, and its guests (ADR-0029).
 // What they get depends on their grants. Wire az.OnChange to
 // Live.Invalidate, so that changes reach open streams at once.
-func Grants(az *authz.Authz) Access { return grants{az} }
+func Grants(az Authz) Access { return grants{az} }
 
 func (g grants) Member(ctx context.Context, p *auth.Principal) (bool, error) {
 	if p.IsGuest() {
@@ -45,7 +59,7 @@ func (g grants) Member(ctx context.Context, p *auth.Principal) (bool, error) {
 }
 
 func (g grants) Scopes(ctx context.Context, p *auth.Principal, permission string) ([]string, bool, error) {
-	return g.az.For(tenant.From(ctx), authz.SubjectOf(p)).Scopes(ctx, permission)
+	return g.az.ScopesOf(ctx, p, permission)
 }
 
 type signedIn struct{ tenants *tenant.Resolver }

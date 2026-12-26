@@ -1,5 +1,5 @@
-// Command kitsync copies the kits each kit requires into its folder, and
-// exports all kits into the CLI's _kits directory:
+// Command kitsync copies the kits each kit requires and the modules' browser
+// files into its folder, and exports all kits into the CLI's _kits directory:
 // go run ./internal/kitsync ../../kits _kits
 package main
 
@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
+	"github.com/iszla/tegel/cmd/tegel/catalog"
 	"github.com/iszla/tegel/cmd/tegel/kit"
 )
 
@@ -28,6 +30,9 @@ func run(src, dst string) error {
 		return err
 	}
 	if err := vendor(set, src); err != nil {
+		return err
+	}
+	if err := browserFiles(set, src); err != nil {
 		return err
 	}
 	root, err := os.OpenRoot(dst) // every write stays inside dst
@@ -86,6 +91,46 @@ func vendor(set *kit.Set, src string) error {
 		}
 		if len(v.Files) > 0 {
 			fmt.Println("copied required kits into", id)
+		}
+	}
+	return nil
+}
+
+// browserFiles puts the modules' browser files into each kit's own frontend,
+// as `tegel sync` does in a service.
+func browserFiles(set *kit.Set, src string) error {
+	repo := filepath.Join(src, "..")
+	folders, err := filepath.Glob(filepath.Join(repo, "modules", "*", "browser"))
+	if err != nil {
+		return err
+	}
+	for _, id := range set.IDs() {
+		dir := filepath.Join(src, id)
+		t, err := kit.Open(dir)
+		if err != nil {
+			return err
+		}
+		gomod, err := os.ReadFile(filepath.Join(dir, "go.mod")) //nolint:gosec // a kit of this repo
+		if err != nil {
+			return err
+		}
+		var mods []kit.ModuleSource
+		for _, f := range folders {
+			mod := filepath.Dir(f)
+			path := catalog.TegelRepo + "/modules/" + filepath.Base(mod)
+			if strings.Contains(string(gomod), path+" v") {
+				mods = append(mods, kit.ModuleSource{Path: path, Dir: mod})
+			}
+		}
+		written, edited, err := t.SyncBrowserFiles(mods)
+		if err != nil {
+			return err
+		}
+		if len(edited) > 0 {
+			return fmt.Errorf("%s: %v were edited: change them in their module", id, edited)
+		}
+		if len(written) > 0 {
+			fmt.Println("wrote", written, "in", id)
 		}
 	}
 	return nil

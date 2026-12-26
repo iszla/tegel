@@ -108,6 +108,24 @@ test("a refusal is told once, and tried again when the page asks for more", asyn
   await until("connected", () => a.resyncs && b.resyncs);
 });
 
+test("retry: tries again after a refusal, without a new part", async () => {
+  page.close();
+  let refused = 0;
+  page = live(`${server}/live`, { onRefused: () => refused++ });
+  await post("/user?name=");
+  const a = listener(page, ["board:1"]);
+  await until("refused", () => refused === 1);
+  page.retry();
+  await until("refused again", () => refused === 2);
+  await post("/user?name=anna");
+  page.retry();
+  await until("connected", () => a.resyncs);
+  const before = await streams();
+  page.retry(); // all is well: nothing to do
+  await quiet();
+  assert.deepEqual([await streams(), a.resyncs], [before, 1]);
+});
+
 test("the same topics again don't open a new stream", async () => {
   const a = listener(page, ["board:1"]);
   await until("connected", () => a.resyncs);

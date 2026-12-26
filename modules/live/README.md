@@ -46,7 +46,7 @@ In a service with one, `tegel sync` copies them to `web/src/tegel/` and keeps th
 ## Who may listen
 
 - **`live.Grants(az)`**: the tenant's members, and guests. Which scopes they see comes from `authz`.
-- **`live.SignedIn(tenants)`**: every signed-in user, for a service without permissions: `live.New(app, db, live.SignedIn(tenants))`, with no `authz` at all. It needs tenant mode `single`, or startup fails. Events can have the scopes `""` and `user:<id>`; publishing with another is an error, since nobody would get it.
+- **`live.SignedIn(tenants)`**: every signed-in user, for a service without permissions: `live.New(app, db, live.SignedIn(tenants))`, with no `authz` at all, nor its tables. It needs tenant mode `single`, or startup fails. Events can have the scopes `""` and `user:<id>`; publishing with another is an error, since nobody would get it.
 - Apps are refused by both. A user's own API token works.
 
 ## Ephemeral events

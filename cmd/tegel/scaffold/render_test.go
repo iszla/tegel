@@ -29,6 +29,7 @@ func cases() map[string]scaffold.Options {
 		"postgres-api": {Name: "orders", Module: "github.com/acme/orders", Modules: []string{"openapi", "postgres", "migrate", "session"}},
 		"identity":     {Name: "gate", Module: "github.com/acme/gate", Modules: []string{"openapi", "spa", "migrate", "auth-totp", "audit", "storage", "images", "tenant", "jobs", "ssr", "i18n", "se"}},
 		"oidc":         {Name: "portal", Module: "github.com/acme/portal", Modules: []string{"openapi", "spa", "auth-oidc", "authz"}},
+		"small-live":   {Name: "pulse", Module: "github.com/acme/pulse", Modules: []string{"auth-local", "live", "spa"}},
 		"access":       {Name: "desk", Module: "github.com/acme/desk", Modules: []string{"openapi", "migrate", "tenant", "auth-local", "audit", "authz", "markdown", "live", "inbox", "webhooks", "mail", "automations"}},
 	}
 }
@@ -84,6 +85,21 @@ func TestGolden(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestLiveWithAndWithoutPermissions(t *testing.T) {
+	for with, want := range map[string]string{
+		"live":       "live.New(app, db, live.SignedIn(tenants))",
+		"live,authz": "live.New(app, db, live.Grants(az))",
+	} {
+		main := string(render(t, scaffold.Options{Name: "svc", Module: "example.com/svc", Modules: strings.Split(with, ",")})["main.go"])
+		if !strings.Contains(main, want) {
+			t.Errorf("%s: no %s in\n%s", with, want, main)
+		}
+		if strings.Contains(main, "OnChange") != strings.Contains(with, "authz") {
+			t.Errorf("%s: az.OnChange\n%s", with, main)
+		}
 	}
 }
 

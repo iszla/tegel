@@ -64,7 +64,7 @@ l.Topics(
 ### `live.Access`: who may listen
 
 - `live.New` takes a small interface, `live.Access`, instead of `*authz.Authz`: is this user a member, and which scopes does a permission give.
-- **`live.Grants(az)`** is `authz` as today, and what kits use.
+- **`live.Grants(az)`** is `authz` as today, and what kits use. `live` doesn't import `authz`, or every service with `live` would get its tables.
 - **`live.SignedIn(tenants)`** lets in every user who is signed in, and startup fails unless the tenant mode is `single` (`tenant.Resolver` gets a method that tells the mode). With more tenants it would let the users of one listen to another. It takes only the scopes `""` and `user:<id>`: any other is an error when publishing, not an event that nobody gets.
 - **Apps** (principals that aren't users) are refused by both, as today. A user's own API token works, since it acts as the user.
 - Guests (ADR-0029) work as before under `Grants`. `SignedIn` refuses them.

@@ -2,7 +2,9 @@ package live_test
 
 import (
 	"database/sql"
+	"go/build"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -87,5 +89,17 @@ func TestGrantsRefusesApps(t *testing.T) {
 	e.must(e.az.Grant(in("acme"), "app:robot", "viewer", authz.All))
 	if s := e.open("acme", "app-robot", "topics=board:1"); s.status != http.StatusForbidden {
 		t.Errorf("app: %d", s.status)
+	}
+}
+
+// A service without authz must not get its tables: `tegel sync` copies the
+// migrations of every module that the service compiles.
+func TestDoesNotCompileAuthz(t *testing.T) {
+	pkg, err := build.ImportDir(".", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(pkg.Imports, "github.com/iszla/tegel/modules/authz") {
+		t.Error("live imports authz")
 	}
 }

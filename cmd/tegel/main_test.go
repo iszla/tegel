@@ -113,7 +113,7 @@ func TestModulesAndVersionAndHelp(t *testing.T) {
 }
 
 func TestSubcommandHelpIsNotAnError(t *testing.T) {
-	for _, args := range [][]string{{"new", "--help"}, {"new", "-h"}, {"add", "kit", "--help"}, {"migrations", "--help"}} {
+	for _, args := range [][]string{{"new", "--help"}, {"new", "-h"}, {"add", "kit", "--help"}, {"migrations", "--help"}, {"sync", "--help"}} {
 		out, err := runCLI(t, args...)
 		if err != nil {
 			t.Errorf("%v: %v", args, err)
@@ -192,6 +192,30 @@ func TestMigrationsCopiesModuleMigrations(t *testing.T) {
 	}
 	if out, err = runCLI(t, "migrations", "--dir", dir); err != nil || !strings.Contains(out, "up to date") {
 		t.Fatalf("again: %q %v", out, err)
+	}
+}
+
+// sync is migrations and the browser files of modules.
+func TestSync(t *testing.T) {
+	dir := moduleService(t, map[string][]string{"migrate": nil, "audit": {"V1__audit_init.sql"}, "sse": nil})
+	gomod, err := os.ReadFile(filepath.Join(dir, "go.mod"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, after, _ := strings.Cut(string(gomod), "modules/sse => ")
+	sse, _, _ := strings.Cut(after, "\n")
+	writeFile(t, sse, "browser/sse.js", "export {};\n")
+	writeFile(t, dir, "web/package.json", "{}\n")
+	out, err := runCLI(t, "sync", "--dir", dir)
+	if err != nil || !strings.Contains(out, "Added migrations/V1__audit_init.sql") || !strings.Contains(out, "Wrote web/src/tegel/sse.js") {
+		t.Fatalf("%q %v", out, err)
+	}
+	if out, err = runCLI(t, "sync", "--dir", dir); err != nil || strings.Contains(out, "Wrote") || !strings.Contains(out, "Browser files are up to date") {
+		t.Fatalf("again: %q %v", out, err)
+	}
+	writeFile(t, dir, "web/src/tegel/sse.js", "mine();\n")
+	if out, err = runCLI(t, "sync", "--dir", dir); err != nil || !strings.Contains(out, "web/src/tegel/sse.js was edited") {
+		t.Fatalf("edited: %q %v", out, err)
 	}
 }
 

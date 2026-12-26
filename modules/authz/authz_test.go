@@ -787,3 +787,28 @@ func TestGuestsGetNothing(t *testing.T) {
 		t.Fatalf("granting a guest: %v", err)
 	}
 }
+
+// live asks for the principal of a stream, whatever ctx has.
+func TestScopesOfAnotherPrincipal(t *testing.T) {
+	e := setup(t)
+	acme := tenant.With(t.Context(), "acme")
+	if err := e.az.PutRole(acme, authz.Role{ID: "viewer", Name: "Viewer", Permissions: []string{"task.view"}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.az.AddMember(acme, "anna"); err != nil {
+		t.Fatal(err)
+	}
+	for subject, scope := range map[string]string{"user:anna": "project:a", "app:ci": authz.All} {
+		if err := e.az.Grant(acme, subject, "viewer", scope); err != nil {
+			t.Fatal(err)
+		}
+	}
+	scopes, all, err := e.az.ScopesOf(acme, &auth.Principal{Subject: "anna"}, "task.view")
+	if err != nil || all || !slices.Equal(scopes, []string{"project:a"}) {
+		t.Errorf("anna: %v %v %v", scopes, all, err)
+	}
+	ci := &auth.Principal{Subject: "x", Attrs: map[string]string{auth.SubjectAttr: "app:ci"}}
+	if _, all, err := e.az.ScopesOf(acme, ci, "task.view"); err != nil || !all {
+		t.Errorf("ci: %v %v", all, err)
+	}
+}

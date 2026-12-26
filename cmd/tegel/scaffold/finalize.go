@@ -58,7 +58,7 @@ type FinalizeOptions struct {
 }
 
 // Finalize runs in a freshly written service: go mod tidy (resolving tegel
-// modules), the module migrations, the OpenAPI export for the frontend,
+// modules), the modules' migrations and browser files, the OpenAPI export for the frontend,
 // and the npm build. When a step fails, the error lists the steps left to
 // run by hand. Without NPM it prints the npm steps instead of running them.
 func Finalize(ctx context.Context, dir string, c *catalog.Catalog, o Options, f FinalizeOptions) error {
@@ -96,8 +96,8 @@ func Finalize(ctx context.Context, dir string, c *catalog.Catalog, o Options, f 
 			return fmt.Errorf("go mod tidy: %w%s", err, hint)
 		}
 		return nil
-	}}, step{"tegel migrations", func() error {
-		return CopyModuleMigrations(ctx, dir, f.Stdout)
+	}}, step{"tegel sync", func() error {
+		return Sync(ctx, dir, f.Stdout)
 	}})
 	if has["spa"] && has["openapi"] {
 		steps = append(steps, step{"go run . openapi > web/openapi.json", func() error {
@@ -151,6 +151,38 @@ func Finalize(ctx context.Context, dir string, c *catalog.Catalog, o Options, f 
 	return nil
 }
 
+// Sync brings the service in dir up to date with the tegel modules it builds
+// with: it copies migrations it doesn't have, and adds or updates the files
+// for its frontend. Run it after go mod tidy, and again after upgrading
+// tegel modules.
+func Sync(ctx context.Context, dir string, stdout io.Writer) error {
+	if err := CopyModuleMigrations(ctx, dir, stdout); err != nil {
+		return err
+	}
+	tg, err := kit.Open(dir)
+	if err != nil {
+		return err
+	}
+	mods, err := kit.BuiltModules(ctx, dir)
+	if err != nil {
+		return fmt.Errorf("browser files: %w", err)
+	}
+	written, edited, err := tg.SyncBrowserFiles(mods)
+	for _, name := range written {
+		fmt.Fprintf(stdout, "Wrote %s\n", name)
+	}
+	for _, name := range edited {
+		fmt.Fprintf(stdout, "%s was edited, so it is left as it is. Delete it and run `tegel sync` again to get tegel's.\n", name)
+	}
+	if err != nil {
+		return fmt.Errorf("browser files: %w", err)
+	}
+	if len(written)+len(edited) == 0 {
+		_, err = fmt.Fprintln(stdout, "Browser files are up to date.")
+	}
+	return err
+}
+
 // CopyModuleMigrations copies the migrations of the tegel modules the
 // service in dir builds with that it doesn't have yet. Module tables exist
 // only through these files: modules check them at start, never create
@@ -176,7 +208,7 @@ func CopyModuleMigrations(ctx context.Context, dir string, stdout io.Writer) err
 			}
 		}
 		if len(with) > 0 {
-			_, err = fmt.Fprintf(stdout, "Module migrations not copied (%s): the service doesn't use modules/migrate. Run `tegel migrations` after adding it.\n", strings.Join(with, ", "))
+			_, err = fmt.Fprintf(stdout, "Module migrations not copied (%s): the service doesn't use modules/migrate. Run `tegel sync` after adding it.\n", strings.Join(with, ", "))
 		}
 		return err
 	}
@@ -208,7 +240,7 @@ func AddDependencies(ctx context.Context, dir string, f FinalizeOptions) error {
 	if err := sh.run("", "go", "mod", "tidy"); err != nil {
 		return fmt.Errorf("go mod tidy: %w", err)
 	}
-	if err := CopyModuleMigrations(ctx, dir, stdout); err != nil {
+	if err := Sync(ctx, dir, stdout); err != nil {
 		return err
 	}
 	if len(npmPackages) > 0 {

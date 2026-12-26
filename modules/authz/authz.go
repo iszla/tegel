@@ -39,7 +39,7 @@ const (
 	// SubjectAttr in auth.Principal.Attrs overrides the principal's
 	// subject, for example "app:github" for an installed app's token.
 	// Principals without it are "user:<Subject>".
-	SubjectAttr = "authz.subject"
+	SubjectAttr = auth.SubjectAttr
 )
 
 var (
@@ -854,6 +854,13 @@ func (a *Authz) Scopes(ctx context.Context, perm string) (scopes []string, all b
 		return nil, false, err
 	}
 	return ch.Scopes(ctx, perm)
+}
+
+// ScopesOf lists the scopes on which p has perm in the tenant in ctx, or
+// reports that p has it on all: Scopes for a principal other than the one
+// in ctx, read anew each time.
+func (a *Authz) ScopesOf(ctx context.Context, p *auth.Principal, perm string) (scopes []string, all bool, err error) {
+	return a.For(tenant.From(ctx), SubjectOf(p)).Scopes(ctx, perm)
 }
 
 // Require is chi middleware that allows the request only if the caller has

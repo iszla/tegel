@@ -56,7 +56,8 @@ Go version: track the latest Go release only (currently 1.27).
 - **Core must not import optional dependencies.** OTel, cloud SDKs, DB drivers and similar belong in their own modules. Optional modules hook into core through `app` (middleware, routes, hooks), never the other way around.
 - **API uses DTOs only.** Never expose domain or DB structs in Huma handlers; use DTOs with explicit json tags.
 - **Search uses LIKE.** Never SQLite FTS5.
-- **Migrations are Flyway-style** (`V1__name.sql`, `R__name.sql`, checksums, forward-only) via `modules/migrate`. Modules never create tables: their SQL ships in `modules/<m>/migrations/` (`<pkg>.Migrations`), the CLI copies it into services (`tegel migrations`), and modules only `CheckTables` at start. See ADR-0020.
+- **Migrations are Flyway-style** (`V1__name.sql`, `R__name.sql`, checksums, forward-only) via `modules/migrate`. Modules never create tables: their SQL ships in `modules/<m>/migrations/` (`<pkg>.Migrations`), the CLI copies it into services (`tegel sync`), and modules only `CheckTables` at start. See ADR-0020.
+- **Browser code of modules** is plain JavaScript with types in `modules/<m>/browser/`, tested in Node through `go test`. `tegel sync` copies it into services' `web/src/tegel/`; run `task kits:sync` after changing it. See ADR-0031.
 - Every module README documents its zero-config defaults, config keys and override options.
 
 ## Stack

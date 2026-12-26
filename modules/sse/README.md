@@ -63,7 +63,7 @@ const stream = open("/status", {
 - **Connects again** by itself, after 2 seconds at first and up to a minute while it fails. After 401, 403 or 404 it stops and calls `onRefused`.
 - **Notices silence:** no heartbeat for two and a half intervals means that the connection is dead.
 - **Lets go in a hidden tab** after five seconds, and connects when the tab is seen. A browser without HTTP/2 has six connections to an address, so more open tabs than that would stop pages from loading. `keepWhenHidden: true` turns it off.
-- **For a frontend that is built,** copy `browser/sse.js` and `browser/sse.d.ts` into it.
+- **For a frontend that is built,** `tegel sync` copies `sse.js` and its types to `web/src/tegel/` and keeps them up to date. In other services, copy them yourself.
 - **`EventSource` works too,** without these parts. Listen for `end` and close it there, or it connects again.
 
 The browser tests run in Node through `go test`, and are skipped without it (except with `CI` set).

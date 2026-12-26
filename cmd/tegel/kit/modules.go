@@ -25,6 +25,8 @@ const MigratePath = tegelPrefix + "modules/migrate"
 type ModuleSource struct {
 	Path string
 	Dir  string
+	// Version is empty for a local checkout.
+	Version string
 }
 
 // BuiltModules lists the tegel modules whose packages the service in dir
@@ -32,7 +34,7 @@ type ModuleSource struct {
 // versions in its go.mod, which it never changes. The modules must be
 // downloaded: run it after go mod tidy.
 func BuiltModules(ctx context.Context, dir string) ([]ModuleSource, error) {
-	cmd := exec.CommandContext(ctx, "go", "list", "-deps", "-f", "{{with .Module}}{{.Path}}\t{{.Dir}}{{end}}", "./...")
+	cmd := exec.CommandContext(ctx, "go", "list", "-deps", "-f", "{{with .Module}}{{.Path}}\t{{.Dir}}\t{{if not .Replace}}{{.Version}}{{end}}{{end}}", "./...")
 	cmd.Dir = dir
 	// Keep the developer's GOFLAGS (build tags); the last -mod wins.
 	goflags := strings.TrimSpace(os.Getenv("GOFLAGS") + " -mod=readonly")
@@ -47,7 +49,8 @@ func BuiltModules(ctx context.Context, dir string) ([]ModuleSource, error) {
 	seen := map[string]bool{}
 	sc := bufio.NewScanner(bytes.NewReader(out))
 	for sc.Scan() {
-		path, modDir, _ := strings.Cut(sc.Text(), "\t")
+		path, rest, _ := strings.Cut(sc.Text(), "\t")
+		modDir, version, _ := strings.Cut(rest, "\t")
 		if !strings.HasPrefix(path, tegelPrefix) || seen[path] {
 			continue
 		}
@@ -55,7 +58,7 @@ func BuiltModules(ctx context.Context, dir string) ([]ModuleSource, error) {
 		if modDir == "" {
 			return nil, fmt.Errorf("module %s is not downloaded: run go mod download", path)
 		}
-		mods = append(mods, ModuleSource{Path: path, Dir: modDir})
+		mods = append(mods, ModuleSource{Path: path, Dir: modDir, Version: version})
 	}
 	return mods, sc.Err()
 }

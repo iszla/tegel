@@ -19,11 +19,13 @@ export type Part = {
 export type Live = {
   /** Hears events on the part's topics until the returned function is called. */
   listen(part: Part): () => void;
+  /** Connects again after a refusal, for example once somebody has signed in. Does nothing while connected. */
+  retry(): void;
   close(): void;
 };
 
 export type Options = Pick<StreamOptions, "onOpen" | "onReconnect" | "keepWhenHidden"> & {
-  /** The server said 401, 403 or 404. It is tried again when a new part listens. */
+  /** The server said 401, 403 or 404. It is tried again when a new part listens, or by retry. */
   onRefused?: (status: number) => void;
 };
 
