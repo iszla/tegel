@@ -141,8 +141,16 @@ func (l *Live) serve(w http.ResponseWriter, r *http.Request) {
 		if _, err := fmt.Fprintf(w, format, args...); err != nil { //nolint:gosec // constant event-stream formats; args are integers and server-encoded JSON
 			return false
 		}
-		return rc.Flush() == nil
+		if rc.Flush() != nil {
+			return false
+		}
+		// HTTP/2 resets the stream when a deadline passes, even if nothing
+		// is being written.
+		return rc.SetWriteDeadline(time.Time{}) == nil
 	}
+	// What the server writes after the handler, to a client that may have
+	// stalled.
+	defer func() { _ = rc.SetWriteDeadline(time.Now().Add(l.cfg.WriteTimeout)) }()
 	// The ready event carries the cursor as its id, so a reconnect without
 	// since resumes from here.
 	if !send("retry: 2000\nid: %d\nevent: ready\ndata: {}\n\n", cursor) {

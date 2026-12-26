@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `modules/live`: a stream over HTTP/2 is no longer cut off when nothing is sent for `write_timeout` (10 s). The browser connected again each time and got what it had missed, so nothing was lost.
+
 ## v0.10.1 — 2026-12-21
 
 - `modules/auth/oidc`: a provider that signs with ML-DSA-65, such as grind for an app set to it, works without `signing_algs`. Every algorithm the provider lists that tegel verifies is accepted, ML-DSA-65 included (go-oidc drops it). When a token uses one the provider hadn't listed when asked, it is asked again, at most every 10 seconds. `signing_algs` still narrows what is accepted.
