@@ -6,10 +6,10 @@ require (
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/google/jsonschema-go v0.4.3
 	github.com/iszla/tegel/core v0.4.0
-	github.com/iszla/tegel/modules/auth v0.7.0
+	github.com/iszla/tegel/modules/auth v0.8.0
 	github.com/iszla/tegel/modules/db/sqlite v0.4.1
-	github.com/iszla/tegel/modules/migrate v0.3.2
-	github.com/iszla/tegel/modules/tenant v0.2.0
+	github.com/iszla/tegel/modules/migrate v0.4.0
+	github.com/iszla/tegel/modules/tenant v0.3.0
 	github.com/iszla/tegel/tegeltest v0.2.3
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 )
@@ -20,7 +20,7 @@ require (
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/iszla/tegel/modules/db v0.3.1 // indirect
-	github.com/iszla/tegel/modules/session v0.4.2 // indirect
+	github.com/iszla/tegel/modules/session v0.5.0 // indirect
 	github.com/lmittmann/tint v1.2.1 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/ncruces/go-strftime v1.1.0 // indirect
