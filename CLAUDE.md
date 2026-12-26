@@ -54,6 +54,7 @@ Go version: track the latest Go release only (currently 1.27).
 - **Config precedence:** framework defaults → code options → YAML file → env (`TEGEL_<SECTION>_<KEY>`, `_FILE` suffix reads from a file). Each module owns one namespaced section.
 - **Logging:** modules get named loggers from core (`app.Logger("db")`), never `slog.Default()`. Levels per logger name are set centrally under `log.levels`.
 - **Core must not import optional dependencies.** OTel, cloud SDKs, DB drivers and similar belong in their own modules. Optional modules hook into core through `app` (middleware, routes, hooks), never the other way around.
+- **A module imports another only for what it can't work without.** A service builds everything its modules import. For one method or an optional part, take a small interface or a func instead (`authz.Recorder`, `webhooks.Access`). `tools/repo/deps_test.go` guards the ones that matter.
 - **API uses DTOs only.** Never expose domain or DB structs in Huma handlers; use DTOs with explicit json tags.
 - **Search uses LIKE.** Never SQLite FTS5.
 - **Migrations are Flyway-style** (`V1__name.sql`, `R__name.sql`, checksums, forward-only) via `modules/migrate`. Modules never create tables: their SQL ships in `modules/<m>/migrations/` (`<pkg>.Migrations`), the CLI copies it into services (`tegel sync`), and modules only `CheckTables` at start. See ADR-0020.

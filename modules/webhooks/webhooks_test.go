@@ -11,7 +11,6 @@ import (
 	"net/http/httptest"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -28,6 +27,7 @@ import (
 	"github.com/iszla/tegel/modules/tenant"
 	"github.com/iszla/tegel/modules/tenant/tenanttest"
 	"github.com/iszla/tegel/modules/webhooks"
+	"github.com/iszla/tegel/modules/webhooks/signature"
 	"github.com/iszla/tegel/tegeltest"
 )
 
@@ -121,7 +121,7 @@ func setupWith(t testing.TB, app *core.App, d *db.DB) *env {
 	e.az = authz.New(app, d)
 	keys := keyring.New(app)
 	j := jobs.New(app)
-	e.hooks = webhooks.New(app, d, j, keys, webhooks.AuthzAccess(e.az, "task.view"),
+	e.hooks = webhooks.New(app, d, j, keys, e.az.SubjectCan("task.view"),
 		webhooks.WithQueueOptions(jobs.PollInterval(5*time.Millisecond), jobs.Backoff(time.Millisecond, 5*time.Millisecond)))
 	webhooks.SetClock(e.hooks, func() time.Time {
 		if ms := e.now.Load(); ms != 0 {
@@ -232,10 +232,10 @@ func TestEmitSendsSignedPayloadsToWhoMaySee(t *testing.T) {
 		t.Fatalf("built for %v", e.built)
 	}
 	r := got[0]
-	if err := webhooks.Verify(annaSecret, r.header, r.body, time.Minute); err != nil {
+	if err := signature.Verify(annaSecret, r.header, r.body, time.Minute); err != nil {
 		t.Fatalf("signature: %v", err)
 	}
-	if err := webhooks.Verify(annaSecret, r.header, append(r.body, ' '), time.Minute); err == nil {
+	if err := signature.Verify(annaSecret, r.header, append(r.body, ' '), time.Minute); err == nil {
 		t.Fatal("tampered body verified")
 	}
 	var env envelope
@@ -605,7 +605,7 @@ func TestRotatedSecretSignsNewAttempts(t *testing.T) {
 	e.emit(ctx, webhooks.Event{Name: "task.created"})
 	eventually(t, "delivered", func() bool { return len(e.recv.requests()) == 1 })
 	r := e.recv.requests()[0]
-	if webhooks.Verify(secret, r.header, r.body, time.Minute) != nil || webhooks.Verify(old, r.header, r.body, time.Minute) == nil {
+	if signature.Verify(secret, r.header, r.body, time.Minute) != nil || signature.Verify(old, r.header, r.body, time.Minute) == nil {
 		t.Fatal("not signed with the new secret only")
 	}
 }
@@ -658,31 +658,6 @@ func TestPrivateAddressesAreBlocked(t *testing.T) {
 	}
 	if a[0].Error != "destination address not allowed" {
 		t.Fatalf("attempt error %q", a[0].Error)
-	}
-}
-
-func TestVerify(t *testing.T) {
-	secret := "whsec_" + "MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw"
-	body := []byte(`{"type":"x"}`)
-	now := time.Now()
-	sig, err := webhooks.Sign(secret, "msg_1", now, body)
-	if err != nil {
-		t.Fatal(err)
-	}
-	h := http.Header{}
-	h.Set("Webhook-Id", "msg_1")
-	h.Set("Webhook-Timestamp", strconv.FormatInt(now.Unix(), 10))
-	h.Set("Webhook-Signature", "v1,bogus "+sig)
-	if err := webhooks.Verify(secret, h, body, time.Minute); err != nil {
-		t.Fatalf("any listed signature may match: %v", err)
-	}
-	old := h.Clone()
-	old.Set("Webhook-Timestamp", "1")
-	if err := webhooks.Verify(secret, old, body, time.Minute); err == nil {
-		t.Fatal("stale timestamp verified")
-	}
-	if _, err := webhooks.Sign("whsec_!!", "msg_1", now, body); err == nil {
-		t.Fatal("bad secret signed")
 	}
 }
 

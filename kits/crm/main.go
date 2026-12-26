@@ -63,7 +63,7 @@ func wire(app *core.App, frontend fs.FS) {
 	store := storage.New(app)
 	mailer := mail.New(app, db, j, mail.WithAttachments(store.Dir("mail").FS()))
 	keys := keyring.New(app)
-	hooks := webhooks.New(app, db, j, keys, webhooks.AuthzAccess(az, "webhooks.receive"))
+	hooks := webhooks.New(app, db, j, keys, az.SubjectCan("webhooks.receive"))
 	tr := i18n.New(app, locales.FS)
 	assistants := mcp.New(app, tokens)
 	ws := workspace.New(app, workspace.Deps{DB: db, Authz: az, People: users, Tenants: tenants, Texts: tr, API: api, Inbox: ib, Live: lv, Rules: rules, MCP: assistants, Audit: auditLog})

@@ -13,6 +13,7 @@ require (
 	github.com/iszla/tegel/modules/keyring v0.2.3
 	github.com/iszla/tegel/modules/migrate v0.4.0
 	github.com/iszla/tegel/modules/tenant v0.3.0
+	github.com/iszla/tegel/modules/webhooks/signature v0.0.0
 	github.com/iszla/tegel/tegeltest v0.2.3
 	github.com/iszla/tegel/tegeltest/containers v0.3.0
 )
@@ -41,7 +42,6 @@ require (
 	github.com/go-ole/go-ole v1.3.0 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
-	github.com/iszla/tegel/modules/audit v0.4.3 // indirect
 	github.com/iszla/tegel/modules/auth v0.8.0 // indirect
 	github.com/iszla/tegel/modules/session v0.5.0 // indirect
 	github.com/jackc/pgpassfile v1.0.0 // indirect
@@ -126,3 +126,5 @@ replace github.com/iszla/tegel/tegeltest => ../../tegeltest
 replace github.com/iszla/tegel/tegeltest/containers => ../../tegeltest/containers
 
 replace github.com/iszla/tegel/modules/migrate => ../migrate
+
+replace github.com/iszla/tegel/modules/webhooks/signature => ./signature

@@ -17,6 +17,7 @@ import (
 	"github.com/iszla/tegel/modules/httpclient"
 	"github.com/iszla/tegel/modules/jobs"
 	"github.com/iszla/tegel/modules/tenant"
+	"github.com/iszla/tegel/modules/webhooks/signature"
 )
 
 // errHeld keeps a delivery to a subscription disabled for failing in the
@@ -323,7 +324,7 @@ func (w *Webhooks) nextAttempt(ctx context.Context, tenantID, delivery string) (
 // send POSTs the payload and fills rec with the outcome.
 func (w *Webhooks) send(ctx context.Context, rec *attemptRow, url, id, secret string, body []byte) error {
 	ts := w.now()
-	sig, err := Sign(secret, id, ts, body)
+	sig, err := signature.Sign(secret, id, ts, body)
 	if err != nil {
 		rec.status, rec.err = Failed, err.Error()
 		return err
@@ -334,9 +335,9 @@ func (w *Webhooks) send(ctx context.Context, rec *attemptRow, url, id, secret st
 		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set(HeaderID, id)
-	req.Header.Set(HeaderTimestamp, strconv.FormatInt(ts.Unix(), 10))
-	req.Header.Set(HeaderSignature, sig)
+	req.Header.Set(signature.HeaderID, id)
+	req.Header.Set(signature.HeaderTimestamp, strconv.FormatInt(ts.Unix(), 10))
+	req.Header.Set(signature.HeaderSignature, sig)
 	start := time.Now()
 	res, err := w.client.Do(req)
 	rec.latency = time.Since(start)

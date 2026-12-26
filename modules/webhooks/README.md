@@ -5,7 +5,7 @@ Signed outgoing events (ADR-0016). Consumers emit events inside their own transa
 ```go
 keys := keyring.New(app)
 j := jobs.New(app, jobs.WithStore(jobs.NewSQLStore(db)))
-hooks := webhooks.New(app, db, j, keys, webhooks.AuthzAccess(az, "tracker.task.view"))
+hooks := webhooks.New(app, db, j, keys, az.SubjectCan("tracker.task.view"))
 hooks.OnDisabled(func(ctx context.Context, s webhooks.Subscription) {
     // tell s.Owner their endpoint was turned off (inbox, mail, ...)
 })
@@ -34,7 +34,7 @@ The module has no HTTP API of its own: expose subscriptions, the attempt log and
 - **Emit** runs inside the caller's transaction. For each enabled subscription whose filter matches, it checks `Access(ctx, tx, owner, scope)`, calls the builder for the owner, and writes the delivery (the payload, stored) and a queue item in `tx`. A rolled-back change sends nothing. Owners without access, and owners the builder returns `nil` for, get nothing. **Emit reads through `tx` only:** the access check reads through the caller's transaction, so it sees that transaction's own changes. The builder must too: build the payload from values you already hold, or query through the `tx` in your closure, never through the pool. A pool query while your transaction holds a connection needs a second one, and with as many concurrent emitters as the pool has connections every one of them waits until its context ends. Revoked access is caught by the check on every attempt.
 - **Payload** (`Content-Type: application/json`):
   `{"id": "msg_…", "type": "task.updated", "timestamp": "…", "sequence": 42, "data": {…}}`. The id is stable across retries and redeliveries. Deliveries aren't ordered: receivers must be idempotent (by id) and sort by `sequence` if order matters.
-- **Signing** follows Standard Webhooks: headers `Webhook-Id`, `Webhook-Timestamp` (unix seconds) and `Webhook-Signature: v1,<base64 HMAC-SHA256 of "<id>.<timestamp>.<body>">`, keyed with the base64 part of the `whsec_…` secret. `webhooks.Verify(secret, header, body, tolerance)` checks one in Go.
+- **Signing** follows Standard Webhooks: headers `Webhook-Id`, `Webhook-Timestamp` (unix seconds) and `Webhook-Signature: v1,<base64 HMAC-SHA256 of "<id>.<timestamp>.<body>">`, keyed with the base64 part of the `whsec_…` secret. A receiver in Go checks one with [`signature.Verify`](signature/README.md), which doesn't need this module.
 - **Every attempt** checks access again. If the owner lost access, or the subscription was disabled by hand or is gone, the attempt is logged as `dropped` (and logged at warn), and nothing is sent.
 - **Delivery** runs on the `jobs` queue `webhooks.deliver`: a POST through the `httpclient` client `webhooks` with the SSRF guard on (private, loopback and link-local addresses refused after DNS resolution and on every redirect). A refused destination fails at once, with `destination address not allowed` in the attempt log (not the address it resolved to), and isn't retried. A 2xx is success; anything else, or no response, is retried with exponential backoff (30 s doubling to 2 h, with jitter) for `retry_for`.
 - **Attempt log:** every attempt is a row (`Attempts`): delivery, attempt number, status (`succeeded`, `failed`, `dropped`), response code, latency, the first 1 KiB of the response and the error. `Redeliver(ctx, deliveryID)` sends a stored delivery again, with the same id and payload.

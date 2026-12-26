@@ -60,7 +60,7 @@ func wire(app *core.App, frontend fs.FS) {
 	j := jobs.New(app, jobs.WithStore(jobs.NewSQLStore(db)), jobs.WithTenant(tenant.Lookup, tenant.With))
 	rules := automations.New(app, db, j, az)
 	keys := keyring.New(app)
-	hooks := webhooks.New(app, db, j, keys, webhooks.AuthzAccess(az, "webhooks.receive"))
+	hooks := webhooks.New(app, db, j, keys, az.SubjectCan("webhooks.receive"))
 	store := storage.New(app)
 	tr := i18n.New(app, locales.FS)
 	assistants := mcp.New(app, tokens)

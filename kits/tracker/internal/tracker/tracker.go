@@ -69,7 +69,7 @@ const (
 	PermFieldView = "tracker.field.view"
 	// PermWebhooks, on a project, lets a webhook's owner receive events
 	// about it: the permission the service's webhooks module checks
-	// (webhooks.AuthzAccess(az, "webhooks.receive") in main.go).
+	// (az.SubjectCan("webhooks.receive") in main.go).
 	PermWebhooks = "webhooks.receive"
 )
 
@@ -108,7 +108,7 @@ type Deps struct {
 	Tokens *auth.Tokens
 	// Webhooks sends task.created, task.updated and comment.created to
 	// apps' webhooks (optional), built with
-	// webhooks.AuthzAccess(az, tracker.PermWebhooks).
+	// az.SubjectCan(tracker.PermWebhooks).
 	Webhooks *webhooks.Webhooks
 }
 

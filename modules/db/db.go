@@ -217,6 +217,13 @@ func (d *DB) Tx(ctx context.Context, fn func(tx *sql.Tx) error) (err error) {
 	return nil
 }
 
+// Querier is what code reads through that works in a transaction (*sql.Tx)
+// as well as on the pool (*DB, *sql.DB) or sqlc's DBTX.
+type Querier interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
 // CheckTables makes sure the tables a module needs exist with the given
 // columns. Modules call it at start instead of creating tables: their SQL
 // is in the service's migrations. The error names what is missing and

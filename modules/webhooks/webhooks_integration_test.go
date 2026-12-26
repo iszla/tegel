@@ -9,6 +9,7 @@ import (
 	"github.com/iszla/tegel/modules/db/postgres"
 	"github.com/iszla/tegel/modules/tenant/tenanttest"
 	"github.com/iszla/tegel/modules/webhooks"
+	"github.com/iszla/tegel/modules/webhooks/signature"
 	"github.com/iszla/tegel/tegeltest"
 	"github.com/iszla/tegel/tegeltest/containers"
 )
@@ -27,10 +28,10 @@ func TestPostgres(t *testing.T) {
 		return len(a) == 2 && a[0].Status == webhooks.Succeeded
 	})
 	got := e.recv.requests()
-	if len(got) != 2 || webhooks.Verify(secret, got[1].header, got[1].body, time.Minute) != nil {
+	if len(got) != 2 || signature.Verify(secret, got[1].header, got[1].body, time.Minute) != nil {
 		t.Fatalf("%d requests", len(got))
 	}
-	id := got[0].header.Get(webhooks.HeaderID)
+	id := got[0].header.Get(signature.HeaderID)
 	e.must(e.hooks.Redeliver(ctx, id))
 	eventually(t, "redelivered", func() bool { return len(e.attempts(ctx, webhooks.AttemptFilter{Delivery: id})) == 3 })
 	e.must(e.hooks.Disable(ctx, s.ID))

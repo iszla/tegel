@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **`modules/webhooks/signature`** (new): checks and makes the signatures of webhooks, for services that receive them. It needs no other module.
+- **breaking** `modules/webhooks`: `Verify`, `Sign`, `ErrSignature` and the `Header…` names are in `modules/webhooks/signature` (`ErrSignature` is `signature.ErrInvalid`). `webhooks.AuthzAccess(az, "x")` is `az.SubjectCan("x")`. The module no longer brings authz and audit with it.
+- `modules/authz`: `WithAudit` takes anything with `RecordChange`, which `*audit.Log` has, so authz no longer brings audit with it. Code that passes an `*audit.Log` stays as it is, but upgrade both modules together.
+- `modules/audit`: events of the same millisecond are listed in the order they were recorded. They came in random order.
 - `modules/auth/oidc`: `allowed_domains` lets in only accounts of your organisation's domains. It checks what each provider vouches for: `email_verified` as in the standard, `hd` at Google or `xms_edov` at Microsoft. Google and Microsoft are recognised by their issuer; `provider` overrides that. The README says how sign-in with both works.
 - `modules/auth/oidc`: Microsoft's `common`, `organizations` and `consumers` issuers, which never worked, now stop the app at start and say why.
 
