@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **`modules/sse`** (new): a server-sent event stream to one reader, for pages that follow something live without `live`'s topics and permissions (ADR-0031). It handles write deadlines, heartbeats, shutdown and rechecking access, and comes with a small JavaScript module that connects again and lets go in hidden tabs. Only the standard library, so it works in any Go service.
+- `examples/process` (new): a page that follows a running command, with `modules/sse` alone.
+
 ## v0.10.1 — 2026-12-21
 
 - `modules/auth/oidc`: a provider that signs with ML-DSA-65, such as grind for an app set to it, works without `signing_algs`. Every algorithm the provider lists that tegel verifies is accepted, ML-DSA-65 included (go-oidc drops it). When a token uses one the provider hadn't listed when asked, it is asked again, at most every 10 seconds. `signing_algs` still narrows what is accepted.

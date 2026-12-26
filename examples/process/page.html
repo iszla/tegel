@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{if .SignedIn}}{{.Command}}{{else}}Sign in{{end}}</title>
+<style>
+  :root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
+  body { max-width: 60rem; margin: 2rem auto; padding: 0 1rem; }
+  header { display: flex; gap: 1rem; align-items: baseline; justify-content: space-between; }
+  button { white-space: nowrap; }
+  h1 { font: 600 1.25rem ui-monospace, monospace; overflow-wrap: anywhere; }
+  dl { display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; }
+  dt { font-size: .85rem; opacity: .7; }
+  dd { margin: 0; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+  pre { height: 60vh; overflow: auto; padding: 1rem; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: .5rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+{{if .SignedIn}}
+<header>
+  <h1>{{.Command}}</h1>
+  <form method="post" action="/logout"><button>Sign out</button></form>
+</header>
+<p id="state" role="status">Connecting…</p>
+<dl>
+  <div><dt>Running</dt><dd id="seconds">–</dd></div>
+  <div><dt>Memory</dt><dd id="memory">–</dd></div>
+  <div><dt>CPU time</dt><dd id="cpu">–</dd></div>
+</dl>
+<pre id="log" tabindex="0" aria-label="Output"></pre>
+<script type="module">
+  import { open } from "/browser/sse.js";
+
+  const el = (id) => document.getElementById(id);
+  const log = el("log");
+  const say = (text) => { el("state").textContent = text; };
+  let last = 0;
+
+  function write(text) {
+    const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 20;
+    log.append(text + "\n");
+    if (atEnd) log.scrollTop = log.scrollHeight;
+  }
+
+  open("/stream", {
+    on: {
+      usage(u) {
+        el("seconds").textContent = `${u.seconds} s`;
+        el("memory").textContent = u.memoryMB ? `${u.memoryMB.toFixed(1)} MB` : "–";
+        el("cpu").textContent = u.memoryMB ? `${u.cpuSeconds.toFixed(2)} s` : "–";
+      },
+      log(line) {
+        // The server keeps only the latest lines.
+        if (line.n > last + 1) write(`… ${line.n - last - 1} lines are gone …`);
+        last = line.n;
+        write(line.text);
+      },
+      exit(result) { say(`Finished: ${result}`); },
+    },
+    onOpen: () => say("Live"),
+    onReconnect: () => say("Live again"),
+    onRefused: () => location.reload(), // to the sign-in form
+  });
+</script>
+{{else}}
+<h1>Sign in</h1>
+{{if .Wrong}}<p role="alert">That password is wrong.</p>{{end}}
+<form method="post" action="/login">
+  <label>Password <input type="password" name="password" autocomplete="current-password" required autofocus></label>
+  <button>Sign in</button>
+</form>
+{{end}}
+</html>

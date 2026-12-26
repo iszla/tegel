@@ -5,6 +5,7 @@ toolchain go1.27.5
 use (
 	./cmd/tegel
 	./core
+	./examples/process
 	./examples/todo
 	./examples/tracker-app
 	./kits/blog
