@@ -217,38 +217,47 @@ func (t *Tokens) Scheme() Scheme {
 // Authenticate implements Authenticator. Bearer tokens without the prefix
 // are left to other authenticators.
 func (t *Tokens) Authenticate(r *http.Request) (*Principal, error) {
-	tok, ok := bearerToken(r)
-	if !ok || !strings.HasPrefix(tok, t.prefix) {
-		return nil, nil
-	}
-	ctx := r.Context()
-	var id, principal, bound string
-	var expires, used int64
-	err := t.db.QueryRowContext(ctx, t.q(`SELECT id, principal, expires_ms, last_used_ms, tenant_id FROM tegel_api_tokens WHERE hash = $1`), tokenHash(tok)).
-		Scan(&id, &principal, &expires, &used, &bound)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, ErrInvalidCredentials
-	}
-	if err != nil {
+	p, id, used, err := t.find(r)
+	if err != nil || p == nil {
 		return nil, err
 	}
-	if bound != "" {
-		if got, ok := tenant.Lookup(ctx); !ok || got != bound {
-			return nil, ErrInvalidCredentials
-		}
-	}
-	now := t.now()
-	if expires != 0 && now.UnixMilli() >= expires {
-		return nil, ErrInvalidCredentials
-	}
-	var p Principal
-	if err := json.Unmarshal([]byte(principal), &p); err != nil {
-		return nil, err
-	}
-	if now.UnixMilli()-used >= time.Minute.Milliseconds() {
-		if _, err := t.db.ExecContext(ctx, t.q(`UPDATE tegel_api_tokens SET last_used_ms = $1 WHERE id = $2`), now.UnixMilli(), id); err != nil {
+	if now := t.now().UnixMilli(); now-used >= time.Minute.Milliseconds() {
+		if _, err := t.db.ExecContext(r.Context(), t.q(`UPDATE tegel_api_tokens SET last_used_ms = $1 WHERE id = $2`), now, id); err != nil {
 			return nil, err
 		}
 	}
-	return &p, nil
+	return p, nil
+}
+
+// find returns the principal of the request's token, with the token's ID
+// and when it was last used. Without a token of ours there is none.
+func (t *Tokens) find(r *http.Request) (p *Principal, id string, used int64, err error) {
+	tok, ok := bearerToken(r)
+	if !ok || !strings.HasPrefix(tok, t.prefix) {
+		return nil, "", 0, nil
+	}
+	ctx := r.Context()
+	var principal, bound string
+	var expires int64
+	err = t.db.QueryRowContext(ctx, t.q(`SELECT id, principal, expires_ms, last_used_ms, tenant_id FROM tegel_api_tokens WHERE hash = $1`), tokenHash(tok)).
+		Scan(&id, &principal, &expires, &used, &bound)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, "", 0, ErrInvalidCredentials
+	}
+	if err != nil {
+		return nil, "", 0, err
+	}
+	if bound != "" {
+		if got, ok := tenant.Lookup(ctx); !ok || got != bound {
+			return nil, "", 0, ErrInvalidCredentials
+		}
+	}
+	if expires != 0 && t.now().UnixMilli() >= expires {
+		return nil, "", 0, ErrInvalidCredentials
+	}
+	p = &Principal{}
+	if err := json.Unmarshal([]byte(principal), p); err != nil {
+		return nil, "", 0, err
+	}
+	return p, id, used, nil
 }

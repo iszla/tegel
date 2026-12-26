@@ -330,15 +330,44 @@ func (s *Session) load() {
 		s.m.log.ErrorContext(s.ctx, "loading session", "err", err)
 		return
 	}
-	if !ok || !rec.Expires.After(s.m.now()) {
+	if ok {
+		s.use(s.m, rec)
+	}
+}
+
+// use fills s from rec, unless it has expired.
+func (s *Session) use(m *Manager, rec Record) {
+	if !rec.Expires.After(m.now()) {
 		return
 	}
 	if err := json.Unmarshal(rec.Data, &s.values); err != nil {
-		s.m.log.ErrorContext(s.ctx, "decoding session", "err", err)
+		m.log.ErrorContext(s.ctx, "decoding session", "err", err)
 		s.values = map[string]json.RawMessage{}
 		return
 	}
 	s.exists, s.created, s.expires, s.owner = true, rec.Created, rec.Expires, rec.Owner
+}
+
+// Stored reads the session from its store again, as it is now: empty if it
+// was destroyed or has expired since the request began. For requests that
+// stay open, such as event streams. The result is detached, and reading it
+// doesn't extend the session.
+func (s *Session) Stored(ctx context.Context) (*Session, error) {
+	now := &Session{ctx: ctx, loaded: true, values: map[string]json.RawMessage{}}
+	s.mu.Lock()
+	m, token := s.m, s.token
+	s.mu.Unlock()
+	if m == nil || token == "" {
+		return now, nil
+	}
+	rec, ok, err := m.store.Load(ctx, hash(token))
+	if err != nil {
+		return nil, fmt.Errorf("session: %w", err)
+	}
+	if ok {
+		now.use(m, rec)
+	}
+	return now, nil
 }
 
 func (s *Session) changed() {

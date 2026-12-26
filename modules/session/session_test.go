@@ -515,3 +515,55 @@ func TestSlowRequestKeepsCookieRenewedMeanwhile(t *testing.T) {
 		t.Fatalf("slow request set cookie %v", slow)
 	}
 }
+
+// A long request, such as an event stream, sees what has happened to its
+// session since it started, without keeping the session alive.
+func TestStoredReadsTheSessionAgain(t *testing.T) {
+	clk := &clock{now: time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)}
+	store := &recordingStore{Store: session.NewMemoryStore()}
+	app := tegeltest.New(t)
+	session.New(app, session.WithStore(store), session.WithClock(clk.Now), session.WithIdleTimeout(time.Hour))
+	routes(app)
+	var during func(ctx context.Context)
+	app.Routes(func(r chi.Router) {
+		r.Get("/long", func(_ http.ResponseWriter, r *http.Request) { during(r.Context()) })
+	})
+	e := &env{srv: tegeltest.Start(t, app), clock: clk, store: store}
+	cookie := e.login(t)
+	ran := false
+	during = func(ctx context.Context) {
+		ran = true
+		user := func() string {
+			s, err := session.From(ctx).Stored(ctx)
+			if err != nil {
+				t.Error(err)
+			}
+			v, _ := session.Get[string](s, "user")
+			return v
+		}
+		if got := user(); got != "anna" {
+			t.Errorf("user %q", got)
+		}
+		saves := store.saves()
+		clk.Add(30 * time.Minute)
+		if user() != "anna" || store.saves() != saves {
+			t.Error("reading it again should only read")
+		}
+		clk.Add(31 * time.Minute)
+		if got := user(); got != "" {
+			t.Errorf("expired, but has %q", got)
+		}
+		clk.Add(-31 * time.Minute)
+		e.do(http.MethodPost, "/logout", cookie) //nolint:contextcheck // another request, on its own
+		if got := user(); got != "" {
+			t.Errorf("destroyed, but has %q", got)
+		}
+	}
+	e.do(http.MethodGet, "/long", cookie)
+	if !ran {
+		t.Fatal("not run")
+	}
+	if s, err := session.From(t.Context()).Stored(t.Context()); err != nil || !s.Detached() {
+		t.Errorf("outside the middleware: %v", err)
+	}
+}

@@ -4,6 +4,7 @@
 
 - **`modules/sse`** (new): a server-sent event stream to one reader, for pages that follow something live without `live`'s topics and permissions (ADR-0031). It handles write deadlines, heartbeats, shutdown and rechecking access, and comes with a small JavaScript module that connects again and lets go in hidden tabs. Only the standard library, so it works in any Go service.
 - `examples/process` (new): a page that follows a running command, with `modules/sse` alone.
+- `modules/auth`: `auth.Recheck` tells, during a request that stays open, whether its user has signed out, been disabled or lost the token since. `modules/session`: `Session.Stored` reads a session again without extending it.
 - `modules/live`: a stream over HTTP/2 is no longer cut off when nothing is sent for `write_timeout` (10 s). The browser connected again each time and got what it had missed, so nothing was lost.
 
 ## v0.10.1 — 2026-12-21

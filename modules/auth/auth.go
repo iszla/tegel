@@ -187,7 +187,7 @@ func (a *Auth) middleware(next http.Handler) http.Handler {
 				cp := *p // checks may narrow it; the authenticator's value stays as is
 				p = &cp
 				p.Scheme = au.Scheme().Name
-				if !p.Expires.IsZero() && !time.Now().Before(p.Expires) {
+				if p.expired() {
 					err = ErrInvalidCredentials
 				} else {
 					err = a.check(r.Context(), p)
@@ -213,7 +213,8 @@ func (a *Auth) middleware(next http.Handler) http.Handler {
 			case p == nil:
 				continue
 			}
-			next.ServeHTTP(w, r.WithContext(WithPrincipal(r.Context(), p)))
+			ctx := context.WithValue(WithPrincipal(r.Context(), p), recheckKey{}, a.rechecker(r, au, p))
+			next.ServeHTTP(w, r.WithContext(ctx))
 			return
 		}
 		if invalid {
