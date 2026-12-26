@@ -1,6 +1,6 @@
 id: spa
 title: Web frontend (SPA)
-description: Svelte + TypeScript app in web/ with tegel's components, embedded in the binary. Kits with screens bring React instead.
+description: Svelte + TypeScript app in web/ with tegel's components, embedded in the binary.
 path: modules/spa
 order: 40
 imports:

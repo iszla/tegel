@@ -2,6 +2,8 @@
 
 **Status:** accepted · 2026-12-12
 
+**Amended 2026-12-27 (ADR-0032):** the screens are Svelte, and areas are listed in `main.ts`.
+
 Each kit has had its own area, navigation and sign-in. A business that uses several (customers, invoices, books) expects one program. Several kits also need the same records: without a shared place, every customer exists twice.
 
 ## Decision

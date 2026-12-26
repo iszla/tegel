@@ -71,7 +71,7 @@ Modules add their own files:
 | `openapi` | `internal/hello` (an example Huma operation with DTOs) |
 | `spa` | `web/`: Vite, Svelte 5, TypeScript 7 and tegel's [components](../../modules/ui/README.md), with a first page, a list of pages (`routes.ts`), the look (`theme.css`) and a test. With `openapi` also a typed hey-api client generated from the Go handlers (`task web:api`) |
 
-The kits' screens are still React (ADR-0032), so `tegel new --kit` with such a kit makes a React frontend, without the components. `i18n` sets up translations of the frontend (Lingui) only there; in a Svelte one it covers what Go writes, and the components have English and Swedish of their own.
+`i18n` covers what Go writes. The workspace kit adds translations of the frontend (Lingui, `task texts`) for itself and the kits in it; the components have English and Swedish of their own.
 
 ## Kits
 
@@ -83,7 +83,7 @@ A kit is a feature area (a blog, a CRM) copied into the service as source that t
 - The kit's files land in the service's own layout (`internal/<kit>/`, `views/templates/<kit>/`, `web/src/<kit>/`), with Go imports rewritten to the service's module.
 - Its migrations are renumbered after the service's highest version, so there is one migration history.
 - `.tegel/kits.json` records each kit's train and the hash of every file copied, for a later diff against tegel's copy.
-- `tegel new --kit` wires the kit into `main.go` and its screen into `web/src/App.tsx`. `tegel add kit` never edits your code: it copies the files, runs `go get`/`go mod tidy`/`npm install`, and prints the wiring for both files. It stops, copying nothing, when the service lacks a module the kit needs, has tegel modules older than the train, already has the kit, has a Svelte frontend while the kit's screens are React, or has a file the kit would overwrite.
+- `tegel new --kit` wires the kit into `main.go` and its screen into `web/src/main.ts`. `tegel add kit` never edits your code: it copies the files, runs `go get`/`go mod tidy`/`npm install`, and prints the wiring for both files. It stops, copying nothing, when the service lacks a module the kit needs, has tegel modules older than the train, already has the kit, has a frontend made with something else than Svelte while the kit has screens, or has a file the kit would overwrite.
 
 What each kit serves (see `internal/<kit>/README.md` in the service for the rest):
 

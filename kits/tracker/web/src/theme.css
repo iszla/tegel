@@ -1,0 +1,7 @@
+/* How this service looks. Every variable you can set is at the top of
+   tegel/ui/tegel.css, with the value it has when it isn't set here.
+   light-dark() has the value for light first, then the one for dark. */
+:root {
+  /* --accent: light-dark(#2F5BEA, #6D8DFF); */
+  /* --accent-ink: light-dark(#FFFFFF, #0E1220); */
+}

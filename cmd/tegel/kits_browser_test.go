@@ -20,17 +20,26 @@ func TestKitsHaveTheModulesBrowserFiles(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, mod := range []string{"live", "sse"} {
+		for mod, pattern := range map[string]string{"live": "live.*", "sse": "sse.*", "ui": "ui/*"} {
 			if !strings.Contains(string(b), "github.com/iszla/tegel/modules/"+mod+" v") {
 				continue
 			}
-			files := []string{"../../modules/" + mod + "/browser/" + mod + ".js", "../../modules/" + mod + "/browser/" + mod + ".d.ts"}
+			files, err := filepath.Glob("../../modules/" + mod + "/browser/" + pattern)
+			if err != nil || len(files) == 0 {
+				t.Fatalf("%s: %v %v", mod, files, err)
+			}
 			for _, f := range files {
+				if strings.Contains(f, ".test.") {
+					continue
+				}
 				want, err := os.ReadFile(f)
 				if err != nil {
 					t.Fatal(err)
 				}
 				name := filepath.Join(filepath.Dir(gomod), "web", "src", "tegel", filepath.Base(f))
+				if mod == "ui" {
+					name = filepath.Join(filepath.Dir(gomod), "web", "src", "tegel", "ui", filepath.Base(f))
+				}
 				got, _ := os.ReadFile(name)
 				if _, code, _ := bytes.Cut(got, []byte("\n")); !bytes.Equal(code, want) {
 					t.Errorf("%s is stale or missing: run task kits:sync", name)

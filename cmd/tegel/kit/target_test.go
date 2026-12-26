@@ -135,14 +135,31 @@ func TestWiring(t *testing.T) {
 	}
 	for _, want := range []string{
 		`"github.com/acme/shop/internal/greet"`, "greet.New(app, db, pages)",
-		`import { lazy, Suspense } from "react";`,
-		"// The greeting at /hello, loaded only there",
-		`const Greet = lazy(() => import("./greet").then((m) => ({ default: m.Greet })));`,
-		`if (/^\/hello(\/|$)/.test(window.location.pathname)) {`,
-		"<Greet />", "task web:api",
+		"web/src/main.ts",
+		"\tif (/^\\/hello(\\/|$)/.test(window.location.pathname)) {\n\t  // The greeting at /hello, loaded only there\n",
+		"\t  const { Greet } = await import(\"./greet\");\n\t  mount(Greet, { target });\n\t} else {\n",
+		`const { default: App } = await import("./App.svelte");`, "task web:api",
 	} {
 		if !strings.Contains(w, want) {
 			t.Fatalf("missing %q in:\n%s", want, w)
+		}
+	}
+}
+
+// The workspace needs its texts compiled, and its kits are added to it.
+func TestWiringOfTheWorkspace(t *testing.T) {
+	k := &kit.Kit{}
+	k.Web = &kit.Screen{Component: "Workspace", From: "./workspace", Path: "^/app", Areas: true}
+	area := &kit.Kit{}
+	area.Area = &kit.Area{Export: "crm", From: "./crm"}
+	for want, k := range map[string]*kit.Kit{
+		"mount(Workspace, { target, props: { areas } });": k,
+		"lingui()":       k,
+		"lingui extract": k,
+		"last in the Promise.all that loads the workspace:\n\timport(\"./crm\").then((m) => m.crm),\n": area,
+	} {
+		if w, err := k.Wiring("example.com/shop"); err != nil || !strings.Contains(w, want) {
+			t.Errorf("missing %q in:\n%s%v", want, w, err)
 		}
 	}
 }

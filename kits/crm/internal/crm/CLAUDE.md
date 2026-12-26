@@ -11,7 +11,7 @@
 - **Money** is whole öre (the currency's smallest unit) in an `int64`, never a float. Never add up different currencies.
 - **Dates without a time** (due, closing) are `2026-12-31` strings in the company's time zone (`c.today()`); times are Unix milliseconds. Tests set the clock with `WithClock`.
 - **API** types are named `crm…DTO`, unexported; never return a storage type. Huma leaves out embedded structs whose name is unexported, so those are exported. Cover changes in `TestOverHTTP`, then run `npm run api` in `web/`.
-- **What a person reads is translated:** `workspace.Refuse` with the text in `locales/*.yaml`, the Lingui macros in React, then `npm run texts`.
+- **What a person reads is translated:** `workspace.Refuse` with the text in `locales/*.yaml`, `t("…")` in the frontend, then `npm run texts`.
 - **A customer's page belongs to the customers kit.** Add to it with the slots in `web/src/crm/index.ts`.
 - **Schema changes** are new migrations (`V<next>__crm_<what>.sql`); never edit an applied one.
 - **Speed:** `BenchmarkCRM` has 50,000 customers. Lists and reports should stay under 100 ms.

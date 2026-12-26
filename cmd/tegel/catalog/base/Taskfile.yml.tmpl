@@ -74,14 +74,12 @@ tasks:
     dir: web
     deps: [web:install]
     cmds: [npm run build]
-{{- if not .React}}
 
   web:test:
     desc: Run the frontend's tests
     dir: web
     deps: [web:install]
     cmds: [npm test]
-{{- end}}
 {{- if .Has "openapi"}}
 
   web:api:
@@ -94,10 +92,10 @@ tasks:
 {{- if .Has "i18n"}}
 
   texts:
-    desc: {{if .React}}Update the React app's texts from the code and list{{else}}List{{end}} texts without a translation
+    desc: {{if .Texts}}Update the frontend's texts from the code and list{{else}}List{{end}} texts without a translation
     cmds:
       - go run . i18n missing
-{{- if .React}}
+{{- if .Texts}}
       - task: web:install
       - npm --prefix web run texts
 {{- end}}
@@ -146,7 +144,7 @@ tasks:
       - task: verify
       - task: lint
       - task: test
-{{- if and (.Has "spa") (not .React)}}
+{{- if .Has "spa"}}
       - task: web:test
 {{- end}}
       - task: build

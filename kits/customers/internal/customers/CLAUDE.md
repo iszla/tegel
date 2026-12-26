@@ -9,6 +9,6 @@
 - **Inside a transaction, use only `tx`.** SQLite has one writer, so a write through `c.db` there waits for itself.
 - **API** types are named `customers…DTO`, unexported. Huma leaves out embedded structs whose name is unexported, so those (`WriteDTO`, `FilterParams`) are exported. Cover changes in `TestOverHTTP`.
 - **After changing the API**, run `npm run api` in `web/`.
-- **What a person reads is translated:** `refuse("customers.…")` with the text in `locales/*.yaml`, the Lingui macros in React, then `npm run texts`.
+- **What a person reads is translated:** `refuse("customers.…")` with the text in `locales/*.yaml`, `t("…")` in the frontend, then `npm run texts`.
 - **A new CSV column** goes into `places`, `known`, `fromRow` and `Export`; `TestExportComesBack` checks the round trip.
 - **Schema changes** are new migrations (`V<next>__customers_<what>.sql`); never edit an applied one.

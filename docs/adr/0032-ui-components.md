@@ -84,7 +84,9 @@ A component belongs here if it knows nothing about the service's domain and at l
 | FileDrop | aklat, card-collector, tracker, crm, customers |
 | SaveBar | grind, timerep, gonarr |
 
-**Not here:** whatever is about books, series, cards, hours, tasks or money. Boards, timelines and text editors stay in their kits.
+**With the kits (2026-12-27):** Board, Timeline, Panel, Inbox, List, SubNav, Aside, Facts and Details.
+
+**Not here:** whatever is about books, series, cards, hours, tasks or money, and what only one kit has: the tracker's roadmap, week grid, pickers and fields edited in place, the text editor of the blog. Boards and timelines were to stay in their kits too, but crm and the tracker needed the same ones, and nothing in them is about deals or tasks.
 
 Rules for the components:
 
@@ -129,8 +131,8 @@ As ADR-0031 does for browser files: the copies belong to tegel, their first line
 ## Consequences
 
 - One fix to Dialog reaches every service with its next `tegel upgrade`.
-- **New screens are written in Svelte.** The kits' React screens move over, and until a kit has moved it can't use the components, and doesn't fit in a service whose frontend is Svelte.
-- **Lingui has to be tried with Svelte** before the first kit moves. If it doesn't work well, translation needs a decision of its own.
+- **All screens are written in Svelte.** The kits' were React until 2026-12-27. A kit with screens doesn't fit in a service whose frontend is made with something else.
+- **Lingui works with Svelte, without its macros.** Its core and the `.po` files know nothing of React; only the macros and `<Trans>` did. A text is a call, `t("…")`, and an extractor of about 40 lines finds them. The kits kept their translations.
 - An upgrade adds the components' changes to the service's own diff.
 - A service gets all components of a version, not a newer Dialog alone.
 - **aklat, timerep and card-collector leave Tailwind.** card-collector mostly has CSS of its own already. aklat has the most to rewrite: about 760 class attributes with utilities. timerep has about 320, and loses them when its screens move to Svelte.
@@ -143,14 +145,14 @@ As ADR-0031 does for browser files: the copies belong to tegel, their first line
 3. The rest of the first group.
 4. krymp uses them, then aklat, which leaves Tailwind page by page: both are in Svelte already.
 5. The second group, each when its first service moves to it.
-6. The CLI's frontend template: Svelte, or React for a service made with a kit that has screens.
+6. The CLI's frontend template: Svelte.
 7. Translations, then the kits, workspace first.
 
 gonarr, grind, timerep and card-collector are ported when there is a reason to work on their screens.
 
 ## Open
 
-- **Translations of a Svelte frontend.** `tegel new` sets up none until Lingui has been tried with it. The components have English and Swedish of their own.
+- **Translations in a service without the workspace.** `tegel new` sets up Lingui only with that kit, which has `t`. The components have English and Swedish of their own.
 - **gantry** has no Node build and doesn't use tegel. Left out for now.
 
 ## Considered

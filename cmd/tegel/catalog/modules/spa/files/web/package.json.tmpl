@@ -4,42 +4,17 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-{{- if .React}}
-    "build": "tsc --noEmit && vite build && touch dist/.gitkeep"
-{{- else}}
     "check": "svelte-check --fail-on-warnings",
     "test": "vitest run",
     "build": "npm run check && vite build && touch dist/.gitkeep"
-{{- end}}{{if .Has "openapi"}},
-    "api": "cd .. && go run . openapi > web/openapi.json && cd web && openapi-ts --no-log-file"{{end}}{{if and .React (.Has "i18n")}},
+{{- if .Has "openapi"}},
+    "api": "cd .. && go run . openapi > web/openapi.json && cd web && openapi-ts --no-log-file"{{end}}{{if .Texts}},
     "texts": "lingui extract"{{end}}
   },
-{{- if .React}}
-  "dependencies": {
-{{- if .Has "i18n"}}
-    "@lingui/core": "^6.13.0",
-    "@lingui/message-utils": "^6.13.0",
-    "@lingui/react": "^6.13.0",
-{{- end}}
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
-  },
-{{- end}}
   "devDependencies": {
 {{- if .Has "openapi"}}
     "@hey-api/openapi-ts": "0.0.0-next-20260930190945",
 {{- end}}
-{{- if .React}}
-{{- if .Has "i18n"}}
-    "@lingui/cli": "^6.13.0",
-    "@lingui/vite-plugin": "^6.13.0",
-{{- end}}
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.1"
-{{- else}}
     "@sveltejs/ts-content-mapper": "^0.2.2",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@testing-library/svelte": "^5.4.2",
@@ -49,7 +24,6 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
-{{- end}}
   }{{if .Has "openapi"}},
   "overrides": {
     "js-yaml": "^5.5.0"

@@ -11,7 +11,7 @@ Deals, follow-ups and a timeline for the customers of a small business, in the w
 |---|---|
 | `internal/crm/` | Go: config and wiring (`crm.go`), stages and email templates (`stages.go`), deals and the board (`deals.go`), timeline and files (`timeline.go`), follow-ups and reminders (`followups.go`), email (`email.go`), made-up sample data (`sample.go`), reports (`reports.go`), webhooks (`webhooks.go`), what automations can wait for and do (`automations.go`), the API (`api.go`), texts (`locales/`) |
 | `migrations/V<n>__crm_init.sql` | the tables, numbered after this service's migrations |
-| `web/src/crm/` | the screens (React): first page, follow-ups, board and list, the deal's panel, reports, settings, and what it adds to a customer's page (`Customer.tsx`); texts (`locales/*.po`) |
+| `web/src/crm/` | the screens (Svelte): first page, follow-ups, board and list, the deal's panel, reports, settings, and what it adds to a customer's page (`Customer*.svelte`); texts (`locales/*.po`) |
 
 ## How it works
 

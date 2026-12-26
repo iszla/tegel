@@ -11,7 +11,7 @@ The companies and people a business deals with, in the workspace at `/app/custom
 |---|---|
 | `internal/customers/` | Go: types, permissions and what other kits use (`customers.go`), storage and search (`store.go`), checks (`check.go`), own fields (`fields.go`), CSV (`csv.go`), taking out and erasing a person's data (`privacy.go`), automations (`automations.go`), the API (`api.go`), texts (`locales/`) |
 | `migrations/V<n>__customers_init.sql` | the tables, numbered after this service's migrations |
-| `web/src/customers/` | the screens (React): list, customer page, form, import, own fields, texts (`locales/*.po`) |
+| `web/src/customers/` | the screens (Svelte): list, customer page, form, import, own fields, texts (`locales/*.po`) |
 
 ## How it works
 
@@ -60,4 +60,4 @@ Every kit that stores something about a customer must call `Hold`.
 
 Automations: records about a customer say so with `About: []string{customers.Subject}` and have `customer_id` among their values. What can be done to customers then works for them too.
 
-In React, `CustomerPick` is a field for choosing a customer. Kits add to the customers' screens with slots: `customer.actions` (buttons), `customer.main` (sections of the page), `customer.end` (what goes on and on, such as a timeline) and `customers.column` (columns of the list).
+In the frontend, `CustomerPick` is a field for choosing a customer. Kits add to the customers' screens with slots: `customer.actions` (buttons), `customer.main` (sections of the page), `customer.end` (what goes on and on, such as a timeline) and `customers.column` (columns of the list).

@@ -1,8 +1,5 @@
-import type { MessageDescriptor } from "@lingui/core";
-import { msg, t } from "@lingui/core/macro";
 import * as sdk from "../client";
-import { client } from "../client/client.gen";
-import { tenantPrefix } from "../workspace";
+import { t, tenantPrefix, unwrap } from "../workspace";
 import type {
   AccessDto,
   BoardDto,
@@ -37,6 +34,7 @@ import type {
 
 // Types from the generated client, so they follow the Go DTOs.
 export type Task = TaskDto;
+export type Patch = PatchDto;
 export type App = AppDto;
 export type AppManifest = AppManifestDto;
 export type Attempt = AttemptDto;
@@ -66,19 +64,7 @@ export type FieldGroup = FieldGroupDto;
 export type FieldKind = Field["kind"];
 export type LinkKind = LinkDto["kind"];
 
-type Result<T> = { data?: T; error?: { detail?: string; status?: number } };
-
-// Every call goes under the tenant's path prefix ("" outside path mode).
-const prefix = tenantPrefix();
-client.setConfig({ baseUrl: prefix });
-
-// unwrap returns the data or throws the problem's detail. Lists are typed
-// nullable (Go slices), but the handlers always send arrays.
-async function unwrap<T>(p: Promise<Result<T>>): Promise<NonNullable<T>> {
-  const { data, error } = await p;
-  if (error) throw new Error(error.detail || t`The server didn't answer`);
-  return data as NonNullable<T>;
-}
+// Lists are typed nullable (Go slices), but the handlers always send arrays.
 
 export const api = {
   types: () => unwrap(sdk.trackerTypes()),
@@ -149,8 +135,8 @@ export const api = {
   upload: async (ref: string, files: File[]) => {
     const form = new FormData();
     for (const f of files) form.append("file", f, f.name);
-    const res = await fetch(`${prefix}/api/tracker/tasks/${encodeURIComponent(ref)}/attachments`, { method: "POST", body: form });
-    if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.detail || "The upload failed.");
+    const res = await fetch(`${tenantPrefix()}/api/tracker/tasks/${encodeURIComponent(ref)}/attachments`, { method: "POST", body: form });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.detail || t("The upload failed."));
   },
   views: () => unwrap(sdk.trackerSavedViews()),
   periods: () => unwrap(sdk.trackerPeriods()).then((l) => l ?? []),
@@ -175,15 +161,6 @@ export const api = {
 // leaf is a filter on one field.
 export const leaf = (field: string, ...values: string[]): Filter => ({ field, values });
 export const and = (...children: Filter[]): Filter => ({ op: "and", children });
-
-// What a status counts as. Not the names of the statuses a tracker starts
-// with: several statuses can count as the same.
-export const categoryLabel: Record<Category, MessageDescriptor> = {
-  todo: msg`Not started`,
-  in_progress: msg`Under way`,
-  blocked: msg`Held up`,
-  done: msg({ message: "Finished", context: "a kind of status" }),
-};
 
 // newStatusId makes an id for a status from its name, "Väntar på kund" →
 // "vantar-pa-kund", that no status has: saving one under an id in use would

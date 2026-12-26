@@ -10,6 +10,7 @@ import {
   blogUnpublishPost,
   blogUpdatePost,
 } from "../client";
+import { signIn, type Credentials } from "../tegel/ui/signin";
 
 // Types from the generated client, so they follow the Go DTOs.
 export type Post = NonNullable<Awaited<ReturnType<typeof blogGetPost>>["data"]>;
@@ -38,10 +39,18 @@ export function tenantPrefix(pathname = window.location.pathname): string {
   return adminPath.exec(pathname)?.[1] ?? "";
 }
 
-const baseUrl = tenantPrefix();
+export const baseUrl = tenantPrefix();
 
 export const api = {
-  me: () => blogMe({ baseUrl }),
+  // me is null for somebody who isn't signed in. Only 401 means that: a 403
+  // (signed in, but no blog role here) says why, or signing in would just
+  // bring the same form back.
+  me: async (): Promise<Me | null> => {
+    const { data, error, response } = await blogMe({ baseUrl });
+    if (data) return data;
+    if (response?.status === 401) return null;
+    throw new Error(error?.detail || "The server doesn't answer.");
+  },
   list: () => unwrap(blogListPosts({ baseUrl })),
   get: (id: string) => unwrap(blogGetPost({ baseUrl, path: { id } })),
   create: (body: Draft) => unwrap(blogCreatePost({ baseUrl, body })),
@@ -70,12 +79,5 @@ export const api = {
     const { pathname, search } = window.location;
     return baseUrl + url + "?return_to=" + encodeURIComponent(pathname + search);
   },
-  signIn: async (username: string, password: string) => {
-    const res = await fetch(baseUrl + "/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
-    });
-    if (!res.ok) throw new Error("Wrong username or password.");
-  },
+  signIn: (who: Credentials) => signIn(who, baseUrl + "/auth/login"),
 };

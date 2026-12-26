@@ -4,17 +4,14 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "bundler",
-{{- if .React}}
-    "jsx": "react-jsx",
-{{- end}}
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "skipLibCheck": true,
     "isolatedModules": true,
     "noEmit": true,
-    "types": ["vite/client"{{if not .React}}, "vitest/globals"{{end}}]
+    "types": ["vite/client", "vitest/globals"]
   },
-  "include": ["src", "vite.config.ts"{{if and .React (.Has "i18n")}}, "lingui.config.ts"{{end}}]{{if not .React}},
-  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper", "include": ["src/**/*"] }]{{end}}
+  "include": ["src", "vite.config.ts"],
+  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper", "include": ["src/**/*"] }]
 }

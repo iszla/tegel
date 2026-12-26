@@ -35,3 +35,14 @@ export function exportUrl(f: Filter): string {
   for (const [k, v] of Object.entries(f)) if (v) q.set(k, String(v));
   return `${tenantPrefix()}/api/customers/export?${q}`;
 }
+
+/** Saves everything held about a customer or a contact as a file, for the person it is about. */
+export async function download(id: string, contact = "") {
+  const about = await api.about(id, contact);
+  const url = URL.createObjectURL(new Blob([JSON.stringify(about, null, 2)], { type: "application/json" }));
+  Object.assign(document.createElement("a"), { href: url, download: `${contact || id}.json` }).click();
+  URL.revokeObjectURL(url);
+}
+
+/** The address that calls a number. */
+export const phone = (number: string) => `tel:${number.replace(/[^+\d]/g, "")}`;

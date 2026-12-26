@@ -1,6 +1,7 @@
 import * as sdk from "../client";
 import { client } from "../client/client.gen";
 import type { WorkspaceAutomationRunsData, WorkspaceChoicesDto, WorkspaceMeDto, WorkspaceNewAssistantDto, WorkspaceRoleDto, WorkspaceRuleDto, WorkspaceSettingsDto } from "../client";
+import { signIn, type Credentials } from "../tegel/ui/signin";
 import { tenantPrefix } from "./nav";
 
 export type { WorkspaceAssistantDto as Assistant, WorkspaceAutomationFormDto as AutomationForm, WorkspaceCompanyDto as Company, WorkspaceGroupDto as SearchGroup, WorkspaceMemberDto as Member, WorkspaceMeDto as Me, WorkspaceNoticeDto as Notice, WorkspacePersonDto as Person, WorkspaceRuleDto as AutomationRule, WorkspaceRunDto as Run, WorkspaceSavedRuleDto as SavedRule } from "../client";
@@ -70,12 +71,8 @@ export const api = {
     const { pathname, search } = window.location;
     return `${prefix}${url}?return_to=${encodeURIComponent(pathname + search)}`;
   },
-  // signIn reports whether the username and password were right.
-  signIn: async (username: string, password: string): Promise<boolean> => {
-    const res = await fetch(prefix + "/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, password }) });
-    if (!res.ok && res.status !== 401) throw new Error((await res.json().catch(() => ({})))?.detail || "The server refused.");
-    return res.ok;
-  },
+  // signIn fails with why it didn't work.
+  signIn: (who: Credentials) => signIn(who, `${prefix}/auth/login`),
   signOut: async () => {
     if (await api.signInUrl()) {
       // The provider's own sign-out page follows, so the browser goes there.

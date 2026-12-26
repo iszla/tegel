@@ -11,7 +11,7 @@ import (
 )
 
 // greet is a tiny kit: a package importing its own subpackage, a template,
-// a React screen and two migrations.
+// a Svelte screen and two migrations.
 func greet() fstest.MapFS {
 	return fstest.MapFS{
 		"greet/kit.yaml": {Data: []byte(`id: greet
@@ -47,7 +47,7 @@ replace github.com/iszla/tegel/core => ../../core
 		"greet/internal/greet/store/store.go":    {Data: []byte("package store\n\n// X is example.com/greetkit/internal/greet/store in a comment.\nconst X = 1\n")},
 		"greet/internal/greet/CLAUDE.md":         {Data: []byte("@README.md\n")},
 		"greet/views/templates/greet/hi.html":    {Data: []byte("<p>hi</p>\n")},
-		"greet/web/src/greet/Greet.tsx":          {Data: []byte("export function Greet() { return null; }\n")},
+		"greet/web/src/greet/Greet.svelte":       {Data: []byte("<p>Hello</p>\n")},
 		"greet/migrations/V1__greet_init.sql":    {Data: []byte("CREATE TABLE greet_hellos (tenant_id TEXT NOT NULL);\n")},
 		"greet/migrations/V2__greet_more.sql":    {Data: []byte("ALTER TABLE greet_hellos ADD COLUMN n INT;\n")},
 		"greet/migrations/migrations.go":         {Data: []byte("package migrations\n")},
@@ -147,7 +147,7 @@ func TestPlanRewritesImportsAndRenumbersMigrations(t *testing.T) {
 	}
 	want := map[string]bool{
 		"internal/greet/greet.go": true, "internal/greet/store/store.go": true, "internal/greet/CLAUDE.md": true,
-		"views/templates/greet/hi.html": true, "web/src/greet/Greet.tsx": true,
+		"views/templates/greet/hi.html": true, "web/src/greet/Greet.svelte": true,
 		"migrations/V8__greet_init.sql": true, "migrations/V9__greet_more.sql": true,
 	}
 	if len(files) != len(want) {

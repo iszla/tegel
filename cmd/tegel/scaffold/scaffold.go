@@ -39,7 +39,7 @@ type Options struct {
 }
 
 // KitWire is a kit's wiring, already rendered for the service: main.go,
-// and its screen (if any) in web/src/App.tsx.
+// and its screen (if any) in web/src/main.ts.
 type KitWire struct {
 	Imports []string
 	Wire    string
@@ -80,25 +80,27 @@ type data struct {
 	ImportBlock string
 	Wire        string
 	Configs     []string
-	// Screens are the kits' screens, routed to first in App.tsx;
-	// ReactImports is what App.tsx imports from "react".
+	// Screens are the kits' screens, looked for first in main.ts.
 	Screens []kit.Screen
 	// Areas are the kits' parts of a screen that shows them.
-	Areas        []kit.Area
-	ReactImports string
-	has          map[string]bool
+	Areas []kit.Area
+	has   map[string]bool
 }
 
 // Has reports whether module id is part of the service.
 func (d data) Has(id string) bool { return d.has[id] }
 
-// React reports whether the frontend is made with React: the kits' screens
-// are, until they move to Svelte (ADR-0032). Without them it is Svelte with
-// tegel's components.
-func (d data) React() bool { return len(d.Screens)+len(d.Areas) > 0 }
+// Mount shows a kit's screen, in main.ts.
+func (d data) Mount(s kit.Screen) string { return s.Mount(d.Areas...) }
 
-// Const declares a kit's screen in App.tsx.
-func (d data) Const(s kit.Screen) string { return s.Const(d.Areas...) }
+// OwnApp shows the service's own app where no screen is.
+func (d data) OwnApp() string { return kit.OwnApp }
+
+// Texts reports whether the frontend has texts in .po files, which the
+// workspace and the kits in it do.
+func (d data) Texts() bool {
+	return slices.ContainsFunc(d.Screens, func(s kit.Screen) bool { return s.Areas })
+}
 
 // Render returns every file of the service, keyed by slash path.
 func Render(c *catalog.Catalog, o Options) (map[string][]byte, error) {
@@ -157,14 +159,6 @@ func Render(c *catalog.Catalog, o Options) (map[string][]byte, error) {
 			d.Areas = append(d.Areas, *k.Area)
 		}
 	}
-	var react []string
-	if len(d.Screens) > 0 {
-		react = append(react, "lazy", "Suspense")
-	}
-	if d.Has("openapi") {
-		react = append(react, "useEffect", "useState")
-	}
-	d.ReactImports = strings.Join(react, ", ")
 	var std []string
 	if d.Has("spa") {
 		std = append(std, "io/fs")
@@ -172,7 +166,7 @@ func Render(c *catalog.Catalog, o Options) (map[string][]byte, error) {
 	d.ImportBlock = importBlock(std, tegel, local)
 	if o.Local == "" {
 		var extra []string
-		if d.Has("spa") && !d.React() {
+		if d.Has("spa") {
 			extra = append(extra, uiModule)
 		}
 		d.Requires = pins(c.Train, mods, extra...)
@@ -192,7 +186,7 @@ func Render(c *catalog.Catalog, o Options) (map[string][]byte, error) {
 	return files, nil
 }
 
-// uiModule has the components of a Svelte frontend.
+// uiModule has the components of the frontend.
 const uiModule = "modules/ui"
 
 // pins lists the train's versions of core, tegeltest, the selected modules

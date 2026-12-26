@@ -22,6 +22,7 @@ require (
 	github.com/iszla/tegel/modules/ssr v0.2.4
 	github.com/iszla/tegel/modules/storage v0.2.4
 	github.com/iszla/tegel/modules/tenant v0.3.1
+	github.com/iszla/tegel/modules/ui v0.1.0
 	github.com/iszla/tegel/tegeltest v0.2.4
 	golang.org/x/text v0.44.0
 )
@@ -31,7 +32,6 @@ require (
 	github.com/go-chi/cors v1.2.2 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
-	github.com/iszla/tegel/modules/audit v0.5.0 // indirect
 	github.com/iszla/tegel/modules/ratelimit v0.2.4 // indirect
 	github.com/lmittmann/tint v1.2.1 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
@@ -90,3 +90,5 @@ replace github.com/iszla/tegel/modules/spa => ../../modules/spa
 replace github.com/iszla/tegel/modules/authz => ../../modules/authz
 
 replace github.com/iszla/tegel/modules/audit => ../../modules/audit
+
+replace github.com/iszla/tegel/modules/ui => ../../modules/ui

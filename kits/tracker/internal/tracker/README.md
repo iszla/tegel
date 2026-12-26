@@ -13,7 +13,7 @@ Work tracking: tasks nested to any depth (initiatives → epics → tasks → su
 | `internal/tracker/` | Go: types and statuses (`catalog.go`, `statuses.go`), projects (`projects.go`), the task tree (`tasks.go`), archiving (`archive.go`), filters and lists (`filter.go`), custom fields (`fields.go`), links (`links.go`), comments, watchers, labels and inbox notifications (`collab.go`), attachments (`attachments.go`), estimates and sizes (`estimates.go`), planning periods (`planning.go`), worklogs (`worklogs.go`), reports (`reports.go`), apps and remote links (`apps.go`, `remotelinks.go`), webhook payloads (`hooks.go`), view preferences (`prefs.go`), boards (`boards.go`), live events (`events.go`), project roles (`members.go`), the workspace's search (`search.go`), the counter check (`reconcile.go`), what automations can wait for and do (`automations.go`), the API (`api.go`), wiring (`tracker.go`) |
 | `migrations/V<n>__tracker_init.sql` | the tables, numbered after this service's migrations |
 | `internal/tracker/locales/` | the server's texts: refusals, CSV headings, the first types and statuses (`en.yaml`, `sv.yaml`) |
-| `web/src/tracker/` | the tracker's part of the workspace (React): `index.ts` lists its pages, menu, settings and parts of the home page. Texts are marked with Lingui; `npm run texts` collects them into `locales/*.po`. Styles: `ui.css`, scoped to `.t-app`, on the workspace's colours. |
+| `web/src/tracker/` | the tracker's part of the workspace (Svelte): `index.ts` lists its pages, menu, settings and parts of the home page. Texts are written `t("…")`; `npm run texts` collects them into `locales/*.po`. The look comes from tegel's components and `theme.css`. |
 
 ## The model
 
