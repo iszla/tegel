@@ -85,6 +85,24 @@ a.CheckSubjects(users.Active)
 | `Attrs["email"]` | `email` |
 | `Attrs["username"]` | `preferred_username` |
 
+## Google
+
+```yaml
+oidc:
+  issuer: https://accounts.google.com
+  client_id: ….apps.googleusercontent.com
+  allowed_domains: [example.com]   # your Google Workspace domains
+```
+
+Register `https://<your domain>/auth/callback` as an authorized redirect URI at Google. What to know:
+
+- **Who gets in:** without `allowed_domains`, that is up to the app's audience at Google: *External* lets in anyone with a Google account once the app is published. With it, only accounts of those Workspace organisations sign in; others get a 403. It checks the `hd` claim in the verified token, never the email's domain, since a personal Google account can have any address. Subdomains are domains of their own: list each. `hd` is Google's, not part of OpenID Connect, so with another provider `allowed_domains` refuses everyone; limit who may use the app there instead.
+- Adding or changing `allowed_domains` doesn't end sessions that exist already, nor tegel's own API tokens.
+- **Roles:** Google sends none, so `Roles` is empty. With `authz`, make the first owner with `app authz grant-owner <tenant> <user-id>` (`app users list` shows the IDs).
+- **Logout** ends the session in your app only. The next sign-in may go through without a question.
+- **Removed people:** Google has no back-channel logout. Sessions last until they expire, and API tokens until you revoke them.
+- **Bearer tokens:** Google's access tokens aren't JWTs, so `Bearer()` can't check them. Use `auth.NewTokens` for API clients.
+
 ## Provider availability
 
 Discovery runs at start. If the provider is unreachable, the app still starts with a warning and discovery is retried on first use. Until then, logins and bearer checks answer `503`. A failed attempt is remembered for 5 seconds, during which requests answer `503` at once; after that, one request retries (10 s client timeout) and requests arriving meanwhile wait for its result, or for their own context to end.
@@ -102,6 +120,7 @@ Discovery runs at start. If the provider is unreachable, the app still starts wi
 | `login_path`, `callback_path`, `logout_path` | `/auth/login`, `/auth/callback`, `/auth/logout` | |
 | `post_logout_redirect_url` | | sent as `post_logout_redirect_uri`; must be registered at the provider |
 | `backchannel_logout`, `backchannel_logout_path` | `true`, `/auth/backchannel-logout` | see [Back-channel logout](#back-channel-logout) |
+| `allowed_domains` | | Google Workspace domains whose accounts may come in, e.g. `[example.com]`; also for bearer tokens. Empty lets in everyone the provider does. Only for [Google](#google) |
 | `signing_algs` | provider's discovery list | signature algorithms to accept, e.g. `[RS256]`. Empty accepts what the provider lists that tegel verifies (RS, PS, ES, EdDSA and ML-DSA-65). When a token uses one of those that the provider hadn't listed (grind lists ML-DSA-65 once an app uses it), the provider is asked again, at most every 10 seconds. Set it to narrow what is accepted; it is then never widened |
 
 Code-only: `WithHTTPClient` (for example with `telemetry.Transport`).

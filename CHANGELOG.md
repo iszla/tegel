@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `modules/auth/oidc`: `allowed_domains` lets in only accounts of the Google Workspace domains you list. The README says how sign-in with Google works and what Google doesn't offer.
+
 ## v0.11.1 — 2026-12-26
 
 - **`tegel upgrade`** (new command) raises a service's tegel modules to the latest release, runs `go mod tidy`, copies new migrations and browser files as `tegel sync` does, and checks that the code compiles: `go run github.com/iszla/tegel/cmd/tegel@latest upgrade`.
