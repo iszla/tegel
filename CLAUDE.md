@@ -29,7 +29,7 @@ core/                  # go.mod — config, logging, lifecycle, chi server, midd
 tegeltest/             # go.mod — in-process app harness (used by service repos too)
 tegeltest/containers/  # go.mod — testcontainers helpers: Postgres (fresh DB per test), NATS
 modules/<name>/        # one go.mod per module; nested modules allowed (modules/db/postgres)
-cmd/tegel/             # CLI: `tegel new`, later `tegel add`, `tegel upgrade`
+cmd/tegel/             # CLI: `tegel new`, `tegel add kit`, `tegel upgrade`, `tegel sync`
 cmd/tegel/catalog/     # per-module templates: deps, main.go lines, files, config snippet
 examples/              # runnable apps, also the e2e tests
 kits/<id>/             # kits (ADR-0012): runnable services + kit.yaml, copied into services as source; not released. `task kits:sync` after changing one; a kit that requires others holds synced copies of them (ADR-0024)

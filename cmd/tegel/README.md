@@ -11,7 +11,8 @@ tegel modules                  # list modules and what each needs (added with it
 tegel kits                     # list kits and the modules each needs
 tegel new shop --module github.com/acme/shop --kit blog
 tegel add kit blog --dir shop  # into an existing service that has every module the kit needs
-tegel sync --dir shop          # after upgrading tegel modules: copy their new migrations and update their browser files
+go run github.com/iszla/tegel/cmd/tegel@latest upgrade --dir shop  # raise tegel's modules to the latest release, then sync
+tegel sync --dir shop          # copy the modules' new migrations and update their browser files
 ```
 
 | Flag | |
@@ -24,6 +25,16 @@ tegel sync --dir shop          # after upgrading tegel modules: copy their new m
 | `--skip-install` | only write files: no `go mod tidy`, no npm |
 | `--verbose` | show the output of go and npm (by default only a failing step shows it); also for `tegel add kit` |
 | `--yes` | accept that kits are a starting point and not production ready, without being asked; also for `tegel add kit`. Without it, a terminal asks and anything else stops before writing a file. |
+
+## Upgrading
+
+`tegel upgrade` raises every tegel module in `go.mod` to the version in the CLI's own release, so run the latest CLI: `go run github.com/iszla/tegel/cmd/tegel@latest upgrade`. An older one that is installed says so and changes nothing. Then it runs `go mod tidy` and what `tegel sync` does, and checks that the code compiles.
+
+- Modules with a `replace`, or newer than the release, stay as they are.
+- If the new versions can't be resolved, `go.mod` and `go.sum` are put back.
+- If the code no longer compiles, the upgrade stays and the errors are shown. The [changelog](../../CHANGELOG.md) says what to change.
+- A module whose migrations the service had none of before gets none now: the service builds with it but doesn't use its tables. `tegel sync` copies them.
+- `go get` with a tegel module's version can fail with "404 Not Found" from `sum.golang.org`, when a release has the same number: go then looks for a module at the repo's root. Use `tegel upgrade`, or edit `go.mod` and run `go mod tidy`.
 
 ## Module migrations
 

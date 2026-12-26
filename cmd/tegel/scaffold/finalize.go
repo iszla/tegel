@@ -156,7 +156,12 @@ func Finalize(ctx context.Context, dir string, c *catalog.Catalog, o Options, f 
 // for its frontend. Run it after go mod tidy, and again after upgrading
 // tegel modules.
 func Sync(ctx context.Context, dir string, stdout io.Writer) error {
-	if err := CopyModuleMigrations(ctx, dir, stdout); err != nil {
+	return sync(ctx, dir, stdout, nil)
+}
+
+// sync is Sync without the migrations of the modules in unused.
+func sync(ctx context.Context, dir string, stdout io.Writer, unused []string) error {
+	if err := copyModuleMigrations(ctx, dir, stdout, unused); err != nil {
 		return err
 	}
 	tg, err := kit.Open(dir)
@@ -188,6 +193,10 @@ func Sync(ctx context.Context, dir string, stdout io.Writer) error {
 // only through these files: modules check them at start, never create
 // them. Run it after go mod tidy, and again after upgrading tegel modules.
 func CopyModuleMigrations(ctx context.Context, dir string, stdout io.Writer) error {
+	return copyModuleMigrations(ctx, dir, stdout, nil)
+}
+
+func copyModuleMigrations(ctx context.Context, dir string, stdout io.Writer, unused []string) error {
 	tg, err := kit.Open(dir)
 	if err != nil {
 		return err
@@ -211,6 +220,17 @@ func CopyModuleMigrations(ctx context.Context, dir string, stdout io.Writer) err
 			_, err = fmt.Fprintf(stdout, "Module migrations not copied (%s): the service doesn't use modules/migrate. Run `tegel sync` after adding it.\n", strings.Join(with, ", "))
 		}
 		return err
+	}
+	var without []string
+	mods = slices.DeleteFunc(mods, func(m kit.ModuleSource) bool {
+		if !slices.Contains(unused, m.Path) {
+			return false
+		}
+		without = append(without, strings.TrimPrefix(m.Path, catalog.TegelRepo+"/"))
+		return true
+	})
+	if len(without) > 0 {
+		fmt.Fprintf(stdout, "Still without the migrations of %s, which the service had none of. If it uses their tables, run `tegel sync`.\n", strings.Join(without, ", "))
 	}
 	added, err := tg.AddModuleMigrations(mods)
 	for _, name := range added {

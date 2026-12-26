@@ -148,7 +148,7 @@ func (t *Target) Check(k *Kit, c *catalog.Catalog) error {
 		old = append(old, fmt.Sprintf("%s %s (needs %s)", strings.TrimPrefix(r.Mod.Path, TegelRepo+"/"), r.Mod.Version, want))
 	}
 	if len(old) > 0 {
-		errs = append(errs, fmt.Errorf("kit %s was tested with tegel %s; upgrade first: %s", k.ID, c.Train.Train, strings.Join(old, ", ")))
+		errs = append(errs, fmt.Errorf("kit %s was tested with tegel %s; upgrade first (tegel upgrade): %s", k.ID, c.Train.Train, strings.Join(old, ", ")))
 	}
 	return errors.Join(errs...)
 }

@@ -28,6 +28,10 @@ const usage = `tegel scaffolds backend services from tegel modules.
 Usage:
   tegel new <dir> [flags]   create a service (prompts for anything not given as a flag)
   tegel add kit <ids>       copy kits into an existing service (--dir, default .)
+  tegel upgrade             raise the service's tegel modules to the latest
+                            release, then sync (--dir, default .; --verbose).
+                            An installed tegel only knows its own release, so
+                            go run github.com/iszla/tegel/cmd/tegel@latest upgrade
   tegel sync                bring the service up to date with its tegel modules:
                             copy the migrations it doesn't have yet into
                             migrations/, and add or update the files for its
@@ -134,6 +138,18 @@ func dispatch(args []string, stdin io.Reader, stdout, stderr io.Writer, tty cons
 			return scaffold.Sync(context.Background(), *dir, stdout)
 		}
 		return scaffold.CopyModuleMigrations(context.Background(), *dir, stdout)
+	case "upgrade":
+		fs := flag.NewFlagSet("upgrade", flag.ContinueOnError)
+		fs.SetOutput(stderr)
+		dir := fs.String("dir", ".", "the service directory")
+		verbose := fs.Bool("verbose", false, "show the output of go")
+		if err := fs.Parse(args[1:]); err != nil {
+			return err
+		}
+		if fs.NArg() > 0 {
+			return fmt.Errorf("unexpected arguments: %s", strings.Join(fs.Args(), " "))
+		}
+		return scaffold.Upgrade(context.Background(), *dir, c, scaffold.FinalizeOptions{Verbose: *verbose, Stdout: stdout, Stderr: stderr})
 	case "add":
 		if len(args) < 2 || args[1] != "kit" {
 			return errors.New("usage: tegel add kit <ids> [--dir <service>] [--skip-install]")
