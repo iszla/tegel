@@ -16,7 +16,9 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 COPY --from=web /src/web/dist ./web/dist
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/app .
+# The release tag, for core.Version(): deploy.sh passes it, as the build context has no .git.
+ARG VERSION=dev
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w -X github.com/iszla/tegel/core.stampedVersion=$VERSION" -o /out/app .
 RUN mkdir -p /out/data
 
 FROM gcr.io/distroless/static-debian12:nonroot

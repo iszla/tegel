@@ -2,7 +2,9 @@
 @component
 A table made from `rows`. A press on a heading sorts by it. It can also let the
 reader choose columns (`choose`), select rows (`selectable`) and open them
-(`more`), and goes through them a page at a time (`size`). On a phone each row is a block.
+(`more`) or go to their pages (`href`), and goes through them a page at a time (`size`). On a phone each row is a block.
+With `wide`, for many columns: the headings and the first column stay in view, and it scrolls sideways from
+anywhere, also on a phone. Only the first cell of a row is then its link.
 -->
 <script lang="ts" module>
   import type { Snippet } from 'svelte'
@@ -12,12 +14,21 @@ reader choose columns (`choose`), select rows (`selectable`) and open them
     label: string
     /** What it sorts by, and shows unless there is a `cell`. The row's own `key` by default. */
     value?: (row: T) => string | number | boolean | Date | null | undefined
-    cell?: Snippet<[T]>
+    /** What it shows, when that isn't the `value` it sorts by. */
+    text?: (row: T) => string
+    /** What it shows, as markup. It gets the column too, so that several can share one. */
+    cell?: Snippet<[T, Column<T>]>
     /** For numbers: to the right. */
     end?: boolean
     unsortable?: boolean
+    /** For buttons: its label is only for screen readers, and it can't be sorted by. */
+    bare?: boolean
+    /** The first press on its heading sorts the largest first. */
+    desc?: boolean
     /** Can't be hidden. */
     always?: boolean
+    /** Its width (rem) in a table that is `wide`: 10 by default. */
+    width?: number
   }
   export interface Sort { by: string; desc: boolean }
 </script>
@@ -30,13 +41,14 @@ reader choose columns (`choose`), select rows (`selectable`) and open them
   import Button from './Button.svelte'
   import Empty from './Empty.svelte'
   import Pager from './Pager.svelte'
+  import Sideways from './Sideways.svelte'
   import Skeleton from './Skeleton.svelte'
   import Table from './Table.svelte'
   import { language } from './words.svelte'
 
   type Key = string | number
 
-  let { label, rows, columns, key, name, sort = $bindable(), onsort, choose = false, hidden = $bindable([]), selectable = false, selected = $bindable([]), more, size = Infinity, loading = false, empty, tools }: {
+  let { label, rows, columns, key, name, sort = $bindable(), onsort, choose = false, hidden = $bindable([]), hiddenFirst, selectable = false, selected = $bindable([]), partial = false, more, href, wide = false, size = Infinity, loading = false, empty, tools }: {
     label: string
     rows: T[]
     columns: Column<T>[]
@@ -49,11 +61,19 @@ reader choose columns (`choose`), select rows (`selectable`) and open them
     choose?: boolean
     /** Keys of the columns that aren't shown. */
     hidden?: string[]
+    /** What `hidden` is until the reader changes it: the button for columns can go back to it. */
+    hiddenFirst?: string[]
     selectable?: boolean
     /** Keys of the selected rows. */
     selected?: Key[]
+    /** There are more rows elsewhere, so they can't all be selected. */
+    partial?: boolean
     /** More about a row, below it when it is opened. */
     more?: Snippet<[T]>
+    /** The page of a row: all of the row is a link to it. */
+    href?: (row: T) => string | undefined
+    /** For many columns: headings and first column stay, and it scrolls sideways. */
+    wide?: boolean
     size?: number
     loading?: boolean
     /** Instead of "Nothing here yet". */
@@ -67,7 +87,14 @@ reader choose columns (`choose`), select rows (`selectable`) and open them
   let skip = $state(0)
 
   const shown = $derived(columns.filter((column) => column.always || !hidden.includes(column.key)))
+  const sortable = $derived(shown.filter((column) => !column.unsortable && !column.bare))
   const width = $derived(shown.length + (selectable ? 1 : 0) + (more ? 1 : 0))
+  const SELECT = 2.75
+  const OPEN = 3.75
+  const least = $derived(shown.reduce((sum, column) => sum + (column.width ?? 10), (selectable ? SELECT : 0) + (more ? OPEN : 0)))
+  const rem = (size: number) => (wide ? `${size}rem` : undefined)
+  let scrolled = $state(false)
+  let copied = $state<HTMLElement>()
   const read = (column: Column<T>, row: T) => (column.value ? column.value(row) : (row as Record<string, unknown>)[column.key]) as string | number | boolean | Date | null | undefined
   const write = (value: ReturnType<typeof read>) => (value == null ? '' : typeof value === 'number' ? language.number(value) : value instanceof Date ? value.toLocaleDateString(language.locale) : String(value))
   const called = (row: T) => name?.(row) ?? write(read(columns[0], row))
@@ -93,62 +120,99 @@ reader choose columns (`choose`), select rows (`selectable`) and open them
   const all = $derived(rows.length > 0 && chosen.size === rows.length)
 
   function sortBy(column: Column<T>) {
-    sort = { by: column.key, desc: sort?.by === column.key && !sort.desc }
+    sort = { by: column.key, desc: sort?.by === column.key ? !sort.desc : !!column.desc }
     skip = 0
     onsort?.(sort)
+  }
+  function follow(event: UIEvent) {
+    const element = event.target as HTMLElement
+    if (element.id !== `${id}-table`) return
+    scrolled = element.scrollLeft > 0
+    if (copied) copied.scrollLeft = element.scrollLeft
   }
   const toggle = <V,>(list: V[], item: V) => (list.includes(item) ? list.filter((other) => other !== item) : [...list, item])
 </script>
 
-{#snippet everything(text: boolean)}
+{#snippet everything(text: boolean, copy = false)}
   {#snippet words()}{language.t.selectAll}{/snippet}
-  <Checkbox label={language.t.selectAll} children={text ? words : undefined} bind:checked={() => all, () => { selected = all ? [] : rows.map(key) }} indeterminate={chosen.size > 0 && !all} />
+  <Checkbox aria-label={text ? undefined : language.t.selectAll} children={text ? words : undefined} bind:checked={() => all, () => { selected = all ? [] : rows.map(key) }} indeterminate={chosen.size > 0 && !all} disabled={partial} tabindex={copy ? -1 : undefined} />
+{/snippet}
+
+{#snippet show(column: Column<T>, row: T)}{#if column.cell}{@render column.cell(row, column)}{:else}{column.text?.(row) ?? write(read(column, row))}{/if}{/snippet}
+
+{#snippet head(copy = false)}
+  <thead>
+    <tr>
+      {#if selectable}<th class="ui-tight ui-table-stay" style:width={rem(SELECT)} title={partial ? language.t.loadToSelect : undefined}>{@render everything(false, copy)}</th>{/if}
+      {#each shown as column, j (column.key)}
+        <th scope="col" class={{ 'ui-end': column.end, 'ui-table-stay': j === 0 }} style:width={rem(column.width ?? 10)} aria-sort={sort?.by === column.key ? (sort.desc ? 'descending' : 'ascending') : undefined}>
+          {#if column.bare}<span class="ui-hidden">{column.label}</span>{:else if column.unsortable}{column.label}{:else}
+            <button type="button" class="ui-table-sort" tabindex={copy ? -1 : undefined} onclick={() => sortBy(column)}>{column.label}<Icon name={sort?.by === column.key && sort.desc ? 'arrow-down' : 'arrow-up'} /></button>
+          {/if}
+        </th>
+      {/each}
+      {#if more}<th class="ui-tight" style:width={rem(OPEN)}><span class="ui-hidden">{language.t.details(label)}</span></th>{/if}
+    </tr>
+  </thead>
 {/snippet}
 
 <div class="ui-stack">
-  <div class={['ui-table-tools', !choose && !tools && 'ui-phone']}>
-    <div class="ui-row">
-      {#if selectable}<span class="ui-phone">{@render everything(true)}</span>{/if}
-      {@render tools?.()}
+  {#if !wide || choose || tools}
+    <div class={['ui-table-tools', !choose && !tools && 'ui-phone']}>
+      <div class="ui-row">
+        {#if selectable && !wide}<span class="ui-phone">{@render everything(true)}</span>{/if}
+        {@render tools?.()}
+      </div>
+      <div class="ui-row">
+        {#if !wide && sortable.length}
+          <span class="ui-phone">
+            <Menu small button={sortButton}>
+              {#each sortable as column (column.key)}
+                <MenuItem icon={sort?.by === column.key ? (sort.desc ? 'arrow-down' : 'arrow-up') : undefined} onclick={() => sortBy(column)}>{column.label}</MenuItem>
+              {/each}
+            </Menu>
+          </span>
+        {/if}
+        {#if choose}
+          <Menu small button={columnsButton} align="end">
+            {#each columns.filter((column) => !column.always) as column (column.key)}
+              <MenuItem checked={!hidden.includes(column.key)} onclick={() => { hidden = toggle(hidden, column.key) }}>{column.label}</MenuItem>
+            {/each}
+            {#if hiddenFirst}<hr /><MenuItem onclick={() => { hidden = hiddenFirst }}>{language.t.reset}</MenuItem>{/if}
+          </Menu>
+        {/if}
+      </div>
     </div>
-    <div class="ui-row">
-      <span class="ui-phone">
-        <Menu small button={sortButton}>
-          {#each shown.filter((column) => !column.unsortable) as column (column.key)}
-            <MenuItem icon={sort?.by === column.key ? (sort.desc ? 'arrow-down' : 'arrow-up') : undefined} onclick={() => sortBy(column)}>{column.label}</MenuItem>
-          {/each}
-        </Menu>
-      </span>
-      {#if choose}
-        <Menu small button={columnsButton} align="end">
-          {#each columns.filter((column) => !column.always) as column (column.key)}
-            <MenuItem checked={!hidden.includes(column.key)} onclick={() => { hidden = toggle(hidden, column.key) }}>{column.label}</MenuItem>
-          {/each}
-        </Menu>
-      {/if}
+  {/if}
+  {#if wide}
+    <div>
+      <div class={['ui-table-wide', scrolled && 'ui-scrolled', selectable && 'ui-selectable']} style:--ui-select={rem(SELECT)} onscrollcapture={follow}>
+        <!-- Headings can't stay in the window from inside something that scrolls sideways, so a copy of them does. -->
+        <div aria-hidden="true" onmousedown={(event) => event.preventDefault()}>
+          <div bind:this={copied} class="ui-table"><table style:min-width={rem(least)} style:table-layout="fixed">{@render head(true)}</table></div>
+        </div>
+        {@render table()}
+      </div>
+      <Sideways controls="{id}-table" />
     </div>
-  </div>
-  <Table {label} blocks>
-    <thead>
-      <tr>
-        {#if selectable}<th class="ui-tight">{@render everything(false)}</th>{/if}
-        {#each shown as column (column.key)}
-          <th scope="col" class={{ 'ui-end': column.end }} aria-sort={sort?.by === column.key ? (sort.desc ? 'descending' : 'ascending') : undefined}>
-            {#if column.unsortable}{column.label}{:else}
-              <button type="button" class="ui-table-sort" onclick={() => sortBy(column)}>{column.label}<Icon name={sort?.by === column.key && sort.desc ? 'arrow-down' : 'arrow-up'} /></button>
-            {/if}
-          </th>
-        {/each}
-        {#if more}<th class="ui-tight"><span class="ui-hidden">{language.t.details(label)}</span></th>{/if}
-      </tr>
-    </thead>
+  {:else}{@render table()}{/if}
+  <Pager total={sorted.length} {size} bind:skip={() => start, (next) => { skip = next }} />
+</div>
+
+{#snippet sortButton()}<Icon name="sort" />{language.t.sortBy}{/snippet}
+{#snippet columnsButton()}<Icon name="columns" />{language.t.columns}{/snippet}
+
+{#snippet table()}
+  <Table {label} id="{id}-table" blocks={!wide} width={rem(least)}>
+    {@render head()}
     <tbody>
       {#each page as row, i (key(row))}
         {const k = $derived(key(row))}
+        {const address = $derived(href?.(row))}
         <tr aria-selected={selectable ? chosen.has(k) : undefined}>
-          {#if selectable}<td class="ui-tight"><Checkbox label={language.t.select(called(row))} bind:checked={() => chosen.has(k), () => { selected = toggle([...chosen], k) }} /></td>{/if}
+          {#if selectable}<td class="ui-tight ui-table-stay"><Checkbox aria-label={language.t.select(called(row))} bind:checked={() => chosen.has(k), () => { selected = toggle([...chosen], k) }} /></td>{/if}
           {#each shown as column, j (column.key)}
-            <td data-label={column.label} class={{ 'ui-end': column.end, 'ui-table-name': j === 0 }}>{#if column.cell}{@render column.cell(row)}{:else}{write(read(column, row))}{/if}</td>
+            <td data-label={column.bare ? undefined : column.label} class={{ 'ui-end': column.end, 'ui-table-name': j === 0, 'ui-table-stay': j === 0 }}>{#if j === 0 && address !== undefined}<a class="ui-table-link" href={address}>{@render show(column, row)}</a>{:else}{@render show(column, row)}{/if}</td>
           {/each}
           {#if more}
             <td class="ui-tight"><Button small square variant="ghost" aria-label={language.t.details(called(row))} aria-expanded={opened.includes(k)} aria-controls={opened.includes(k) ? `${id}-${i}` : undefined} onclick={() => { opened = toggle(opened, k) }}><Icon name={opened.includes(k) ? 'up' : 'down'} /></Button></td>
@@ -160,8 +224,4 @@ reader choose columns (`choose`), select rows (`selectable`) and open them
       {/each}
     </tbody>
   </Table>
-  <Pager total={sorted.length} {size} bind:skip={() => start, (next) => { skip = next }} />
-</div>
-
-{#snippet sortButton()}<Icon name="sort" />{language.t.sortBy}{/snippet}
-{#snippet columnsButton()}<Icon name="columns" />{language.t.columns}{/snippet}
+{/snippet}

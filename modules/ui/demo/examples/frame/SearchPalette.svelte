@@ -11,6 +11,7 @@
     const all: Hit[] = [
       { group: 'Books', label: 'Dune', hint: 'Frank Herbert', href: '/tables' },
       { group: 'Books', label: 'Kindred', hint: 'Octavia E. Butler', href: '/tables' },
+      { group: 'Books', label: 'The left hand of darkness', hint: 'Audiobook · Ursula K. Le Guin · Hainish Cycle #4', href: '/tables' },
       { group: 'Authors', label: 'Tove Jansson', hint: '13 books', href: '/content' },
       { group: 'Do', label: 'Scan the library', icon: 'search', run: () => toast.ok('Scanning') },
     ]

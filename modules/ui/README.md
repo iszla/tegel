@@ -10,7 +10,7 @@ npm ci
 npm run dev      # http://localhost:5180
 ```
 
-It shows every component with its code, in light and dark, English and Swedish, and with themes like those of aklat, gonarr, timerep and card-collector. "Edit theme.css" changes the look while you type.
+It shows every component with its code, in light and dark, English and Swedish, and with themes like those of aklat, gonarr, grind, timerep and card-collector. "Edit theme.css" changes the look while you type.
 
 ## In a service
 
@@ -56,18 +56,19 @@ Beside the pages, once:
 | Group | Components |
 |---|---|
 | Actions | `Button`, `Menu` with `MenuItem`, `CopyField` |
-| Forms | `Field`, `Input`, `NumberInput`, `DateInput`, `Textarea`, `Select`, `Combobox`, `Checkbox`, `Radio`, `Switch`, `Choice`, `ThemeChoice`, `SearchInput`, `FileDrop`, `SaveBar` |
-| Overlays | `Dialog`, `FormDialog`, `Confirm`, `Popover`, `Tooltip`, `Toaster` |
+| Forms | `Field`, `Input`, `NumberInput`, `DateInput`, `Textarea`, `Select`, `Combobox`, `Checkbox`, `CheckboxGroup`, `Radio`, `Switch`, `Choice`, `ThemeChoice`, `SearchInput`, `FileDrop`, `SaveBar` |
+| Overlays | `Dialog`, `FormDialog`, `FolderPicker`, `Confirm`, `Popover`, `Tooltip`, `Toaster` |
 | Messages | `Notice`, `Failure`, `Empty`, `Skeleton`, `ProgressBar` |
 | Content | `PageHead`, `Section`, `Card`, `Tabs`, `Tag`, `Avatar`, `Stat`, `PeriodNav`, `Icon` |
-| Tables and lists | `Table`, `DataTable`, `BulkBar`, `Pager`, `SortableList` |
-| Charts | `ColumnChart`, `BarList`, `Legend` |
-| Frame | `AppShell`, `UserMenu`, `SearchPalette` |
+| Tables and lists | `Table`, `DataTable` (`wide` for many columns), `Sideways`, `BulkBar`, `Pager`, `SortableList` |
+| Charts | `ColumnChart`, `BarList`, `SplitBar`, `Legend` |
+| Frame | `AppShell`, `UserMenu`, `SearchPalette` with `SearchButton`, `SignIn` |
 
 | File | What it has |
 |---|---|
 | `load.svelte.ts` | `Load` fetches for a page, `Action` runs what a click asks for, `Clock` is for "2 min ago" |
-| `toast.svelte.ts`, `confirm.svelte.ts` | `toast.ok('Saved')`, `await confirm({ title: 'Delete it?', danger: true })` |
+| `toast.svelte.ts`, `confirm.svelte.ts` | `toast.ok('Saved')`, `await confirm({ title: 'Delete it?', danger: true })`, and `await choose({ title: 'Delete the files too?', answers: [{ value: 'keep', label: 'Keep them' }, …] })` for more than yes and no |
+| `signin.ts` | `signIn` for `SignIn`, with the accounts of `auth/local` |
 | `page.svelte.ts` | `pageTitle`, `theme` |
 | `shortcuts.ts` | Keys for the whole page |
 | `words.svelte.ts` | The components' own words, in the language of `<html lang>`: English or Swedish. `language.replace({ … })` changes them |

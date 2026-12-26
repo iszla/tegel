@@ -1,4 +1,4 @@
-<!-- @component Shows the messages of `toast`. Once, beside the pages. `--ui-below` lifts them above something at the bottom. -->
+<!-- @component Shows the messages of `toast`. Once, beside the pages. They stay above `BulkBar` and `SaveBar`; `--ui-below` lifts all of these above something of your own at the bottom. -->
 <script lang="ts">
   import Button from './Button.svelte'
   import Icon from './Icon.svelte'

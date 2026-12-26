@@ -1,0 +1,11 @@
+/* grind: tegel's own colours, in another type. */
+:root {
+  --icon: light-dark(#7A808A, #8D949E);
+  --accent-text: light-dark(#2449C9, #93ABFF);
+  --accent-soft: light-dark(#EBF0FE, #242B41);
+  --bad-soft: light-dark(#FCEBE9, #39282B);
+  --font: "Inter Variable", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --text: 0.875rem;
+  --density: 0.95;
+}

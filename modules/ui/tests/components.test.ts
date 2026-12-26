@@ -1,18 +1,23 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { createRawSnippet } from 'svelte'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import AppShell from '../browser/ui/AppShell.svelte'
 import Avatar from '../browser/ui/Avatar.svelte'
+import BarList from '../browser/ui/BarList.svelte'
 import BulkBar from '../browser/ui/BulkBar.svelte'
 import Button from '../browser/ui/Button.svelte'
+import CheckboxGroup from '../browser/ui/CheckboxGroup.svelte'
 import Choice from '../browser/ui/Choice.svelte'
 import ColumnChart from '../browser/ui/ColumnChart.svelte'
 import Combobox from '../browser/ui/Combobox.svelte'
 import Confirm from '../browser/ui/Confirm.svelte'
 import CopyField from '../browser/ui/CopyField.svelte'
+import Sideways from '../browser/ui/Sideways.svelte'
 import DataTable, { type Column } from '../browser/ui/DataTable.svelte'
 import Dialog from '../browser/ui/Dialog.svelte'
 import FileDrop from '../browser/ui/FileDrop.svelte'
+import FolderPicker from '../browser/ui/FolderPicker.svelte'
 import FormDialog from '../browser/ui/FormDialog.svelte'
 import NumberInput from '../browser/ui/NumberInput.svelte'
 import Pager from '../browser/ui/Pager.svelte'
@@ -20,9 +25,14 @@ import PeriodNav from '../browser/ui/PeriodNav.svelte'
 import SaveBar from '../browser/ui/SaveBar.svelte'
 import SearchInput from '../browser/ui/SearchInput.svelte'
 import SearchPalette from '../browser/ui/SearchPalette.svelte'
+import SignIn from '../browser/ui/SignIn.svelte'
 import SortableList from '../browser/ui/SortableList.svelte'
+import UserMenu from '../browser/ui/UserMenu.svelte'
+import SplitBar from '../browser/ui/SplitBar.svelte'
 import Switch from '../browser/ui/Switch.svelte'
-import { confirm } from '../browser/ui/confirm.svelte'
+import Tabs from '../browser/ui/Tabs.svelte'
+import { choose, confirm } from '../browser/ui/confirm.svelte'
+import { signIn } from '../browser/ui/signin'
 import FieldExample from '../demo/examples/forms/Field.svelte'
 import MenuExample from '../demo/examples/actions/Menu.svelte'
 import TabsExample from '../demo/examples/content/Tabs.svelte'
@@ -225,6 +235,14 @@ describe('FormDialog', () => {
   })
 })
 
+it('FormDialog has room for more buttons, which don’t save', async () => {
+  const onsave = vi.fn()
+  render(FormDialog, { open: true, title: 'Edit', onsave, children: text, extra: html('<button type="button">Delete</button>') })
+  await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+  expect(onsave).not.toHaveBeenCalled()
+  expect(screen.getByRole('dialog')).toBeInTheDocument()
+})
+
 describe('Confirm', () => {
   it('answers with the button that was pressed, and no when it is closed', async () => {
     render(Confirm)
@@ -234,6 +252,16 @@ describe('Confirm', () => {
     const second = confirm({ title: 'Sure?' })
     await fireEvent.keyDown(await screen.findByRole('dialog', { name: 'Sure?' }), { key: 'Escape' })
     expect(await second).toBe(false)
+  })
+  it('asks a question with several answers, and has none when it is closed', async () => {
+    render(Confirm)
+    const answers = [{ value: 'keep', label: 'Only forget it' }, { value: 'drop', label: 'Delete the files too', variant: 'danger' as const }]
+    const first = choose({ title: 'Remove it?', answers })
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete the files too' }))
+    expect(await first).toBe('drop')
+    const second = choose({ title: 'Remove it?', answers })
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+    expect(await second).toBeUndefined()
   })
 })
 
@@ -250,7 +278,40 @@ describe('Tabs', () => {
   })
 })
 
+it('Tabs brings the current one into view', () => {
+  const wide = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    return (this.matches('[aria-current]') ? { left: 500, width: 80 } : { left: 0, width: 300 }) as DOMRect
+  })
+  render(Tabs, { label: 'Pages', value: 'b', items: [{ value: 'a', label: 'A', href: '/a' }, { value: 'b', label: 'B', href: '/b' }] })
+  expect(screen.getByRole('navigation').scrollLeft).toBe(390)
+  wide.mockRestore()
+})
+
+it('AppShell says what its counts are, and shows on the menu’s button that something is wrong', () => {
+  render(AppShell, { brand: text, children: text, path: '/', groups: [{ items: [
+    { href: '/', label: 'Books', count: 3, about: '3 new books' }, { href: '/system', label: 'System', count: 2, tone: 'bad', about: '2 problems' }, { href: '/log', label: 'Log', count: 0, tone: 'bad' },
+  ] }] })
+  expect(screen.getByRole('link', { name: 'Books 3 new books' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Menu, 2 problems' })).toHaveTextContent('2')
+})
+
+it('BarList tells the format which one it writes', () => {
+  render(BarList, { label: 'Authors', items: [{ name: 'Ann', value: 3 }], format: (value: number, { name }: { name: string }) => `${value} by ${name}` })
+  expect(screen.getByText('3 by Ann')).toBeInTheDocument()
+})
+
 describe('Combobox', () => {
+  it('replaces what is chosen when somebody clicks and types', async () => {
+    render(Combobox, { options: ['Crime', 'Fantasy'], 'aria-label': 'Genre', value: 'Crime' })
+    const input = screen.getByRole<HTMLInputElement>('combobox', { name: 'Genre' })
+    await userEvent.click(input)
+    await userEvent.keyboard('fan{Enter}')
+    expect(input).toHaveValue('Fantasy')
+    // Another click puts the cursor in the text.
+    await userEvent.click(input)
+    await userEvent.click(input)
+    expect(input.selectionStart).toBe(input.selectionEnd)
+  })
   const options = [{ value: '1', label: 'Tove Jansson' }, { value: '2', label: 'Terry Pratchett' }]
   it('takes one of its suggestions and nothing else', async () => {
     const onchange = vi.fn()
@@ -348,6 +409,89 @@ describe('DataTable', () => {
     await view.rerender({ rows: [] })
     expect(screen.getByText('Nothing here yet')).toBeInTheDocument()
   })
+  it('makes a row a link to its page', () => {
+    render(DataTable<Row>, { ...props, selectable: true, href: (row: Row) => (row.pages ? `/books/${row.id}` : undefined) })
+    expect(screen.getByRole('link', { name: 'Emma' })).toHaveAttribute('href', '/books/2')
+    expect(screen.getAllByRole('link')).toHaveLength(2)
+    expect(screen.getByRole('checkbox', { name: 'Select Zorn' })).toBeInTheDocument()
+  })
+  it('shows another text than what it sorts by, and the largest first when asked', async () => {
+    render(DataTable<Row>, { ...props, columns: [columns[0], { ...columns[1], text: (row: Row) => (row.pages ? `${row.pages} p.` : '—'), desc: true }] })
+    expect(screen.getByRole('cell', { name: '1200 p.' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Pages' }))
+    expect(titles()).toEqual(['Emma', 'Ösp', 'Zorn'])
+    await userEvent.click(screen.getByRole('button', { name: 'Pages' }))
+    expect(titles()).toEqual(['Ösp', 'Emma', 'Zorn'])
+  })
+  it('has no menu for sorting when nothing can be sorted by', () => {
+    const view = render(DataTable<Row>, { ...props })
+    expect(screen.getByRole('button', { name: 'Sort by' })).toBeTruthy()
+    view.unmount()
+    render(DataTable<Row>, { ...props, columns: columns.map((column) => ({ ...column, unsortable: true })) })
+    expect(screen.queryByRole('button', { name: 'Sort by' })).toBeNull()
+  })
+  it('names a column of buttons only for a screen reader', () => {
+    render(DataTable<Row>, { ...props, columns: [columns[0], { key: 'edit', label: 'Actions', bare: true, text: () => 'Edit' }] })
+    expect(screen.getByText('Actions')).toHaveClass('ui-hidden')
+    expect(screen.queryByRole('button', { name: 'Actions' })).not.toBeInTheDocument()
+    expect(screen.getAllByText('Edit')[0]).not.toHaveAttribute('data-label')
+  })
+  it('when wide, keeps a copy of its headings that only the mouse can use', async () => {
+    render(DataTable<Row>, { ...props, wide: true, selectable: true, columns: [{ ...columns[0], width: 20 }, columns[1]] })
+    expect(screen.getAllByRole('columnheader', { name: 'Pages' })).toHaveLength(1)
+    expect(screen.getByRole('table')).toHaveStyle({ minWidth: '32.75rem' })
+    expect(screen.queryByRole('button', { name: 'Sort by' })).not.toBeInTheDocument()
+    const copy = document.querySelector<HTMLElement>('[aria-hidden="true"] thead')!
+    for (const part of copy.querySelectorAll('button, input')) expect(part).toHaveAttribute('tabindex', '-1')
+    await userEvent.click(within(copy).getByText('Pages'))
+    expect(titles()).toEqual(['Ösp', 'Emma', 'Zorn'])
+    expect(screen.getByRole('columnheader', { name: 'Pages' })).toHaveAttribute('aria-sort', 'ascending')
+    expect(copy.contains(document.activeElement)).toBe(false)
+  })
+  it('can’t select all of it while there are more rows elsewhere', async () => {
+    const view = render(DataTable<Row>, { ...props, selectable: true, partial: true })
+    const all = within(screen.getByRole('table')).getByRole('checkbox', { name: 'Select all' })
+    expect(all).toBeDisabled()
+    expect(all.closest('th')).toHaveAttribute('title', 'Load all rows to select them all')
+    await view.rerender({ partial: false })
+    expect(all).toBeEnabled()
+  })
+  it('goes back to the columns it began with', async () => {
+    render(DataTable<Row>, { ...props, choose: true, hidden: [], hiddenFirst: ['pages'] })
+    await userEvent.click(screen.getByRole('button', { name: 'Columns' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Reset' }))
+    expect(screen.queryByRole('columnheader', { name: 'Pages' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Sideways', () => {
+  function scroller(view: number, content: number) {
+    const element = document.createElement('div')
+    element.id = 'scroller'
+    Object.defineProperties(element, { clientWidth: { value: view }, scrollWidth: { value: content } })
+    document.body.append(element)
+    return element
+  }
+  afterEach(() => document.getElementById('scroller')?.remove())
+
+  it('is only there for something too wide', () => {
+    scroller(1000, 1000)
+    render(Sideways, { controls: 'scroller' })
+    expect(screen.queryByRole('scrollbar')).not.toBeInTheDocument()
+  })
+  it('follows what it scrolls, and scrolls it with the keyboard', async () => {
+    const element = scroller(500, 1500)
+    render(Sideways, { controls: 'scroller' })
+    const thumb = await screen.findByRole('scrollbar', { name: 'Scroll the table sideways' })
+    element.scrollLeft = 500
+    element.dispatchEvent(new Event('scroll'))
+    await waitFor(() => expect(thumb).toHaveAttribute('aria-valuenow', '50'))
+    thumb.focus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(element.scrollLeft).toBe(580)
+    await userEvent.keyboard('{End}')
+    expect(element.scrollLeft).toBe(1000)
+  })
 })
 
 it('Pager stops at both ends', async () => {
@@ -402,7 +546,28 @@ it('FileDrop refuses what it can’t take, with the reason', async () => {
   expect(screen.getByRole('alert')).toHaveTextContent(/c\.txt is not a type.*d\.epub is larger/)
 })
 
+it('SearchInput searches for the same text again after something else emptied it', async () => {
+  const onsearch = vi.fn()
+  const view = render(SearchInput, { value: '', onsearch, wait: 1 })
+  await userEvent.type(screen.getByRole('searchbox'), 'dune{Enter}')
+  expect(onsearch).toHaveBeenCalledWith('dune')
+  await view.rerender({ value: '' })
+  onsearch.mockClear()
+  await userEvent.type(screen.getByRole('searchbox'), 'dune{Enter}')
+  expect(onsearch).toHaveBeenCalledWith('dune')
+})
+
 describe('SearchPalette', () => {
+  it('opens the first hit when Enter comes before it', async () => {
+    const run = vi.fn()
+    render(SearchPalette, { open: true, wait: 20, search: (what: string) => (what === 'dune' ? [{ label: 'Dune', run }] : []) })
+    await userEvent.type(screen.getByRole('combobox', { name: 'Search' }), 'dune{Enter}')
+    await waitFor(() => expect(run).toHaveBeenCalledOnce())
+  })
+  it('has a picture beside a hit', async () => {
+    render(SearchPalette, { open: true, search: () => [{ label: 'Dune', icon: 'search' as const }], picture: html('<i>Cover</i>') })
+    expect(await screen.findByRole('option', { name: 'Cover Dune' })).toBeInTheDocument()
+  })
   it('follows the chosen hit and forgets an older answer', async () => {
     const run = vi.fn()
     const search = vi.fn((what: string) => new Promise<{ label: string; run: () => void }[]>((done) => setTimeout(() => done([{ label: 'First', run: vi.fn() }, { label: `Hit ${what}`, run }]), what === 'd' ? 60 : 1)))
@@ -450,5 +615,135 @@ describe('Load and Action', () => {
     render(LoadHarness, { fetch: async () => '', id: 1, action })
     await userEvent.dblClick(screen.getByRole('button'))
     await waitFor(() => expect(screen.getByRole('button')).toHaveTextContent('idle No'))
+  })
+})
+
+it('UserMenu lets the reader choose light or dark, unless the service is always one', async () => {
+  const { rerender } = render(UserMenu, { name: 'Tove Jansson', onsignout: () => {} })
+  await userEvent.click(screen.getByRole('button', { name: 'Tove Jansson' }))
+  expect(screen.getAllByRole('menuitemcheckbox', { hidden: true })).toHaveLength(3)
+  await rerender({ fixed: true })
+  expect(screen.queryAllByRole('menuitemcheckbox', { hidden: true })).toHaveLength(0)
+  expect(screen.getByRole('menuitem', { name: 'Sign out', hidden: true })).toBeInTheDocument()
+})
+
+describe('CheckboxGroup', () => {
+  it('adds and removes what is ticked, and keeps a value it has no box for', async () => {
+    let value = ['hevc', 'mpeg2']
+    render(CheckboxGroup, { label: 'Leave alone', options: [{ value: 'hevc', label: 'HEVC' }, { value: 'av1', label: 'AV1' }], get value() { return value }, set value(next) { value = next } })
+    expect(screen.getByRole('group', { name: 'Leave alone' })).toBeInTheDocument()
+    await userEvent.click(screen.getByLabelText('AV1'))
+    expect(value).toEqual(['hevc', 'mpeg2', 'av1'])
+  })
+})
+
+describe('SplitBar', () => {
+  it('says its parts, leaves out empty ones, and leaves room up to the total', () => {
+    const { container } = render(SplitBar, { label: 'Files', total: 10, parts: [{ name: 'Fine', value: 3 }, { name: 'Odd', value: 0 }, { name: 'New', value: 2 }] })
+    expect(screen.getByRole('img', { name: 'Files: Fine 3, Odd 0, New 2' })).toBeInTheDocument()
+    expect([...container.querySelectorAll<HTMLElement>('.ui-split > span')].map((part) => part.style.flexGrow)).toEqual(['3', '2', '5'])
+  })
+  it('is hidden without a label', () => {
+    const { container } = render(SplitBar, { parts: [{ name: 'Fine', value: 3 }] })
+    expect(container.querySelector('.ui-split')).toHaveAttribute('aria-hidden', 'true')
+  })
+})
+
+describe('FolderPicker', () => {
+  const tree: Record<string, string[]> = { '/media': ['/media/Films', '/media/TV'], '/media/TV': ['/media/TV/Show'], '/media/TV/Show': [] }
+  const folders = async (path: string) => { if (!tree[path]) throw new Error('No such folder'); return tree[path] }
+
+  it('walks down and back up, but not above the root', async () => {
+    const onpick = vi.fn()
+    render(FolderPicker, { open: true, title: 'Choose', root: '/media', folders, onpick })
+    expect(screen.getByRole('button', { name: 'Open a folder to choose it' })).toBeDisabled()
+    await userEvent.click(await screen.findByRole('button', { name: 'TV' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Show' }))
+    expect(await screen.findByText('There are no folders in here.')).toBeInTheDocument()
+    await userEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: 'TV' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Choose TV' }))
+    expect(onpick).toHaveBeenCalledExactlyOnceWith('/media/TV')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+  it('begins where it is told, and gets out of a folder that is gone', async () => {
+    render(FolderPicker, { open: true, title: 'Choose', root: '/media', start: '/media/Old', folders, onpick: () => {} })
+    expect(await screen.findByRole('alert')).toHaveTextContent('No such folder')
+    await userEvent.click(screen.getByRole('button', { name: '/media' }))
+    expect(await screen.findByRole('button', { name: 'Films' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+  it('does not send a form it stands in when Enter is pressed in the filter', async () => {
+    const form = document.body.appendChild(document.createElement('form'))
+    const sent = vi.fn((event: Event) => event.preventDefault())
+    form.addEventListener('submit', sent)
+    form.append(document.createElement('button'))
+    render(FolderPicker, { target: form, props: { open: true, title: 'Choose', root: '/media', folders, onpick: () => {} } })
+    await userEvent.type(screen.getByRole('searchbox'), 'fil{Enter}')
+    expect(screen.getByRole('button', { name: 'Films' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'TV' })).toBeNull()
+    expect(sent).not.toHaveBeenCalled()
+    form.remove()
+  })
+})
+
+describe('AppShell', () => {
+  it('names its groups of pages, and has the version in the menu too', async () => {
+    render(AppShell, { brand: text, groups: [{ items: [{ href: '/', label: 'Home' }] }, { label: 'Manage', items: [{ href: '/users', label: 'Users' }] }], path: '/users', version: 'v1.2.0', children: text })
+    expect(within(screen.getByRole('group', { name: 'Manage' })).getByRole('link')).toHaveTextContent('Users')
+    expect(screen.getAllByRole('group')).toHaveLength(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Menu' }))
+    expect(screen.getByRole('dialog')).toHaveTextContent('Version 1.2.0')
+  })
+})
+
+describe('SignIn', () => {
+  it('gives the name and password, and says why it failed', async () => {
+    const onsignin = vi.fn(async () => { throw new Error('Wrong username or password.') })
+    render(SignIn, { onsignin })
+    expect(screen.getByLabelText('Username')).toHaveFocus()
+    await userEvent.type(screen.getByLabelText('Username'), 'tove')
+    await userEvent.type(screen.getByLabelText('Password'), 'secret{Enter}')
+    expect(onsignin).toHaveBeenCalledExactlyOnceWith({ username: 'tove', password: 'secret' })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Wrong username or password.')
+  })
+  it('makes the first account with a new password', () => {
+    render(SignIn, { first: true, onsignin: () => {} })
+    expect(screen.getByLabelText(/^Password/)).toHaveAttribute('autocomplete', 'new-password')
+    expect(screen.getByLabelText(/^Password/)).toHaveAttribute('minlength', '8')
+    expect(screen.getByRole('button', { name: 'Create account' })).toBeInTheDocument()
+  })
+  it('has only the way to the provider without onsignin', () => {
+    render(SignIn, { provider: { name: 'grind', href: '/auth/login' } })
+    expect(screen.getByRole('link', { name: 'Sign in with grind' })).toHaveAttribute('href', '/auth/login')
+    expect(screen.queryByLabelText('Password')).toBeNull()
+  })
+})
+
+it('BarList says more about a bar when there is more', () => {
+  render(BarList, { label: 'Authors', items: [{ name: 'Tove', value: 3, note: '2 finished' }, { name: 'Ursula', value: 1 }] })
+  const [first, second] = within(screen.getByRole('list', { name: 'Authors' })).getAllByRole('listitem')
+  expect(first).toHaveTextContent(/Tove\s*3\s*2 finished/)
+  expect(second.querySelector('.ui-bars-note')).toBeNull()
+})
+
+describe('signIn', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const answer = (status: number, body?: object) => vi.stubGlobal('fetch', vi.fn(async () => new Response(body && JSON.stringify(body), { status })))
+  const who = { username: 'tove', password: 'secret' }
+
+  it('is done when the server says yes', async () => {
+    answer(204)
+    await expect(signIn(who)).resolves.toBeUndefined()
+    expect(fetch).toHaveBeenCalledWith('/auth/login', expect.objectContaining({ method: 'POST', body: JSON.stringify(who) }))
+  })
+  it('says what went wrong', async () => {
+    answer(401)
+    await expect(signIn(who)).rejects.toThrow('Wrong username or password.')
+    answer(429)
+    await expect(signIn(who)).rejects.toThrow('Too many tries. Wait a moment and try again.')
+    answer(500)
+    await expect(signIn(who)).rejects.toThrow('Signing in didn’t work (500). Try again.')
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch') }))
+    await expect(signIn(who)).rejects.toThrow('The server can’t be reached. Try again.')
   })
 })

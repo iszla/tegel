@@ -17,6 +17,7 @@
 <Button onclick={() => { open = true }}>New list</Button>
 
 <FormDialog bind:open title="New list" action="Create" {onsave}>
+  {#snippet extra()}<Button onclick={() => toast.info('“Films” is free')}>Check the name</Button>{/snippet}
   <Field label="Name" help="“Books” is taken, and the server says so.">
     <Input name="name" required autofocus />
   </Field>

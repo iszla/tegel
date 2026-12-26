@@ -74,6 +74,12 @@ One of them has to be chosen, unless `free` lets any text be the value.
     active = -1
     ask(typed ?? '', 0)
   }
+  function onclick() {
+    if (open) return
+    show()
+    // What is typed takes the place of the chosen one, not of its end.
+    element?.select()
+  }
   function hide() {
     open = false
     active = -1
@@ -126,7 +132,7 @@ One of them has to be chosen, unless `free` lets any text be the value.
 <div class="ui-control">
   <Input bind:element bind:value={() => typed ?? name, type} role="combobox" autocomplete="off" spellcheck={false}
     aria-expanded={open} aria-autocomplete="list" aria-controls={open ? `${id}-list` : undefined} aria-activedescendant={open && active >= 0 ? `${id}-${active}` : undefined}
-    onclick={show} {onkeydown} {onblur} {...rest} />
+    {onclick} {onkeydown} {onblur} {...rest} />
   {#if !free}<span class="ui-control-end"><Icon name={status === 'busy' && open ? 'spinner' : 'down'} /></span>{/if}
 </div>
 {#if open && (list.length || !free)}

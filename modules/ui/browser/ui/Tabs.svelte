@@ -18,6 +18,15 @@ current one's; otherwise the content is the chosen tab's.
   const links = $derived(items.some((item) => item.href !== undefined))
   let list = $state<HTMLElement>()
 
+  // In the middle, where there isn't room for all of them.
+  $effect(() => {
+    void chosen
+    const current = list?.querySelector('[aria-current="page"], [aria-selected="true"]')
+    if (!list || !current) return
+    const [row, tab] = [list.getBoundingClientRect(), current.getBoundingClientRect()]
+    list.scrollLeft += tab.left - row.left - (row.width - tab.width) / 2
+  })
+
   function onkeydown(event: KeyboardEvent) {
     const at = items.findIndex((item) => item.value === chosen)
     const to = event.key === 'ArrowRight' ? (at + 1) % items.length : event.key === 'ArrowLeft' ? (at || items.length) - 1 : event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : -1
@@ -31,7 +40,7 @@ current one's; otherwise the content is the chosen tab's.
 {#snippet text(item: (typeof items)[number])}{item.label}{#if item.count !== undefined}<span class="ui-count">{item.count}</span>{/if}{/snippet}
 
 {#if links}
-  <nav class="ui-tabs" aria-label={label}>
+  <nav bind:this={list} class="ui-tabs" aria-label={label}>
     {#each items as item (item.value)}<a class="ui-tab" href={item.href} aria-current={item.value === chosen ? 'page' : undefined}>{@render text(item)}</a>{/each}
   </nav>
   {@render children?.(chosen)}

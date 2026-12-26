@@ -11,6 +11,7 @@
   let open = $state(false)
   let inner = $state(false)
   let large = $state(false)
+  let widest = $state(false)
   let guarded = $state(false)
   let text = $state('')
 </script>
@@ -18,6 +19,7 @@
 <div class="ui-row">
   <Button onclick={() => { open = true }}>Open</Button>
   <Button onclick={() => { large = true }}>Large, with long content</Button>
+  <Button onclick={() => { widest = true }}>As wide as a table needs</Button>
   <Button onclick={() => { text = ''; guarded = true }}>Asks before it closes</Button>
 </div>
 
@@ -36,6 +38,8 @@
   {#each { length: 25 }, i}<p>{i + 1}. The heading and the buttons stay in view while this scrolls.</p>{/each}
   {#snippet foot(close)}<Button onclick={close}>Close</Button>{/snippet}
 </Dialog>
+
+<Dialog bind:open={widest} title="Every column" size="xl"><p>Up to 80rem, and never wider than the window.</p></Dialog>
 
 <Dialog bind:open={guarded} title="A note" mayclose={() => !text || confirm({ title: 'Drop the note?', action: 'Drop', danger: true })}>
   <Field label="Write something, and press Escape"><Input bind:value={text} /></Field>

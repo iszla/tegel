@@ -13,7 +13,8 @@ const found = existsSync(cache) ? readdirSync(cache).filter((d) => d.startsWith(
 const executablePath = process.env.CHROMIUM_PATH ?? found
 const server = await preview({ preview: { port: 0 }, logLevel: 'error' })
 const base = server.resolvedUrls.local[0].replace(/\/$/, '')
-const browser = await chromium.launch({ executablePath })
+// With scrollbars that take room, as on most desktops.
+const browser = await chromium.launch({ executablePath, ignoreDefaultArgs: ['--hide-scrollbars'] })
 const axe = readFileSync('node_modules/axe-core/axe.min.js', 'utf8')
 
 const pages = ['/', '/forms', '/overlays', '/messages', '/content', '/tables', '/charts', '/frame']
@@ -38,6 +39,23 @@ async function check(page, what) {
   const { violations } = await page.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'], iframes: false }))
   for (const v of violations) for (const node of v.nodes.slice(0, 4)) say(`${what}: ${v.id}: ${node.target.join(' ')} ${(node.any[0] ?? node.all[0] ?? node.none[0])?.message ?? ''}`)
 }
+// The edge of a field or a checkbox is all that shows where it is, and axe doesn't look at it.
+async function edges(page, what) {
+  const contrast = await page.evaluate(() => {
+    const light = (name) => {
+      const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d')
+      const probe = document.body.appendChild(Object.assign(document.createElement('i'), { style: `color: var(${name})` }))
+      canvas.fillStyle = getComputedStyle(probe).color
+      probe.remove()
+      canvas.fillRect(0, 0, 1, 1)
+      const [r, g, b] = [...canvas.getImageData(0, 0, 1, 1).data].map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const [a, b] = [light('--line-strong'), light('--surface')].sort((x, y) => y - x)
+    return (a + 0.05) / (b + 0.05)
+  })
+  if (contrast < 3) say(`${what}: --line-strong has a contrast of ${contrast.toFixed(2)} to --surface, 3 is the least`)
+}
 const pool = async (jobs, size = 6) => { await Promise.all(Array.from({ length: size }, async () => { for (let job; (job = jobs.shift());) await job() })) }
 
 // Every page, in every theme, light and dark: accessible, with enough contrast, and not wider than the window.
@@ -47,6 +65,7 @@ for (const theme of themes) for (const mode of ['light', 'dark']) for (const pat
     const page = await open(path, { theme, mode, width, touch: width < 500 })
     const what = `${path} ${theme} ${mode} ${width}`
     await check(page, what)
+    if (path === '/forms') await edges(page, what)
     const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     if (over > 0) say(`${what}: ${over}px too wide`)
     if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, `${path.slice(1) || 'actions'}-${theme}-${mode}-${width}.png`), fullPage: true })
@@ -64,6 +83,52 @@ const inside = async (page, locator) => {
 }
 
 await Promise.all([
+  test('signing in', async () => {
+    await Promise.all(['both', 'first', 'provider'].flatMap((show) => [[1280, 'light'], [360, 'dark']].map(async ([width, mode]) => {
+      const page = await open(`/shell.html?signin=${show}`, { width, mode, touch: width < 500 })
+      await check(page, `sign-in ${show} ${width}`)
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'not too wide')
+      if (show === 'provider') return
+      await page.getByLabel('Username').fill('tove')
+      await page.getByLabel('Password').fill('long enough')
+      await page.keyboard.press('Enter')
+      await page.getByRole('alert').getByText('Nobody can sign in').waitFor()
+      await check(page, `sign-in failed ${show} ${width}`)
+    })))
+  }),
+  test('messages are above a bar at the bottom', async () => {
+    const page = await open('/forms')
+    const lift = () => page.evaluate(() => getComputedStyle(document.querySelector('.ui-toasts')).bottom)
+    const before = parseFloat(await lift())
+    await page.getByRole('region', { name: 'SaveBar' }).getByRole('textbox').first().fill('changed')
+    const bar = await page.locator('.ui-bulk').boundingBox()
+    assert.ok(parseFloat(await lift()) >= before + bar.height, 'above it')
+    await page.getByRole('button', { name: 'Undo changes' }).click()
+    assert.equal(parseFloat(await lift()), before)
+  }),
+  test('folder picker', async () => {
+    for (const width of [1280, 360]) {
+      const page = await open('/overlays', { width })
+      await page.getByRole('button', { name: 'Choose a folder', exact: true }).click()
+      const dialog = page.getByRole('dialog', { name: 'Choose a folder' })
+      assert.equal(await focused(page), 'Filter these folders')
+      await dialog.getByRole('button', { name: 'Books', exact: true }).click()
+      assert.equal(await focused(page), 'Filter these folders', 'the focus stays in the dialog')
+      await inside(page, dialog)
+      await check(page, `folder picker ${width}`)
+      await dialog.getByRole('button', { name: 'Choose Books' }).click()
+      await page.getByText('/media/Books', { exact: true }).waitFor()
+      assert.equal(await focused(page), 'Choose a folder')
+    }
+  }),
+  test('radio buttons without a choice look empty', async () => {
+    const page = await open('/forms')
+    const radios = page.locator('main .ui-check input[type="radio"]')
+    const name = await radios.first().getAttribute('name')
+    // Filled, the border has the same colour.
+    const filled = await page.locator(`input[name="${name}"]`).evaluateAll((all) => { for (const radio of all) radio.checked = false; return all.map((radio) => getComputedStyle(radio).borderColor === getComputedStyle(radio).backgroundColor) })
+    assert.ok(filled.length > 1 && !filled.includes(true))
+  }),
   test('one theme.css changes everything', async () => {
     const page = await open('/')
     const button = page.locator('main').getByRole('button', { name: 'Save', exact: true })
@@ -92,6 +157,45 @@ await Promise.all([
     await button.click()
     await page.mouse.click(700, 850)
     assert.equal(await page.getByRole('menu').count(), 0, 'a press outside closes it')
+  }),
+  test('a dialog is as high as it needs and the window allows', async () => {
+    for (const height of [600, 1000, 1600]) {
+      const page = await open('/overlays', { height })
+      await page.getByRole('button', { name: 'Open', exact: true }).click()
+      const small = page.getByRole('dialog', { name: 'About this book' })
+      assert.ok((await small.boundingBox()).height < 400, `no higher than it needs at ${height}`)
+      await page.keyboard.press('Escape')
+      const measure = (dialog) => dialog.evaluate((e) => { const body = e.querySelector('.ui-dialog-body'); return { height: e.offsetHeight, scrolls: body.scrollHeight > body.clientHeight + 1, needs: e.offsetHeight + body.scrollHeight - body.clientHeight } })
+      await page.getByRole('button', { name: 'Large, with long content' }).click()
+      const large = await measure(page.getByRole('dialog', { name: 'Terms' }))
+      assert.ok(Math.abs(large.height - Math.min(height - 24, large.needs)) <= 1, `all of the window at ${height}: ${JSON.stringify(large)}`)
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: 'Choose a folder', exact: true }).click()
+      const picker = page.getByRole('dialog', { name: 'Choose a folder' })
+      await picker.getByRole('button', { name: 'Archive', exact: true }).click()
+      await picker.getByRole('button', { name: '1966', exact: true }).waitFor()
+      const long = await measure(picker)
+      assert.ok(Math.abs(long.height - (height - 24)) <= 1 && !long.scrolls, `the list has the room that is left at ${height}: ${JSON.stringify(long)}`)
+      await page.context().close()
+    }
+  }),
+  test('the page stays put when a scrollbar comes or goes, and behind a dialog', async () => {
+    const page = await open('/overlays')
+    const place = () => page.evaluate(() => { const { left, width } = document.querySelector('main').getBoundingClientRect(); return [left, width] })
+    const long = await place()
+    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight + 100))
+    const hide = await page.addStyleTag({ content: 'main > * { display: none !important }' })
+    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight))
+    assert.deepEqual(await place(), long, 'on a page that fits')
+    await hide.evaluate((e) => e.remove())
+    await page.getByRole('button', { name: 'Open', exact: true }).click()
+    assert.deepEqual(await place(), long, 'behind a dialog')
+    const at = await page.evaluate(() => scrollY)
+    await page.mouse.move(20, 450)
+    await page.mouse.wheel(0, 300)
+    await page.waitForTimeout(150)
+    assert.equal(await page.evaluate(() => scrollY), at, 'it does not scroll behind a dialog')
+    await page.context().close()
   }),
   test('dialogs and what is inside them', async () => {
     const page = await open('/overlays')
@@ -204,11 +308,22 @@ await Promise.all([
     const table = page.getByRole('table', { name: 'Books' })
     await page.getByRole('button', { name: 'Sort by' }).click()
     await page.getByRole('menuitem', { name: 'Pages' }).click()
-    assert.match(await table.locator('tbody tr').first().innerText(), /Dune/)
-    const [opens, box] = [await table.getByRole('button', { name: 'Details of Dune' }).boundingBox(), await table.boundingBox()]
+    assert.match(await table.locator('tbody tr').first().innerText(), /Middlemarch/)
+    const [opens, box] = [await table.getByRole('button', { name: 'Details of Middlemarch' }).boundingBox(), await table.boundingBox()]
     assert.ok(opens.x + opens.width <= box.x + box.width, 'the button that opens a row is not cut off')
-    await table.getByRole('checkbox', { name: 'Select Dune' }).check()
+    await table.getByRole('checkbox', { name: 'Select Middlemarch' }).check()
     await inside(page, page.getByRole('group', { name: 'Actions for the selected' }))
+  }),
+  test('all of a row is its link, except what else can be pressed in it', async () => {
+    for (const width of [1280, 360]) {
+      const page = await open('/tables', { width, height: 800 })
+      const row = page.getByRole('table', { name: 'Lists' }).locator('tbody tr').first()
+      await row.getByRole('button', { name: 'Rename' }).click()
+      assert.match(page.url(), /tables$/)
+      const box = await row.boundingBox()
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height - 4)
+      await page.getByRole('heading', { name: 'Content', level: 1 }).waitFor()
+    }
   }),
   test('a toast with something to press', async () => {
    for (const theme of themes) {
@@ -240,6 +355,53 @@ await Promise.all([
         await page.mouse.click(...corner(await cell.boundingBox()))
         assert.equal(await box.isChecked(), !before, 'all of the cell selects')
       }
+    }
+  }),
+  test('a long hint in the palette leaves room for what it is about', async () => {
+    const page = await open('/frame', { width: 360, height: 700, touch: true })
+    await page.getByRole('button', { name: 'Search everything' }).click()
+    const hit = page.getByRole('option', { name: /The left hand/ })
+    await hit.waitFor()
+    const [label, hint] = [await hit.getByText('The left hand of darkness').boundingBox(), await hit.locator('.ui-item-hint').boundingBox()]
+    assert.ok(hint.y >= label.y + label.height - 1, 'the hint is below')
+    assert.ok(label.height < 30, 'the label is on one line')
+  }),
+  test('a wide table', async () => {
+    for (const theme of themes) for (const width of theme === 'tegel' ? [1280, 390] : [1280]) {
+      const page = await open('/tables', { width, height: 700, theme })
+      const at = `in ${theme} at ${width}`
+      const table = page.getByRole('table', { name: 'Editions' })
+      const near = (a, b, what) => assert.ok(Math.abs(a - b) <= 1, `${what} ${at}: ${a} and ${b}`)
+      await table.locator('tbody tr').nth(8).evaluate((row) => window.scrollTo(0, row.getBoundingClientRect().top + scrollY - 200))
+      const measure = () => page.evaluate(() => {
+        const box = (e) => { const { x, y, width, height, bottom } = e.getBoundingClientRect(); return { x, y, width, height, bottom } }
+        const all = document.querySelector('table[aria-label="Editions"]')
+        const [copy] = all.closest('.ui-table-wide').children
+        return { copy: [...copy.querySelectorAll('th')].map(box), real: [...all.querySelectorAll('th')].map(box), row: [...all.querySelectorAll('tbody tr')[8].cells].map(box), bar: box(document.querySelector('.ui-shell-bar')), more: all.parentElement.scrollWidth - all.parentElement.clientWidth, check: box(all.querySelector('tbody .ui-check input')), cell: box(all.querySelector('tbody td')) }
+      })
+      const before = await measure()
+      near(before.copy[0].y, before.bar.bottom, 'the headings are below the top bar')
+      assert.ok(before.check.x + before.check.width < before.cell.x + before.cell.width, `the checkbox fits ${at}`)
+      const bar = page.getByRole('scrollbar', { name: 'Scroll the table sideways' })
+      const track = await bar.boundingBox()
+      assert.ok(track.y + track.height <= 700 && track.y > 670, `the scrollbar is at the bottom of the window ${at}`)
+      await page.mouse.move(track.x + 10, track.y + 6)
+      await page.mouse.down()
+      await page.mouse.move(track.x + track.width, track.y + 6, { steps: 4 })
+      await page.mouse.up()
+      await page.waitForTimeout(100)
+      const after = await measure()
+      near(before.row[2].x - after.row[2].x, before.more, 'dragging reaches the last column')
+      near(before.row[1].x - after.row[1].x, width < 768 ? before.more : 0, 'the first column stays, but not on a phone')
+      after.copy.forEach((cell, i) => { near(cell.x, after.real[i].x, `heading ${i}`); near(cell.width, after.real[i].width, `the width of heading ${i}`) })
+      if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, `wide-${theme}-${width}.png`) })
+      if (width > 500) {
+        await page.mouse.click(after.copy[0].x + 10, after.copy[0].y + 10)
+        assert.equal(await table.getByRole('checkbox', { checked: true }).count(), 31, `the headings that stay select all ${at}`)
+        await page.mouse.click(after.row[1].x + 40, after.row[1].y + 10)
+        await page.getByRole('heading', { name: 'Content', level: 1 }).waitFor()
+      }
+      await page.context().close()
     }
   }),
   test('sorting by hand', async () => {
@@ -299,7 +461,14 @@ await Promise.all([
       assert.ok(tip.x >= plot.x - 1 && tip.x + tip.width <= plot.x + plot.width + 1, 'the tip stays over the chart')
     }
     await page.getByRole('button', { name: 'Show as table' }).first().click()
+    // Nothing on the page is half behind the bar at the top.
+    await page.evaluate(() => scrollTo(0, 0))
     await check(page, 'chart as table')
+  }),
+  test('a button in a message stays on one line', async () => {
+    const page = await open('/messages', { width: 360 })
+    const box = await page.locator('.ui-notice').getByRole('button', { name: 'Copy' }).boundingBox()
+    assert.ok(box.width > box.height * 1.5, `${box.width} by ${box.height}`)
   }),
   test('the reader’s choice of theme, and Swedish', async () => {
     const page = await open('/overlays', { mode: 'dark' })

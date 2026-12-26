@@ -20,7 +20,9 @@ COPY . .
 {{- if .Has "spa"}}
 COPY --from=web /src/web/dist ./web/dist
 {{- end}}
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/app .
+# The release tag, for core.Version(): deploy.sh passes it, as the build context has no .git.
+ARG VERSION=dev
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w -X github.com/iszla/tegel/core.stampedVersion=$VERSION" -o /out/app .
 {{- if or (.Has "sqlite") (.Has "storage")}}
 RUN mkdir -p /out/data
 {{- end}}
