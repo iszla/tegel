@@ -14,9 +14,9 @@ require (
 	github.com/iszla/tegel/modules/db/postgres v0.2.4
 	github.com/iszla/tegel/modules/db/sqlite v0.4.1
 	github.com/iszla/tegel/modules/i18n v0.1.0
-	github.com/iszla/tegel/modules/inbox v0.4.0
+	github.com/iszla/tegel/modules/inbox v0.4.1
 	github.com/iszla/tegel/modules/jobs v0.4.3
-	github.com/iszla/tegel/modules/live v0.4.0
+	github.com/iszla/tegel/modules/live v0.5.0
 	github.com/iszla/tegel/modules/mcp v0.1.1
 	github.com/iszla/tegel/modules/migrate v0.4.0
 	github.com/iszla/tegel/modules/openapi v0.2.3
@@ -53,7 +53,7 @@ require (
 	github.com/google/jsonschema-go v0.4.3 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/iszla/tegel/modules/ratelimit v0.2.3 // indirect
-	github.com/iszla/tegel/modules/sse v0.1.0 // indirect
+	github.com/iszla/tegel/modules/sse v0.2.0 // indirect
 	github.com/jackc/pgpassfile v1.0.0 // indirect
 	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect
 	github.com/jackc/pgx/v5 v5.13.0 // indirect
