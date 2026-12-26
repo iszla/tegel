@@ -2,7 +2,9 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/sve
 import userEvent from '@testing-library/user-event'
 import { createRawSnippet } from 'svelte'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import AppShell from '../browser/ui/AppShell.svelte'
 import Avatar from '../browser/ui/Avatar.svelte'
+import BarList from '../browser/ui/BarList.svelte'
 import BulkBar from '../browser/ui/BulkBar.svelte'
 import Button from '../browser/ui/Button.svelte'
 import CheckboxGroup from '../browser/ui/CheckboxGroup.svelte'
@@ -27,7 +29,8 @@ import SortableList from '../browser/ui/SortableList.svelte'
 import UserMenu from '../browser/ui/UserMenu.svelte'
 import SplitBar from '../browser/ui/SplitBar.svelte'
 import Switch from '../browser/ui/Switch.svelte'
-import { confirm } from '../browser/ui/confirm.svelte'
+import Tabs from '../browser/ui/Tabs.svelte'
+import { choose, confirm } from '../browser/ui/confirm.svelte'
 import { signIn } from '../browser/ui/signin'
 import FieldExample from '../demo/examples/forms/Field.svelte'
 import MenuExample from '../demo/examples/actions/Menu.svelte'
@@ -231,6 +234,14 @@ describe('FormDialog', () => {
   })
 })
 
+it('FormDialog has room for more buttons, which don’t save', async () => {
+  const onsave = vi.fn()
+  render(FormDialog, { open: true, title: 'Edit', onsave, children: text, extra: html('<button type="button">Delete</button>') })
+  await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+  expect(onsave).not.toHaveBeenCalled()
+  expect(screen.getByRole('dialog')).toBeInTheDocument()
+})
+
 describe('Confirm', () => {
   it('answers with the button that was pressed, and no when it is closed', async () => {
     render(Confirm)
@@ -240,6 +251,16 @@ describe('Confirm', () => {
     const second = confirm({ title: 'Sure?' })
     await fireEvent.keyDown(await screen.findByRole('dialog', { name: 'Sure?' }), { key: 'Escape' })
     expect(await second).toBe(false)
+  })
+  it('asks a question with several answers, and has none when it is closed', async () => {
+    render(Confirm)
+    const answers = [{ value: 'keep', label: 'Only forget it' }, { value: 'drop', label: 'Delete the files too', variant: 'danger' as const }]
+    const first = choose({ title: 'Remove it?', answers })
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete the files too' }))
+    expect(await first).toBe('drop')
+    const second = choose({ title: 'Remove it?', answers })
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+    expect(await second).toBeUndefined()
   })
 })
 
@@ -254,6 +275,28 @@ describe('Tabs', () => {
     expect(about).toHaveAttribute('tabindex', '-1')
     expect(screen.getByRole('link', { name: 'These are links' })).toHaveAttribute('aria-current', 'page')
   })
+})
+
+it('Tabs brings the current one into view', () => {
+  const wide = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    return (this.matches('[aria-current]') ? { left: 500, width: 80 } : { left: 0, width: 300 }) as DOMRect
+  })
+  render(Tabs, { label: 'Pages', value: 'b', items: [{ value: 'a', label: 'A', href: '/a' }, { value: 'b', label: 'B', href: '/b' }] })
+  expect(screen.getByRole('navigation').scrollLeft).toBe(390)
+  wide.mockRestore()
+})
+
+it('AppShell says what its counts are, and shows on the menu’s button that something is wrong', () => {
+  render(AppShell, { brand: text, children: text, path: '/', groups: [{ items: [
+    { href: '/', label: 'Books', count: 3, about: '3 new books' }, { href: '/system', label: 'System', count: 2, tone: 'bad', about: '2 problems' }, { href: '/log', label: 'Log', count: 0, tone: 'bad' },
+  ] }] })
+  expect(screen.getByRole('link', { name: 'Books 3 new books' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Menu, 2 problems' })).toHaveTextContent('2')
+})
+
+it('BarList tells the format which one it writes', () => {
+  render(BarList, { label: 'Authors', items: [{ name: 'Ann', value: 3 }], format: (value: number, { name }: { name: string }) => `${value} by ${name}` })
+  expect(screen.getByText('3 by Ann')).toBeInTheDocument()
 })
 
 describe('Combobox', () => {
@@ -353,6 +396,32 @@ describe('DataTable', () => {
     expect(screen.queryByRole('columnheader', { name: 'Pages' })).not.toBeInTheDocument()
     await view.rerender({ rows: [] })
     expect(screen.getByText('Nothing here yet')).toBeInTheDocument()
+  })
+  it('makes a row a link to its page', () => {
+    render(DataTable<Row>, { ...props, selectable: true, href: (row: Row) => (row.pages ? `/books/${row.id}` : undefined) })
+    expect(screen.getByRole('link', { name: 'Emma' })).toHaveAttribute('href', '/books/2')
+    expect(screen.getAllByRole('link')).toHaveLength(2)
+    expect(screen.getByRole('checkbox', { name: 'Select Zorn' })).toBeInTheDocument()
+  })
+  it('shows another text than what it sorts by, and the largest first when asked', async () => {
+    render(DataTable<Row>, { ...props, columns: [columns[0], { ...columns[1], text: (row: Row) => (row.pages ? `${row.pages} p.` : '—'), desc: true }] })
+    expect(screen.getByRole('cell', { name: '1200 p.' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Pages' }))
+    expect(titles()).toEqual(['Emma', 'Ösp', 'Zorn'])
+    await userEvent.click(screen.getByRole('button', { name: 'Pages' }))
+    expect(titles()).toEqual(['Ösp', 'Emma', 'Zorn'])
+  })
+  it('names a column of buttons only for a screen reader', () => {
+    render(DataTable<Row>, { ...props, columns: [columns[0], { key: 'edit', label: 'Actions', bare: true, text: () => 'Edit' }] })
+    expect(screen.getByText('Actions')).toHaveClass('ui-hidden')
+    expect(screen.queryByRole('button', { name: 'Actions' })).not.toBeInTheDocument()
+    expect(screen.getAllByText('Edit')[0]).not.toHaveAttribute('data-label')
+  })
+  it('goes back to the columns it began with', async () => {
+    render(DataTable<Row>, { ...props, choose: true, hidden: [], hiddenFirst: ['pages'] })
+    await userEvent.click(screen.getByRole('button', { name: 'Columns' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Reset' }))
+    expect(screen.queryByRole('columnheader', { name: 'Pages' })).not.toBeInTheDocument()
   })
 })
 

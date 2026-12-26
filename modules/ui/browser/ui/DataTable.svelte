@@ -2,7 +2,7 @@
 @component
 A table made from `rows`. A press on a heading sorts by it. It can also let the
 reader choose columns (`choose`), select rows (`selectable`) and open them
-(`more`), and goes through them a page at a time (`size`). On a phone each row is a block.
+(`more`) or go to their pages (`href`), and goes through them a page at a time (`size`). On a phone each row is a block.
 -->
 <script lang="ts" module>
   import type { Snippet } from 'svelte'
@@ -12,10 +12,16 @@ reader choose columns (`choose`), select rows (`selectable`) and open them
     label: string
     /** What it sorts by, and shows unless there is a `cell`. The row's own `key` by default. */
     value?: (row: T) => string | number | boolean | Date | null | undefined
+    /** What it shows, when that isn't the `value` it sorts by. */
+    text?: (row: T) => string
     cell?: Snippet<[T]>
     /** For numbers: to the right. */
     end?: boolean
     unsortable?: boolean
+    /** For buttons: its label is only for screen readers, and it can't be sorted by. */
+    bare?: boolean
+    /** The first press on its heading sorts the largest first. */
+    desc?: boolean
     /** Can't be hidden. */
     always?: boolean
   }
@@ -36,7 +42,7 @@ reader choose columns (`choose`), select rows (`selectable`) and open them
 
   type Key = string | number
 
-  let { label, rows, columns, key, name, sort = $bindable(), onsort, choose = false, hidden = $bindable([]), selectable = false, selected = $bindable([]), more, size = Infinity, loading = false, empty, tools }: {
+  let { label, rows, columns, key, name, sort = $bindable(), onsort, choose = false, hidden = $bindable([]), hiddenFirst, selectable = false, selected = $bindable([]), more, href, size = Infinity, loading = false, empty, tools }: {
     label: string
     rows: T[]
     columns: Column<T>[]
@@ -49,11 +55,15 @@ reader choose columns (`choose`), select rows (`selectable`) and open them
     choose?: boolean
     /** Keys of the columns that aren't shown. */
     hidden?: string[]
+    /** What `hidden` is until the reader changes it: the button for columns can go back to it. */
+    hiddenFirst?: string[]
     selectable?: boolean
     /** Keys of the selected rows. */
     selected?: Key[]
     /** More about a row, below it when it is opened. */
     more?: Snippet<[T]>
+    /** The page of a row: all of the row is a link to it. */
+    href?: (row: T) => string | undefined
     size?: number
     loading?: boolean
     /** Instead of "Nothing here yet". */
@@ -93,7 +103,7 @@ reader choose columns (`choose`), select rows (`selectable`) and open them
   const all = $derived(rows.length > 0 && chosen.size === rows.length)
 
   function sortBy(column: Column<T>) {
-    sort = { by: column.key, desc: sort?.by === column.key && !sort.desc }
+    sort = { by: column.key, desc: sort?.by === column.key ? !sort.desc : !!column.desc }
     skip = 0
     onsort?.(sort)
   }
@@ -105,6 +115,8 @@ reader choose columns (`choose`), select rows (`selectable`) and open them
   <Checkbox label={language.t.selectAll} children={text ? words : undefined} bind:checked={() => all, () => { selected = all ? [] : rows.map(key) }} indeterminate={chosen.size > 0 && !all} />
 {/snippet}
 
+{#snippet show(column: Column<T>, row: T)}{#if column.cell}{@render column.cell(row)}{:else}{column.text?.(row) ?? write(read(column, row))}{/if}{/snippet}
+
 <div class="ui-stack">
   <div class={['ui-table-tools', !choose && !tools && 'ui-phone']}>
     <div class="ui-row">
@@ -114,7 +126,7 @@ reader choose columns (`choose`), select rows (`selectable`) and open them
     <div class="ui-row">
       <span class="ui-phone">
         <Menu small button={sortButton}>
-          {#each shown.filter((column) => !column.unsortable) as column (column.key)}
+          {#each shown.filter((column) => !column.unsortable && !column.bare) as column (column.key)}
             <MenuItem icon={sort?.by === column.key ? (sort.desc ? 'arrow-down' : 'arrow-up') : undefined} onclick={() => sortBy(column)}>{column.label}</MenuItem>
           {/each}
         </Menu>
@@ -124,6 +136,7 @@ reader choose columns (`choose`), select rows (`selectable`) and open them
           {#each columns.filter((column) => !column.always) as column (column.key)}
             <MenuItem checked={!hidden.includes(column.key)} onclick={() => { hidden = toggle(hidden, column.key) }}>{column.label}</MenuItem>
           {/each}
+          {#if hiddenFirst}<hr /><MenuItem onclick={() => { hidden = hiddenFirst }}>{language.t.reset}</MenuItem>{/if}
         </Menu>
       {/if}
     </div>
@@ -134,7 +147,7 @@ reader choose columns (`choose`), select rows (`selectable`) and open them
         {#if selectable}<th class="ui-tight">{@render everything(false)}</th>{/if}
         {#each shown as column (column.key)}
           <th scope="col" class={{ 'ui-end': column.end }} aria-sort={sort?.by === column.key ? (sort.desc ? 'descending' : 'ascending') : undefined}>
-            {#if column.unsortable}{column.label}{:else}
+            {#if column.bare}<span class="ui-hidden">{column.label}</span>{:else if column.unsortable}{column.label}{:else}
               <button type="button" class="ui-table-sort" onclick={() => sortBy(column)}>{column.label}<Icon name={sort?.by === column.key && sort.desc ? 'arrow-down' : 'arrow-up'} /></button>
             {/if}
           </th>
@@ -145,10 +158,11 @@ reader choose columns (`choose`), select rows (`selectable`) and open them
     <tbody>
       {#each page as row, i (key(row))}
         {const k = $derived(key(row))}
+        {const address = $derived(href?.(row))}
         <tr aria-selected={selectable ? chosen.has(k) : undefined}>
           {#if selectable}<td class="ui-tight"><Checkbox label={language.t.select(called(row))} bind:checked={() => chosen.has(k), () => { selected = toggle([...chosen], k) }} /></td>{/if}
           {#each shown as column, j (column.key)}
-            <td data-label={column.label} class={{ 'ui-end': column.end, 'ui-table-name': j === 0 }}>{#if column.cell}{@render column.cell(row)}{:else}{write(read(column, row))}{/if}</td>
+            <td data-label={column.bare ? undefined : column.label} class={{ 'ui-end': column.end, 'ui-table-name': j === 0 }}>{#if j === 0 && address !== undefined}<a class="ui-table-link" href={address}>{@render show(column, row)}</a>{:else}{@render show(column, row)}{/if}</td>
           {/each}
           {#if more}
             <td class="ui-tight"><Button small square variant="ghost" aria-label={language.t.details(called(row))} aria-expanded={opened.includes(k)} aria-controls={opened.includes(k) ? `${id}-${i}` : undefined} onclick={() => { opened = toggle(opened, k) }}><Icon name={opened.includes(k) ? 'up' : 'down'} /></Button></td>

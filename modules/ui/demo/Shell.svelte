@@ -16,7 +16,7 @@
     event.preventDefault()
     path = link.pathname
   })
-  const pages = [{ href: '/books', label: 'Books', count: 41 }, { href: '/authors', label: 'Authors' }, { href: '/lists', label: 'Lists', count: 2, tone: 'bad' as const }]
+  const pages = [{ href: '/books', label: 'Books', count: 41 }, { href: '/authors', label: 'Authors' }, { href: '/lists', label: 'Lists', count: 2, tone: 'bad' as const, about: '2 lists with problems' }]
 </script>
 
 <AppShell {nav} home="/books" {path} groups={[{ items: pages.map((page) => ({ ...page, icon: 'menu' as const })) }]}>

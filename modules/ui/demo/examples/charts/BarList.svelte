@@ -8,4 +8,4 @@
   { name: 'Octavia E. Butler', value: 15 },
   { name: 'Tove Jansson', value: 13 },
   { name: 'Nobody', value: 0 },
-]} />
+]} format={(value, { name }) => (value ? `${value} books` : `none by ${name.toLowerCase()}`)} />

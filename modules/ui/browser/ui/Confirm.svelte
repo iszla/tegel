@@ -1,4 +1,4 @@
-<!-- @component Shows the questions of `confirm()`. Once, beside the pages. -->
+<!-- @component Shows the questions of `confirm()` and `choose()`. Once, beside the pages. -->
 <script lang="ts">
   import Button from './Button.svelte'
   import { questions } from './confirm.svelte'
@@ -6,15 +6,16 @@
   import { language } from './words.svelte'
 
   const asked = $derived(questions.asked)
+  // Enter does nothing that can't be undone.
+  const careful = $derived(asked?.answers.some((answer) => answer.variant === 'danger'))
 </script>
 
 {#if asked}
-  <Dialog open title={asked.title} size="sm" onclose={() => questions.answer(false)}>
+  <Dialog open title={asked.title} size="sm" onclose={() => questions.answer(undefined)}>
     {#if asked.text}<p>{asked.text}</p>{/if}
     {#snippet foot()}
-      <!-- Enter does nothing that can't be undone. -->
-      <Button autofocus={asked.danger} onclick={() => questions.answer(false)}>{language.t.cancel}</Button>
-      <Button autofocus={!asked.danger} variant={asked.danger ? 'danger' : 'primary'} onclick={() => questions.answer(true)}>{asked.action ?? language.t.ok}</Button>
+      <Button autofocus={careful} onclick={() => questions.answer(undefined)}>{language.t.cancel}</Button>
+      {#each asked.answers as { value, label, variant }, i (i)}<Button autofocus={!careful && i === 0} {variant} onclick={() => questions.answer(value)}>{label}</Button>{/each}
     {/snippet}
   </Dialog>
 {/if}

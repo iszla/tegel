@@ -67,7 +67,7 @@ Beside the pages, once:
 | File | What it has |
 |---|---|
 | `load.svelte.ts` | `Load` fetches for a page, `Action` runs what a click asks for, `Clock` is for "2 min ago" |
-| `toast.svelte.ts`, `confirm.svelte.ts` | `toast.ok('Saved')`, `await confirm({ title: 'Delete it?', danger: true })` |
+| `toast.svelte.ts`, `confirm.svelte.ts` | `toast.ok('Saved')`, `await confirm({ title: 'Delete it?', danger: true })`, and `await choose({ title: 'Delete the files too?', answers: [{ value: 'keep', label: 'Keep them' }, …] })` for more than yes and no |
 | `signin.ts` | `signIn` for `SignIn`, with the accounts of `auth/local` |
 | `page.svelte.ts` | `pageTitle`, `theme` |
 | `shortcuts.ts` | Keys for the whole page |

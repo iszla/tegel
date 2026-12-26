@@ -7,16 +7,18 @@
   import { Action } from './load.svelte'
   import { language } from './words.svelte'
 
-  let { open = $bindable(false), title, size, action, danger = false, mayclose, onsave, onclose, children }: {
+  let { open = $bindable(false), title, size, action, danger = false, mayclose, onsave, onclose, extra, children }: {
     open?: boolean
     title: string
-    size?: 'sm' | 'md' | 'lg'
+    size?: 'sm' | 'md' | 'lg' | 'xl'
     /** What the button does; "Save" by default. */
     action?: string
     danger?: boolean
     mayclose?: () => boolean | Promise<boolean>
     onsave: (form: FormData) => unknown
     onclose?: () => void
+    /** More buttons, on the other side: Delete, Test. */
+    extra?: Snippet
     children: Snippet
   } = $props()
 
@@ -37,6 +39,7 @@
   {@render children()}
   <Failure text={saving.error} />
   {#snippet foot(close)}
+    {#if extra}<div class="ui-row ui-dialog-extra">{@render extra()}</div>{/if}
     <Button onclick={async () => { if (!saving.busy && (!mayclose || await mayclose())) close() }}>{language.t.cancel}</Button>
     <Button type="submit" variant={danger ? 'danger' : 'primary'} busy={saving.busy}>{action ?? language.t.save}</Button>
   {/snippet}

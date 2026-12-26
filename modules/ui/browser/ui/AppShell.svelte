@@ -2,7 +2,7 @@
 @component
 The frame around every page: the service's name, its pages at the side or, with
 `nav="top"`, across the top. The bar at the top has room for a `search` and for
-`tools`, such as the user's menu. On a phone the pages are behind a button. `path` is the current address.
+`tools`, such as the user's menu. On a phone the pages are behind a button, which shows the counts of what went wrong. `path` is the current address.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte'
@@ -27,6 +27,7 @@ The frame around every page: the service's name, its pages at the side or, with
 
   let drawer = $state(false)
   let main: HTMLElement
+  const wrong = $derived(groups.flatMap(({ items }) => items).filter(({ count, tone }) => count && tone === 'bad'))
 
   // The menu belongs to the page it was opened on.
   $effect(() => { void path; drawer = false })
@@ -38,7 +39,7 @@ The frame around every page: the service's name, its pages at the side or, with
 <div class={['ui-shell', nav === 'side' && 'ui-shell-with-side']}>
   {#if nav === 'side'}<div class="ui-shell-side"><Nav {groups} {path} head={name} /></div>{/if}
   <header class="ui-shell-bar">
-    <span class="ui-shell-menu"><Button variant="ghost" square aria-label={language.t.menu} aria-haspopup="dialog" aria-expanded={drawer} onclick={() => { drawer = true }}><Icon name="menu" /></Button></span>
+    <span class="ui-shell-menu"><Button variant="ghost" square aria-label={[language.t.menu, ...wrong.map(({ label, count, about }) => about ?? `${label} ${count}`)].join(', ')} aria-haspopup="dialog" aria-expanded={drawer} onclick={() => { drawer = true }}><Icon name="menu" />{#if wrong.length}<span class="ui-count ui-tone-bad">{language.number(wrong.reduce((sum, { count = 0 }) => sum + count, 0))}</span>{/if}</Button></span>
     {@render name()}
     {#if nav === 'top'}<Nav {groups} {path} across />{/if}
     {#if search}<div class="ui-shell-search">{@render search()}</div>{/if}

@@ -14,7 +14,8 @@ unless `mayclose` says no.
   let { open = $bindable(false), title, size = 'md', mayclose, onclose, foot, form, children }: {
     open?: boolean
     title: string
-    size?: 'sm' | 'md' | 'lg'
+    /** "xl" is for a table with many columns. */
+    size?: 'sm' | 'md' | 'lg' | 'xl'
     /** Asked before it closes, such as about unsaved changes. */
     mayclose?: () => boolean | Promise<boolean>
     onclose?: () => void

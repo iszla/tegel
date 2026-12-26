@@ -2,6 +2,7 @@
 @component
 The look of a table, whose rows are written by hand: <thead>, <tbody> and so on.
 It scrolls sideways when it is too wide. `ui-end` on a cell is for numbers.
+With `ui-table-link` on a link or a button in it, all of a row is that link or button.
 `DataTable` sorts, chooses columns and more.
 -->
 <script lang="ts">

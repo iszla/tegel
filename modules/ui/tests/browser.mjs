@@ -232,11 +232,22 @@ await Promise.all([
     const table = page.getByRole('table', { name: 'Books' })
     await page.getByRole('button', { name: 'Sort by' }).click()
     await page.getByRole('menuitem', { name: 'Pages' }).click()
-    assert.match(await table.locator('tbody tr').first().innerText(), /Dune/)
-    const [opens, box] = [await table.getByRole('button', { name: 'Details of Dune' }).boundingBox(), await table.boundingBox()]
+    assert.match(await table.locator('tbody tr').first().innerText(), /Middlemarch/)
+    const [opens, box] = [await table.getByRole('button', { name: 'Details of Middlemarch' }).boundingBox(), await table.boundingBox()]
     assert.ok(opens.x + opens.width <= box.x + box.width, 'the button that opens a row is not cut off')
-    await table.getByRole('checkbox', { name: 'Select Dune' }).check()
+    await table.getByRole('checkbox', { name: 'Select Middlemarch' }).check()
     await inside(page, page.getByRole('group', { name: 'Actions for the selected' }))
+  }),
+  test('all of a row is its link, except what else can be pressed in it', async () => {
+    for (const width of [1280, 360]) {
+      const page = await open('/tables', { width, height: 800 })
+      const row = page.getByRole('table', { name: 'Lists' }).locator('tbody tr').first()
+      await row.getByRole('button', { name: 'Rename' }).click()
+      assert.match(page.url(), /tables$/)
+      const box = await row.boundingBox()
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height - 4)
+      await page.getByRole('heading', { name: 'Content', level: 1 }).waitFor()
+    }
   }),
   test('a toast with something to press', async () => {
    for (const theme of themes) {
@@ -328,6 +339,11 @@ await Promise.all([
     }
     await page.getByRole('button', { name: 'Show as table' }).first().click()
     await check(page, 'chart as table')
+  }),
+  test('a button in a message stays on one line', async () => {
+    const page = await open('/messages', { width: 360 })
+    const box = await page.locator('.ui-notice').getByRole('button', { name: 'Copy' }).boundingBox()
+    assert.ok(box.width > box.height * 1.5, `${box.width} by ${box.height}`)
   }),
   test('the reader’s choice of theme, and Swedish', async () => {
     const page = await open('/overlays', { mode: 'dark' })
