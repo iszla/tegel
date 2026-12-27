@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.13.0 — 2026-12-27
 
 - **The kits' screens are Svelte 5** on the components of `modules/ui`, in place of React: workspace, customers, crm, tracker and blog. They look and work alike, follow `theme.css`, and have a dark theme. Posts of the blog have addresses of their own, publishing or previewing one saves it first, and leaving unsaved changes asks. Services that already have a kit own their copy and keep it as it is.
 - **`tegel new`** makes the frontend with Svelte 5 and the components of `modules/ui`: a frame with a menu, a first page, the list of pages, `theme.css` and a test (`task web:test`). Kits' screens are wired into `web/src/main.ts`. `i18n` no longer sets up Lingui in a service without the workspace kit, which brings it.
