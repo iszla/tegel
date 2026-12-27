@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **The kits' screens are Svelte 5** on the components of `modules/ui`, in place of React: workspace, customers, crm, tracker and blog. They look and work alike, follow `theme.css`, and have a dark theme. Posts of the blog have addresses of their own, publishing or previewing one saves it first, and leaving unsaved changes asks. Services that already have a kit own their copy and keep it as it is.
+- **`tegel new`** makes the frontend with Svelte 5 and the components of `modules/ui`: a frame with a menu, a first page, the list of pages, `theme.css` and a test (`task web:test`). Kits' screens are wired into `web/src/main.ts`. `i18n` no longer sets up Lingui in a service without the workspace kit, which brings it.
+- **breaking** `tegel add kit` refuses a kit with screens in a service whose frontend isn't Svelte, and says why.
+- `modules/ui`: `Board` (columns with cards to drag, rows across them), `Panel` (more about something, beside the page), `Timeline`, `Inbox` (the bell), `List`, `SubNav`, `Aside`, `Facts` and `Details`, and the class `ui-prose` for written text. Buttons show when they are on (`aria-pressed`), a page in the menu can be current only at its own address (`exact`), and keyboard shortcuts work beside an open `Panel` and after a press on a checkbox.
+- **`modules/ui`: a router** on the browser's Navigation API. `Router` has the service's pages, `Pages` shows the one at the address, and links are plain `<a href>`. A tab can be part of the address (`/books/:id/:tab?`) without starting the page anew. Back returns to where the page was scrolled to, and a page with unsaved changes can ask before it is left. An address without a page says so. `fake-navigation.ts` stands in for the browser in tests.
 - `modules/messaging`: stopping the app waits until the message router has finished. Before, the router could still be at work, and log, for a moment after the app had stopped.
 
 ## v0.12.0 — 2026-12-26

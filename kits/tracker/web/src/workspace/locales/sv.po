@@ -7,819 +7,720 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: sv\n"
 
-#. placeholder {0}: name(me.company)
-#: src/workspace/Shell.tsx:182
-msgid "{0}, switch company"
-msgstr "{0}, byt företag"
+#: src/workspace/Shell.svelte:84
+msgid "{company}, switch company"
+msgstr "{company}, byt företag"
 
-#: src/workspace/Automations.tsx:330
+#: src/workspace/automations.ts:111
 msgid "{n, plural, one {# day} other {# days}}"
 msgstr "{n, plural, one {# dag} other {# dagar}}"
 
-#: src/workspace/Automations.tsx:331
+#: src/workspace/automations.ts:112
 msgid "{start}, wait {wait} and then {then}."
 msgstr "{start}: vänta {wait}. Därefter: {then}."
 
-#: src/workspace/Automations.tsx:331
+#: src/workspace/automations.ts:112
 msgid "{start}, wait {wait}, check again and then {then}."
 msgstr "{start}: vänta {wait} och kontrollera villkoren igen. Därefter: {then}."
 
-#: src/workspace/Automations.tsx:328
+#: src/workspace/automations.ts:109
 msgid "{start}: {then}."
 msgstr "{start}: {then}."
 
-#: src/workspace/Assistants.tsx:131
+#: src/workspace/Assistants.svelte:81
 msgid "30 days"
 msgstr "30 dagar"
 
-#: src/workspace/Assistants.tsx:132
+#: src/workspace/Assistants.svelte:81
 msgid "90 days"
 msgstr "90 dagar"
 
-#: src/workspace/Assistants.tsx:133
+#: src/workspace/Assistants.svelte:81
 msgid "A year"
 msgstr "Ett år"
 
-#: src/workspace/Settings.tsx:172
+#: src/workspace/Members.svelte:23
 msgid "Accountant"
 msgstr "Ekonom"
 
-#: src/workspace/Settings.tsx:276
+#: src/workspace/Members.svelte:74
 msgid "Add"
 msgstr "Lägg till"
 
-#: src/workspace/Automations.tsx:473
+#: src/workspace/AutomationEditor.svelte:110
 msgid "Add a condition"
 msgstr "Lägg till villkor"
 
-#: src/workspace/Settings.tsx:227
-#: src/workspace/Settings.tsx:275
+#: src/workspace/Members.svelte:71
+#: src/workspace/Members.svelte:74
 msgid "Add a member"
 msgstr "Lägg till användare"
 
-#: src/workspace/Assistants.tsx:163
+#: src/workspace/Assistants.svelte:90
 msgid "Address"
 msgstr "Adress"
 
-#: src/workspace/Assistants.tsx:27
-#: src/workspace/Settings.tsx:24
+#: src/workspace/Assistants.svelte:57
+#: src/workspace/Assistants.svelte:59
+#: src/workspace/Settings.svelte:17
 msgid "AI assistants"
 msgstr "AI-assistenter"
 
-#: src/workspace/Automations.tsx:173
+#: src/workspace/Automations.svelte:57
 msgid "All automations"
 msgstr "Alla automatiseringar"
 
-#: src/workspace/Automations.tsx:478
+#: src/workspace/AutomationEditor.svelte:99
 msgid "All of them must match."
 msgstr "Alla villkor måste vara uppfyllda."
 
-#: src/workspace/Automations.tsx:464
+#: src/workspace/AutomationEditor.svelte:99
 msgid "Always"
 msgstr "Alltid"
 
-#: src/workspace/Inbox.tsx:50
+#: src/workspace/kinds.ts:10
 msgid "An automation doesn't work"
 msgstr "En automatisering fungerar inte"
 
-#: src/workspace/Settings.tsx:110
-#: src/workspace/Settings.tsx:113
-msgid "Appearance"
-msgstr "Utseende"
-
-#: src/workspace/Workspace.tsx:52
+#: src/workspace/Workspace.svelte:57
 msgid "Ask one of its owners to add you."
 msgstr "Be någon av ägarna att lägga till dig."
 
-#: src/workspace/Automations.tsx:172
-#: src/workspace/Inbox.tsx:50
+#: src/workspace/Automations.svelte:57
+#: src/workspace/kinds.ts:11
 msgid "Automation"
 msgstr "Automatisering"
 
-#: src/workspace/Automations.tsx:37
-#: src/workspace/Automations.tsx:38
-#: src/workspace/Automations.tsx:401
-#: src/workspace/Settings.tsx:25
+#: src/workspace/AutomationEditor.svelte:89
+#: src/workspace/Automations.svelte:51
+#: src/workspace/Automations.svelte:53
+#: src/workspace/Automations.svelte:53
+#: src/workspace/Automations.svelte:68
+#: src/workspace/Settings.svelte:18
 msgid "Automations"
 msgstr "Automatiseringar"
 
-#: src/workspace/Automations.tsx:515
-#: src/workspace/ui.tsx:156
+#: src/workspace/AutomationEditor.svelte:153
 msgid "Cancel"
 msgstr "Avbryt"
 
-#: src/workspace/Settings.tsx:282
+#: src/workspace/Members.svelte:47
 msgid "Choose a person from the list."
 msgstr "Välj en person i listan."
 
-#: src/workspace/Assistants.tsx:161
+#: src/workspace/Assistants.svelte:89
 msgid "Choose a remote MCP server (HTTP) in its settings, with this address and the key as a bearer token."
 msgstr "Välj en extern MCP-server (HTTP) i assistentens inställningar. Ange adressen här och nyckeln som bearer token."
 
-#: src/workspace/Automations.tsx:644
+#: src/workspace/AutomationValue.svelte:26
 msgid "Choose…"
 msgstr "Välj…"
 
-#: src/workspace/ui.tsx:116
-msgid "Close"
-msgstr "Stäng"
-
-#: src/workspace/Shell.tsx:34
-msgid "Close menu"
-msgstr "Stäng menyn"
-
-#: src/workspace/Automations.tsx:613
+#: src/workspace/AutomationEditor.svelte:104
 msgid "Comparison"
 msgstr "Villkor"
 
-#: src/workspace/Assistants.tsx:151
+#: src/workspace/Assistants.svelte:85
 msgid "Connect {name}"
 msgstr "Anslut {name}"
 
-#: src/workspace/Assistants.tsx:60
-#: src/workspace/Assistants.tsx:97
+#: src/workspace/Assistants.svelte:68
+#: src/workspace/Assistants.svelte:71
 msgid "Connect an assistant"
 msgstr "Anslut en assistent"
 
-#: src/workspace/Automations.tsx:344
+#: src/workspace/automations.ts:63
 msgid "contains"
 msgstr "innehåller"
 
-#: src/workspace/SignIn.tsx:33
+#: src/workspace/Workspace.svelte:50
 msgid "Continue to sign in"
 msgstr "Gå vidare till inloggningen"
 
-#: src/workspace/Assistants.tsx:189
-msgid "Copy {label}"
-msgstr "Kopiera {label}"
-
-#: src/workspace/Settings.tsx:118
-msgid "Dark"
-msgstr "Mörkt"
-
-#: src/workspace/Automations.tsx:583
+#: src/workspace/AutomationEditor.svelte:118
 msgid "days"
 msgstr "dagar"
 
-#: src/workspace/Automations.tsx:503
+#: src/workspace/AutomationEditor.svelte:146
 msgid "Do one more thing"
 msgstr "Lägg till åtgärd"
 
-#: src/workspace/Assistants.tsx:168
-#: src/workspace/Automations.tsx:235
+#: src/workspace/Assistants.svelte:94
+#: src/workspace/automations.ts:31
 msgid "Done"
 msgstr "Klar"
 
-#: src/workspace/Automations.tsx:165
+#: src/workspace/Automations.svelte:56
 msgid "Everything"
 msgstr "Alla"
 
-#: src/workspace/Automations.tsx:235
+#: src/workspace/automations.ts:31
 msgid "Failed"
 msgstr "Misslyckades"
 
-#: src/workspace/Automations.tsx:143
+#: src/workspace/Automations.svelte:44
 msgid "Failed last time"
 msgstr "Den senaste körningen misslyckades"
 
-#: src/workspace/Automations.tsx:143
+#: src/workspace/Automations.svelte:44
 msgid "Failed last time: {failed}"
 msgstr "Den senaste körningen misslyckades: {failed}"
 
-#: src/workspace/Automations.tsx:605
+#: src/workspace/AutomationEditor.svelte:103
 msgid "Field"
 msgstr "Fält"
 
-#: src/workspace/Automations.tsx:575
+#: src/workspace/AutomationEditor.svelte:115
 msgid "For a while"
 msgstr "Ja, vänta"
 
-#: src/workspace/Assistants.tsx:158
+#: src/workspace/Assistants.svelte:89
 msgid "For another assistant"
 msgstr "För andra assistenter"
 
-#: src/workspace/Assistants.tsx:156
+#: src/workspace/Assistants.svelte:88
 msgid "For Claude Code, run this in a terminal"
 msgstr "För Claude Code: kör det här i terminalen"
 
-#: src/workspace/Settings.tsx:143
+#: src/workspace/General.svelte:55
 msgid "For people who haven't chosen their own, and for new customers."
 msgstr "För den som inte har valt något eget språk, och för nya kunder."
 
-#: src/workspace/Settings.tsx:140
+#: src/workspace/General.svelte:52
 msgid "For the company"
 msgstr "För företaget"
 
-#: src/workspace/Settings.tsx:95
+#: src/workspace/General.svelte:42
 msgid "For you"
 msgstr "För dig"
 
-#: src/workspace/people.tsx:11
-#: src/workspace/Settings.tsx:201
+#: src/workspace/Members.svelte:57
+#: src/workspace/people.svelte.ts:16
 msgid "Former user"
 msgstr "Tidigare användare"
 
-#: src/workspace/Settings.tsx:20
+#: src/workspace/Settings.svelte:13
 msgid "General"
 msgstr "Allmänt"
 
-#: src/workspace/Workspace.tsx:116
+#: src/workspace/Shell.svelte:80
 msgid "Go to the first page"
 msgstr "Till startsidan"
 
-#: src/workspace/Home.tsx:15
+#: src/workspace/Home.svelte:15
 msgid "Good afternoon, {name}"
 msgstr "God eftermiddag, {name}"
 
-#: src/workspace/Home.tsx:15
+#: src/workspace/Home.svelte:15
 msgid "Good evening, {name}"
 msgstr "God kväll, {name}"
 
-#: src/workspace/Home.tsx:15
+#: src/workspace/Home.svelte:15
 msgid "Good morning, {name}"
 msgstr "God morgon, {name}"
 
-#: src/workspace/Home.tsx:18
+#: src/workspace/Home.svelte:15
 msgid "Hello"
 msgstr "Hej"
 
-#: src/workspace/Home.tsx:15
+#: src/workspace/Home.svelte:15
 msgid "Hello, {name}"
 msgstr "Hej, {name}"
 
-#: src/workspace/Shell.tsx:24
-#: src/workspace/Shell.tsx:39
-#: src/workspace/Shell.tsx:118
+#: src/workspace/Home.svelte:10
+#: src/workspace/Shell.svelte:40
 msgid "Home"
 msgstr "Hem"
 
-#: src/workspace/Automations.tsx:582
+#: src/workspace/AutomationEditor.svelte:118
 msgid "hours"
 msgstr "timmar"
 
-#: src/workspace/Automations.tsx:579
+#: src/workspace/AutomationEditor.svelte:117
 msgid "How long"
 msgstr "Hur länge"
 
-#: src/workspace/Automations.tsx:459
+#: src/workspace/AutomationEditor.svelte:99
 msgid "If"
 msgstr "Om"
 
-#: src/workspace/Automations.tsx:741
+#: src/workspace/AutomationText.svelte:31
+#: src/workspace/AutomationText.svelte:32
 msgid "Insert"
 msgstr "Infoga"
 
-#: src/workspace/Automations.tsx:340
+#: src/workspace/automations.ts:59
 msgid "is"
 msgstr "är"
 
-#: src/workspace/Automations.tsx:342
+#: src/workspace/automations.ts:61
 msgid "is after"
 msgstr "är efter"
 
-#: src/workspace/Automations.tsx:343
+#: src/workspace/automations.ts:62
 msgid "is before"
 msgstr "är före"
 
-#: src/workspace/Automations.tsx:345
+#: src/workspace/automations.ts:64
 msgid "is empty"
 msgstr "är tomt"
 
-#: src/workspace/Automations.tsx:346
+#: src/workspace/automations.ts:65
 msgid "is filled in"
 msgstr "är ifyllt"
 
-#: src/workspace/Automations.tsx:341
+#: src/workspace/automations.ts:60
 msgid "is not"
 msgstr "är inte"
 
-#: src/workspace/Automations.tsx:342
+#: src/workspace/automations.ts:61
 msgid "is over"
 msgstr "är över"
 
-#: src/workspace/Automations.tsx:343
+#: src/workspace/automations.ts:62
 msgid "is under"
 msgstr "är under"
 
-#: src/workspace/Assistants.tsx:125
+#: src/workspace/Assistants.svelte:78
 msgid "It answers questions about what is here."
 msgstr "Den svarar på frågor om det som finns här."
 
-#: src/workspace/Assistants.tsx:125
+#: src/workspace/Assistants.svelte:78
 msgid "It can also add and change things, as far as you may yourself."
 msgstr "Den kan också lägga till och ändra sådant som du själv har rätt att ändra."
 
-#: src/workspace/Automations.tsx:525
+#: src/workspace/AutomationEditor.svelte:156
 msgid "It can do what you are allowed to do, and runs in your name until somebody else saves it."
 msgstr "Automatiseringen körs i ditt namn och med din behörighet tills någon annan sparar den."
 
-#: src/workspace/Automations.tsx:273
+#: src/workspace/automations.ts:42
 msgid "It happened again, so the wait started over"
 msgstr "Samma sak hände igen, så väntetiden började om"
 
-#: src/workspace/Assistants.tsx:111
-#: src/workspace/Assistants.tsx:115
+#: src/workspace/Assistants.svelte:74
 msgid "It may"
 msgstr "Behörighet"
 
-#: src/workspace/Automations.tsx:282
+#: src/workspace/automations.ts:51
 msgid "It ran too many times in an hour, and was turned off"
 msgstr "Den kördes för många gånger på en timme och stängdes av"
 
-#: src/workspace/Assistants.tsx:84
+#: src/workspace/Assistants.svelte:33
 msgid "Its key stops working at once. What it has written stays."
 msgstr "Nyckeln slutar fungera direkt. Det som assistenten har skrivit finns kvar."
 
-#: src/workspace/Assistants.tsx:164
+#: src/workspace/Assistants.svelte:91
 msgid "Key"
 msgstr "Nyckel"
 
-#: src/workspace/Settings.tsx:99
-#: src/workspace/Settings.tsx:102
-#: src/workspace/Settings.tsx:143
+#: src/workspace/General.svelte:44
+#: src/workspace/General.svelte:55
 msgid "Language"
 msgstr "Språk"
 
-#: src/workspace/Automations.tsx:211
+#: src/workspace/Runs.svelte:49
 msgid "Latest"
 msgstr "Senaste"
 
-#: src/workspace/Assistants.tsx:30
+#: src/workspace/Assistants.svelte:57
 msgid "Let an assistant such as Claude find things here and write for you. It sees what you see, and what it changes is written down as yours. The last step, such as sending something to a customer, stays with you."
 msgstr "Låt en AI-assistent, till exempel Claude, söka och skriva åt dig. Den ser samma saker som du, och det den ändrar sparas i ditt namn. Sista steget, som att skicka något till en kund, tar du själv."
 
-#: src/workspace/Automations.tsx:97
+#: src/workspace/Automations.svelte:64
 msgid "Let reminders, email and other routine things happen by themselves."
 msgstr "Slipp rutinjobbet: låt påminnelser, mejl och annat skötas automatiskt."
 
-#: src/workspace/Settings.tsx:117
-msgid "Light"
-msgstr "Ljust"
-
-#: src/workspace/Automations.tsx:39
+#: src/workspace/Automations.svelte:53
+#: src/workspace/Runs.svelte:36
 msgid "Log"
 msgstr "Logg"
 
-#: src/workspace/Assistants.tsx:119
+#: src/workspace/Assistants.svelte:77
 msgid "Look and change"
 msgstr "Läsa och ändra"
 
-#: src/workspace/Assistants.tsx:19
+#: src/workspace/Assistants.svelte:28
 msgid "Looks and changes"
 msgstr "Läser och ändrar"
 
-#: src/workspace/Assistants.tsx:98
+#: src/workspace/Assistants.svelte:71
 msgid "Make a key"
 msgstr "Skapa nyckel"
 
-#: src/workspace/Inbox.tsx:116
-msgid "Mark all as read"
-msgstr "Markera alla som lästa"
-
-#: src/workspace/Settings.tsx:21
+#: src/workspace/Members.svelte:55
+#: src/workspace/Settings.svelte:14
 msgid "Members"
 msgstr "Användare"
 
-#: src/workspace/Shell.tsx:31
-msgid "Menu"
-msgstr "Meny"
-
-#: src/workspace/Automations.tsx:581
+#: src/workspace/AutomationEditor.svelte:118
 msgid "minutes"
 msgstr "minuter"
 
-#: src/workspace/Assistants.tsx:106
-#: src/workspace/Automations.tsx:436
-#: src/workspace/Automations.tsx:436
-#: src/workspace/Settings.tsx:142
-#: src/workspace/Settings.tsx:287
+#: src/workspace/Assistants.svelte:72
+#: src/workspace/AutomationEditor.svelte:91
+#: src/workspace/General.svelte:54
+#: src/workspace/Members.svelte:75
 msgid "Name"
 msgstr "Namn"
 
-#: src/workspace/Automations.tsx:129
+#: src/workspace/Automations.svelte:73
 msgid "Never run"
 msgstr "Har aldrig körts"
 
-#: src/workspace/Assistants.tsx:20
+#: src/workspace/Assistants.svelte:29
 msgid "never used"
 msgstr "har aldrig använts"
 
-#: src/workspace/Shell.tsx:93
-#: src/workspace/Shell.tsx:98
+#: src/workspace/Shell.svelte:77
+#: src/workspace/Shell.svelte:98
 msgid "New"
 msgstr "Skapa"
 
-#: src/workspace/Automations.tsx:42
-#: src/workspace/Automations.tsx:61
-#: src/workspace/Automations.tsx:401
+#: src/workspace/AutomationEditor.svelte:53
+#: src/workspace/AutomationEditor.svelte:89
+#: src/workspace/Automations.svelte:52
+#: src/workspace/Automations.svelte:82
+#: src/workspace/Automations.svelte:83
 msgid "New automation"
 msgstr "Ny automatisering"
 
-#: src/workspace/Automations.tsx:96
+#: src/workspace/Automations.svelte:63
 msgid "No automations yet"
 msgstr "Inga automatiseringar än"
 
-#: src/workspace/Automations.tsx:247
-#: src/workspace/Automations.tsx:645
-#: src/workspace/Automations.tsx:689
-#: src/workspace/Inbox.tsx:133
+#: src/workspace/AutomationEditor.svelte:130
+#: src/workspace/AutomationValue.svelte:25
+#: src/workspace/Notices.svelte:31
+#: src/workspace/Runs.svelte:38
 msgid "No longer there"
 msgstr "Finns inte längre"
 
-#: src/workspace/Settings.tsx:205
-#: src/workspace/Settings.tsx:217
+#: src/workspace/Members.svelte:62
+#: src/workspace/Members.svelte:64
 msgid "No role"
 msgstr "Ingen roll"
 
-#: src/workspace/Automations.tsx:574
+#: src/workspace/AutomationEditor.svelte:115
 msgid "No, at once"
 msgstr "Nej, kör direkt"
 
-#: src/workspace/Settings.tsx:312
-msgid "Nobody found"
-msgstr "Ingen träff"
-
-#: src/workspace/Search.tsx:126
-msgid "Nothing found"
-msgstr "Inga träffar"
-
-#: src/workspace/Automations.tsx:202
+#: src/workspace/Runs.svelte:54
 msgid "Nothing here"
 msgstr "Inget att visa"
 
-#: src/workspace/Home.tsx:20
+#: src/workspace/Home.svelte:27
 msgid "Nothing to show yet"
 msgstr "Inget att visa än"
 
-#: src/workspace/Inbox.tsx:124
-msgctxt "notifications"
-msgid "Nothing yet."
-msgstr "Inga notiser än."
-
-#: src/workspace/Inbox.tsx:40
-#: src/workspace/Inbox.tsx:65
-#: src/workspace/Inbox.tsx:108
-#: src/workspace/Inbox.tsx:111
-#: src/workspace/Settings.tsx:22
+#: src/workspace/NoticeSettings.svelte:21
+#: src/workspace/Settings.svelte:15
 msgid "Notifications"
 msgstr "Notiser"
 
-#: src/workspace/Inbox.tsx:40
-msgid "Notifications, {unread} unread"
-msgstr "Notiser, {unread} olästa"
-
-#: src/workspace/Automations.tsx:109
+#: src/workspace/Automations.svelte:39
 msgid "Off. What was waiting is cancelled."
 msgstr "Avstängd. Det som låg på väntan är avbrutet."
 
-#: src/workspace/Automations.tsx:109
+#: src/workspace/Automations.svelte:39
 msgid "On"
 msgstr "Påslagen"
 
-#: src/workspace/Assistants.tsx:118
+#: src/workspace/Assistants.svelte:77
 msgid "Only look"
 msgstr "Bara läsa"
 
-#: src/workspace/Assistants.tsx:19
+#: src/workspace/Assistants.svelte:28
 msgid "Only looks"
 msgstr "Läser bara"
 
-#: src/workspace/Shell.tsx:68
-msgid "Open menu"
-msgstr "Öppna menyn"
-
-#: src/workspace/Settings.tsx:170
+#: src/workspace/Members.svelte:21
 msgid "Owner"
 msgstr "Ägare"
 
-#: src/workspace/Search.tsx:59
-#: src/workspace/Shell.tsx:116
+#: src/workspace/Search.svelte:20
 msgid "Pages"
 msgstr "Sidor"
 
-#: src/workspace/SignIn.tsx:39
-msgid "Password"
-msgstr "Lösenord"
-
-#: src/workspace/Automations.tsx:143
+#: src/workspace/Automations.svelte:42
 msgid "Paused: it ran too many times in an hour. Turn it on again when you have checked it."
 msgstr "Pausad: den kördes för många gånger på en timme. Kontrollera den och slå sedan på den igen."
 
-#: src/workspace/Settings.tsx:303
-msgctxt "in the company"
-msgid "People"
-msgstr "Användare"
+#: src/workspace/Automations.svelte:73
+msgid "Ran {when}"
+msgstr "Kördes {when}"
 
-#. placeholder {0}: when(r.latest.created)
-#: src/workspace/Automations.tsx:129
-msgid "Ran {0}"
-msgstr "Kördes {0}"
-
-#: src/workspace/Assistants.tsx:76
-#: src/workspace/Automations.tsx:520
-#: src/workspace/Automations.tsx:533
-#: src/workspace/Automations.tsx:697
-#: src/workspace/Settings.tsx:235
+#: src/workspace/Assistants.svelte:33
+#: src/workspace/AutomationEditor.svelte:83
+#: src/workspace/AutomationEditor.svelte:131
+#: src/workspace/AutomationEditor.svelte:154
+#: src/workspace/Members.svelte:37
 msgid "Remove"
 msgstr "Ta bort"
 
-#. placeholder {0}: a.name
-#. placeholder {0}: m.name
-#: src/workspace/Assistants.tsx:49
-#: src/workspace/Settings.tsx:212
-msgid "Remove {0}"
-msgstr "Ta bort {0}"
+#: src/workspace/Assistants.svelte:62
+#: src/workspace/Members.svelte:63
+msgid "Remove {name}"
+msgstr "Ta bort {name}"
 
-#. placeholder {0}: removing.name
-#. placeholder {0}: saved.name
-#: src/workspace/Assistants.tsx:75
-#: src/workspace/Automations.tsx:532
-#: src/workspace/Settings.tsx:234
-msgid "Remove {0}?"
-msgstr "Ta bort {0}?"
+#: src/workspace/Assistants.svelte:33
+#: src/workspace/AutomationEditor.svelte:83
+#: src/workspace/Members.svelte:37
+msgid "Remove {name}?"
+msgstr "Ta bort {name}?"
 
-#: src/workspace/Automations.tsx:625
+#: src/workspace/AutomationEditor.svelte:106
 msgid "Remove the condition"
 msgstr "Ta bort villkoret"
 
-#: src/workspace/Automations.tsx:164
+#: src/workspace/Automations.svelte:56
 msgid "Result"
 msgstr "Resultat"
 
-#: src/workspace/Settings.tsx:317
+#: src/workspace/Members.svelte:76
 msgid "Role"
 msgstr "Roll"
 
-#. placeholder {0}: m.name
-#: src/workspace/Settings.tsx:204
-msgid "Role of {0}"
-msgstr "Roll för {0}"
+#: src/workspace/Members.svelte:62
+msgid "Role of {name}"
+msgstr "Roll för {name}"
 
-#. placeholder {0}: f.date(at)
-#. placeholder {1}: f.time(at)
-#: src/workspace/Automations.tsx:286
-msgid "Runs on {0} at {1}, if it still matches"
-msgstr "Körs {0} kl. {1} om villkoren fortfarande är uppfyllda"
+#: src/workspace/automations.ts:37
+msgid "Runs on {day} at {time}, if it still matches"
+msgstr "Körs {day} kl. {time} om villkoren fortfarande är uppfyllda"
 
-#: src/workspace/Settings.tsx:116
-msgid "Same as the system"
-msgstr "Följ systemet"
-
-#: src/workspace/Automations.tsx:512
-#: src/workspace/Settings.tsx:157
-#: src/workspace/ui.tsx:153
+#: src/workspace/AutomationEditor.svelte:152
+#: src/workspace/General.svelte:59
 msgid "Save"
 msgstr "Spara"
 
-#: src/workspace/Automations.tsx:512
+#: src/workspace/AutomationEditor.svelte:152
 msgid "Save and turn on"
 msgstr "Spara och slå på"
 
-#: src/workspace/Automations.tsx:420
-#: src/workspace/Settings.tsx:86
-#: src/workspace/Settings.tsx:132
+#: src/workspace/AutomationEditor.svelte:79
+#: src/workspace/General.svelte:29
+#: src/workspace/General.svelte:37
 msgid "Saved"
 msgstr "Sparat"
 
-#: src/workspace/Automations.tsx:420
+#: src/workspace/AutomationEditor.svelte:79
 msgid "Saved, but still off"
 msgstr "Sparat, men automatiseringen är fortfarande avstängd"
 
-#: src/workspace/Search.tsx:72
-#: src/workspace/Search.tsx:97
-#: src/workspace/Search.tsx:101
-#: src/workspace/Shell.tsx:82
-#: src/workspace/Shell.tsx:85
+#: src/workspace/Shell.svelte:95
 msgid "Search"
 msgstr "Sök"
 
-#: src/workspace/Search.tsx:98
+#: src/workspace/Search.svelte:29
 msgid "Search everything"
 msgstr "Sök i allt"
 
-#: src/workspace/Automations.tsx:100
+#: src/workspace/Automations.svelte:65
 msgid "See what it can do"
 msgstr "Se exempel"
 
-#: src/workspace/Settings.tsx:41
-#: src/workspace/Settings.tsx:43
-#: src/workspace/Shell.tsx:24
-#: src/workspace/Shell.tsx:54
+#: src/workspace/Settings.svelte:40
+#: src/workspace/Settings.svelte:44
+#: src/workspace/Settings.svelte:45
+#: src/workspace/Shell.svelte:49
 msgid "Settings"
 msgstr "Inställningar"
 
-#: src/workspace/Automations.tsx:224
+#: src/workspace/Runs.svelte:52
 msgid "Show more"
 msgstr "Visa fler"
 
-#: src/workspace/SignIn.tsx:29
-#: src/workspace/SignIn.tsx:41
+#: src/workspace/Workspace.svelte:50
 msgid "Sign in"
 msgstr "Logga in"
 
-#: src/workspace/Shell.tsx:59
-#: src/workspace/Shell.tsx:59
-#: src/workspace/Workspace.tsx:55
+#: src/workspace/Workspace.svelte:58
 msgid "Sign out"
 msgstr "Logga ut"
 
-#: src/workspace/Automations.tsx:235
+#: src/workspace/automations.ts:31
 msgid "Skipped"
 msgstr "Hoppades över"
 
-#: src/workspace/Assistants.tsx:106
+#: src/workspace/Assistants.svelte:72
 msgid "So that you know it in the list."
 msgstr "Så att du känner igen den i listan."
 
-#: src/workspace/Settings.tsx:287
+#: src/workspace/Members.svelte:75
 msgid "Somebody who already has an account. If nobody is found, try the whole name."
 msgstr "Personen måste redan ha ett konto. Får du ingen träff, skriv hela namnet."
 
-#: src/workspace/Automations.tsx:275
+#: src/workspace/automations.ts:44
 msgid "Something went wrong, also when it was tried again"
 msgstr "Något gick fel, även efter flera försök"
 
-#: src/workspace/Settings.tsx:171
+#: src/workspace/Members.svelte:22
 msgid "Staff"
 msgstr "Medarbetare"
 
-#: src/workspace/Automations.tsx:78
+#: src/workspace/Automations.svelte:85
 msgid "Start from an empty one"
 msgstr "Börja från början"
 
-#: src/workspace/Automations.tsx:235
+#: src/workspace/automations.ts:31
 msgid "Stopped"
 msgstr "Stoppad"
 
-#. placeholder {0}: f.shortDate(new Date(a.expires))
-#: src/workspace/Assistants.tsx:21
-msgid "stopped working {0}"
-msgstr "slutade gälla {0}"
+#: src/workspace/Assistants.svelte:30
+msgid "stopped working {day}"
+msgstr "slutade gälla {day}"
 
-#: src/workspace/Automations.tsx:279
+#: src/workspace/automations.ts:48
 msgid "The automation got another start"
 msgstr "Automatiseringen startar numera av något annat"
 
-#: src/workspace/Automations.tsx:281
+#: src/workspace/automations.ts:50
 msgid "The automation had set itself off"
 msgstr "Automatiseringen hade satt igång sig själv"
 
-#: src/workspace/Automations.tsx:278
+#: src/workspace/automations.ts:47
 msgid "The automation was removed"
 msgstr "Automatiseringen togs bort"
 
-#: src/workspace/Automations.tsx:277
+#: src/workspace/automations.ts:46
 msgid "The automation was turned off"
 msgstr "Automatiseringen stängdes av"
 
-#: src/workspace/Settings.tsx:104
+#: src/workspace/General.svelte:44
 msgid "The company's"
 msgstr "Företagets språk"
 
-#: src/workspace/Automations.tsx:590
+#: src/workspace/AutomationEditor.svelte:113
 msgid "The conditions are checked again afterwards. If the same thing happens again meanwhile, the wait starts over."
 msgstr "Villkoren kontrolleras igen efter väntetiden. Om samma sak händer igen under tiden börjar väntan om."
 
-#: src/workspace/Automations.tsx:272
+#: src/workspace/automations.ts:41
 msgid "The conditions no longer matched after the wait"
 msgstr "Villkoren var inte längre uppfyllda efter väntetiden"
 
-#: src/workspace/Assistants.tsx:154
+#: src/workspace/Assistants.svelte:87
 msgid "The key is only shown now. Whoever has it can use it as you do, so keep it to yourself."
 msgstr "Nyckeln visas bara den här gången. Den som har nyckeln kommer åt samma saker som du, så dela den inte med någon."
 
-#: src/workspace/Assistants.tsx:128
+#: src/workspace/Assistants.svelte:80
 msgid "The key works for"
 msgstr "Nyckeln gäller"
 
-#: src/workspace/Automations.tsx:280
+#: src/workspace/automations.ts:49
 msgid "The member who made the automation isn't allowed to see this"
 msgstr "Den som skapade automatiseringen har inte behörighet att se det här"
 
-#: src/workspace/Settings.tsx:146
+#: src/workspace/General.svelte:56
 msgid "The reader's"
 msgstr "Enligt webbläsaren"
 
-#: src/workspace/Workspace.tsx:59
+#: src/workspace/Settings.svelte:51
+#: src/workspace/Workspace.svelte:63
 msgid "The server didn't answer"
 msgstr "Servern svarar inte"
 
-#: src/workspace/Automations.tsx:276
+#: src/workspace/automations.ts:45
 msgid "The service can't do this any more"
 msgstr "Funktionen finns inte längre i tjänsten"
 
-#: src/workspace/Automations.tsx:486
+#: src/workspace/AutomationEditor.svelte:122
 msgid "Then"
 msgstr "Gör så här"
 
-#: src/workspace/Settings.tsx:243
+#: src/workspace/Members.svelte:36
 msgid "They can no longer see anything of the company. What they have written stays."
 msgstr "Personen kommer inte längre åt företaget. Det personen har skrivit finns kvar."
 
-#: src/workspace/Workspace.tsx:114
+#: src/workspace/Shell.svelte:79
 msgid "This page doesn't exist"
 msgstr "Sidan finns inte"
 
-#: src/workspace/Workspace.tsx:61
+#: src/workspace/Workspace.svelte:64
 msgid "Try again"
 msgstr "Försök igen"
 
-#: src/workspace/Workspace.tsx:147
-msgid "Undo"
-msgstr "Ångra"
-
-#: src/workspace/Automations.tsx:580
+#: src/workspace/AutomationEditor.svelte:118
 msgid "Unit"
 msgstr "Enhet"
 
-#: src/workspace/Assistants.tsx:134
+#: src/workspace/Assistants.svelte:81
 msgid "Until I remove it"
 msgstr "Tills vidare"
 
-#. placeholder {0}: f.shortDate(new Date(a.used))
-#: src/workspace/Assistants.tsx:20
-msgid "used {0}"
-msgstr "användes senast {0}"
+#: src/workspace/Assistants.svelte:29
+msgid "used {day}"
+msgstr "användes senast {day}"
 
-#: src/workspace/SignIn.tsx:38
-msgid "Username"
-msgstr "Användarnamn"
-
-#: src/workspace/Automations.tsx:622
+#: src/workspace/AutomationEditor.svelte:105
 msgid "Value"
 msgstr "Värde"
 
-#: src/workspace/Automations.tsx:561
-#: src/workspace/Automations.tsx:567
+#: src/workspace/AutomationEditor.svelte:113
+#: src/workspace/AutomationEditor.svelte:115
 msgid "Wait"
 msgstr "Vänta"
 
-#: src/workspace/Automations.tsx:235
+#: src/workspace/automations.ts:31
 msgid "Waiting"
 msgstr "Väntar"
 
-#: src/workspace/Automations.tsx:541
+#: src/workspace/AutomationEditor.svelte:83
 msgid "What is waiting is cancelled. What it has done stays."
 msgstr "Det som ligger på väntan avbryts. Det som redan är gjort finns kvar."
 
-#: src/workspace/Automations.tsx:271
+#: src/workspace/automations.ts:40
 msgid "What it was about is gone"
 msgstr "Det som körningen gällde finns inte längre"
 
-#: src/workspace/Automations.tsx:203
+#: src/workspace/Runs.svelte:54
 msgid "What the automations do is shown here."
 msgstr "Här ser du vad automatiseringarna har gjort."
 
-#: src/workspace/Automations.tsx:688
+#: src/workspace/AutomationEditor.svelte:130
 msgid "What to do"
 msgstr "Åtgärd"
 
-#: src/workspace/Inbox.tsx:68
+#: src/workspace/NoticeSettings.svelte:21
 msgid "What you are told about, behind the bell."
 msgstr "Välj vad du vill få notiser om."
 
-#: src/workspace/Automations.tsx:439
-#: src/workspace/Automations.tsx:442
+#: src/workspace/AutomationEditor.svelte:92
+#: src/workspace/AutomationEditor.svelte:93
 msgid "When"
 msgstr "När"
 
-#: src/workspace/Automations.tsx:326
+#: src/workspace/automations.ts:107
 msgid "When {what}"
 msgstr "När {what}"
 
-#: src/workspace/Automations.tsx:326
+#: src/workspace/automations.ts:107
 msgid "When {what}, if {match}"
 msgstr "När {what}, om {match}"
 
-#: src/workspace/Settings.tsx:123
+#: src/workspace/General.svelte:45
 msgid "Where you get reminders, and answers to email you send from here."
 msgstr "Hit skickas påminnelser och svar på mejl som du har skickat härifrån."
 
-#: src/workspace/Automations.tsx:286
+#: src/workspace/automations.ts:37
 msgid "Will run soon"
 msgstr "Körs snart"
 
-#. placeholder {0}: f.shortDate(new Date(a.expires))
-#: src/workspace/Assistants.tsx:21
-msgid "works until {0}"
-msgstr "gäller till {0}"
+#: src/workspace/Assistants.svelte:30
+msgid "works until {day}"
+msgstr "gäller till {day}"
 
-#: src/workspace/SignIn.tsx:19
-msgid "Wrong username or password."
-msgstr "Fel användarnamn eller lösenord."
-
-#: src/workspace/Workspace.tsx:50
+#: src/workspace/Workspace.svelte:56
 msgid "You aren't a member of this company"
 msgstr "Du har inte tillgång till det här företaget"
 
-#: src/workspace/Shell.tsx:165
+#: src/workspace/Shell.svelte:69
 msgid "Your company"
 msgstr "Företaget"
 
-#: src/workspace/Home.tsx:21
+#: src/workspace/Home.svelte:27
 msgid "Your company's customers, deals and other work show up here."
 msgstr "Här visas företagets kunder, affärer och annat som är på gång."
 
-#: src/workspace/Settings.tsx:123
+#: src/workspace/General.svelte:45
 msgid "Your email"
 msgstr "Din e-postadress"

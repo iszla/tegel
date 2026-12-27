@@ -198,28 +198,31 @@ func TestReadmeCoversFirstStart(t *testing.T) {
 	}
 }
 
-// tegel new --kit wires the kit's screen into App.tsx: loaded lazily on
-// its paths, before the service's own page and its hooks.
-func TestKitScreensAreWiredIntoApp(t *testing.T) {
+// tegel new --kit wires the kit's screen into main.ts: loaded only on its
+// paths, and the service's own app only elsewhere.
+func TestKitScreensAreWiredIntoMain(t *testing.T) {
 	o := cases()["sqlite-full"]
-	o.Kits = []scaffold.KitWire{{Web: &kit.Screen{Comment: "The greeting", Component: "Greet", From: "./greet", Path: `^\/hello(\/|$)`}}}
-	app := string(render(t, o)["web/src/App.tsx"])
-	for _, want := range []string{
-		`import { lazy, Suspense, useEffect, useState } from "react";`,
-		`const Greet = lazy(() => import("./greet").then((m) => ({ default: m.Greet })));`,
-		"export function App() {\n  // The greeting\n  if (/^\\/hello(\\/|$)/.test(window.location.pathname)) {",
-		"return <Home />;",
-		"function Home() {\n  const [message, setMessage]",
-	} {
-		if !strings.Contains(app, want) {
-			t.Errorf("App.tsx lacks %q:\n%s", want, app)
-		}
+	o.Kits = []scaffold.KitWire{
+		{Web: &kit.Screen{Comment: "The greeting", Component: "Greet", From: "./greet", Path: `^\/hello(\/|$)`}},
+		{Web: &kit.Screen{Component: "Wave", From: "./wave", Path: "^/wave"}},
 	}
-	o = cases()["minimal"]
-	o.Modules = []string{"spa"}
-	o.Kits = []scaffold.KitWire{{Web: &kit.Screen{Component: "Greet", From: "./greet", Path: "^/hello"}}}
-	if app := string(render(t, o)["web/src/App.tsx"]); !strings.HasPrefix(app, `import { lazy, Suspense } from "react";`) {
-		t.Errorf("App.tsx without openapi:\n%s", app)
+	files := render(t, o)
+	want := `const target = document.getElementById("root")!;
+
+if (/^\/hello(\/|$)/.test(window.location.pathname)) {
+  // The greeting
+  const { Greet } = await import("./greet");
+  mount(Greet, { target });
+} else if (/^/wave/.test(window.location.pathname)) {
+  const { Wave } = await import("./wave");
+  mount(Wave, { target });
+} else {
+  const { default: App } = await import("./App.svelte");
+  mount(App, { target });
+}
+`
+	if main := string(files["web/src/main.ts"]); !strings.HasSuffix(main, want) || strings.Contains(main, "import App") {
+		t.Errorf("main.ts lacks %q:\n%s", want, main)
 	}
 }
 
@@ -232,31 +235,56 @@ func TestKitAreasAreWiredIntoTheWorkspace(t *testing.T) {
 		{Area: &kit.Area{Export: "customers", From: "./customers"}},
 		{Area: &kit.Area{Export: "crm", From: "./crm"}},
 	}
-	app := string(render(t, o)["web/src/App.tsx"])
-	want := `const Workspace = lazy(async () => {
-  const [{ Workspace }, ...areas] = await Promise.all([
+	main := string(render(t, o)["web/src/main.ts"])
+	want := `  const [{ Workspace }, ...areas] = await Promise.all([
     import("./workspace"),
     import("./customers").then((m) => m.customers),
     import("./crm").then((m) => m.crm),
   ]);
-  return { default: () => <Workspace areas={areas} /> };
-});
+  mount(Workspace, { target, props: { areas } });
+} else {
 `
-	if !strings.Contains(app, want) || strings.Contains(app, "<Customers") {
-		t.Errorf("App.tsx lacks %q:\n%s", want, app)
+	if !strings.Contains(main, want) || strings.Contains(main, "mount(customers") {
+		t.Errorf("main.ts lacks %q:\n%s", want, main)
 	}
 }
 
-// The languages module sets up translations of the React app too.
-func TestLanguagesInTheReactApp(t *testing.T) {
-	o := cases()["minimal"]
-	o.Modules = []string{"spa"}
-	if files := render(t, o); files["web/lingui.config.ts"] != nil || strings.Contains(string(files["web/package.json"]), "lingui") {
-		t.Error("a service without i18n has Lingui")
+// A new frontend is Svelte with tegel's components, which the Go code imports
+// so that they are a module of the service.
+func TestFrontendIsSvelte(t *testing.T) {
+	files := render(t, cases()["sqlite-full"])
+	for p, want := range map[string]string{
+		"web/package.json":          `"svelte"`,
+		"web/index.html":            `/src/main.ts"`,
+		"web/web.go":                `_ "github.com/iszla/tegel/modules/ui"`,
+		"web/src/routes.ts":         "new Router([",
+		"web/src/App.svelte":        "<Pages {router} />",
+		"web/src/pages/Home.svelte": "await greet(",
+		"web/src/test-setup.ts":     "fake-navigation",
+		"Taskfile.yml":              "- task: web:test",
+	} {
+		if !strings.Contains(string(files[p]), want) {
+			t.Errorf("%s lacks %q:\n%s", p, want, files[p])
+		}
 	}
+}
+
+// The workspace and the kits in it have their texts in .po files, which
+// Lingui collects and compiles. Other services don't need it.
+func TestTextsOfTheWorkspace(t *testing.T) {
+	o := cases()["minimal"]
 	o.Modules = []string{"spa", "i18n"}
+	o.Kits = []scaffold.KitWire{{Web: &kit.Screen{Component: "Greet", From: "./greet", Path: "^/hello"}}}
+	wants := map[string]string{"web/package.json": `"texts": "lingui extract"`, "web/vite.config.ts": ", lingui()]", "Taskfile.yml": "npm --prefix web run texts"}
 	files := render(t, o)
-	for p, want := range map[string]string{"web/lingui.config.ts": "sourceLocale", "web/package.json": `"texts": "lingui extract"`, "web/vite.config.ts": "descriptorFields", "web/tsconfig.json": "lingui.config.ts"} {
+	for p := range wants {
+		if strings.Contains(string(files[p]), "lingui") || strings.Contains(string(files[p]), "run texts") {
+			t.Errorf("%s has Lingui without the workspace:\n%s", p, files[p])
+		}
+	}
+	o.Kits[0].Web.Areas = true
+	files = render(t, o)
+	for p, want := range wants {
 		if !strings.Contains(string(files[p]), want) {
 			t.Errorf("%s lacks %q:\n%s", p, want, files[p])
 		}

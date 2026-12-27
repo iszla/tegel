@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { createRawSnippet } from 'svelte'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -19,7 +19,14 @@ import Dialog from '../browser/ui/Dialog.svelte'
 import FileDrop from '../browser/ui/FileDrop.svelte'
 import FolderPicker from '../browser/ui/FolderPicker.svelte'
 import FormDialog from '../browser/ui/FormDialog.svelte'
+import Inbox from '../browser/ui/Inbox.svelte'
+import ListItem from '../browser/ui/ListItem.svelte'
 import NumberInput from '../browser/ui/NumberInput.svelte'
+import Stat from '../browser/ui/Stat.svelte'
+import Fact from '../browser/ui/Fact.svelte'
+import Board from '../browser/ui/Board.svelte'
+import Panel from '../browser/ui/Panel.svelte'
+import TimelineItem from '../browser/ui/TimelineItem.svelte'
 import Pager from '../browser/ui/Pager.svelte'
 import PeriodNav from '../browser/ui/PeriodNav.svelte'
 import SaveBar from '../browser/ui/SaveBar.svelte'
@@ -29,6 +36,7 @@ import SignIn from '../browser/ui/SignIn.svelte'
 import SortableList from '../browser/ui/SortableList.svelte'
 import UserMenu from '../browser/ui/UserMenu.svelte'
 import SplitBar from '../browser/ui/SplitBar.svelte'
+import SubNav from '../browser/ui/SubNav.svelte'
 import Switch from '../browser/ui/Switch.svelte'
 import Tabs from '../browser/ui/Tabs.svelte'
 import { choose, confirm } from '../browser/ui/confirm.svelte'
@@ -118,6 +126,25 @@ describe('Switch', () => {
   })
 })
 
+it('Choice can show its label and help', () => {
+  render(Choice, { label: 'It may', caption: true, help: 'Only you see it.', options: [{ value: 'a', label: 'A' }] })
+  expect(screen.getByText('It may')).toBeInTheDocument()
+  expect(screen.getByRole('radiogroup', { name: 'It may' })).toHaveAccessibleDescription('Only you see it.')
+})
+
+it('Fact is left out without a value', () => {
+  const { container } = render(Fact, { label: 'Email', value: '' })
+  expect(container).toHaveTextContent('')
+  cleanup()
+  render(Fact, { label: 'Email', value: 'a@example.com', href: 'mailto:a@example.com' })
+  expect(screen.getByRole('link', { name: 'a@example.com' })).toBeInTheDocument()
+})
+
+it('Stat can lead to more', () => {
+  render(Stat, { label: 'Late', value: '3', href: '/late', tone: 'bad' })
+  expect(screen.getByRole('link', { name: 'Late 3' })).toHaveAttribute('href', '/late')
+})
+
 it('Choice is a group of radios', async () => {
   const onchange = vi.fn()
   render(Choice, { label: 'View', value: 'a', options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }], onchange })
@@ -145,6 +172,10 @@ describe('SearchInput', () => {
 })
 
 describe('CopyField', () => {
+  it('has several lines for a long one', () => {
+    render(CopyField, { label: 'Command', value: 'one two', rows: 3 })
+    expect(screen.getByRole('textbox', { name: 'Command' }).tagName).toBe('TEXTAREA')
+  })
   it('copies, and says so when it can’t', async () => {
     const user = userEvent.setup()
     render(CopyField, { label: 'Key', value: 'abc' })
@@ -745,5 +776,137 @@ describe('signIn', () => {
     await expect(signIn(who)).rejects.toThrow('Signing in didn’t work (500). Try again.')
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch') }))
     await expect(signIn(who)).rejects.toThrow('The server can’t be reached. Try again.')
+  })
+})
+
+describe('ListItem', () => {
+  it('leads somewhere, with what is beside the name out of the link', () => {
+    render(ListItem, { title: 'Kobo', href: '/devices/1', sub: ['Seen today', undefined, false, '112 books'], after: html('<button>Remove</button>') })
+    expect(screen.getByRole('link')).toHaveTextContent(/^Kobo$/)
+    expect(screen.getByText('112 books').parentElement!.children).toHaveLength(2)
+    expect(within(screen.getByRole('link')).queryByRole('button')).toBeNull()
+  })
+  it('is a button when it does something, and neither when it doesn’t', async () => {
+    const onclick = vi.fn()
+    const { unmount } = render(ListItem, { title: 'Kobo', onclick })
+    await userEvent.click(screen.getByRole('button', { name: 'Kobo' }))
+    expect(onclick).toHaveBeenCalledOnce()
+    unmount()
+    render(ListItem, { title: 'Kobo' })
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+})
+
+it('SubNav marks the part that is shown, and names the groups', () => {
+  render(SubNav, { label: 'Settings', path: '/settings/sizes/3', children: text, groups: [{ items: [{ href: '/settings', label: 'General' }] }, { label: 'Tasks', items: [{ href: '/settings/sizes', label: 'Sizes' }] }] })
+  const group = screen.getByRole('group', { name: 'Tasks' })
+  expect(within(group).getByRole('link')).toHaveAttribute('aria-current', 'page')
+  expect(screen.getByRole('link', { name: 'General' })).not.toHaveAttribute('aria-current')
+})
+
+describe('Inbox', () => {
+  it('says how much is unread, and asks for the notes when it is opened', async () => {
+    const [onopen, onpick, onreadall] = [vi.fn(), vi.fn(), vi.fn()]
+    const { rerender } = render(Inbox, { unread: 120, onopen, onpick, onreadall })
+    const bell = screen.getByRole('button', { name: 'Notifications, 120 unread' })
+    expect(bell).toHaveTextContent('99+')
+    expect(onopen).not.toHaveBeenCalled()
+    await userEvent.click(bell)
+    expect(onopen).toHaveBeenCalledOnce()
+    expect(screen.getByRole('status')).toHaveTextContent('Loading…')
+    const notes = [{ id: '1', title: 'Call them', href: '#call', unread: true }, { id: '2', title: 'Gone' }]
+    await rerender({ notes })
+    await userEvent.click(screen.getByRole('button', { name: 'Mark all as read' }))
+    expect(onreadall).toHaveBeenCalledOnce()
+    expect(screen.getByRole('button', { name: 'Gone' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: /^Call them/ }))
+    expect(onpick).toHaveBeenCalledWith(notes[0])
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+  it('says that there is nothing', async () => {
+    render(Inbox, { notes: [] })
+    await userEvent.click(screen.getByRole('button', { name: 'Notifications' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Nothing yet.')
+  })
+})
+
+it('AppShell marks nothing at the bottom for a page that is only in the menu', () => {
+  render(AppShell, { brand: text, children: text, path: '/settings', groups: [{ items: [{ href: '/', label: 'Home' }, { href: '/settings', label: 'Settings' }] }], dock: [{ href: '/', label: 'Home' }] })
+  expect(within(screen.getByRole('navigation', { name: 'Pages' })).getByRole('link')).not.toHaveAttribute('aria-current')
+})
+
+it('AppShell can have pages at the bottom of a phone, and a menu beside the name', () => {
+  render(AppShell, { brand: text, switcher: html('<button>Another</button>'), more: html('<a href="/x">Saved</a>'), children: text, path: '/users/5', groups: [], dock: [{ href: '/', label: 'Home' }, { href: '/users', label: 'Users', count: 3 }] })
+  const dock = screen.getByRole('navigation', { name: 'Pages' })
+  expect(within(dock).getByRole('link', { name: 'Users 3' })).toHaveAttribute('aria-current', 'page')
+  expect(screen.getAllByRole('button', { name: 'Another' })[0].closest('a')).toBeNull()
+  expect(screen.getByRole('link', { name: 'Saved' })).toBeInTheDocument()
+})
+
+describe('Board', () => {
+  type Card = { id: string; at: string; who: string }
+  const cards: Card[] = [{ id: 'emma', at: 'wanted', who: 'maja' }, { id: 'dracula', at: 'read', who: 'olle' }]
+  const board = {
+    label: 'Books', items: cards, key: (c: Card) => c.id, column: (c: Card) => c.at, href: (c: Card) => `/books/${c.id}`,
+    columns: [{ id: 'wanted', name: 'Wanted' }, { id: 'read', name: 'Read' }, { id: 'lost', name: 'Lost', fixed: true }],
+    children: createRawSnippet((card: () => Card) => ({ render: () => `<b>${card().id}</b>` })),
+  }
+  const cell = (name: string) => screen.getByRole('list', { name })
+  const drag = async (card: string, to: Element) => {
+    await fireEvent.dragStart(screen.getByRole('link', { name: card }))
+    await fireEvent.dragOver(to)
+    await fireEvent.drop(to)
+  }
+
+  it('has each card in its column, as a link', () => {
+    render(Board<Card>, board)
+    expect(within(cell('Wanted 1')).getByRole('link', { name: 'emma' })).toHaveAttribute('href', '/books/emma')
+    expect(within(cell('Read 1')).getByRole('link', { name: 'dracula' })).toHaveAttribute('draggable', 'false')
+  })
+  it('says where a card is dropped, but not in its own column or one that takes none', async () => {
+    const onmove = vi.fn()
+    render(Board<Card>, { ...board, onmove, zones: [{ id: 'given', name: 'Give away' }] })
+    await drag('emma', cell('Wanted 1'))
+    await drag('emma', cell('Lost 0'))
+    expect(onmove).not.toHaveBeenCalled()
+    await drag('emma', cell('Read 1'))
+    expect(onmove).toHaveBeenLastCalledWith(cards[0], 'read', '')
+    await drag('emma', screen.getByText('Give away'))
+    expect(onmove).toHaveBeenLastCalledWith(cards[0], 'given', '')
+  })
+  it('has rows that fold, and says in which a card is dropped', async () => {
+    const onmove = vi.fn()
+    const onfold = vi.fn()
+    const props = { ...board, onmove, onfold, groups: [{ id: 'maja', name: 'Maja' }, { id: 'olle', name: 'Olle' }], group: (c: Card) => c.who }
+    const view = render(Board<Card>, props)
+    await drag('emma', cell('Wanted 1 Olle'))
+    expect(onmove).toHaveBeenLastCalledWith(cards[0], 'wanted', 'olle')
+    await userEvent.click(screen.getByRole('button', { name: 'Olle 1' }))
+    expect(onfold).toHaveBeenCalledWith(['olle'])
+    await view.rerender({ folded: ['olle'] })
+    expect(screen.queryByRole('link', { name: 'dracula' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Olle 1' })).toHaveAttribute('aria-expanded', 'false')
+  })
+})
+
+describe('Panel', () => {
+  it('closes with its cross and with Escape, but not from a field', async () => {
+    const onclose = vi.fn()
+    render(Panel, { title: 'Emma', onclose, children: createRawSnippet(() => ({ render: () => '<input aria-label="Note">' })) })
+    expect(screen.getByRole('dialog', { name: 'Emma' })).toHaveFocus()
+    await userEvent.type(screen.getByLabelText('Note'), '{Escape}')
+    expect(onclose).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    screen.getByRole('dialog').focus()
+    await userEvent.keyboard('{Escape}')
+    expect(onclose).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('TimelineItem', () => {
+  it('says when, in full where the mouse rests', () => {
+    render(TimelineItem, { title: 'Maja wrote', time: 'Today', at: '2026-12-26T09:12:00Z' })
+    expect(screen.getByText('Today')).toHaveAttribute('datetime', '2026-12-26T09:12:00Z')
+    expect(screen.getByText('Today').title).toContain('December')
   })
 })

@@ -7,8 +7,6 @@ requires:
 copy:
   - internal/tracker
   - web/src/tracker
-npm:
-  - "@fontsource-variable/jetbrains-mono@^5.3.0"
 imports: ["{{.Module}}/internal/tracker"]
 wire: |
   tracker.New(app, tracker.Deps{Workspace: ws, Jobs: j, Attachments: store.Dir("attachments"), Tokens: tokens, Webhooks: hooks})

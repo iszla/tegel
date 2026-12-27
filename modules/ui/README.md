@@ -51,23 +51,27 @@ Beside the pages, once:
 <Confirm />
 ```
 
+A few classes are for the service's own markup: `ui-stack` for the parts of a page, `ui-row` for things on a line, `ui-fields` for short fields beside each other, `ui-stats` around several `Stat`, and `ui-prose` around text that was written with headings and lists, such as rendered Markdown.
+
 ## What there is
 
 | Group | Components |
 |---|---|
 | Actions | `Button`, `Menu` with `MenuItem`, `CopyField` |
 | Forms | `Field`, `Input`, `NumberInput`, `DateInput`, `Textarea`, `Select`, `Combobox`, `Checkbox`, `CheckboxGroup`, `Radio`, `Switch`, `Choice`, `ThemeChoice`, `SearchInput`, `FileDrop`, `SaveBar` |
-| Overlays | `Dialog`, `FormDialog`, `FolderPicker`, `Confirm`, `Popover`, `Tooltip`, `Toaster` |
+| Overlays | `Dialog`, `FormDialog`, `Panel`, `FolderPicker`, `Confirm`, `Popover`, `Tooltip`, `Toaster` |
 | Messages | `Notice`, `Failure`, `Empty`, `Skeleton`, `ProgressBar` |
-| Content | `PageHead`, `Section`, `Card`, `Tabs`, `Tag`, `Avatar`, `Stat`, `PeriodNav`, `Icon` |
-| Tables and lists | `Table`, `DataTable` (`wide` for many columns), `Sideways`, `BulkBar`, `Pager`, `SortableList` |
+| Content | `PageHead`, `Section`, `Card`, `Tabs`, `Aside`, `Details`, `Facts` with `Fact`, `Timeline` with `TimelineItem`, `Tag`, `Avatar`, `Stat`, `PeriodNav`, `Icon` |
+| Tables and lists | `List` with `ListItem`, `Table`, `DataTable` (`wide` for many columns), `Sideways`, `BulkBar`, `Pager`, `SortableList`, `Board` |
 | Charts | `ColumnChart`, `BarList`, `SplitBar`, `Legend` |
-| Frame | `AppShell`, `UserMenu`, `SearchPalette` with `SearchButton`, `SignIn` |
+| Frame | `AppShell`, `SubNav`, `Pages`, `UserMenu`, `Inbox`, `SearchPalette` with `SearchButton`, `SignIn` |
 
 | File | What it has |
 |---|---|
 | `load.svelte.ts` | `Load` fetches for a page, `Action` runs what a click asks for, `Clock` is for "2 min ago" |
 | `toast.svelte.ts`, `confirm.svelte.ts` | `toast.ok('Saved')`, `await confirm({ title: 'Delete it?', danger: true })`, and `await choose({ title: 'Delete the files too?', answers: [{ value: 'keep', label: 'Keep them' }, …] })` for more than yes and no |
+| `router.svelte.ts` | `Router`: the pages and the address |
+| `fake-navigation.ts` | For tests: the browser's Navigation API, which jsdom doesn't have |
 | `signin.ts` | `signIn` for `SignIn`, with the accounts of `auth/local` |
 | `page.svelte.ts` | `pageTitle`, `theme` |
 | `shortcuts.ts` | Keys for the whole page |
@@ -76,6 +80,33 @@ Beside the pages, once:
 | `field.ts` | `useField()` ties a control of a service's own to the `Field` around it |
 
 Each component says what it is for in a comment at its top, which editors show.
+
+## Pages and addresses
+
+A service lists its pages in a file of its own:
+
+```ts
+// routes.ts
+export const router = new Router([
+  { path: '/', load: () => import('./pages/Home.svelte') },
+  { path: '/books/:id', load: () => import('./pages/Book.svelte') },
+])
+```
+
+`<Pages {router} />` shows the page at the address. `Book.svelte` gets `id` as a property, and its code is loaded when it is first shown. Every page also gets what else you give `Pages`: `<Pages {router} user={me} />`.
+
+- **Links are plain:** `<a href="/books/5">`. The browser's Navigation API reports them all to the router. It takes those that lead to a page in the list; any other, such as `/docs` or `/api`, loads from the server as usual.
+- **Tabs:** in `/books/:id/:tab?` the tab may be left out, and changing it stays in the page. Another `id` is another page, which starts anew.
+- **Moving from code:** `router.navigate('/books/5')`, with `{ replace: true }` to leave no step in the history.
+- **The address:** `router.path`, `router.search` (the query's parameters) and `router.setSearch(params, { replace: true })`, for filters that should survive a reload.
+- **Unsaved changes:** `$effect(() => router.guard(() => !changed || window.confirm('Drop the changes?')))` asks before another page is shown. The browser's own `beforeunload` is for leaving the app.
+- **Back** returns to where the page was scrolled to, also when its content is fetched again.
+- **More about a page:** a route can have fields of the service's own, such as `admin: true`, and `router.page?.route` has them.
+- **`router.prefetch(path)`** loads a page's code ahead of time, for example when its link is hovered.
+
+Browsers from before 2026 may not have the Navigation API. There every link loads the page from the server, which works too: `modules/spa` answers each path with the app.
+
+In tests, import `fake-navigation.ts` in the setup file, before the router. `navigation.left` there has the addresses that were left to the browser.
 
 ## Without Svelte
 

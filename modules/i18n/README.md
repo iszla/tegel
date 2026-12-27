@@ -1,6 +1,6 @@
 # i18n
 
-Texts in several languages for what the server writes: mail, documents and public pages (ADR-0023). React screens have their own catalogs and don't use this module.
+Texts in several languages for what the server writes: mail, documents and public pages (ADR-0023). The kits' screens have their own catalogs and don't use this module.
 
 ```go
 //go:embed *.yaml

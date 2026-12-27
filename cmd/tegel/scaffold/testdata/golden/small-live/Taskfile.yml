@@ -52,6 +52,12 @@ tasks:
     deps: [web:install]
     cmds: [npm run build]
 
+  web:test:
+    desc: Run the frontend's tests
+    dir: web
+    deps: [web:install]
+    cmds: [npm test]
+
   verify:
     desc: Build as a clean clone does (no go.work, no local replace); the pre-push hook runs this
     env: { GOWORK: "off" }
@@ -93,4 +99,5 @@ tasks:
       - task: verify
       - task: lint
       - task: test
+      - task: web:test
       - task: build

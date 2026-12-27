@@ -1,10 +1,13 @@
-import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react";
+import { svelte } from "@sveltejs/vite-plugin-svelte";
+import { defineConfig } from "vitest/config";
 
 // Dev: run the Go app with TEGEL_SPA_DEV_PROXY=http://localhost:5173 and open
 // http://localhost:8080. The app serves /api itself and proxies everything
 // else (including HMR) to Vite, so dev and prod use the same origin.
-export default defineConfig({
-  plugins: [react()],
+export default defineConfig(({ mode }) => ({
+  plugins: [svelte({ configFile: false })],
   build: { outDir: "dist", emptyOutDir: true },
-});
+  // Without "browser", tests would get Svelte's build for servers.
+  resolve: mode === "test" ? { conditions: ["browser"] } : {},
+  test: { environment: "jsdom", globals: true, setupFiles: ["src/test-setup.ts"] },
+}));

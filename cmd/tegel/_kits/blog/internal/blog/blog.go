@@ -1,6 +1,6 @@
 // Package blog is the blog kit: posts written in a rich text editor,
 // image uploads, previews, permalinks, a main feed with tags and search,
-// and RSS. Public pages are server-rendered; the editor is React in
+// and RSS. Public pages are server-rendered; the editor is Svelte in
 // web/src/blog, talking to the API under /api/blog.
 //
 // This code was copied into the service by `tegel add kit blog` and is the

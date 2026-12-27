@@ -59,6 +59,12 @@ tasks:
     deps: [web:install]
     cmds: [npm run build]
 
+  web:test:
+    desc: Run the frontend's tests
+    dir: web
+    deps: [web:install]
+    cmds: [npm test]
+
   web:api:
     desc: Regenerate the typed API client from the Go handlers
     dir: web
@@ -66,11 +72,9 @@ tasks:
     cmds: [npm run api]
 
   texts:
-    desc: Update the React app's texts from the code and list texts without a translation
+    desc: List texts without a translation
     cmds:
       - go run . i18n missing
-      - task: web:install
-      - npm --prefix web run texts
 
   verify:
     desc: Build as a clean clone does (no go.work, no local replace); the pre-push hook runs this
@@ -113,4 +117,5 @@ tasks:
       - task: verify
       - task: lint
       - task: test
+      - task: web:test
       - task: build

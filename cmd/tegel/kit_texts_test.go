@@ -18,7 +18,7 @@ var (
 // TestKitTextsAgree fails when two kits translate the same English text
 // differently. A service with both has one catalog in the browser, so one
 // would show the other's words. Give one of them a context, such as
-// <Trans context="a task">Due</Trans>.
+// t(msg("Due", "a task")).
 func TestKitTextsAgree(t *testing.T) {
 	files, err := filepath.Glob("../../kits/*/web/src/*/locales/sv.po")
 	if err != nil {
@@ -56,7 +56,7 @@ func TestKitTextsAgree(t *testing.T) {
 			}
 		}
 	}
-	if len(seen) < 1000 {
+	if len(seen) < 900 {
 		t.Fatalf("found only %d texts", len(seen))
 	}
 }

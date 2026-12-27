@@ -1,0 +1,15 @@
+import { render, screen } from "@testing-library/svelte";
+import App from "./App.svelte";
+{{- if .Has "openapi"}}
+
+// In place of the server.
+vi.mock("./client", () => ({ greet: async () => ({ data: { message: "Hello, world!" } }) }));
+{{- end}}
+
+test("shows the first page", async () => {
+  render(App);
+  await screen.findByRole("heading", { name: "{{.Name}}" });
+{{- if .Has "openapi"}}
+  await screen.findByText("Hello, world!");
+{{- end}}
+});

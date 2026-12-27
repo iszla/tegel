@@ -84,7 +84,9 @@ A component belongs here if it knows nothing about the service's domain and at l
 | FileDrop | aklat, card-collector, tracker, crm, customers |
 | SaveBar | grind, timerep, gonarr |
 
-**Not here:** whatever is about books, series, cards, hours, tasks or money. Boards, timelines and text editors stay in their kits.
+**With the kits (2026-12-27):** Board, Timeline, Panel, Inbox, List, SubNav, Aside, Facts and Details.
+
+**Not here:** whatever is about books, series, cards, hours, tasks or money, and what only one kit has: the tracker's roadmap, week grid, pickers and fields edited in place, the text editor of the blog. Boards and timelines were to stay in their kits too, but crm and the tracker needed the same ones, and nothing in them is about deals or tasks.
 
 Rules for the components:
 
@@ -108,6 +110,18 @@ As ADR-0031 does for browser files: the copies belong to tegel, their first line
 - **`theme.css`** is written when it is missing, and never after that.
 - **Which modules count:** only those whose Go packages the service compiles, and `go mod tidy` drops a module that no Go code imports. So `modules/ui` has a small Go package. It serves `tegel.css` to `ssr` pages, and a service with only a frontend imports it for its side effect of being there: `import _ "github.com/iszla/tegel/modules/ui"`, next to the `embed` of its frontend. The CLI writes that line in new services.
 
+### The router
+
+`router.svelte.ts` and `Pages.svelte` come with the components, on the browser's **Navigation API**. A service lists its pages, each with a path and how to load its code. Links are `<a href>`, and no other component depends on the router.
+
+- **The browser does much of what routers get wrong:** it reports every navigation in one place, scrolls to the top on a new page, and lets a page with unsaved changes refuse to be left.
+- **Only addresses of listed pages are taken.** All others load from the server, so `/api`, `/docs` or `/auth` need no exceptions.
+- **Going back to a scroll position is ours:** Firefox doesn't do it for a page whose content is fetched after it opens.
+- **Older browsers:** Chrome 102, Firefox 147 and Safari 26.2 have the API, all three since January 2026. Before that a link loads the whole page, which still works, since the server answers every path with the app.
+- **Tried** in aklat with Chromium and Firefox. Safari remains.
+- **Not SvelteKit:** a framework with its own project layout and build.
+- **Not sv-router** (0.20.0): one maintainer, before 1.0, doesn't restore the scroll position on Back, and leaves a wrong address after a blocked one. Most web apps in Svelte use SvelteKit, so the routers beside it have few users.
+
 ### Testing
 
 - **Behaviour** in Vitest, in `modules/ui`, by role and keyboard. This gives tegel its first Node dependencies outside the kits. They are for development only; `task test` runs them.
@@ -117,8 +131,8 @@ As ADR-0031 does for browser files: the copies belong to tegel, their first line
 ## Consequences
 
 - One fix to Dialog reaches every service with its next `tegel upgrade`.
-- **New screens are written in Svelte.** The kits' React screens move over, and until a kit has moved it can't use the components, and doesn't fit in a service whose frontend is Svelte.
-- **Lingui has to be tried with Svelte** before the first kit moves. If it doesn't work well, translation needs a decision of its own.
+- **All screens are written in Svelte.** The kits' were React until 2026-12-27. A kit with screens doesn't fit in a service whose frontend is made with something else.
+- **Lingui works with Svelte, without its macros.** Its core and the `.po` files know nothing of React; only the macros and `<Trans>` did. A text is a call, `t("…")`, and an extractor of about 40 lines finds them. The kits kept their translations.
 - An upgrade adds the components' changes to the service's own diff.
 - A service gets all components of a version, not a newer Dialog alone.
 - **aklat, timerep and card-collector leave Tailwind.** card-collector mostly has CSS of its own already. aklat has the most to rewrite: about 760 class attributes with utilities. timerep has about 320, and loses them when its screens move to Svelte.
@@ -131,19 +145,14 @@ As ADR-0031 does for browser files: the copies belong to tegel, their first line
 3. The rest of the first group.
 4. krymp uses them, then aklat, which leaves Tailwind page by page: both are in Svelte already.
 5. The second group, each when its first service moves to it.
-6. Translations, the CLI's frontend template, then the kits, workspace first.
+6. The CLI's frontend template: Svelte.
+7. Translations, then the kits, workspace first.
 
 gonarr, grind, timerep and card-collector are ported when there is a reason to work on their screens.
 
 ## Open
 
-- **The router.** No component depends on one, and links are `<a href>`. The proposal is a small one in tegel on the browser's **Navigation API**, delivered like the components. aklat has the first version.
-  - The browser does much of what routers get wrong: it reports every navigation in one place, scrolls to the top on a new page, and lets a page with unsaved changes refuse to be left. Tried in aklat with Chromium and Firefox, in about 150 lines; Safari remains.
-  - Going back to a scroll position is ours: Firefox doesn't do it for a page whose content is fetched after it opens.
-  - What is left for tegel is matching a path to a page, its parameters, loading its code, and the query as text.
-  - Chrome 102, Firefox 147 and Safari 26.2 have it, all three since January 2026. In an older browser a link loads the whole page, which still works, since the server answers every path with the app.
-  - Not SvelteKit: a framework with its own project layout and build.
-  - Not sv-router (0.20.0): one maintainer, before 1.0, doesn't restore the scroll position on Back, and leaves a wrong address after a blocked one. Most web apps in Svelte use SvelteKit, so the routers beside it have few users.
+- **Translations in a service without the workspace.** `tegel new` sets up Lingui only with that kit, which has `t`. The components have English and Swedish of their own.
 - **gantry** has no Node build and doesn't use tegel. Left out for now.
 
 ## Considered

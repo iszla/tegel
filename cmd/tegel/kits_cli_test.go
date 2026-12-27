@@ -99,6 +99,24 @@ func TestAddKitRefusesServiceWithoutItsModules(t *testing.T) {
 	}
 }
 
+// A kit's Svelte screens would do nothing in a frontend made with React, as
+// services had before Svelte.
+func TestAddKitWithScreensNeedsSvelte(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "svc")
+	with := "migrate,ssr,spa,openapi,images,storage,jobs,keyring,tenant,auth-local,authz"
+	if out, err := runCLI(t, "new", dir, "--module", "example.com/svc", "--with", with, "--skip-install"); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	writeFile(t, dir, "web/package.json", `{"dependencies": {"react": "19"}}`)
+	_, err := runCLI(t, "add", "kit", "blog", "--dir", dir, "--skip-install", "--yes")
+	if err == nil || !strings.Contains(err.Error(), "Svelte") || !strings.Contains(err.Error(), "tegel new <dir> --kit blog") {
+		t.Fatalf("want the reason and the way to get a service with the kit, got %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "internal", "blog")); err == nil {
+		t.Error("the kit was copied")
+	}
+}
+
 func TestUnknownKit(t *testing.T) {
 	_, err := runWithKits(t, "new", filepath.Join(t.TempDir(), "x"), "--module", "example.com/x", "--kit", "ghost", "--skip-install", "--yes")
 	if err == nil || !strings.Contains(err.Error(), "greet") {
@@ -148,19 +166,19 @@ func TestEmbeddedBlogKitRenders(t *testing.T) {
 			t.Errorf("main.go lacks %q", want)
 		}
 	}
-	for _, p := range []string{"internal/blog/posts.go", "migrations/V2__blog_init.sql", "views/templates/layouts/blog.html", "web/src/blog/Editor.tsx", "internal/blog/CLAUDE.md"} {
+	for _, p := range []string{"internal/blog/posts.go", "migrations/V2__blog_init.sql", "views/templates/layouts/blog.html", "web/src/blog/Editor.svelte", "internal/blog/CLAUDE.md"} {
 		if _, err := os.Stat(filepath.Join(dir, p)); err != nil {
 			t.Errorf("%s: %v", p, err)
 		}
 	}
-	app, _ := os.ReadFile(filepath.Join(dir, "web", "src", "App.tsx"))
-	for _, want := range []string{`import("./blog")`, `\/admin\/blog(\/|$)`, "<BlogAdmin />"} {
+	app, _ := os.ReadFile(filepath.Join(dir, "web", "src", "main.ts"))
+	for _, want := range []string{`import("./blog")`, `\/admin\/blog(\/|$)`, "mount(BlogAdmin, { target })"} {
 		if !bytes.Contains(app, []byte(want)) {
-			t.Errorf("App.tsx lacks %q:\n%s", want, app)
+			t.Errorf("main.ts lacks %q:\n%s", want, app)
 		}
 	}
-	if strings.Contains(out, "App.tsx") {
-		t.Errorf("tegel new wires App.tsx itself, nothing to do by hand:\n%s", out)
+	if strings.Contains(out, "main.ts") {
+		t.Errorf("tegel new wires main.ts itself, nothing to do by hand:\n%s", out)
 	}
 }
 

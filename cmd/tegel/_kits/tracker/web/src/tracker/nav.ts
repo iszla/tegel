@@ -1,76 +1,33 @@
-import { tenantPrefix } from "../workspace";
+import { go, link, path, query } from "../workspace";
 
-// The tracker's pages are in the workspace, under BASE. They are plain
-// paths, so links can be opened in new tabs and shared.
-const BASE = `${tenantPrefix()}/app/tracker`;
+// Where things are in the tracker.
+export const taskLink = (key: string) => link(`tracker/tasks/${encodeURIComponent(key)}`);
+export const listLink = (filter: Record<string, string> = {}) => {
+  const q = new URLSearchParams(filter).toString();
+  return link(`tracker/tasks${q && `?${q}`}`);
+};
+export const boardLink = (id: string) => link(`tracker/boards/${encodeURIComponent(id)}`);
+export const settingsPath = (key: string, section = "") => `tracker/projects/${encodeURIComponent(key)}/settings${section && `/${section}`}`;
 
-export type Route =
-  | { name: "list" }
-  | { name: "task"; key: string }
-  | { name: "boards" }
-  | { name: "board"; id: string }
-  | { name: "settings"; key: string; section?: string }
-  | { name: "planning"; id?: string }
-  | { name: "roadmap" }
-  | { name: "week" }
-  | { name: "reports"; kind?: string };
+// Pages that show a task at their side, with its key in the address, ?task=BE-12.
+const peeks = () => /^tracker\/(tasks|boards\/[^/]+|planning(\/[^/]+)?|roadmap|week)$/.test(path());
 
-export function href(r: Route): string {
-  switch (r.name) {
-    case "list":
-      return `${BASE}/tasks`;
-    case "task":
-      return `${BASE}/tasks/${encodeURIComponent(r.key)}`;
-    case "board":
-      return `${BASE}/boards/${encodeURIComponent(r.id)}`;
-    case "settings":
-      return `${BASE}/projects/${encodeURIComponent(r.key)}/settings${r.section ? `/${r.section}` : ""}`;
-    case "reports":
-      return `${BASE}/reports${r.kind ? `/${r.kind}` : ""}`;
-    case "planning":
-      return `${BASE}/planning${r.id ? `/${encodeURIComponent(r.id)}` : ""}`;
-    default:
-      return `${BASE}/${r.name}`;
-  }
+/** The task beside the page, "" for none. */
+export const peeked = () => (peeks() ? (query().get("task")?.toUpperCase() ?? "") : "");
+
+/** What is after the ? without the task beside the page: a list's filters. */
+export function filters(): URLSearchParams {
+  const q = new URLSearchParams(query());
+  q.delete("task");
+  return q;
 }
+const peekPath = (key: string) => {
+  const q = filters();
+  if (key) q.set("task", key);
+  return `${path()}${q.size ? `?${q}` : ""}`;
+};
 
-export function go(r: Route | string) {
-  const url = typeof r === "string" ? r : href(r);
-  if (url === window.location.pathname + window.location.search) return;
-  window.history.pushState(null, "", url);
-  window.dispatchEvent(new PopStateEvent("popstate"));
-}
-
-// A task "peeked" opens in the panel over the list or board, keeping the
-// page under it; its key is in the URL (?task=BE-12), so it can be shared.
-export function peekHref(key: string): string {
-  const s = new URLSearchParams(window.location.search);
-  s.set("task", key);
-  return `${window.location.pathname}?${s}`;
-}
-
-// openTask shows a task in the panel where the page has one, else on its
-// own page.
-export function openTask(key: string) {
-  const page = window.location.pathname.slice(BASE.length);
-  const peeks = window.location.pathname.startsWith(BASE) && /^\/(tasks|boards\/[^/]+|planning(\/[^/]+)?|roadmap|week)$/.test(page);
-  go(peeks ? peekHref(key) : href({ name: "task", key }));
-}
-
-export function closePeek() {
-  const s = new URLSearchParams(window.location.search);
-  s.delete("task");
-  const qs = s.toString();
-  go(window.location.pathname + (qs ? `?${qs}` : ""));
-}
-
-export function peeked(): string {
-  return new URLSearchParams(window.location.search).get("task")?.toUpperCase() ?? "";
-}
-
-// pageKey is the URL without the peeked task: a change in it is a new page.
-export function pageKey(): string {
-  const s = new URLSearchParams(window.location.search);
-  s.delete("task");
-  return window.location.pathname + "?" + s;
-}
+/** The address of a task beside the page, or its own page where there is no room for one. */
+export const peekLink = (key: string) => (peeks() ? link(peekPath(key)) : taskLink(key));
+export const openTask = (key: string) => go(peeks() ? peekPath(key) : `tracker/tasks/${encodeURIComponent(key)}`);
+export const closePeek = () => go(peekPath(""));

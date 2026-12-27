@@ -52,6 +52,12 @@ tasks:
     deps: [web:install]
     cmds: [npm run build]
 
+  web:test:
+    desc: Run the frontend's tests
+    dir: web
+    deps: [web:install]
+    cmds: [npm test]
+
   web:api:
     desc: Regenerate the typed API client from the Go handlers
     dir: web
@@ -99,4 +105,5 @@ tasks:
       - task: verify
       - task: lint
       - task: test
+      - task: web:test
       - task: build

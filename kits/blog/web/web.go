@@ -4,6 +4,9 @@ package web
 import (
 	"embed"
 	"io/fs"
+
+	// Makes the components in src/tegel/ui part of the service: `tegel sync` updates them.
+	_ "github.com/iszla/tegel/modules/ui"
 )
 
 //go:embed all:dist

@@ -49,7 +49,7 @@ type Manifest struct {
 	// Imports and Wire go into main.go (templates: {{.Module}}).
 	Imports []string `yaml:"imports"`
 	Wire    string   `yaml:"wire"`
-	// Web is the kit's screen, wired into web/src/App.tsx.
+	// Web is the kit's screen, wired into web/src/main.ts.
 	Web *Screen `yaml:"web"`
 	// Area is the kit's part of the workspace's screen.
 	Area *Area `yaml:"area"`

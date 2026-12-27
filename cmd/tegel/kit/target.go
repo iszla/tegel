@@ -124,7 +124,8 @@ func (t *Target) replaced(modPath string) bool {
 }
 
 // Check reports why k can't be added: added before, a required module
-// missing, or tegel modules older than the train the kit was tested with.
+// missing, screens that don't fit the service's frontend, or tegel modules
+// older than the train the kit was tested with.
 func (t *Target) Check(k *Kit, c *catalog.Catalog) error {
 	if t.Has(k.ID) {
 		return fmt.Errorf("kit %s was already added (see %s)", k.ID, RecordPath)
@@ -138,6 +139,13 @@ func (t *Target) Check(k *Kit, c *catalog.Catalog) error {
 	var errs []error
 	if len(missing) > 0 {
 		errs = append(errs, fmt.Errorf("kit %s needs modules this service doesn't have: %s (adding modules to an existing service isn't supported yet; `tegel new <dir> --kit %s` creates a service with every module the kit needs: %s)", k.ID, strings.Join(missing, ", "), k.ID, strings.Join(k.Requires.Modules, ",")))
+	}
+	if k.Web != nil || k.Area != nil {
+		if built, svelte, err := t.frontend(); err != nil {
+			errs = append(errs, err)
+		} else if built && !svelte {
+			errs = append(errs, fmt.Errorf("kit %s has screens in Svelte, which this service's frontend isn't made with (`tegel new <dir> --kit %s` creates a service that is)", k.ID, k.ID))
+		}
 	}
 	var old []string
 	for _, r := range t.gomod.Require {
@@ -287,13 +295,17 @@ func (k *Kit) Wiring(svcModule string) (string, error) {
 		b.WriteString("\t" + line + "\n")
 	}
 	if s := k.Web; s != nil {
-		fmt.Fprintf(&b, "\nweb/src/App.tsx, imports (add lazy and Suspense to an existing import from \"react\"):\n"+
-			"\timport { lazy, Suspense } from \"react\";\n"+
-			"\nweb/src/App.tsx, after the imports:\n\t%s\n"+
-			"\nweb/src/App.tsx, first thing in App(), before any hook:\n%s\n", s.Const(), s.Route("\t"))
+		fmt.Fprintf(&b, "\nweb/src/main.ts, in place of the lines that import and mount App:\n"+
+			"\tconst target = document.getElementById(\"root\")!;\n\t%s\n", strings.ReplaceAll(s.Mount()+OwnApp, "\n", "\n\t"))
+		if s.Areas {
+			b.WriteString("\nweb/vite.config.ts, for the texts in .po files:\n" +
+				"\timport { lingui } from \"@lingui/vite-plugin\";\n" +
+				"\tplugins: [svelte({ configFile: false }), lingui()],\n" +
+				"\nweb/package.json, in scripts:\n\t\"texts\": \"lingui extract\"\n")
+		}
 	}
 	if a := k.Area; a != nil {
-		fmt.Fprintf(&b, "\nweb/src/App.tsx, last in the Promise.all that loads the workspace:\n\t%s,\n", a.load())
+		fmt.Fprintf(&b, "\nweb/src/main.ts, last in the Promise.all that loads the workspace:\n\t%s,\n", a.load())
 	}
 	if k.Web != nil || k.Area != nil {
 		b.WriteString("\nThen run task web:api: the screens use the API client generated from main.go.\n")

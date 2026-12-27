@@ -1,0 +1,13 @@
+import "./tegel/ui/tegel.css";
+import "./theme.css";
+import { mount } from "svelte";
+{{- if .Screens}}
+
+const target = document.getElementById("root")!;
+
+{{range $i, $screen := .Screens}}{{if $i}} else {{end}}{{$.Mount $screen}}{{end}}{{.OwnApp}}
+{{- else}}
+import App from "./App.svelte";
+
+mount(App, { target: document.getElementById("root")! });
+{{- end}}

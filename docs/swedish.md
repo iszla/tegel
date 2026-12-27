@@ -18,7 +18,7 @@ the server makes). Change them in the kit they belong to, then run
 - Buttons are a verb without an article: *Skapa faktura*, *Lägg till rad*.
 - Two parts of a sentence are never glued together from labels. When one
   English text needs two Swedish ones, give it a context
-  (`<Trans context="an invoice">Late</Trans>`).
+  (`t(msg("Late", "an invoice"))`).
 - Refusals say what is wrong and, if it isn't obvious, what to do:
   *Bankgironumret stämmer inte. Kontrollera siffrorna.*
 - A service merges the texts of all its kits, so the same English text with the

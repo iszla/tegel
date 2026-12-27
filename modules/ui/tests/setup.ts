@@ -10,6 +10,7 @@ window.scrollBy = () => {}
 Element.prototype.scrollIntoView = () => {}
 Element.prototype.setPointerCapture = () => {}
 HTMLDialogElement.prototype.showModal = function () { this.open = true }
+HTMLDialogElement.prototype.show = function () { this.open = true }
 HTMLDialogElement.prototype.close = function () { this.open = false }
 HTMLElement.prototype.showPopover = function () { this.style.display = 'block' }
 HTMLElement.prototype.hidePopover = function () { this.style.removeProperty('display') }

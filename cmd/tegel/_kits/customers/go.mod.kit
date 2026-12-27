@@ -24,6 +24,7 @@ require (
 	github.com/iszla/tegel/modules/session v0.5.1
 	github.com/iszla/tegel/modules/spa v0.2.4
 	github.com/iszla/tegel/modules/tenant v0.3.1
+	github.com/iszla/tegel/modules/ui v0.1.0
 	github.com/iszla/tegel/tegeltest v0.2.4
 	github.com/iszla/tegel/tegeltest/containers v0.3.0
 )
@@ -174,3 +175,5 @@ replace github.com/iszla/tegel/modules/mcp => ../../modules/mcp
 replace github.com/iszla/tegel/modules/sse => ../../modules/sse
 
 replace github.com/iszla/tegel/modules/webhooks/signature => ../../modules/webhooks/signature
+
+replace github.com/iszla/tegel/modules/ui => ../../modules/ui

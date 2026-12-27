@@ -6,9 +6,13 @@ requires:
 copy:
   - internal/workspace
   - web/src/workspace
+  - web/lingui.config.ts
 npm:
-  - "@fontsource-variable/inter@^5.3.0"
-  - "lucide-react@^1.88.0"
+  - "@lingui/cli@^6.13.0"
+  - "@lingui/core@^6.13.0"
+  - "@lingui/message-utils@^6.13.0"
+  - "@lingui/vite-plugin@^6.13.0"
+  - "@lucide/svelte@^1.96.0"
 imports: ["{{.Module}}/internal/workspace"]
 wire: |
   ws := workspace.New(app, workspace.Deps{DB: db, Authz: az, People: users, Tenants: tenants, Texts: tr, API: api, Inbox: ib, Live: lv, Rules: rules, MCP: assistants, Audit: auditLog})

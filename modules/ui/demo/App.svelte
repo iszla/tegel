@@ -4,19 +4,17 @@
   import Choice from '../browser/ui/Choice.svelte'
   import Confirm from '../browser/ui/Confirm.svelte'
   import Field from '../browser/ui/Field.svelte'
-  import PageHead from '../browser/ui/PageHead.svelte'
+  import Pages from '../browser/ui/Pages.svelte'
   import SearchButton from '../browser/ui/SearchButton.svelte'
   import SearchPalette from '../browser/ui/SearchPalette.svelte'
   import Select from '../browser/ui/Select.svelte'
   import Textarea from '../browser/ui/Textarea.svelte'
   import ThemeChoice from '../browser/ui/ThemeChoice.svelte'
   import Toaster from '../browser/ui/Toaster.svelte'
-  import { pageTitle } from '../browser/ui/page.svelte'
   import { shortcuts } from '../browser/ui/shortcuts'
   import { language } from '../browser/ui/words.svelte'
-  import Example from './Example.svelte'
   import { examples, pages } from './examples'
-  import { address } from './router.svelte'
+  import { router } from './routes'
 
   const files = import.meta.glob<string>('./themes/*.css', { query: '?raw', import: 'default', eager: true })
   const themes = Object.fromEntries(Object.entries(files).map(([file, css]) => [file.replace(/.*\/|\.css$/g, ''), css]))
@@ -35,13 +33,11 @@
     sessionStorage.setItem('demo-css', css)
   })
 
-  const page = $derived(pages.find((p) => p.href === address.path) ?? pages[0])
-  pageTitle('tegel ui', () => page.label)
 </script>
 
 <svelte:window onkeydown={shortcuts({ 'mod+k': () => { searching = true }, '/': () => { searching = true } })} />
 
-<AppShell path={page.href} groups={[{ label: 'Components', items: pages.map((p) => ({ ...p, count: undefined })) }]}>
+<AppShell path={router.path} groups={[{ label: 'Components', items: pages.map((p) => ({ ...p, count: undefined })) }]}>
   {#snippet brand()}tegel ui{/snippet}
   {#snippet search()}
     <SearchButton label="Find a component" onclick={() => { searching = true }} />
@@ -62,10 +58,7 @@
       </Field>
     {/if}
 
-    <PageHead title={page.label} sub={page.sub} />
-    {#each examples.filter((example) => example.page === page.id) as example (example.name)}
-      <Example {example} />
-    {/each}
+    <Pages {router} />
   </div>
 </AppShell>
 

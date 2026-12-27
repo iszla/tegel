@@ -7,543 +7,514 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
-#. placeholder {0}: done.added
-#: src/customers/Import.tsx:66
-msgid "{0, plural, one {# customer was added.} other {# customers were added.}}"
-msgstr "{0, plural, one {# customer was added.} other {# customers were added.}}"
+#: src/customers/Import.svelte:97
+msgid "{added, plural, one {# customer was added.} other {# customers were added.}}"
+msgstr "{added, plural, one {# customer was added.} other {# customers were added.}}"
 
-#. placeholder {0}: result.added
-#: src/customers/Import.tsx:225
-msgid "{0, plural, one {# customer will be added.} other {# customers will be added.}}"
-msgstr "{0, plural, one {# customer will be added.} other {# customers will be added.}}"
+#: src/customers/Import.svelte:101
+msgid "{added, plural, one {# customer will be added.} other {# customers will be added.}}"
+msgstr "{added, plural, one {# customer will be added.} other {# customers will be added.}}"
 
-#. placeholder {0}: result.problems
-#: src/customers/Import.tsx:226
-msgid "{0, plural, one {# row has a problem and is left out.} other {# rows have problems and are left out.}}"
-msgstr "{0, plural, one {# row has a problem and is left out.} other {# rows have problems and are left out.}}"
+#: src/customers/Import.svelte:146
+msgid "{added, plural, one {Import # customer} other {Import # customers}}"
+msgstr "{added, plural, one {Import # customer} other {Import # customers}}"
 
-#. placeholder {0}: result.duplicates
-#: src/customers/Import.tsx:231
-msgid "{0, plural, one {Also add # row that looks like a customer you already have} other {Also add # rows that look like customers you already have}}"
-msgstr "{0, plural, one {Also add # row that looks like a customer you already have} other {Also add # rows that look like customers you already have}}"
-
-#. placeholder {0}: trial?.added ?? 0
-#: src/customers/Import.tsx:104
-msgid "{0, plural, one {Import # customer} other {Import # customers}}"
-msgstr "{0, plural, one {Import # customer} other {Import # customers}}"
-
-#. placeholder {0}: file.name
-#. placeholder {1}: columns.rows
-#: src/customers/Import.tsx:51
-msgid "{0} · {1, plural, one {# row} other {# rows}}"
-msgstr "{0} · {1, plural, one {# row} other {# rows}}"
-
-#. placeholder {0}: f.number(offset + 1)
-#. placeholder {1}: f.number(Math.min(offset + PAGE, total))
-#. placeholder {2}: f.number(total)
-#: src/customers/List.tsx:161
-msgid "{0}–{1} of {2}"
-msgstr "{0}–{1} of {2}"
-
-#: src/customers/Import.tsx:262
+#: src/customers/Import.svelte:119
 msgid "{hidden, plural, one {and # more} other {and # more}}"
 msgstr "{hidden, plural, one {and # more} other {and # more}}"
 
-#: src/customers/List.tsx:33
+#: src/customers/Import.svelte:90
+msgid "{name} · {rows, plural, one {# row} other {# rows}}"
+msgstr "{name} · {rows, plural, one {# row} other {# rows}}"
+
+#: src/customers/Import.svelte:102
+msgid "{problems, plural, one {# row has a problem and is left out.} other {# rows have problems and are left out.}}"
+msgstr "{problems, plural, one {# row has a problem and is left out.} other {# rows have problems and are left out.}}"
+
+#: src/customers/Import.svelte:106
+msgid "{rows, plural, one {Also add # row that looks like a customer you already have} other {Also add # rows that look like customers you already have}}"
+msgstr "{rows, plural, one {Also add # row that looks like a customer you already have} other {Also add # rows that look like customers you already have}}"
+
+#: src/customers/List.svelte:66
 msgid "{total, plural, one {# customer} other {# customers}}"
 msgstr "{total, plural, one {# customer} other {# customers}}"
 
-#: src/customers/Fields.tsx:85
+#: src/customers/Fields.svelte:63
 msgid "A field keeps its type."
 msgstr "A field keeps its type."
 
-#: src/customers/CustomerPage.tsx:206
+#: src/customers/Contacts.svelte:42
 msgid "Add"
 msgstr "Add"
 
-#: src/customers/Fields.tsx:60
+#: src/customers/Fields.svelte:57
 msgid "Add a field"
 msgstr "Add a field"
 
-#: src/customers/List.tsx:84
+#: src/customers/List.svelte:83
 msgid "Add the first one, or import a list you already have."
 msgstr "Add the first one, or import a list you already have."
 
-#: src/customers/CustomerPage.tsx:185
+#: src/customers/CustomerFacts.svelte:33
 msgid "Added"
 msgstr "Added"
 
-#: src/customers/CustomerForm.tsx:104
-#: src/customers/CustomerPage.tsx:160
-#: src/customers/Import.tsx:160
+#: src/customers/CustomerDialog.svelte:105
+#: src/customers/CustomerFacts.svelte:27
+#: src/customers/Import.svelte:37
 msgid "Address"
 msgstr "Address"
 
-#: src/customers/List.tsx:59
+#: src/customers/List.svelte:73
 msgid "All"
 msgstr "All"
 
-#: src/customers/List.tsx:68
+#: src/customers/List.svelte:76
 msgid "All tags"
 msgstr "All tags"
 
-#: src/customers/CustomerPage.tsx:52
+#: src/customers/Customer.svelte:65
 msgid "Archive"
 msgstr "Archive"
 
-#: src/customers/CustomerForm.tsx:81
+#: src/customers/CustomerDialog.svelte:91
 msgid "archived"
 msgstr "archived"
 
-#: src/customers/CustomerPage.tsx:30
-#: src/customers/List.tsx:76
+#: src/customers/Customer.svelte:45
+#: src/customers/List.svelte:78
 msgid "Archived"
 msgstr "Archived"
 
-#: src/customers/Import.tsx:87
+#: src/customers/Import.svelte:145
 msgid "Back"
 msgstr "Back"
 
-#: src/customers/CustomerPage.tsx:30
+#: src/customers/Customer.svelte:45
 msgid "Back among your customers"
 msgstr "Back among your customers"
 
-#: src/customers/CustomerPage.tsx:52
-#: src/customers/CustomerPage.tsx:76
+#: src/customers/Customer.svelte:65
+#: src/customers/Customer.svelte:76
 msgid "Bring back"
 msgstr "Bring back"
 
-#: src/customers/List.tsx:114
+#: src/customers/List.svelte:48
 msgid "Changed"
 msgstr "Changed"
 
-#: src/customers/Import.tsx:48
+#: src/customers/Import.svelte:28
 msgid "Check"
 msgstr "Check"
 
-#: src/customers/Fields.tsx:16
+#: src/customers/Fields.svelte:25
 msgid "Choice"
 msgstr "Choice"
 
-#: src/customers/Fields.tsx:97
+#: src/customers/Fields.svelte:67
 msgid "Choices"
 msgstr "Choices"
 
-#: src/customers/Import.tsx:140
+#: src/customers/Import.svelte:135
 msgid "Choose a CSV file, or drop it here"
 msgstr "Choose a CSV file, or drop it here"
 
-#: src/customers/CustomerPick.tsx:38
-msgid "Choose another customer"
-msgstr "Choose another customer"
-
-#: src/customers/Import.tsx:48
+#: src/customers/Import.svelte:28
 msgid "Choose file"
 msgstr "Choose file"
 
-#: src/customers/CustomerForm.tsx:107
-#: src/customers/Import.tsx:162
-#: src/customers/List.tsx:103
+#: src/customers/CustomerDialog.svelte:108
+#: src/customers/Import.svelte:39
+#: src/customers/List.svelte:45
 msgid "City"
 msgstr "City"
 
-#: src/customers/List.tsx:60
+#: src/customers/List.svelte:73
 msgid "Companies"
 msgstr "Companies"
 
-#: src/customers/CustomerForm.tsx:62
-#: src/customers/CustomerPage.tsx:39
+#: src/customers/Customer.svelte:60
+#: src/customers/CustomerDialog.svelte:86
 msgid "Company"
 msgstr "Company"
 
-#: src/customers/CustomerForm.tsx:91
-#: src/customers/CustomerPage.tsx:161
-#: src/customers/Import.tsx:155
+#: src/customers/CustomerDialog.svelte:96
+#: src/customers/CustomerFacts.svelte:28
+#: src/customers/Import.svelte:32
 msgid "Company number"
 msgstr "Company number"
 
-#: src/customers/CustomerPage.tsx:200
-#: src/customers/index.ts:32
+#: src/customers/Contacts.svelte:45
+#: src/customers/Contacts.svelte:47
+#: src/customers/index.ts:28
 msgid "Contact people"
 msgstr "Contact people"
 
-#: src/customers/Import.tsx:165
+#: src/customers/Import.svelte:42
 msgid "Contact person"
 msgstr "Contact person"
 
-#: src/customers/Import.tsx:167
+#: src/customers/Import.svelte:44
 msgid "Contact person's email"
 msgstr "Contact person's email"
 
-#: src/customers/Import.tsx:168
+#: src/customers/Import.svelte:45
 msgid "Contact person's phone"
 msgstr "Contact person's phone"
 
-#: src/customers/Import.tsx:166
+#: src/customers/Import.svelte:43
 msgid "Contact person's title"
 msgstr "Contact person's title"
 
-#: src/customers/Import.tsx:163
+#: src/customers/Import.svelte:40
 msgid "Country"
 msgstr "Country"
 
-#: src/customers/CustomerForm.tsx:110
+#: src/customers/CustomerDialog.svelte:109
 msgid "Country (two letters)"
 msgstr "Country (two letters)"
 
-#: src/customers/CustomerForm.tsx:47
+#: src/customers/CustomerDialog.svelte:78
 msgid "Customer added"
 msgstr "Customer added"
 
-#: src/customers/index.ts:28
+#: src/customers/Fields.svelte:43
+#: src/customers/index.ts:24
 msgid "Customer fields"
 msgstr "Customer fields"
 
-#: src/customers/CustomerPick.tsx:82
-#: src/customers/index.ts:21
-#: src/customers/index.ts:31
-#: src/customers/List.tsx:33
+#: src/customers/Customer.svelte:60
+#: src/customers/Import.svelte:90
+#: src/customers/index.ts:17
+#: src/customers/index.ts:27
+#: src/customers/List.svelte:23
+#: src/customers/List.svelte:66
+#: src/customers/List.svelte:86
 msgid "Customers"
 msgstr "Customers"
 
-#: src/customers/Fields.tsx:16
+#: src/customers/Fields.svelte:25
 msgid "Date"
 msgstr "Date"
 
-#: src/customers/CustomerPage.tsx:58
-#: src/customers/CustomerPage.tsx:235
+#: src/customers/Contacts.svelte:60
+#: src/customers/Customer.svelte:67
 msgid "Download everything about them"
 msgstr "Download everything about them"
 
-#: src/customers/CustomerPage.tsx:44
-#: src/customers/CustomerPage.tsx:229
+#: src/customers/Contacts.svelte:59
+#: src/customers/Customer.svelte:62
 msgid "Edit"
 msgstr "Edit"
 
-#. placeholder {0}: f.name
-#: src/customers/Fields.tsx:44
-msgid "Edit {0}"
-msgstr "Edit {0}"
+#: src/customers/Fields.svelte:50
+msgid "Edit {name}"
+msgstr "Edit {name}"
 
-#: src/customers/CustomerForm.tsx:57
+#: src/customers/CustomerDialog.svelte:85
 msgid "Edit customer"
 msgstr "Edit customer"
 
-#: src/customers/CustomerForm.tsx:96
-#: src/customers/CustomerPage.tsx:150
-#: src/customers/CustomerPage.tsx:267
-#: src/customers/Import.tsx:157
+#: src/customers/Contacts.svelte:78
+#: src/customers/CustomerDialog.svelte:101
+#: src/customers/CustomerFacts.svelte:24
+#: src/customers/Import.svelte:34
 msgid "Email"
 msgstr "Email"
 
-#: src/customers/CustomerPage.tsx:64
-#: src/customers/CustomerPage.tsx:96
+#: src/customers/Customer.svelte:49
+#: src/customers/Customer.svelte:68
 msgid "Erase"
 msgstr "Erase"
 
-#. placeholder {0}: c.name
-#: src/customers/CustomerPage.tsx:95
-msgid "Erase {0}?"
-msgstr "Erase {0}?"
+#: src/customers/Customer.svelte:49
+msgid "Erase {name}?"
+msgstr "Erase {name}?"
 
-#: src/customers/CustomerPage.tsx:100
+#: src/customers/Customer.svelte:51
 msgid "Erased"
 msgstr "Erased"
 
-#: src/customers/List.tsx:65
+#: src/customers/List.svelte:74
 msgid "Everyone's"
 msgstr "Everyone's"
 
-#: src/customers/Import.tsx:185
+#: src/customers/Import.svelte:122
+#: src/customers/Import.svelte:127
 msgid "Example"
 msgstr "Example"
 
-#: src/customers/Import.tsx:143
+#: src/customers/Import.svelte:136
 msgid "Excel and other spreadsheet programs can save as CSV. The first row must name the columns."
 msgstr "Excel and other spreadsheet programs can save as CSV. The first row must name the columns."
 
-#: src/customers/List.tsx:43
+#: src/customers/List.svelte:68
 msgid "Export"
 msgstr "Export"
 
-#: src/customers/List.tsx:198
+#: src/customers/List.svelte:72
 msgid "Find customers"
 msgstr "Find customers"
 
-#: src/customers/Import.tsx:188
+#: src/customers/Import.svelte:122
+#: src/customers/Import.svelte:128
 msgid "Goes to"
 msgstr "Goes to"
 
-#: src/customers/Import.tsx:15
-#: src/customers/List.tsx:37
+#: src/customers/List.svelte:67
 msgid "Import"
 msgstr "Import"
 
-#: src/customers/Import.tsx:51
+#: src/customers/Import.svelte:17
+#: src/customers/Import.svelte:90
+#: src/customers/Import.svelte:110
 msgid "Import customers"
 msgstr "Import customers"
 
-#: src/customers/CustomerPage.tsx:163
+#: src/customers/CustomerFacts.svelte:30
 msgid "Language"
 msgstr "Language"
 
-#: src/customers/CustomerForm.tsx:111
+#: src/customers/CustomerDialog.svelte:110
 msgid "Language for what they are sent"
 msgstr "Language for what they are sent"
 
-#. placeholder {0}: r.same
-#: src/customers/Import.tsx:254
-msgid "Looks like {0}"
-msgstr "Looks like {0}"
+#: src/customers/Import.svelte:114
+msgid "Looks like {same}"
+msgstr "Looks like {same}"
 
-#: src/customers/Import.tsx:48
+#: src/customers/Import.svelte:28
+#: src/customers/Import.svelte:121
 msgid "Match columns"
 msgstr "Match columns"
 
-#: src/customers/CustomerPage.tsx:48
+#: src/customers/Customer.svelte:64
 msgid "More"
 msgstr "More"
 
-#. placeholder {0}: p.name
-#: src/customers/CustomerPage.tsx:225
-msgid "More about {0}"
-msgstr "More about {0}"
+#: src/customers/Contacts.svelte:58
+msgid "More about {name}"
+msgstr "More about {name}"
 
-#: src/customers/CustomerForm.tsx:101
+#: src/customers/CustomerDialog.svelte:104
 msgid "More about the customer"
 msgstr "More about the customer"
 
-#. placeholder {0}: f.name
-#: src/customers/Fields.tsx:41
-msgid "Move {0} down"
-msgstr "Move {0} down"
-
-#. placeholder {0}: f.name
-#: src/customers/Fields.tsx:38
-msgid "Move {0} up"
-msgstr "Move {0} up"
-
-#: src/customers/CustomerForm.tsx:67
-#: src/customers/CustomerPage.tsx:264
-#: src/customers/Fields.tsx:84
-#: src/customers/Import.tsx:153
-#: src/customers/Import.tsx:242
-#: src/customers/List.tsx:100
+#: src/customers/Contacts.svelte:75
+#: src/customers/CustomerDialog.svelte:87
+#: src/customers/Fields.svelte:62
+#: src/customers/Import.svelte:30
+#: src/customers/Import.svelte:111
+#: src/customers/List.svelte:44
 msgid "Name"
 msgstr "Name"
 
-#: src/customers/List.tsx:198
+#: src/customers/List.svelte:72
 msgid "Name, number, email…"
 msgstr "Name, number, email…"
 
-#: src/customers/CustomerPage.tsx:256
+#: src/customers/Contacts.svelte:74
 msgid "New contact person"
 msgstr "New contact person"
 
-#: src/customers/CustomerForm.tsx:57
-#: src/customers/index.ts:27
-#: src/customers/List.tsx:49
-#: src/customers/List.tsx:88
+#: src/customers/CustomerDialog.svelte:85
+#: src/customers/index.ts:23
+#: src/customers/List.svelte:63
 msgid "New customer"
 msgstr "New customer"
 
-#: src/customers/Fields.tsx:80
+#: src/customers/Fields.svelte:61
 msgid "New field"
 msgstr "New field"
 
-#: src/customers/Import.tsx:91
-#: src/customers/List.tsx:169
+#: src/customers/Import.svelte:147
 msgid "Next"
 msgstr "Next"
 
-#: src/customers/CustomerPick.tsx:99
-#: src/customers/List.tsx:81
+#: src/customers/List.svelte:82
 msgid "No customers match"
 msgstr "No customers match"
 
-#: src/customers/List.tsx:81
+#: src/customers/List.svelte:82
 msgid "No customers yet"
 msgstr "No customers yet"
 
-#: src/customers/Fields.tsx:54
+#: src/customers/Fields.svelte:55
 msgid "No fields of your own yet"
 msgstr "No fields of your own yet"
 
-#: src/customers/CustomerForm.tsx:126
+#: src/customers/CustomerDialog.svelte:114
 msgid "Nobody"
 msgstr "Nobody"
 
-#: src/customers/CustomerPage.tsx:251
+#: src/customers/Contacts.svelte:68
 msgid "Nobody yet."
 msgstr "Nobody yet."
 
-#: src/customers/Fields.tsx:16
+#: src/customers/Fields.svelte:25
 msgctxt "a kind of field"
 msgid "Number"
 msgstr "Number"
 
-#: src/customers/Fields.tsx:97
+#: src/customers/Fields.svelte:67
 msgid "One on each line."
 msgstr "One on each line."
 
-#: src/customers/CustomerForm.tsx:63
-#: src/customers/CustomerPage.tsx:39
+#: src/customers/Customer.svelte:60
+#: src/customers/CustomerDialog.svelte:86
 msgctxt "a kind of customer"
 msgid "Person"
 msgstr "Person"
 
-#: src/customers/List.tsx:61
+#: src/customers/List.svelte:73
 msgid "Persons"
 msgstr "Persons"
 
-#: src/customers/CustomerForm.tsx:97
-#: src/customers/CustomerPage.tsx:151
-#: src/customers/CustomerPage.tsx:268
-#: src/customers/Import.tsx:158
+#: src/customers/Contacts.svelte:79
+#: src/customers/CustomerDialog.svelte:102
+#: src/customers/CustomerFacts.svelte:25
+#: src/customers/Import.svelte:35
 msgid "Phone"
 msgstr "Phone"
 
-#: src/customers/CustomerForm.tsx:106
-#: src/customers/Import.tsx:161
+#: src/customers/CustomerDialog.svelte:107
+#: src/customers/Import.svelte:38
 msgid "Postcode"
 msgstr "Postcode"
 
-#: src/customers/List.tsx:166
-msgid "Previous"
-msgstr "Previous"
-
-#: src/customers/CustomerPage.tsx:241
-#: src/customers/CustomerPage.tsx:276
-#: src/customers/Fields.tsx:65
+#: src/customers/Contacts.svelte:33
+#: src/customers/Contacts.svelte:61
+#: src/customers/Fields.svelte:38
 msgid "Remove"
 msgstr "Remove"
 
-#. placeholder {0}: f.name
-#: src/customers/Fields.tsx:47
-msgid "Remove {0}"
-msgstr "Remove {0}"
+#: src/customers/Fields.svelte:51
+msgid "Remove {name}"
+msgstr "Remove {name}"
 
-#. placeholder {0}: removing.name
-#: src/customers/CustomerPage.tsx:275
-#: src/customers/Fields.tsx:65
-msgid "Remove {0}?"
-msgstr "Remove {0}?"
+#: src/customers/Contacts.svelte:33
+#: src/customers/Fields.svelte:38
+msgid "Remove {name}?"
+msgstr "Remove {name}?"
 
-#: src/customers/CustomerForm.tsx:126
-#: src/customers/CustomerPage.tsx:142
-#: src/customers/List.tsx:65
-#: src/customers/List.tsx:117
+#: src/customers/CustomerDialog.svelte:114
+#: src/customers/CustomerFacts.svelte:23
+#: src/customers/List.svelte:49
+#: src/customers/List.svelte:74
 msgid "Responsible"
 msgstr "Responsible"
 
-#: src/customers/Import.tsx:239
+#: src/customers/Import.svelte:111
 msgid "Row"
 msgstr "Row"
 
-#: src/customers/CustomerForm.tsx:44
+#: src/customers/CustomerDialog.svelte:75
 msgid "Saved"
 msgstr "Saved"
 
-#: src/customers/CustomerForm.tsx:128
+#: src/customers/CustomerDialog.svelte:116
 msgid "Separate them with commas."
 msgstr "Separate them with commas."
 
-#: src/customers/Import.tsx:70
+#: src/customers/Import.svelte:98
 msgid "Show customers"
 msgstr "Show customers"
 
-#: src/customers/Import.tsx:205
+#: src/customers/Import.svelte:48
 msgid "Skip"
 msgstr "Skip"
 
-#: src/customers/List.tsx:67
+#: src/customers/List.svelte:76
 msgid "Tag"
 msgstr "Tag"
 
-#: src/customers/CustomerForm.tsx:128
-#: src/customers/CustomerPage.tsx:165
-#: src/customers/Import.tsx:164
-#: src/customers/List.tsx:106
+#: src/customers/CustomerDialog.svelte:116
+#: src/customers/CustomerFacts.svelte:31
+#: src/customers/Import.svelte:41
+#: src/customers/List.svelte:46
 msgid "Tags"
 msgstr "Tags"
 
-#: src/customers/Fields.tsx:16
+#: src/customers/Fields.svelte:25
 msgid "Text"
 msgstr "Text"
 
-#: src/customers/CustomerForm.tsx:114
+#: src/customers/CustomerDialog.svelte:111
 msgid "The company's"
 msgstr "The company's"
 
-#: src/customers/CustomerPage.tsx:105
+#: src/customers/Customer.svelte:48
 msgid "The customer and everything about it is deleted for good. To only hide it, archive it instead."
 msgstr "The customer and everything about it is deleted for good. To only hide it, archive it instead."
 
-#: src/customers/CustomerPage.tsx:18
+#: src/customers/Customer.svelte:90
 msgid "The customer can't be shown"
 msgstr "The customer can't be shown"
 
-#: src/customers/Import.tsx:34
+#: src/customers/Import.svelte:64
 msgid "The file is too large. Split it and import the parts."
 msgstr "The file is too large. Split it and import the parts."
 
-#: src/customers/CustomerPage.tsx:284
+#: src/customers/Contacts.svelte:33
 msgid "Their contact details are deleted for good."
 msgstr "Their contact details are deleted for good."
 
-#: src/customers/CustomerPage.tsx:73
+#: src/customers/Customer.svelte:75
 msgid "This customer is archived and left out of lists and searches."
 msgstr "This customer is archived and left out of lists and searches."
 
-#: src/customers/CustomerForm.tsx:71
+#: src/customers/CustomerDialog.svelte:90
 msgid "This looks like a customer you already have:"
 msgstr "This looks like a customer you already have:"
 
-#: src/customers/CustomerPage.tsx:265
+#: src/customers/Contacts.svelte:76
 msgid "Title or role"
 msgstr "Title or role"
 
-#: src/customers/CustomerForm.tsx:59
-#: src/customers/Fields.tsx:85
-#: src/customers/Import.tsx:154
-#: src/customers/List.tsx:56
+#: src/customers/CustomerDialog.svelte:86
+#: src/customers/Fields.svelte:63
+#: src/customers/Import.svelte:31
+#: src/customers/List.svelte:73
 msgid "Type"
 msgstr "Type"
 
-#: src/customers/CustomerForm.tsx:92
-#: src/customers/CustomerPage.tsx:162
-#: src/customers/Import.tsx:156
+#: src/customers/Customer.svelte:45
+msgid "Undo"
+msgstr "Undo"
+
+#: src/customers/CustomerDialog.svelte:97
+#: src/customers/CustomerFacts.svelte:29
+#: src/customers/Import.svelte:33
 msgid "VAT number"
 msgstr "VAT number"
 
-#: src/customers/CustomerForm.tsx:125
-#: src/customers/CustomerPage.tsx:153
-#: src/customers/Import.tsx:159
+#: src/customers/CustomerDialog.svelte:113
+#: src/customers/CustomerFacts.svelte:26
+#: src/customers/Import.svelte:36
 msgid "Website"
 msgstr "Website"
 
-#: src/customers/Import.tsx:245
+#: src/customers/Import.svelte:111
 msgctxt "about a row"
 msgid "What"
 msgstr "What"
 
-#: src/customers/Fields.tsx:67
+#: src/customers/Fields.svelte:38
 msgid "What is written in it is deleted from every customer."
 msgstr "What is written in it is deleted from every customer."
 
-#. placeholder {0}: c.name
-#: src/customers/Import.tsx:200
-msgid "Where {0} goes"
-msgstr "Where {0} goes"
+#: src/customers/Import.svelte:128
+msgid "Where {name} goes"
+msgstr "Where {name} goes"
 
-#: src/customers/CustomerPick.tsx:62
+#: src/customers/CustomerPick.svelte:13
 msgid "Write a name"
 msgstr "Write a name"
 
-#: src/customers/Import.tsx:182
+#: src/customers/Import.svelte:122
 msgid "Your column"
 msgstr "Your column"
 
-#: src/customers/Fields.tsx:30
+#: src/customers/Fields.svelte:43
 msgid "Your own fields show on every customer, and can be imported and exported."
 msgstr "Your own fields show on every customer, and can be imported and exported."

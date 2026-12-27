@@ -54,6 +54,9 @@ func TestGeneratedServicesBuildLintAndPass(t *testing.T) {
 				sh(lint, "run", "--allow-parallel-runners", "./...") // subtests lint in parallel
 			}
 			sh("go", "test", "-race", "./...")
+			if _, err := os.Stat(filepath.Join(dir, "web")); err == nil && npmErr == nil {
+				sh("npm", "--prefix", "web", "test")
+			}
 		})
 	}
 }

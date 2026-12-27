@@ -11,7 +11,9 @@ The frame around the business kits: one signed-in app at `/app` (`/<tenant>/app`
 |---|---|
 | `internal/workspace/` | Go: wiring, roles and permissions (`workspace.go`), company and personal settings (`settings.go`), members (`members.go`), search (`search.go`), notifications (`inbox.go`), automations (`automations.go`), the API and `Handle` (`api.go`), texts (`locales/`) |
 | `migrations/V<n>__workspace_init.sql` | the tables, numbered after this service's migrations |
-| `web/src/workspace/` | the app (React): frame (`Shell.tsx`), first page (`Home.tsx`), search (`Search.tsx`), settings, automations (`Automations.tsx`), shared parts (`ui.tsx`, `format.ts`), colours and fonts (`tokens.css`; rebrand here), texts (`locales/*.po`) |
+| `web/src/workspace/` | the app (Svelte 5): frame (`Shell.svelte`), first page (`Home.svelte`), search (`Search.svelte`), settings, automations (`Automations.svelte`), dates and money (`format.ts`), texts (`locales/*.po`) |
+| `web/src/tegel/ui/`, `web/src/theme.css` | tegel's components, which `tegel sync` updates, and the colours and fonts of all of it; rebrand in `theme.css` |
+| `web/lingui.config.ts` | how the texts are found in the code |
 
 ## How it works
 
@@ -63,27 +65,38 @@ return ws.Raise(ctx, tx, automations.Event{Type: "customer.created", Record: id,
 
 A permission an owner has taken away from a role isn't given back when the service restarts or gets another kit.
 
-In React, the kit exports an `Area` (`area.ts`), listed in `web/src/App.tsx`:
+In the frontend, the kit exports an `Area` (`area.ts`), listed in `web/src/main.ts`:
 
-```tsx
+```ts
 export const customers: Area = {
   id: "customers",
   messages: (lang) => import(`./locales/${lang}.po`),
-  menu: [{ path: "customers", label: msg`Customers`, icon: Building2, perm: "customers.view" }],
+  menu: [{ path: "customers", label: msg("Customers"), icon: Building2, perm: "customers.view" }],
   pages: [
-    { path: "customers", perm: "customers.view", Page: CustomerList },
-    { path: "customers/:id", perm: "customers.view", Page: CustomerPage },
+    { path: "customers", perm: "customers.view", load: () => import("./List.svelte") },
+    { path: "customers/:id", perm: "customers.view", load: () => import("./Customer.svelte") },
   ],
 };
 ```
 
-With `label` the area's menu items get a heading, and `Side` is a component shown below them, such as a list of projects. An area with its own components and styles wraps its pages in an element with the class `own-styles`, where the workspace's styles end; the colours and fonts in `tokens.css` still apply.
+A page gets the parts of its address that start with `:` as properties, and its code is loaded when somebody goes there. Its heading and its parts go in `<div class="ui-stack">`, built with the components in `web/src/tegel/ui` ([what there is](https://github.com/iszla/tegel/blob/main/modules/ui/README.md)). Links are plain `<a href={link("customers")}>`; what `index.ts` exports is for all kits.
 
-An area can also add to the New button (`create`), the first page (`home`), Settings (`settings`) the headings of search results and icons of notifications (`kinds`), and the icons of its automations' actions (`actions`, by the action's id).
+With `label` the area's menu items get a heading, and `Side` is a component shown below them, such as a list of projects. `start` runs once somebody is signed in.
 
-**Adding to another kit's page:** the page has named places, `<Slot name="customer.main" props={{ customer }} />`, and an area fills them with `slots: [{ name: "customer.main", perm: "crm.view", Part: Timeline }]`. The page doesn't know who does.
+An area can also add to the New button (`create`), the first page (`home`), Settings (`settings`), the headings of search results and icons of notifications (`kinds`), and the icons of its automations' actions (`actions`, by the action's id).
 
-**Live changes:** `useLive("crm", (type, id) => reload())` runs when the server publishes on that topic (`modules/live`). All of a tab's topics share one connection.
+**Adding to another kit's page:** the page has named places, `<Slot name="customer.main" props={{ customer }} />`, and an area fills them with `slots: [{ name: "customer.main", perm: "crm.view", Part: CustomerMain }]`. The page doesn't know who does.
+
+**Texts** are written in English where they are used, and only as plain strings, or they aren't found:
+
+```svelte
+{t("Hello, {name}", { name })}
+{t("{n, plural, one {# day} other {# days}}", { n })}
+{t(msg("Late", "an invoice"))} <!-- a context, when the same English word is two words in another language -->
+<Sentence {name} text={(name) => t("{name} wrote", { name })} /> <!-- a name in bold, wherever the language puts it -->
+```
+
+**Live changes:** `onLive("crm", (type, id) => reload())`, called while a component starts, runs when the server publishes on that topic (`modules/live`). All of a tab's topics share one connection.
 
 Hiding something in the app is only for show; the server checks every permission itself.
 
@@ -101,4 +114,4 @@ Take names as well as ids (`Pick`, `PickMember`), write amounts in whole units (
 
 ## Another language
 
-Add `locales/<language>.yaml` next to each `en.yaml` on the server, and the language to `locales` in `web/lingui.config.ts` and `languages` in `web/src/workspace/language.ts`. Then run `task texts` and fill in the new `.po` files.
+Add `locales/<language>.yaml` next to each `en.yaml` on the server, and the language to `locales` in `web/lingui.config.ts` and `languages` in `web/src/workspace/language.svelte.ts`. Then run `task texts` and fill in the new `.po` files.

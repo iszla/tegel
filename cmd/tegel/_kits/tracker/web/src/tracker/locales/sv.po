@@ -7,2683 +7,2537 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: sv\n"
 
-#: src/tracker/TaskLinks.tsx:66
-msgid ", and {hidden} you can't see"
-msgstr "och {hidden} som du inte har behörighet att se"
+#: src/tracker/SettingsStatuses.svelte:32
+msgid "“{name}” changes from “{before}” to “{after}”"
+msgstr "”{name}” ändras från ”{before}” till ”{after}”"
 
-#. placeholder {0}: pending.name
-#: src/tracker/Settings.tsx:306
-msgid "“{0}” changes from “{before}” to “{after}”"
-msgstr "”{0}” ändras från ”{before}” till ”{after}”"
+#: src/tracker/BoardSettings.svelte:56
+msgid "“{name}” has no status. Give it one, or remove the column."
+msgstr "Kolumnen ”{name}” har ingen status. Välj en status eller ta bort kolumnen."
 
-#. placeholder {0}: empty.name
-#: src/tracker/BoardSettings.tsx:115
-msgid "“{0}” has no status. Give it one, or remove the column."
-msgstr "Kolumnen ”{0}” har ingen status. Välj en status eller ta bort kolumnen."
-
-#: src/tracker/TaskDetail.tsx:285
+#: src/tracker/TaskFacts.svelte:91
 msgid "(hidden)"
 msgstr "(dolt)"
 
-#: src/tracker/Board.tsx:230
+#: src/tracker/BoardPage.svelte:44
 msgid "(not on the board)"
 msgstr "(visas inte på boarden)"
 
-#. placeholder {0}: tenth(n)
-#: src/tracker/words.ts:21
-msgid "{0, plural, one {# day} other {# days}}"
-msgstr "{0, plural, one {# dag} other {# dagar}}"
-
-#. placeholder {0}: tasks.length
-#: src/tracker/Planning.tsx:387
-msgid "{0, plural, one {# open with no period} other {# open with no period}}"
-msgstr "{0, plural, one {# öppen utan period} other {# öppna utan period}}"
-
-#. placeholder {0}: mine.length
-#: src/tracker/Home.tsx:89
-msgid "{0, plural, one {# open} other {# open}}"
-msgstr "{0, plural, one {# öppen} other {# öppna}}"
-
-#. placeholder {0}: tenth(n)
-#: src/tracker/words.ts:20
-msgid "{0, plural, one {# point} other {# points}}"
-msgstr "{0, plural, one {# poäng} other {# poäng}}"
-
-#. placeholder {0}: selected.size
-#: src/tracker/TaskList.tsx:424
-msgid "{0, plural, one {# selected} other {# selected}}"
-msgstr "{0, plural, one {# vald} other {# valda}}"
-
-#. placeholder {0}: cards.length
-#. placeholder {0}: tenth(n)
-#: src/tracker/Board.tsx:178
-#: src/tracker/words.ts:19
-msgid "{0, plural, one {# task} other {# tasks}}"
-msgstr "{0, plural, one {# uppgift} other {# uppgifter}}"
-
-#. placeholder {0}: board.doneDays
-#: src/tracker/Board.tsx:182
-msgid "{0, plural, one {done tasks stay for # day} other {done tasks stay for # days}}"
-msgstr "{0, plural, one {klara uppgifter visas i # dag} other {klara uppgifter visas i # dagar}}"
-
-#. placeholder {0}: rows.size
-#: src/tracker/Reports.tsx:624
-msgid "{0, plural, one {on # epic} other {on # epics}}"
-msgstr "{0, plural, one {på # epic} other {på # epics}}"
-
-#. placeholder {0}: task.estimate
-#: src/tracker/TaskDetail.tsx:438
-msgid "{0, plural, one {point} other {points}}"
-msgstr "{0, plural, one {poäng} other {poäng}}"
-
-#. placeholder {0}: s.name
-#: src/tracker/BoardSettings.tsx:220
-msgid "{0} (moves from {other})"
-msgstr "{0} (flyttas från {other})"
-
-#. placeholder {0}: ra.key
-#. placeholder {1}: rb.key
-#: src/tracker/Roadmap.tsx:414
-msgid "{0} blocks {1}. "
-msgstr "{0} blockerar {1}. "
-
-#. placeholder {0}: r.children
-#: src/tracker/Roadmap.tsx:244
-msgid "{0} more"
-msgstr "{0} till"
-
-#. placeholder {0}: task.progress.hidden
-#: src/tracker/TaskDetail.tsx:205
-msgid "{0} more in projects you can't see"
-msgstr "{0} till i projekt som du inte har behörighet till"
-
-#. placeholder {0}: p.hidden
-#: src/tracker/bits.tsx:41
-msgid "{0} more you can't see"
-msgstr "{0} till som du inte har behörighet att se"
-
-#. placeholder {0}: p.done
-#. placeholder {1}: p.total
-#: src/tracker/bits.tsx:41
-msgid "{0} of {1} done"
-msgstr "{0} av {1} klara"
-
-#. placeholder {0}: p.donePoints
-#. placeholder {1}: p.points
-#: src/tracker/bits.tsx:41
-msgid "{0} of {1} points"
-msgstr "{0} av {1} poäng"
-
-#. placeholder {0}: lastR.addedDone
-#: src/tracker/Reports.tsx:532
-msgid "{0} of them done"
-msgstr "varav {0} klara"
-
-#. placeholder {0}: s.id
-#: src/tracker/Settings.tsx:386
-msgid "{0} points"
-msgstr "{0} poäng"
-
-#. placeholder {0}: period.name
-#: src/tracker/Home.tsx:65
-msgid "{0}, week {week} of {weeks}"
-msgstr "{0}, vecka {week} av {weeks}"
-
-#: src/tracker/Reports.tsx:453
+#: src/tracker/ReportAging.svelte:24
 msgid "{blocked} blocked"
 msgstr "{blocked} blockerade"
 
-#: src/tracker/TaskDetail.tsx:778
-msgid "{count, plural, one {# comment} other {# comments}}"
-msgstr "{count, plural, one {# kommentar} other {# kommentarer}}"
+#: src/tracker/PlanBody.svelte:48
+msgid "{committed} of about {usual}"
+msgstr "{committed} av cirka {usual}"
 
-#: src/tracker/Planning.tsx:214
+#: src/tracker/BoardPage.svelte:113
+msgid "{days, plural, one {done tasks stay for # day} other {done tasks stay for # days}}"
+msgstr "{days, plural, one {klara uppgifter visas i # dag} other {klara uppgifter visas i # dagar}}"
+
+#: src/tracker/PlanBody.svelte:49
 msgid "{done} of {committed} done"
 msgstr "{done} av {committed} klara"
 
-#. placeholder {0}: children.length
-#: src/tracker/TaskDetail.tsx:186
-msgid "{doneKids} of {0} done"
-msgstr "{doneKids} av {0} klara"
+#: src/tracker/Parts.svelte:44
+#: src/tracker/Progress.svelte:12
+msgid "{done} of {total} done"
+msgstr "{done} av {total} klara"
 
-#: src/tracker/TaskDetail.tsx:565
+#: src/tracker/Progress.svelte:13
+msgid "{done} of {total} points"
+msgstr "{done} av {total} poäng"
+
+#: src/tracker/TaskFacts.svelte:103
 msgid "{empty, plural, one {Show # empty field} other {Show # empty fields}}"
 msgstr "{empty, plural, one {Visa # tomt fält} other {Visa # tomma fält}}"
 
-#: src/tracker/Reports.tsx:275
+#: src/tracker/PlanBody.svelte:49
+msgid "{extra} more than usually gets done"
+msgstr "{extra} mer än ni brukar hinna"
+
+#: src/tracker/RoadmapTime.svelte:51
+msgid "{from} blocks {to}."
+msgstr "{from} blockerar {to}."
+
+#: src/tracker/TaskLinks.svelte:42
+msgid "{hidden, plural, one {# more is to a task you can't see} other {# more are to tasks you can't see}}"
+msgstr "{hidden, plural, one {# länk till går till en uppgift som du inte har behörighet att se} other {# länkar till går till uppgifter som du inte har behörighet att se}}"
+
+#: src/tracker/Parts.svelte:55
+msgid "{hidden} more in projects you can't see"
+msgstr "{hidden} till i projekt som du inte har behörighet till"
+
+#: src/tracker/Progress.svelte:14
+msgid "{hidden} more you can't see"
+msgstr "{hidden} till som du inte har behörighet att se"
+
+#: src/tracker/SettingsSizes.svelte:36
+msgid "{id} points"
+msgstr "{id} poäng"
+
+#: src/tracker/TaskDetail.svelte:86
+msgid "{key} doesn't exist"
+msgstr "{key} finns inte"
+
+#: src/tracker/Activity.svelte:42
+msgid "{n, plural, one {# comment} other {# comments}}"
+msgstr "{n, plural, one {# kommentar} other {# kommentarer}}"
+
+#: src/tracker/words.ts:11
+msgid "{n, plural, one {# day} other {# days}}"
+msgstr "{n, plural, one {# dag} other {# dagar}}"
+
+#: src/tracker/Backlog.svelte:27
+msgid "{n, plural, one {# open with no period} other {# open with no period}}"
+msgstr "{n, plural, one {# öppen utan period} other {# öppna utan period}}"
+
+#: src/tracker/HomeMine.svelte:32
+msgid "{n, plural, one {# open} other {# open}}"
+msgstr "{n, plural, one {# öppen} other {# öppna}}"
+
+#: src/tracker/words.ts:10
+msgid "{n, plural, one {# point} other {# points}}"
+msgstr "{n, plural, one {# poäng} other {# poäng}}"
+
+#: src/tracker/words.ts:9
+msgid "{n, plural, one {# task} other {# tasks}}"
+msgstr "{n, plural, one {# uppgift} other {# uppgifter}}"
+
+#: src/tracker/ReportWorklogs.svelte:43
+msgid "{n, plural, one {on # epic} other {on # epics}}"
+msgstr "{n, plural, one {på # epic} other {på # epics}}"
+
+#: src/tracker/Roadmap.svelte:81
+msgid "{n} more"
+msgstr "{n} till"
+
+#: src/tracker/ReportPlanned.svelte:24
+msgid "{n} of them done"
+msgstr "varav {n} klara"
+
+#: src/tracker/names.svelte.ts:42
+msgid "{name} (app)"
+msgstr "{name} (app)"
+
+#: src/tracker/BoardSettings.svelte:101
+msgid "{name} (moves from {other})"
+msgstr "{name} (flyttas från {other})"
+
+#: src/tracker/Actor.svelte:12
+msgid "{name} through an AI assistant"
+msgstr "{name} via en AI-assistent"
+
+#: src/tracker/HomeMine.svelte:30
+msgid "{name}, week {week} of {weeks}"
+msgstr "{name}, vecka {week} av {weeks}"
+
+#: src/tracker/ReportFlow.svelte:41
 msgid "{peak} at most"
 msgstr "som mest {peak}"
 
-#: src/tracker/Planning.tsx:203
-msgid "{percent}% of what usually gets done"
-msgstr "{percent} % av vad ni brukar hinna"
-
-#: src/tracker/Week.tsx:128
+#: src/tracker/HomeWeek.svelte:23
+#: src/tracker/Week.svelte:58
 msgid "{sum} logged"
 msgstr "{sum} rapporterat"
 
-#: src/tracker/TaskDetail.tsx:106
-msgid "{taskKey} doesn't exist"
-msgstr "{taskKey} finns inte"
-
-#: src/tracker/Home.tsx:255
-msgid "{total} logged"
-msgstr "{total} rapporterat"
-
-#: src/tracker/TaskDetail.tsx:907
+#: src/tracker/Activity.svelte:55
 msgid "@ to mention · Ctrl+Enter sends"
 msgstr "Skriv @ för att nämna någon · Ctrl+Enter skickar"
 
-#. placeholder {0}: p.hidden
-#. placeholder {0}: x.progress.hidden
-#: src/tracker/bits.tsx:50
-#: src/tracker/Home.tsx:218
-msgid "+{0} hidden"
-msgstr "+{0} dolda"
+#: src/tracker/HomeTop.svelte:28
+#: src/tracker/Progress.svelte:25
+msgid "+{hidden} hidden"
+msgstr "+{hidden} dolda"
 
-#: src/tracker/Planning.tsx:210
-msgid "<0>{extra} more</0> than usually gets done"
-msgstr "<0>{extra} mer</0> än ni brukar hinna"
-
-#: src/tracker/TaskDetail.tsx:805
-msgid "<0>{name}</0> through an AI assistant"
-msgstr "<0>{name}</0> via en AI-assistent"
-
-#: src/tracker/Settings.tsx:141
-#: src/tracker/Settings.tsx:1083
+#: src/tracker/ProjectGeneral.svelte:49
+#: src/tracker/SettingsProjects.svelte:62
 msgid "2 to 10 letters and digits"
 msgstr "2–10 bokstäver och siffror"
 
-#: src/tracker/Reports.tsx:395
+#: src/tracker/ReportTime.svelte:29
 msgid "85% of the tasks"
 msgstr "85 % av uppgifterna"
 
-#: src/tracker/TaskDetail.tsx:1010
+#: src/tracker/words.ts:117
 msgid "a field that is gone"
 msgstr "ett borttaget fält"
 
-#: src/tracker/Settings.tsx:990
+#: src/tracker/words.ts:31
 msgid "A number per task"
 msgstr "Ett tal per uppgift"
 
-#: src/tracker/Planning.tsx:60
+#: src/tracker/Planning.svelte:72
 msgid "A period is a stretch of time, such as a quarter, that tasks are planned for. There are none yet."
 msgstr "Arbetet planeras i perioder, till exempel ett kvartal eller en sprint. Det finns inga perioder än."
 
-#: src/tracker/bits.tsx:89
+#: src/tracker/NoProjects.svelte:15
 msgid "A project holds tasks under one key, like BE-42."
 msgstr "I ett projekt samlar du uppgifter som hör ihop. Projektets nyckel syns på varje uppgift, till exempel BE-42."
 
-#: src/tracker/TaskDetail.tsx:836
+#: src/tracker/CommentItem.svelte:41
 msgid "A reply was deleted."
 msgstr "Ett svar togs bort."
 
-#: src/tracker/CreateTask.tsx:68
+#: src/tracker/NewTask.svelte:46
 msgid "A task needs a title."
 msgstr "Ge uppgiften en titel."
 
-#: src/tracker/TaskDetail.tsx:534
+#: src/tracker/TaskFacts.svelte:89
 msgid "A task you can't see"
 msgstr "En uppgift du inte har behörighet att se"
 
-#: src/tracker/Settings.tsx:999
-#: src/tracker/Settings.tsx:1178
+#: src/tracker/ProjectAccess.svelte:32
+#: src/tracker/ProjectAccess.svelte:35
+#: src/tracker/ProjectSettings.svelte:24
 msgid "Access"
 msgstr "Behörighet"
 
-#: src/tracker/Settings.tsx:665
+#: src/tracker/SettingsApps.svelte:35
 msgid "Active"
 msgstr "Aktiv"
 
-#: src/tracker/TaskDetail.tsx:774
+#: src/tracker/Activity.svelte:42
+#: src/tracker/Activity.svelte:43
 msgid "Activity"
 msgstr "Aktivitet"
 
-#: src/tracker/Settings.tsx:260
-#: src/tracker/Settings.tsx:415
-#: src/tracker/Settings.tsx:568
-#: src/tracker/TaskLinks.tsx:209
+#: src/tracker/RemoteLinks.svelte:50
+#: src/tracker/SettingsFieldGroups.svelte:62
+#: src/tracker/SettingsSizes.svelte:43
+#: src/tracker/SettingsStatuses.svelte:61
 msgid "Add"
 msgstr "Lägg till"
 
-#. placeholder {0}: x.key
-#. placeholder {1}: period.name
-#: src/tracker/Planning.tsx:411
-msgid "Add {0} to {1}"
-msgstr "Lägg till {0} i {1}"
+#: src/tracker/Backlog.svelte:34
+msgid "Add {key} to {period}"
+msgstr "Lägg till {key} i {period}"
 
-#. placeholder {0}: s.name
-#: src/tracker/BoardSettings.tsx:236
-#: src/tracker/BoardSettings.tsx:236
-msgid "Add a column for {0}"
-msgstr "Lägg till en kolumn för {0}"
+#: src/tracker/BoardSettings.svelte:117
+msgid "Add a column for {name}"
+msgstr "Lägg till en kolumn för {name}"
 
-#: src/tracker/TaskDetail.tsx:647
+#: src/tracker/Description.svelte:25
 msgid "Add a description…"
 msgstr "Lägg till en beskrivning…"
 
-#: src/tracker/Settings.tsx:560
+#: src/tracker/SettingsFieldGroups.svelte:44
+#: src/tracker/SettingsFieldGroups.svelte:62
 msgid "Add a group"
 msgstr "Lägg till en grupp"
 
-#: src/tracker/TaskDetail.tsx:482
-#: src/tracker/TaskDetail.tsx:483
+#: src/tracker/Labels.svelte:32
+#: src/tracker/Labels.svelte:32
 msgid "Add a label"
 msgstr "Lägg till en etikett"
 
-#: src/tracker/TaskDetail.tsx:693
+#: src/tracker/Parts.svelte:59
 msgid "Add a part: title, then Enter"
 msgstr "Ny underliggande uppgift: skriv en titel och tryck Enter"
 
-#: src/tracker/Settings.tsx:479
+#: src/tracker/AddPeriod.svelte:24
+#: src/tracker/SettingsPeriods.svelte:28
 msgid "Add a period"
 msgstr "Lägg till en period"
 
-#: src/tracker/Settings.tsx:409
+#: src/tracker/SettingsSizes.svelte:29
+#: src/tracker/SettingsSizes.svelte:43
 msgid "Add a size"
 msgstr "Lägg till en storlek"
 
-#: src/tracker/BoardSettings.tsx:212
+#: src/tracker/BoardSettings.svelte:98
 msgid "Add a status"
 msgstr "Lägg till en status"
 
-#: src/tracker/TaskLinks.tsx:170
+#: src/tracker/RemoteLinks.svelte:30
+#: src/tracker/RemoteLinks.svelte:50
 msgid "Add a web link"
 msgstr "Lägg till en webblänk"
 
-#: src/tracker/Week.tsx:246
+#: src/tracker/Week.svelte:55
+#: src/tracker/Week.svelte:89
 msgid "Add an epic"
 msgstr "Lägg till en epic"
 
-#: src/tracker/BoardSettings.tsx:247
+#: src/tracker/BoardSettings.svelte:111
 msgid "Add column"
 msgstr "Lägg till kolumn"
 
-#: src/tracker/Planning.tsx:477
+#: src/tracker/ProjectFields.svelte:94
+msgid "Add field"
+msgstr "Lägg till fält"
+
+#: src/tracker/AddPeriod.svelte:24
+#: src/tracker/Planning.svelte:53
 msgid "Add period"
 msgstr "Lägg till period"
 
-#: src/tracker/Settings.tsx:1208
+#: src/tracker/ProjectAccess.svelte:30
 msgid "Add someone"
 msgstr "Lägg till person"
 
-#: src/tracker/Reports.tsx:567
+#: src/tracker/ReportPlanned.svelte:30
 msgctxt "after the start"
 msgid "Added"
 msgstr "Tillkomna"
 
-#: src/tracker/TaskDetail.tsx:991
+#: src/tracker/words.ts:98
 msgid "added a link ({link})"
 msgstr "lade till en länk ({link})"
 
-#: src/tracker/Reports.tsx:530
+#: src/tracker/ReportPlanned.svelte:24
 msgid "Added after the start"
 msgstr "Tillkommit efter start"
 
-#: src/tracker/Reports.tsx:544
-#: src/tracker/Reports.tsx:558
-#: src/tracker/Reports.tsx:567
+#: src/tracker/ReportPlanned.svelte:30
+#: src/tracker/ReportPlanned.svelte:38
 msgid "Added, done"
 msgstr "Tillkomna, klara"
 
-#. placeholder {0}: words.day(p.end)
-#. placeholder {0}: words.day(period.end)
-#: src/tracker/Planning.tsx:313
-#: src/tracker/Planning.tsx:571
-msgid "after {0}"
-msgstr "efter {0}"
+#: src/tracker/PlanBody.svelte:86
+#: src/tracker/TaskFacts.svelte:54
+msgid "after {day}"
+msgstr "efter {day}"
 
-#: src/tracker/Reports.tsx:17
-#: src/tracker/Reports.tsx:468
-#: src/tracker/Reports.tsx:479
+#: src/tracker/ReportAging.svelte:29
+#: src/tracker/ReportAging.svelte:37
+#: src/tracker/Reports.svelte:23
 msgid "Aging work in progress"
 msgstr "Ålder på pågående arbete"
 
-#: src/tracker/Settings.tsx:1253
-#: src/tracker/TaskDetail.tsx:784
+#: src/tracker/Activity.svelte:39
+#: src/tracker/ProjectFields.svelte:81
 msgid "All"
 msgstr "Alla"
 
-#: src/tracker/Settings.tsx:312
+#: src/tracker/SettingsStatuses.svelte:32
 msgid "All its tasks, from now on. Reports about the past stay as they are."
 msgstr "Alla uppgifter med statusen, från och med nu. Historiken i rapporterna ändras inte."
 
-#: src/tracker/Reports.tsx:82
-#: src/tracker/Roadmap.tsx:170
-#: src/tracker/TaskList.tsx:294
+#: src/tracker/Reports.svelte:45
+#: src/tracker/Roadmap.svelte:63
+#: src/tracker/TaskList.svelte:166
 msgid "All projects"
 msgstr "Alla projekt"
 
-#: src/tracker/Settings.tsx:237
+#: src/tracker/SettingsStatuses.svelte:46
 msgid "All projects have the same statuses. What each counts as is what progress and reports go by, and several can count as the same. Boards choose their own columns."
 msgstr "Alla projekt har samma statusar. Varje status räknas till en kategori, och det är kategorierna som framdrift och rapporter bygger på. Flera statusar kan höra till samma kategori. Varje board har sina egna kolumner."
 
-#: src/tracker/Reports.tsx:76
+#: src/tracker/Reports.svelte:40
 msgid "All projects you can see"
 msgstr "Alla projekt du har tillgång till"
 
-#: src/tracker/TaskDetail.tsx:321
+#: src/tracker/TaskDetail.svelte:126
 msgid "All properties on the full page"
 msgstr "Visa alla fält på hel sida"
 
-#: src/tracker/Settings.tsx:634
+#: src/tracker/SettingsApps.svelte:51
 msgid "An app has its own token, and can only do what its role allows in the projects you choose."
 msgstr "Varje app har en egen token och kommer bara åt det som rollen tillåter i de projekt du väljer."
 
-#: src/tracker/index.ts:75
+#: src/tracker/index.ts:79
 msgid "An app's webhook was turned off"
 msgstr "Webhooken för en app har stängts av"
 
-#: src/tracker/Planning.tsx:68
+#: src/tracker/Planning.svelte:73
 msgid "An owner adds the first period."
 msgstr "Ägaren lägger till den första perioden."
 
-#: src/tracker/TaskList.tsx:564
+#: src/tracker/TaskList.svelte:170
 msgid "Any label"
 msgstr "Alla etiketter"
 
-#: src/tracker/TaskList.tsx:314
+#: src/tracker/TaskList.svelte:168
 msgid "Any state"
 msgstr "Alla statusar"
 
-#: src/tracker/TaskList.tsx:304
+#: src/tracker/TaskList.svelte:167
 msgid "Any type"
 msgstr "Alla typer"
 
-#: src/tracker/Settings.tsx:886
+#: src/tracker/SettingsApps.svelte:85
 msgid "API token"
 msgstr "API-token"
 
-#: src/tracker/Settings.tsx:309
-msgid "Applies to"
-msgstr "Gäller"
-
-#: src/tracker/index.ts:65
+#: src/tracker/index.ts:69
 msgid "Apps and webhooks"
 msgstr "Appar och webhooks"
 
-#: src/tracker/Settings.tsx:1097
-#: src/tracker/Settings.tsx:1328
-#: src/tracker/TaskDetail.tsx:341
-#: src/tracker/TaskList.tsx:474
+#: src/tracker/ProjectFields.svelte:61
+#: src/tracker/ProjectFields.svelte:93
+#: src/tracker/ProjectGeneral.svelte:61
+#: src/tracker/TaskDetail.svelte:79
+#: src/tracker/TaskDetail.svelte:108
+#: src/tracker/TaskList.svelte:228
 msgid "Archive"
 msgstr "Arkivera"
 
-#. placeholder {0}: task.key
-#: src/tracker/TaskDetail.tsx:330
-msgid "Archive {0} and everything under it?"
-msgstr "Arkivera {0} och allt under den?"
+#: src/tracker/TaskDetail.svelte:79
+msgid "Archive {key} and everything under it?"
+msgstr "Arkivera {key} och allt under den?"
 
-#: src/tracker/Settings.tsx:1104
+#: src/tracker/ProjectFields.svelte:61
+msgid "Archive {key}?"
+msgstr "Arkivera {key}?"
+
+#: src/tracker/ProjectGeneral.svelte:62
 msgid "Archive project"
 msgstr "Arkivera projektet"
 
-#: src/tracker/Settings.tsx:1026
-#: src/tracker/TaskDetail.tsx:163
+#: src/tracker/ProjectSettings.svelte:31
+#: src/tracker/TaskDetail.svelte:99
 msgid "archived"
 msgstr "arkiverad"
 
-#: src/tracker/TaskList.tsx:215
-#: src/tracker/TaskList.tsx:330
+#: src/tracker/TaskList.svelte:120
+#: src/tracker/TaskList.svelte:174
 msgid "Archived"
 msgstr "Arkiverade"
 
-#: src/tracker/Settings.tsx:198
+#: src/tracker/SettingsProjects.svelte:49
 msgctxt "project"
 msgid "Archived"
 msgstr "Arkiverat"
 
-#: src/tracker/TaskDetail.tsx:996
+#: src/tracker/words.ts:103
 msgid "archived this"
 msgstr "arkiverade uppgiften"
 
-#: src/tracker/Planning.tsx:169
+#: src/tracker/PlanBody.svelte:39
 msgid "as a guide: you can plan more"
 msgstr "en fingervisning, ingen gräns"
 
-#: src/tracker/bits.tsx:89
+#: src/tracker/NoProjects.svelte:15
 msgid "Ask somebody in charge to create one."
 msgstr "Be en ägare att skapa ett."
 
-#: src/tracker/TaskList.tsx:457
+#: src/tracker/TaskList.svelte:226
 msgid "Assign to"
 msgstr "Tilldela"
 
-#: src/tracker/TaskList.tsx:461
+#: src/tracker/TaskList.svelte:226
 msgid "Assigned"
 msgstr "Tilldelade"
 
-#: src/tracker/TaskList.tsx:324
+#: src/tracker/TaskList.svelte:172
 msgid "Assigned to me"
 msgstr "Tilldelade mig"
 
-#: src/tracker/CreateTask.tsx:172
-#: src/tracker/CreateTask.tsx:254
-#: src/tracker/Planning.tsx:246
-#: src/tracker/Reports.tsx:501
-#: src/tracker/TaskDetail.tsx:247
-#: src/tracker/TaskList.tsx:23
-#: src/tracker/TaskList.tsx:450
+#: src/tracker/Keys.svelte:32
+#: src/tracker/NewTask.svelte:91
+#: src/tracker/NewTask.svelte:92
+#: src/tracker/PlanBody.svelte:72
+#: src/tracker/ReportAging.svelte:32
+#: src/tracker/TaskFacts.svelte:60
+#: src/tracker/TaskList.svelte:44
+#: src/tracker/TaskList.svelte:224
 msgid "Assignee"
 msgstr "Ansvarig"
 
-#: src/tracker/Attachments.tsx:64
-msgid "Attach"
-msgstr "Bifoga"
-
-#: src/tracker/TaskDetail.tsx:1004
+#: src/tracker/words.ts:111
 msgid "attached {now}"
 msgstr "bifogade {now}"
 
-#: src/tracker/Attachments.tsx:57
+#: src/tracker/Attachments.svelte:31
+#: src/tracker/Attachments.svelte:33
 msgid "Attachments"
 msgstr "Bilagor"
 
-#. placeholder {0}: a.attempt
-#: src/tracker/Settings.tsx:965
-msgid "Attempt {0}"
-msgstr "Försök {0}"
+#: src/tracker/Deliveries.svelte:30
+msgid "Attempt {n}"
+msgstr "Försök {n}"
 
-#: src/tracker/Planning.tsx:380
-#: src/tracker/Planning.tsx:384
+#: src/tracker/Backlog.svelte:27
 msgid "Backlog"
 msgstr "Backlog"
 
-#: src/tracker/TaskDetail.tsx:275
+#: src/tracker/TaskDetail.svelte:96
+#: src/tracker/TaskFacts.svelte:88
 msgid "Belongs to"
 msgstr "Ligger under"
 
-#: src/tracker/Home.tsx:81
-#: src/tracker/Reports.tsx:29
-#: src/tracker/Reports.tsx:474
-#: src/tracker/Reports.tsx:502
+#: src/tracker/HomeMine.svelte:22
+#: src/tracker/ReportAging.svelte:19
+#: src/tracker/ReportFlow.svelte:26
 msgid "Blocked"
 msgstr "Blockerade"
 
-#. placeholder {0}: task.blockers
-#. placeholder {0}: x.blockers
-#: src/tracker/Board.tsx:409
-#: src/tracker/Home.tsx:121
-#: src/tracker/Planning.tsx:299
-#: src/tracker/TaskDetail.tsx:168
-#: src/tracker/TaskList.tsx:393
-msgid "blocked by {0}"
-msgstr "blockeras av {0}"
+#: src/tracker/words.ts:19
+msgid "blocked by {n}"
+msgstr "blockeras av {n}"
 
-#: src/tracker/Reports.tsx:276
+#: src/tracker/ReportFlow.svelte:42
 msgid "Blocked, now"
 msgstr "Blockerade just nu"
 
-#: src/tracker/Roadmap.tsx:199
+#: src/tracker/Roadmap.svelte:73
 msgid "Blocker ends after the blocked work starts"
 msgstr "Krock: den blockerande uppgiften slutar efter att den blockerade börjar"
 
-#: src/tracker/TaskLinks.tsx:11
+#: src/tracker/words.ts:56
 msgid "blocks"
 msgstr "blockerar"
 
-#: src/tracker/Roadmap.tsx:195
+#: src/tracker/Roadmap.svelte:72
 msgid "Blocks"
 msgstr "Blockerar"
 
-#: src/tracker/Boards.tsx:103
-#: src/tracker/Side.tsx:73
+#: src/tracker/Boards.svelte:46
+#: src/tracker/Side.svelte:44
 msgid "Board"
 msgstr "Board"
 
-#: src/tracker/Boards.tsx:80
-#: src/tracker/Boards.tsx:80
+#: src/tracker/Boards.svelte:61
 msgid "Board name"
 msgstr "Boardens namn"
 
-#: src/tracker/Board.tsx:210
-#: src/tracker/Board.tsx:279
-#: src/tracker/Board.tsx:282
+#: src/tracker/BoardPage.svelte:136
+#: src/tracker/BoardSettings.svelte:75
 msgid "Board settings"
 msgstr "Inställningar för boarden"
 
-#: src/tracker/Boards.tsx:32
-#: src/tracker/CreateTask.tsx:233
-#: src/tracker/index.ts:32
+#: src/tracker/Boards.svelte:23
+#: src/tracker/Boards.svelte:40
+#: src/tracker/Boards.svelte:45
+#: src/tracker/index.ts:39
+#: src/tracker/Keys.svelte:18
 msgid "Boards"
 msgstr "Boards"
 
-#: src/tracker/Reports.tsx:18
-#: src/tracker/Reports.tsx:308
-#: src/tracker/Reports.tsx:327
+#: src/tracker/ReportFlow.svelte:46
+#: src/tracker/ReportFlow.svelte:55
+#: src/tracker/Reports.svelte:24
 msgid "Burn-up"
 msgstr "Burn-up"
 
-#: src/tracker/Board.tsx:20
-#: src/tracker/Boards.tsx:11
-#: src/tracker/BoardSettings.tsx:266
+#: src/tracker/BoardPage.svelte:131
+#: src/tracker/Boards.svelte:25
+#: src/tracker/BoardSettings.svelte:122
 msgid "By assignee"
 msgstr "Per ansvarig"
 
-#: src/tracker/Board.tsx:20
-#: src/tracker/Boards.tsx:11
-#: src/tracker/BoardSettings.tsx:269
+#: src/tracker/BoardPage.svelte:131
+#: src/tracker/Boards.svelte:25
+#: src/tracker/BoardSettings.svelte:122
 msgid "By parent"
 msgstr "Per överliggande uppgift"
 
-#: src/tracker/Board.tsx:20
-#: src/tracker/Boards.tsx:11
-#: src/tracker/BoardSettings.tsx:272
+#: src/tracker/BoardPage.svelte:131
+#: src/tracker/Boards.svelte:25
+#: src/tracker/BoardSettings.svelte:122
 msgid "By type"
 msgstr "Per typ"
 
-#: src/tracker/Settings.tsx:839
+#: src/tracker/AppInstall.svelte:45
 msgid "Can be left empty. Signed with the app's secret"
 msgstr "Valfritt. Anropen signeras med appens hemlighet"
 
-#: src/tracker/Settings.tsx:72
+#: src/tracker/words.ts:47
 msgid "Can see"
 msgstr "Kan läsa"
 
-#: src/tracker/Settings.tsx:73
+#: src/tracker/words.ts:48
 msgid "Can work"
 msgstr "Kan redigera"
 
-#: src/tracker/Boards.tsx:85
-#: src/tracker/CreateTask.tsx:213
-#: src/tracker/Settings.tsx:164
-#: src/tracker/Settings.tsx:322
-#: src/tracker/Settings.tsx:1435
-#: src/tracker/TaskDetail.tsx:629
-#: src/tracker/TaskDetail.tsx:875
-#: src/tracker/TaskDetail.tsx:945
-#: src/tracker/TaskLinks.tsx:212
+#: src/tracker/NewTask.svelte:102
+#: src/tracker/Writer.svelte:24
 msgid "Cancel"
 msgstr "Avbryt"
 
-#: src/tracker/Planning.tsx:177
-msgid "Capacity, as a guide"
-msgstr "Kapacitet, en fingervisning"
-
-#: src/tracker/Board.tsx:204
-#: src/tracker/Board.tsx:317
+#: src/tracker/BoardPage.svelte:122
 msgid "Card fields"
 msgstr "Fält på korten"
 
-#: src/tracker/Settings.tsx:319
+#: src/tracker/ProjectFields.svelte:74
+#: src/tracker/SettingsStatuses.svelte:33
 msgid "Change"
 msgstr "Redigera"
 
-#: src/tracker/index.ts:74
+#: src/tracker/ProjectFields.svelte:84
+#: src/tracker/ProjectFields.svelte:94
+msgid "Change {name}"
+msgstr "Redigera {name}"
+
+#: src/tracker/index.ts:78
 msgid "Change in a task you follow"
 msgstr "Ändring i en uppgift du följer"
 
-#: src/tracker/Settings.tsx:1090
-msgid "Change key"
-msgstr "Byt nyckel"
+#: src/tracker/TaskDetail.svelte:107
+msgid "Change the title"
+msgstr "Ändra titeln"
 
-#: src/tracker/Settings.tsx:306
+#: src/tracker/SettingsStatuses.svelte:31
 msgid "Change what a status counts as"
 msgstr "Ändra kategori för en status"
 
-#: src/tracker/TaskDetail.tsx:1019
+#: src/tracker/words.ts:120
 msgid "changed {what} from {old} to {now}"
 msgstr "ändrade {what} från {old} till {now}"
 
-#: src/tracker/Board.tsx:414
+#: src/tracker/BoardCard.svelte:19
 msgid "changed just now"
 msgstr "ändrad just nu"
 
-#: src/tracker/TaskDetail.tsx:1002
+#: src/tracker/words.ts:109
 msgid "changed the description"
 msgstr "ändrade beskrivningen"
 
-#: src/tracker/TaskDetail.tsx:1006
+#: src/tracker/words.ts:113
 msgid "changed the labels to {now}"
 msgstr "ändrade etiketterna till {now}"
 
-#: src/tracker/Reports.tsx:184
-msgid "Chart"
-msgstr "Diagram"
-
-#: src/tracker/BoardSettings.tsx:212
+#: src/tracker/BoardSettings.svelte:98
 msgid "Choose a status"
 msgstr "Välj en status"
 
-#: src/tracker/TaskList.tsx:478
-msgid "Clear"
-msgstr "Rensa"
-
-#: src/tracker/TaskDetail.tsx:1011
+#: src/tracker/words.ts:118
 msgid "cleared {what}"
 msgstr "tog bort {what}"
 
-#: src/tracker/TaskDetail.tsx:577
-msgid "Click to edit"
-msgstr "Klicka för att ändra"
-
-#: src/tracker/Board.tsx:284
-#: src/tracker/CreateTask.tsx:146
-#: src/tracker/Page.tsx:95
-#: src/tracker/Settings.tsx:539
-msgid "Close"
-msgstr "Stäng"
-
-#: src/tracker/Page.tsx:95
-msgid "Close (Esc)"
-msgstr "Stäng (Esc)"
-
-#: src/tracker/CreateTask.tsx:246
+#: src/tracker/Keys.svelte:33
 msgid "Close panel, clear"
 msgstr "Stäng panelen eller rensa valet"
 
-#: src/tracker/Board.tsx:243
-#: src/tracker/Roadmap.tsx:228
-#: src/tracker/TaskList.tsx:377
+#: src/tracker/Roadmap.svelte:79
+#: src/tracker/TaskList.svelte:195
 msgid "Collapse"
 msgstr "Fäll ihop"
 
-#: src/tracker/BoardSettings.tsx:181
-#: src/tracker/BoardSettings.tsx:182
+#: src/tracker/BoardSettings.svelte:88
+#: src/tracker/BoardSettings.svelte:88
 msgid "Column name"
 msgstr "Kolumnens namn"
 
-#: src/tracker/Boards.tsx:109
-#: src/tracker/BoardSettings.tsx:165
-#: src/tracker/TaskList.tsx:272
-#: src/tracker/TaskList.tsx:275
+#: src/tracker/Boards.svelte:46
+#: src/tracker/BoardSettings.svelte:81
+#: src/tracker/TaskList.svelte:143
 msgid "Columns"
 msgstr "Kolumner"
 
-#: src/tracker/TaskDetail.tsx:910
+#: src/tracker/Activity.svelte:55
+#: src/tracker/CommentItem.svelte:43
 msgid "Comment"
 msgstr "Kommentera"
 
-#: src/tracker/index.ts:73
+#: src/tracker/index.ts:77
 msgid "Comment on your task"
 msgstr "Kommentar på din uppgift"
 
-#: src/tracker/TaskDetail.tsx:784
+#: src/tracker/Activity.svelte:39
 msgid "Comments"
 msgstr "Kommentarer"
 
-#: src/tracker/Settings.tsx:907
-msgid "Copy {label}"
-msgstr "Kopiera {label}"
-
-#: src/tracker/Settings.tsx:880
+#: src/tracker/SettingsApps.svelte:83
 msgid "Copy now"
 msgstr "Kopiera direkt"
 
-#: src/tracker/Settings.tsx:272
-#: src/tracker/Settings.tsx:339
+#: src/tracker/SettingsStatuses.svelte:49
+#: src/tracker/SettingsStatuses.svelte:63
 msgid "Counts as"
 msgstr "Kategori"
 
-#: src/tracker/Boards.tsx:82
+#: src/tracker/Boards.svelte:60
 msgid "Create"
 msgstr "Skapa"
 
-#: src/tracker/CreateTask.tsx:209
+#: src/tracker/NewTask.svelte:101
 msgid "Create another"
 msgstr "Skapa en till"
 
-#: src/tracker/Settings.tsx:1432
-msgid "Create field"
-msgstr "Skapa fält"
-
-#: src/tracker/Settings.tsx:161
+#: src/tracker/SettingsProjects.svelte:60
 msgid "Create project"
 msgstr "Skapa projekt"
 
-#: src/tracker/CreateTask.tsx:216
-#: src/tracker/CreateTask.tsx:252
+#: src/tracker/Keys.svelte:39
+#: src/tracker/NewTask.svelte:103
 msgid "Create task"
 msgstr "Skapa uppgift"
 
-#: src/tracker/bits.tsx:89
+#: src/tracker/NoProjects.svelte:15
 msgid "Create the first one."
 msgstr "Skapa det första."
 
-#: src/tracker/TaskDetail.tsx:315
+#: src/tracker/TaskFacts.svelte:116
 msgid "Created"
 msgstr "Skapad"
 
-#: src/tracker/TaskDetail.tsx:994
+#: src/tracker/NewTask.svelte:64
+msgid "Created {key}"
+msgstr "{key} har skapats"
+
+#: src/tracker/words.ts:101
 msgid "created this"
 msgstr "skapade uppgiften"
 
-#: src/tracker/Reports.tsx:191
+#: src/tracker/Report.svelte:23
 msgid "CSV"
 msgstr "CSV"
 
-#: src/tracker/Reports.tsx:639
+#: src/tracker/ReportWorklogs.svelte:46
 msgid "CSV, one row per entry"
 msgstr "CSV, en rad per tidrapport"
 
-#: src/tracker/Reports.tsx:15
-#: src/tracker/Reports.tsx:280
-#: src/tracker/Reports.tsx:283
+#: src/tracker/ReportFlow.svelte:46
+#: src/tracker/ReportFlow.svelte:55
+#: src/tracker/Reports.svelte:23
 msgid "Cumulative flow"
 msgstr "Kumulativt flöde"
 
-#: src/tracker/Settings.tsx:1256
+#: src/tracker/ProjectFields.svelte:69
+#: src/tracker/ProjectFields.svelte:73
 msgid "Custom fields"
 msgstr "Egna fält"
 
-#: src/tracker/Reports.tsx:16
+#: src/tracker/Reports.svelte:23
 msgid "Cycle and lead time"
 msgstr "Cycle time och lead time"
 
-#: src/tracker/Reports.tsx:400
-#: src/tracker/Reports.tsx:409
-#: src/tracker/Reports.tsx:427
+#: src/tracker/ReportTime.svelte:24
+#: src/tracker/ReportTime.svelte:42
 msgid "Cycle time"
 msgstr "Cycle time"
 
-#: src/tracker/Settings.tsx:492
+#: src/tracker/words.ts:41
 msgid "Date"
 msgstr "Datum"
 
-#: src/tracker/Reports.tsx:90
+#: src/tracker/Reports.svelte:46
 msgid "Dates"
 msgstr "Tidsperiod"
 
-#: src/tracker/Reports.tsx:284
-#: src/tracker/Reports.tsx:330
+#: src/tracker/ReportFlow.svelte:51
 msgid "Day"
 msgstr "Dag"
 
-#: src/tracker/Reports.tsx:501
+#: src/tracker/ReportAging.svelte:32
 msgid "Days"
 msgstr "Dagar"
 
-#: src/tracker/BoardSettings.tsx:283
+#: src/tracker/BoardSettings.svelte:123
 msgid "days (0: never)"
 msgstr "dagar (0 = aldrig)"
 
-#: src/tracker/Reports.tsx:431
+#: src/tracker/ReportTime.svelte:38
+#: src/tracker/ReportTime.svelte:47
 msgid "Days from created"
 msgstr "Dagar sedan den skapades"
 
-#: src/tracker/Reports.tsx:431
+#: src/tracker/ReportTime.svelte:38
+#: src/tracker/ReportTime.svelte:47
 msgid "Days from started"
 msgstr "Dagar sedan den påbörjades"
 
-#: src/tracker/BoardSettings.tsx:308
-#: src/tracker/Settings.tsx:297
-#: src/tracker/Settings.tsx:392
-#: src/tracker/Settings.tsx:469
-#: src/tracker/Settings.tsx:543
-#: src/tracker/TaskDetail.tsx:858
+#: src/tracker/Attachments.svelte:26
+#: src/tracker/BoardSettings.svelte:68
+#: src/tracker/CommentItem.svelte:27
+#: src/tracker/CommentItem.svelte:35
+#: src/tracker/SettingsFieldGroups.svelte:37
+#: src/tracker/SettingsFieldGroups.svelte:54
+#: src/tracker/SettingsPeriods.svelte:32
+#: src/tracker/SettingsSizes.svelte:31
+#: src/tracker/SettingsStatuses.svelte:38
+#: src/tracker/SettingsStatuses.svelte:49
+#: src/tracker/Side.svelte:29
 msgid "Delete"
 msgstr "Ta bort"
 
-#. placeholder {0}: f.name
-#: src/tracker/Attachments.tsx:98
-msgid "Delete {0}"
-msgstr "Ta bort {0}"
+#: src/tracker/Attachments.svelte:38
+#: src/tracker/SettingsPeriods.svelte:39
+#: src/tracker/SettingsSizes.svelte:37
+#: src/tracker/SettingsStatuses.svelte:55
+msgid "Delete {name}"
+msgstr "Ta bort {name}"
 
-#. placeholder {0}: f.name
-#: src/tracker/Attachments.tsx:100
-msgid "Delete {0}?"
-msgstr "Ta bort {0}?"
+#: src/tracker/Attachments.svelte:26
+#: src/tracker/BoardSettings.svelte:68
+#: src/tracker/SettingsFieldGroups.svelte:37
+#: src/tracker/SettingsStatuses.svelte:38
+msgid "Delete {name}?"
+msgstr "Ta bort {name}?"
 
-#: src/tracker/BoardSettings.tsx:316
+#: src/tracker/BoardSettings.svelte:73
 msgid "Delete board"
 msgstr "Ta bort boarden"
 
-#: src/tracker/BoardSettings.tsx:294
-msgid "Delete for everyone?"
-msgstr "Ta bort för alla?"
+#: src/tracker/Side.svelte:28
+msgid "Delete the view “{name}” for everyone?"
+msgstr "Ta bort vyn ”{name}” för alla?"
 
-#. placeholder {0}: v.name
-#: src/tracker/Side.tsx:103
-msgid "Delete the view “{0}” for everyone?"
-msgstr "Ta bort vyn ”{0}” för alla?"
+#: src/tracker/Side.svelte:28
+msgid "Delete the view “{name}”?"
+msgstr "Ta bort vyn ”{name}”?"
 
-#. placeholder {0}: v.name
-#: src/tracker/Side.tsx:103
-msgid "Delete the view “{0}”?"
-msgstr "Ta bort vyn ”{0}”?"
+#: src/tracker/Side.svelte:52
+msgid "Delete the view {name}"
+msgstr "Ta bort vyn {name}"
 
-#. placeholder {0}: v.name
-#: src/tracker/Side.tsx:101
-msgid "Delete the view {0}"
-msgstr "Ta bort vyn {0}"
-
-#: src/tracker/TaskDetail.tsx:857
+#: src/tracker/CommentItem.svelte:27
 msgid "Delete this comment?"
 msgstr "Ta bort kommentaren?"
 
-#: src/tracker/Reports.tsx:18
-#: src/tracker/Reports.tsx:19
-#: src/tracker/Reports.tsx:20
+#: src/tracker/Reports.svelte:24
 msgid "Delivery"
 msgstr "Leverans"
 
-#: src/tracker/TaskDetail.tsx:622
+#: src/tracker/Description.svelte:17
 msgid "Describe the task. @ mentions somebody, and keys such as BE-12 become links."
 msgstr "Beskriv uppgiften. Skriv @ för att nämna någon. Nycklar som BE-12 blir länkar."
 
-#: src/tracker/Settings.tsx:800
+#: src/tracker/AppInstall.svelte:41
 msgid "Description"
 msgstr "Beskrivning"
 
-#: src/tracker/CreateTask.tsx:152
+#: src/tracker/NewTask.svelte:80
 msgid "Description (markdown; @ mentions someone)"
 msgstr "Beskrivning (Markdown, @ för att nämna någon)"
 
-#: src/tracker/Reports.tsx:431
-#: src/tracker/Settings.tsx:890
+#: src/tracker/ReportTime.svelte:38
+#: src/tracker/ReportTime.svelte:47
 msgid "Done"
 msgstr "Klar"
 
-#: src/tracker/Reports.tsx:28
-#: src/tracker/Reports.tsx:299
-#: src/tracker/Reports.tsx:314
-#: src/tracker/Reports.tsx:322
-#: src/tracker/Reports.tsx:330
+#: src/tracker/ReportFlow.svelte:22
 msgctxt "an amount of work"
 msgid "Done"
 msgstr "Klart"
 
-#: src/tracker/Reports.tsx:271
+#: src/tracker/ReportFlow.svelte:40
 msgid "Done in the range"
 msgstr "Klart under perioden"
 
-#: src/tracker/TaskDetail.tsx:644
-msgid "Double-click to edit"
-msgstr "Dubbelklicka för att ändra"
-
-#: src/tracker/Roadmap.tsx:270
+#: src/tracker/Roadmap.svelte:88
 msgid "Drag a bar or its ends to change dates."
 msgstr "Dra i en stapel för att flytta den, eller i kanten för att ändra start- eller slutdatum."
 
-#: src/tracker/Planning.tsx:267
+#: src/tracker/PlanBody.svelte:95
 msgid "Drag tasks here from the backlog"
 msgstr "Dra hit uppgifter från backloggen"
 
-#: src/tracker/BoardSettings.tsx:174
-msgid "Drag to move"
-msgstr "Dra för att flytta"
-
-#: src/tracker/Attachments.tsx:115
-msgid "Drop files here."
-msgstr "Släpp filer här."
-
-#: src/tracker/Planning.tsx:255
-#: src/tracker/Planning.tsx:557
+#: src/tracker/PlanBody.svelte:72
+#: src/tracker/TaskFacts.svelte:80
 msgctxt "a task"
 msgid "Due"
 msgstr "Klar senast"
 
-#. placeholder {0}: f.shortDate(x.due)
-#: src/tracker/Home.tsx:132
-msgid "due {0}"
-msgstr "klar senast {0}"
+#: src/tracker/HomeMine.svelte:50
+msgid "due {day}"
+msgstr "klar senast {day}"
 
-#: src/tracker/Planning.tsx:312
-msgid "Due after the period ends"
-msgstr "Ska vara klar först efter periodens slut"
-
-#: src/tracker/Planning.tsx:561
+#: src/tracker/TaskFacts.svelte:80
 msgid "Due date"
 msgstr "Klar senast"
 
-#. placeholder {0}: x.key
-#: src/tracker/Planning.tsx:310
-msgid "Due date of {0}"
-msgstr "Klar senast, {0}"
+#: src/tracker/PlanBody.svelte:85
+msgid "Due date of {key}"
+msgstr "Klar senast, {key}"
 
-#: src/tracker/TaskLinks.tsx:14
+#: src/tracker/words.ts:59
 msgid "duplicates"
 msgstr "är dubblett av"
 
-#: src/tracker/BoardSettings.tsx:168
+#: src/tracker/BoardSettings.svelte:82
 msgid "Each column shows the tasks with its statuses. The topmost is furthest to the left; drag to change the order."
 msgstr "Varje kolumn visar uppgifterna med de statusar du väljer. Överst i listan är längst till vänster på boarden. Dra för att ändra ordningen."
 
-#: src/tracker/Reports.tsx:404
+#: src/tracker/ReportTime.svelte:36
 msgid "Each dot is a task, on the day it was first done. The higher up, the more days since it was created: how long somebody waited for it."
 msgstr "Varje prick är en uppgift, placerad på dagen då den blev klar. Ju högre upp, desto längre tid gick det från att den skapades."
 
-#: src/tracker/Reports.tsx:403
+#: src/tracker/ReportTime.svelte:35
 msgid "Each dot is a task, on the day it was first done. The higher up, the more days since work on it started. Dots far above the 85% line are worth a look."
 msgstr "Varje prick är en uppgift, placerad på dagen då den blev klar. Ju högre upp, desto längre tid gick det från att arbetet påbörjades. Prickar långt ovanför 85 %-linjen är värda en närmare titt."
 
-#: src/tracker/Roadmap.tsx:152
+#: src/tracker/Roadmap.svelte:59
 msgid "Earlier"
 msgstr "Tidigare"
 
-#: src/tracker/TaskDetail.tsx:855
+#: src/tracker/CommentItem.svelte:34
 msgid "Edit"
 msgstr "Redigera"
 
-#: src/tracker/TaskList.tsx:423
-msgid "Edit tasks"
-msgstr "Redigera uppgifter"
+#: src/tracker/Description.svelte:22
+msgid "Edit the description"
+msgstr "Redigera beskrivningen"
 
-#: src/tracker/TaskDetail.tsx:848
+#: src/tracker/CommentItem.svelte:39
 msgid "edited"
 msgstr "redigerad"
 
-#: src/tracker/TaskLinks.tsx:164
+#: src/tracker/RemoteLinks.svelte:33
+#: src/tracker/RemoteLinks.svelte:35
 msgid "Elsewhere"
 msgstr "Webblänk"
 
-#: src/tracker/Reports.tsx:653
-#: src/tracker/Week.tsx:161
+#: src/tracker/ReportWorklogs.svelte:49
+#: src/tracker/Week.svelte:66
 msgid "Epic"
 msgstr "Epic"
 
-#: src/tracker/CreateTask.tsx:182
-#: src/tracker/CreateTask.tsx:183
-#: src/tracker/Planning.tsx:249
-#: src/tracker/Reports.tsx:431
-#: src/tracker/TaskDetail.tsx:417
-#: src/tracker/TaskList.tsx:24
+#: src/tracker/NewTask.svelte:94
+#: src/tracker/PlanBody.svelte:72
+#: src/tracker/ReportTime.svelte:38
+#: src/tracker/TaskFacts.svelte:66
+#: src/tracker/TaskList.svelte:44
 msgid "Estimate"
 msgstr "Estimat"
 
-#: src/tracker/TaskDetail.tsx:426
+#: src/tracker/TaskFacts.svelte:67
 msgid "Estimate in points"
 msgstr "Estimat i poäng"
 
-#: src/tracker/Settings.tsx:180
-#: src/tracker/Settings.tsx:997
-#: src/tracker/Settings.tsx:1117
+#: src/tracker/ProjectGeneral.svelte:55
+#: src/tracker/ProjectGeneral.svelte:56
+#: src/tracker/SettingsProjects.svelte:39
 msgid "Estimates"
 msgstr "Estimat"
 
-#: src/tracker/Settings.tsx:942
+#: src/tracker/Deliveries.svelte:22
 msgid "Event"
 msgstr "Händelse"
 
-#: src/tracker/Settings.tsx:846
+#: src/tracker/AppInstall.svelte:46
 msgid "Events"
 msgstr "Händelser"
 
-#: src/tracker/Settings.tsx:629
+#: src/tracker/SettingsApps.svelte:71
 msgid "every project"
 msgstr "alla projekt"
 
-#: src/tracker/Settings.tsx:118
+#: src/tracker/SettingsProjects.svelte:34
 msgid "Every task belongs to a project, whose key starts the task's, as in BE-42. Open a project to change its estimates, fields, access and logged time."
 msgstr "Varje uppgift hör till ett projekt, och projektets nyckel ingår i uppgiftens, till exempel BE-42. Öppna ett projekt för att ändra estimat, fält, behörighet och tidrapportering."
 
-#: src/tracker/TaskList.tsx:641
+#: src/tracker/SaveView.svelte:37
 msgid "Everyone"
 msgstr "Alla"
 
-#. placeholder {0}: p.name
-#: src/tracker/TaskList.tsx:636
-msgid "Everyone in {0}"
-msgstr "Alla i {0}"
+#: src/tracker/SaveView.svelte:36
+msgid "Everyone in {name}"
+msgstr "Alla i {name}"
 
-#: src/tracker/Settings.tsx:1174
+#: src/tracker/names.svelte.ts:40
 msgid "Everyone in the company"
 msgstr "Alla i företaget"
 
-#: src/tracker/Reports.tsx:309
-msgid "Everything there is to do (dashed) against what is done. The gap is what is left; a dashed line that rises is work that was added. Tasks that moved count where they are today."
-msgstr "Den streckade linjen är hela scopet, den heldragna det som är klart. Avståndet mellan dem är det som återstår. När den streckade linjen stiger har det tillkommit arbete. Uppgifter som har flyttats räknas där de ligger i dag."
-
-#: src/tracker/Board.tsx:243
-#: src/tracker/Roadmap.tsx:228
-#: src/tracker/TaskList.tsx:377
+#: src/tracker/Roadmap.svelte:79
+#: src/tracker/TaskList.svelte:195
 msgid "Expand"
 msgstr "Fäll ut"
 
-#: src/tracker/Settings.tsx:664
+#: src/tracker/SettingsApps.svelte:35
 msgid "Failing"
 msgstr "Svarar inte"
 
-#: src/tracker/index.ts:63
-#: src/tracker/Settings.tsx:514
+#: src/tracker/index.ts:67
+#: src/tracker/SettingsFieldGroups.svelte:43
+#: src/tracker/SettingsFieldGroups.svelte:47
 msgid "Field groups"
 msgstr "Fältgrupper"
 
-#: src/tracker/Settings.tsx:1296
-msgid "Field name"
-msgstr "Fältets namn"
-
-#: src/tracker/Settings.tsx:998
-#: src/tracker/TaskDetail.tsx:553
+#: src/tracker/ProjectSettings.svelte:24
+#: src/tracker/TaskFacts.svelte:96
 msgid "Fields"
 msgstr "Fält"
 
-#: src/tracker/Settings.tsx:1257
+#: src/tracker/ProjectFields.svelte:69
 msgid "Fields belong to this project and can be limited to some types of tasks. Fields in a restricted group are only seen by those who may see the group."
 msgstr "Fälten hör till det här projektet och kan begränsas till vissa uppgiftstyper. Fält i en begränsad fältgrupp syns bara för dem som har behörighet till gruppen."
 
-#: src/tracker/TaskList.tsx:291
+#: src/tracker/TaskList.svelte:165
+#: src/tracker/TaskList.svelte:165
 msgid "Filter by text"
 msgstr "Filtrera"
 
-#: src/tracker/Planning.tsx:393
-#: src/tracker/Planning.tsx:394
+#: src/tracker/Backlog.svelte:28
+#: src/tracker/Backlog.svelte:28
 msgid "Filter the backlog"
 msgstr "Filtrera backloggen"
 
-#: src/tracker/api.ts:185
+#: src/tracker/words.ts:26
 msgctxt "a kind of status"
 msgid "Finished"
 msgstr "Avslutad"
 
-#: src/tracker/Reports.tsx:359
-#: src/tracker/Reports.tsx:396
+#: src/tracker/ReportThroughput.svelte:28
+#: src/tracker/ReportTime.svelte:30
 msgctxt "several tasks"
 msgid "Finished"
 msgstr "Avslutade"
 
-#: src/tracker/Planning.tsx:471
+#: src/tracker/AddPeriod.svelte:27
 msgid "First day"
 msgstr "Första dagen"
 
-#: src/tracker/TaskList.tsx:265
+#: src/tracker/TaskList.svelte:155
 msgid "Flat"
 msgstr "Lista"
 
-#: src/tracker/Reports.tsx:15
-#: src/tracker/Reports.tsx:16
-#: src/tracker/Reports.tsx:17
+#: src/tracker/Reports.svelte:23
 msgid "Flow"
 msgstr "Flöde"
 
-#: src/tracker/TaskDetail.tsx:311
+#: src/tracker/TaskFacts.svelte:113
 msgid "Follow"
 msgstr "Följ"
 
-#: src/tracker/TaskDetail.tsx:301
+#: src/tracker/TaskFacts.svelte:110
 msgid "Followers"
 msgstr "Följare"
 
-#: src/tracker/Settings.tsx:445
+#: src/tracker/SettingsPeriods.svelte:32
 msgid "From"
 msgstr "Från"
 
-#: src/tracker/Reports.tsx:394
+#: src/tracker/ReportTime.svelte:28
 msgid "from created to done"
 msgstr "från skapad till klar"
 
-#: src/tracker/Reports.tsx:394
+#: src/tracker/ReportTime.svelte:28
 msgid "from started to done"
 msgstr "från påbörjad till klar"
 
-#: src/tracker/TaskDetail.tsx:986
+#: src/tracker/words.ts:94
 msgid "gave this to {who}"
 msgstr "gav uppgiften till {who}"
 
-#: src/tracker/Settings.tsx:996
-#: src/tracker/Settings.tsx:1050
+#: src/tracker/ProjectGeneral.svelte:45
+#: src/tracker/ProjectSettings.svelte:24
 msgid "General"
 msgstr "Allmänt"
 
-#: src/tracker/Settings.tsx:692
+#: src/tracker/SettingsApps.svelte:74
 msgid "Gets events"
 msgstr "Tar emot händelser"
 
-#: src/tracker/TaskDetail.tsx:109
+#: src/tracker/TaskDetail.svelte:88
 msgid "Go home"
 msgstr "Till startsidan"
 
-#: src/tracker/CreateTask.tsx:228
+#: src/tracker/Keys.svelte:13
 msgid "Go to"
 msgstr "Gå till"
 
-#: src/tracker/Settings.tsx:1280
-#: src/tracker/Settings.tsx:1411
+#: src/tracker/ProjectFields.svelte:74
+#: src/tracker/ProjectFields.svelte:100
 msgid "Group"
 msgstr "Grupp"
 
-#: src/tracker/Settings.tsx:563
+#: src/tracker/SettingsFieldGroups.svelte:63
 msgid "Group name"
 msgstr "Gruppens namn"
 
-#: src/tracker/Reports.tsx:394
+#: src/tracker/ReportTime.svelte:28
 msgid "Half are done within"
 msgstr "Hälften blir klara inom"
 
-#: src/tracker/api.ts:184
+#: src/tracker/words.ts:25
 msgid "Held up"
 msgstr "Väntar"
 
-#: src/tracker/BoardSettings.tsx:278
+#: src/tracker/BoardSettings.svelte:123
 msgid "Hide done tasks after"
 msgstr "Dölj klara uppgifter efter"
 
-#: src/tracker/TaskDetail.tsx:565
+#: src/tracker/TaskFacts.svelte:103
 msgid "Hide empty fields"
 msgstr "Dölj tomma fält"
 
-#: src/tracker/Settings.tsx:1099
+#: src/tracker/ProjectGeneral.svelte:61
 msgid "Hides the project and its tasks from lists"
 msgstr "Projektet och dess uppgifter visas inte längre i listor"
 
-#: src/tracker/TaskDetail.tsx:784
+#: src/tracker/Activity.svelte:39
 msgid "History"
 msgstr "Historik"
 
-#: src/tracker/CreateTask.tsx:231
+#: src/tracker/Keys.svelte:16
 msgid "Home"
 msgstr "Hem"
 
-#: src/tracker/Home.tsx:263
-msgid "Hours per day: {hours}"
-msgstr "Timmar per dag: {hours}"
+#: src/tracker/HomeWeek.svelte:25
+msgid "Hours"
+msgstr "Timmar"
 
-#: src/tracker/Reports.tsx:634
+#: src/tracker/HomeWeek.svelte:25
+msgid "Hours per day"
+msgstr "Timmar per dag"
+
+#: src/tracker/ReportWorklogs.svelte:45
 msgid "Hours per epic and person. “No epic” is time on work outside any epic."
 msgstr "Timmar per epic och person. ”Ingen epic” är tid på uppgifter som inte hör till någon epic."
 
-#: src/tracker/Reports.tsx:281
+#: src/tracker/ReportFlow.svelte:49
 msgid "How much is in each kind of status over time. An “In progress” band that widens means that work is piling up; a flat “Done” band means that nothing is finished."
 msgstr "Så många uppgifter har det funnits i varje statuskategori över tid. Blir fältet ”Pågår” bredare samlas arbete på hög. Är fältet ”Klart” platt blir inget färdigt."
 
-#: src/tracker/Settings.tsx:1117
+#: src/tracker/ProjectGeneral.svelte:55
 msgid "How tasks here are estimated. A task that moves to a project with another way loses its estimate."
 msgstr "Så estimeras uppgifterna i projektet. Flyttas en uppgift till ett projekt som estimerar på ett annat sätt försvinner estimatet."
 
-#: src/tracker/TaskLinks.tsx:206
+#: src/tracker/RemoteLinks.svelte:51
 msgid "https://…"
 msgstr "https://…"
 
-#: src/tracker/Settings.tsx:791
+#: src/tracker/AppInstall.svelte:39
 msgid "Id"
 msgstr "Id"
 
-#: src/tracker/Reports.tsx:276
+#: src/tracker/ReportFlow.svelte:42
 msgid "in a blocked status"
 msgstr "med blockerad status"
 
-#: src/tracker/Reports.tsx:360
+#: src/tracker/ReportThroughput.svelte:29
 msgid "In a usual week"
 msgstr "En normal vecka"
 
-#: src/tracker/BoardSettings.tsx:232
+#: src/tracker/BoardSettings.svelte:116
 msgid "In no column. Tasks with these are shown last, in a column of their own:"
 msgstr "Statusar utan kolumn. Uppgifter med de här statusarna visas sist, i en egen kolumn:"
 
-#: src/tracker/Home.tsx:81
-#: src/tracker/Reports.tsx:30
-#: src/tracker/Reports.tsx:473
-#: src/tracker/Reports.tsx:502
+#: src/tracker/HomeMine.svelte:21
+#: src/tracker/ReportAging.svelte:19
+#: src/tracker/ReportFlow.svelte:26
 msgid "In progress"
 msgstr "Pågår"
 
-#: src/tracker/Reports.tsx:453
+#: src/tracker/ReportAging.svelte:24
 msgid "In progress or blocked"
 msgstr "Pågående eller blockerade"
 
-#: src/tracker/Settings.tsx:866
+#: src/tracker/Keys.svelte:26
+msgid "In the list"
+msgstr "I listan"
+
+#: src/tracker/AppInstall.svelte:36
 msgid "Install"
 msgstr "Installera"
 
-#: src/tracker/Settings.tsx:639
+#: src/tracker/AppInstall.svelte:36
+#: src/tracker/SettingsApps.svelte:48
 msgid "Install an app"
 msgstr "Installera en app"
 
-#: src/tracker/Settings.tsx:746
+#: src/tracker/SettingsApps.svelte:61
 msgid "Installed {day} by {by}"
 msgstr "Installerad {day} av {by}"
 
-#: src/tracker/Settings.tsx:633
+#: src/tracker/SettingsApps.svelte:51
 msgid "Installed apps"
 msgstr "Installerade appar"
 
-#: src/tracker/TaskLinks.tsx:12
+#: src/tracker/words.ts:57
 msgid "is blocked by"
 msgstr "blockeras av"
 
-#: src/tracker/TaskLinks.tsx:15
+#: src/tracker/words.ts:60
 msgid "is duplicated by"
 msgstr "har dubbletten"
 
-#: src/tracker/BoardSettings.tsx:311
-#: src/tracker/Settings.tsx:720
-msgid "Keep"
-msgstr "Behåll"
+#: src/tracker/BoardSettings.svelte:68
+msgid "It is deleted for everyone. The tasks stay."
+msgstr "Den tas bort för alla. Uppgifterna finns kvar."
 
-#: src/tracker/Settings.tsx:139
-#: src/tracker/Settings.tsx:174
-#: src/tracker/Settings.tsx:1081
+#: src/tracker/ProjectGeneral.svelte:49
+#: src/tracker/SettingsProjects.svelte:39
+#: src/tracker/SettingsProjects.svelte:62
 msgid "Key"
 msgstr "Nyckel"
 
-#: src/tracker/TaskLinks.tsx:119
+#: src/tracker/TaskLinks.svelte:56
 msgid "Key, such as BE-12, then Enter"
 msgstr "Nyckel, till exempel BE-12, och tryck Enter"
 
-#: src/tracker/CreateTask.tsx:270
-#: src/tracker/CreateTask.tsx:273
+#: src/tracker/Keys.svelte:59
 msgid "Keyboard shortcuts"
 msgstr "Kortkommandon"
 
-#: src/tracker/Settings.tsx:1274
-#: src/tracker/Settings.tsx:1372
-#: src/tracker/Settings.tsx:1374
+#: src/tracker/ProjectFields.svelte:74
+#: src/tracker/ProjectFields.svelte:96
 msgid "Kind"
 msgstr "Typ"
 
-#: src/tracker/TaskList.tsx:562
+#: src/tracker/TaskList.svelte:170
 msgid "Label"
 msgstr "Etikett"
 
-#: src/tracker/CreateTask.tsx:200
-#: src/tracker/TaskDetail.tsx:261
+#: src/tracker/NewTask.svelte:96
+#: src/tracker/TaskFacts.svelte:72
 msgid "Labels"
 msgstr "Etiketter"
 
-#: src/tracker/CreateTask.tsx:200
-msgid "Labels, separated by spaces"
-msgstr "Etiketter, avgränsade med mellanslag"
-
-#: src/tracker/Reports.tsx:92
+#: src/tracker/Reports.svelte:46
 msgid "Last 30 days"
 msgstr "Senaste 30 dagarna"
 
-#: src/tracker/Reports.tsx:95
+#: src/tracker/Reports.svelte:46
 msgid "Last 90 days"
 msgstr "Senaste 90 dagarna"
 
-#: src/tracker/Planning.tsx:475
+#: src/tracker/AddPeriod.svelte:28
 msgid "Last day"
 msgstr "Slutdatum"
 
-#: src/tracker/Reports.tsx:98
+#: src/tracker/Reports.svelte:46
 msgctxt "365 days"
 msgid "Last year"
 msgstr "Senaste året"
 
-#: src/tracker/Roadmap.tsx:158
+#: src/tracker/Roadmap.svelte:61
 msgid "Later"
 msgstr "Senare"
 
-#: src/tracker/Reports.tsx:400
-#: src/tracker/Reports.tsx:412
-#: src/tracker/Reports.tsx:427
+#: src/tracker/ReportTime.svelte:24
+#: src/tracker/ReportTime.svelte:42
 msgid "Lead time"
 msgstr "Lead time"
 
-#: src/tracker/Settings.tsx:74
+#: src/tracker/words.ts:49
 msgid "Leads"
 msgstr "Projektadmin"
 
-#: src/tracker/Settings.tsx:607
+#: src/tracker/ReportFlow.svelte:25
+msgid "Left"
+msgstr "Återstår"
+
+#: src/tracker/FieldGroupAccess.svelte:26
+#: src/tracker/FieldGroupAccess.svelte:31
 msgid "Let someone see it"
 msgstr "Ge någon behörighet"
 
-#: src/tracker/TaskLinks.tsx:112
+#: src/tracker/TaskLinks.svelte:55
 msgid "Link kind"
 msgstr "Typ av länk"
 
-#: src/tracker/TaskLinks.tsx:207
+#: src/tracker/RemoteLinks.svelte:52
 msgid "Link title"
 msgstr "Länkens titel"
 
-#: src/tracker/TaskLinks.tsx:206
+#: src/tracker/RemoteLinks.svelte:51
 msgid "Link URL"
 msgstr "Webbadress"
 
-#: src/tracker/TaskLinks.tsx:62
+#: src/tracker/TaskLinks.svelte:42
+#: src/tracker/TaskLinks.svelte:44
 msgid "Links"
 msgstr "Länkar"
 
-#: src/tracker/Settings.tsx:802
+#: src/tracker/AppInstall.svelte:41
 msgid "Links pull requests to tasks"
 msgstr "Kopplar pull requests till uppgifter"
 
-#: src/tracker/TaskList.tsx:262
+#: src/tracker/TaskList.svelte:155
 msgid "List mode"
 msgstr "Visning"
 
-#: src/tracker/CreateTask.tsx:241
-msgid "Lists and boards"
-msgstr "Listor och boards"
-
-#: src/tracker/Board.tsx:133
-#: src/tracker/Boards.tsx:91
-#: src/tracker/TaskDetail.tsx:121
-#: src/tracker/TaskList.tsx:258
+#: src/tracker/BoardPage.svelte:142
+#: src/tracker/PickerList.svelte:72
+#: src/tracker/TaskDetail.svelte:92
+#: src/tracker/TaskList.svelte:152
 msgid "Loading…"
 msgstr "Hämtar…"
 
-#: src/tracker/Home.tsx:259
+#: src/tracker/HomeWeek.svelte:24
 msgid "Log time"
 msgstr "Rapportera tid"
 
-#. placeholder {0}: project.name
-#: src/tracker/Settings.tsx:1153
-msgid "Log time in {0}"
-msgstr "Rapportera tid i {0}"
+#: src/tracker/ProjectGeneral.svelte:59
+msgid "Log time in {name}"
+msgstr "Rapportera tid i {name}"
 
-#: src/tracker/Reports.tsx:623
-#: src/tracker/Week.tsx:323
+#: src/tracker/ReportWorklogs.svelte:42
+#: src/tracker/TaskFacts.svelte:84
 msgid "Logged"
 msgstr "Rapporterat"
 
-#: src/tracker/Reports.tsx:21
-#: src/tracker/Reports.tsx:600
-#: src/tracker/Reports.tsx:631
-#: src/tracker/Settings.tsx:1000
-#: src/tracker/Settings.tsx:1143
+#: src/tracker/ProjectGeneral.svelte:58
+#: src/tracker/Reports.svelte:25
+#: src/tracker/ReportWorklogs.svelte:38
+#: src/tracker/ReportWorklogs.svelte:45
+#: src/tracker/ReportWorklogs.svelte:48
 msgid "Logged time"
 msgstr "Rapporterad tid"
 
-#: src/tracker/Settings.tsx:793
+#: src/tracker/AppInstall.svelte:39
 msgid "Lowercase letters, digits and hyphens"
 msgstr "Små bokstäver (a–z), siffror och bindestreck"
 
-#: src/tracker/Settings.tsx:1221
+#: src/tracker/ProjectAccess.svelte:51
 msgid "Make public"
 msgstr "Öppna för alla"
 
-#: src/tracker/BoardSettings.tsx:251
+#: src/tracker/BoardSettings.svelte:112
 msgid "Manage statuses"
 msgstr "Hantera statusar"
 
-#: src/tracker/MarkdownInput.tsx:74
-msgid "Markdown"
-msgstr "Markdown"
-
-#: src/tracker/TaskDetail.tsx:626
+#: src/tracker/Description.svelte:17
 msgid "Markdown · Ctrl+Enter saves"
 msgstr "Markdown · Ctrl+Enter sparar"
 
-#: src/tracker/Reports.tsx:407
+#: src/tracker/ReportTime.svelte:42
 msgid "Measure"
 msgstr "Mått"
 
-#: src/tracker/Reports.tsx:456
+#: src/tracker/ReportAging.svelte:26
 msgid "Median age"
 msgstr "Medianålder"
 
-#: src/tracker/index.ts:71
+#: src/tracker/index.ts:75
 msgid "Mentioned you"
 msgstr "Någon nämnde dig"
 
-#: src/tracker/Roadmap.tsx:27
+#: src/tracker/Roadmap.svelte:62
 msgid "Month"
 msgstr "Månad"
 
-#: src/tracker/Planning.tsx:387
+#: src/tracker/CommentItem.svelte:33
+#: src/tracker/TaskDetail.svelte:105
+msgid "More"
+msgstr "Mer"
+
+#: src/tracker/SettingsApps.svelte:63
+#: src/tracker/SettingsFieldGroups.svelte:52
+msgid "More for {name}"
+msgstr "Mer för {name}"
+
+#: src/tracker/Backlog.svelte:27
 msgid "more than 200 open with no period"
 msgstr "fler än 200 öppna utan period"
 
-#: src/tracker/Reports.tsx:395
+#: src/tracker/ReportTime.svelte:29
 msgid "Most are done within"
 msgstr "De flesta blir klara inom"
 
-#. placeholder {0}: c.name
-#: src/tracker/BoardSettings.tsx:174
-msgid "Move {0}: drag, or use the arrow keys"
-msgstr "Flytta {0}: dra, eller använd piltangenterna"
-
-#: src/tracker/TaskDetail.tsx:1000
+#: src/tracker/words.ts:107
 msgid "moved this to the top level"
 msgstr "flyttade uppgiften så att den inte ligger under något"
 
-#: src/tracker/TaskDetail.tsx:1000
+#: src/tracker/words.ts:107
 msgid "moved this under another task"
 msgstr "flyttade uppgiften till en annan överliggande uppgift"
 
-#: src/tracker/Home.tsx:86
+#: src/tracker/HomeMine.svelte:37
 msgid "My tasks"
 msgstr "Mina uppgifter"
 
-#: src/tracker/CreateTask.tsx:236
-#: src/tracker/Home.tsx:252
-#: src/tracker/Side.tsx:51
-#: src/tracker/Week.tsx:48
-#: src/tracker/Week.tsx:125
-#: src/tracker/Week.tsx:332
+#: src/tracker/HomeWeek.svelte:23
+#: src/tracker/Keys.svelte:21
+#: src/tracker/Side.svelte:39
+#: src/tracker/TaskFacts.svelte:84
+#: src/tracker/Week.svelte:25
+#: src/tracker/Week.svelte:58
+#: src/tracker/Week.svelte:65
 msgid "My week"
 msgstr "Min vecka"
 
-#: src/tracker/BoardSettings.tsx:140
-#: src/tracker/Settings.tsx:133
-#: src/tracker/Settings.tsx:442
-#: src/tracker/Settings.tsx:785
-#: src/tracker/Settings.tsx:1059
-#: src/tracker/Settings.tsx:1271
-#: src/tracker/Settings.tsx:1366
+#: src/tracker/AppInstall.svelte:38
+#: src/tracker/BoardSettings.svelte:76
+#: src/tracker/ProjectFields.svelte:74
+#: src/tracker/ProjectFields.svelte:95
+#: src/tracker/ProjectGeneral.svelte:48
+#: src/tracker/SettingsPeriods.svelte:32
+#: src/tracker/SettingsProjects.svelte:61
 msgid "Name"
 msgstr "Namn"
 
-#. placeholder {0}: p.name
-#. placeholder {0}: s.name
-#: src/tracker/Settings.tsx:287
-#: src/tracker/Settings.tsx:460
-msgid "Name of {0}"
-msgstr "Namn på {0}"
+#: src/tracker/SettingsPeriods.svelte:36
+#: src/tracker/SettingsStatuses.svelte:53
+msgid "Name of {name}"
+msgstr "Namn på {name}"
 
-#: src/tracker/TaskList.tsx:626
-#: src/tracker/TaskList.tsx:627
+#: src/tracker/SaveView.svelte:30
 msgid "Name of the view"
 msgstr "Vyns namn"
 
-#: src/tracker/Settings.tsx:256
+#: src/tracker/SettingsStatuses.svelte:62
 msgid "Name, such as In review"
 msgstr "Namn, till exempel Granskas"
 
-#: src/tracker/Planning.tsx:462
+#: src/tracker/AddPeriod.svelte:25
 msgid "Name, such as Q1 2027"
 msgstr "Namn, till exempel Q1 2027"
 
-#: src/tracker/Home.tsx:162
+#: src/tracker/HomeBreakdown.svelte:23
+#: src/tracker/HomeBreakdown.svelte:24
 msgid "Needs breakdown"
 msgstr "Behöver brytas ner"
 
-#: src/tracker/Boards.tsx:42
+#: src/tracker/Boards.svelte:37
+#: src/tracker/Boards.svelte:60
 msgid "New board"
 msgstr "Ny board"
 
-#: src/tracker/Settings.tsx:1262
+#: src/tracker/BoardSettings.svelte:84
+msgid "New column"
+msgstr "Ny kolumn"
+
+#: src/tracker/ProjectFields.svelte:70
+#: src/tracker/ProjectFields.svelte:94
 msgid "New field"
 msgstr "Nytt fält"
 
-#: src/tracker/bits.tsx:84
-#: src/tracker/Settings.tsx:124
+#: src/tracker/NoProjects.svelte:12
+#: src/tracker/SettingsProjects.svelte:35
+#: src/tracker/SettingsProjects.svelte:60
 msgid "New project"
 msgstr "Nytt projekt"
 
-#: src/tracker/Settings.tsx:711
+#: src/tracker/SettingsApps.svelte:66
 msgid "New secret"
 msgstr "Ny hemlighet"
 
-#: src/tracker/Settings.tsx:242
+#: src/tracker/SettingsStatuses.svelte:47
+#: src/tracker/SettingsStatuses.svelte:61
 msgid "New status"
 msgstr "Ny status"
 
-#: src/tracker/CreateTask.tsx:100
-#: src/tracker/index.ts:52
+#: src/tracker/index.ts:56
+#: src/tracker/NewTask.svelte:75
 msgid "New task"
 msgstr "Ny uppgift"
 
-#: src/tracker/TaskList.tsx:540
+#: src/tracker/QuickTask.svelte:30
 msgid "New task: type a title and press Enter"
 msgstr "Ny uppgift: skriv en titel och tryck Enter"
 
-#: src/tracker/TaskList.tsx:526
+#: src/tracker/QuickTask.svelte:28
 msgid "New task's project"
 msgstr "Projekt för den nya uppgiften"
 
-#: src/tracker/TaskList.tsx:540
+#: src/tracker/QuickTask.svelte:30
 msgid "New task's title"
 msgstr "Titel på den nya uppgiften"
 
-#: src/tracker/TaskList.tsx:533
+#: src/tracker/QuickTask.svelte:29
 msgid "New task's type"
 msgstr "Typ av ny uppgift"
 
-#: src/tracker/Settings.tsx:707
+#: src/tracker/SettingsApps.svelte:65
 msgid "New token"
 msgstr "Ny token"
 
-#: src/tracker/Planning.tsx:90
-#: src/tracker/Planning.tsx:439
+#: src/tracker/Planning.svelte:53
+#: src/tracker/Planning.svelte:63
 msgid "Next period"
 msgstr "Nästa period"
 
-#: src/tracker/Week.tsx:139
-msgid "Next week"
-msgstr "Nästa vecka"
-
-#: src/tracker/CreateTask.tsx:243
+#: src/tracker/Keys.svelte:28
 msgid "Next, previous"
 msgstr "Nästa, föregående"
 
-#: src/tracker/Settings.tsx:655
+#: src/tracker/SettingsApps.svelte:53
 msgid "No apps yet."
 msgstr "Inga appar än."
 
-#: src/tracker/Boards.tsx:95
+#: src/tracker/Boards.svelte:43
 msgid "No boards yet."
 msgstr "Inga boards än."
 
-#: src/tracker/Settings.tsx:1336
+#: src/tracker/ProjectFields.svelte:89
 msgid "No custom fields."
 msgstr "Inga egna fält."
 
-#: src/tracker/TaskDetail.tsx:651
+#: src/tracker/Description.svelte:27
 msgid "No description."
 msgstr "Ingen beskrivning."
 
-#: src/tracker/Reports.tsx:611
-#: src/tracker/Week.tsx:197
-#: src/tracker/Week.tsx:211
+#: src/tracker/ReportWorklogs.svelte:33
+#: src/tracker/Week.svelte:74
+#: src/tracker/Week.svelte:79
 msgid "No epic"
 msgstr "Ingen epic"
 
-#: src/tracker/Settings.tsx:992
+#: src/tracker/words.ts:33
 msgid "No estimates"
 msgstr "Inga estimat"
 
-#: src/tracker/Planning.tsx:208
+#: src/tracker/PlanBody.svelte:52
 msgid "No finished work in earlier periods to compare with"
 msgstr "Det finns inga avslutade uppgifter från tidigare perioder att jämföra med"
 
-#: src/tracker/BoardSettings.tsx:263
+#: src/tracker/BoardSettings.svelte:122
 msgid "No grouping"
 msgstr "Ingen gruppering"
 
-#: src/tracker/Board.tsx:123
-#: src/tracker/CreateTask.tsx:60
+#: src/tracker/BoardPage.svelte:61
+#: src/tracker/NewTask.svelte:86
 msgid "No parent"
 msgstr "Ligger inte under något"
 
-#: src/tracker/Reports.tsx:551
+#: src/tracker/ReportPlanned.svelte:34
 msgid "No period has started with a plan yet. The plan is recorded on a period's first day."
 msgstr "Ingen period med en plan har börjat än. Planen sparas första dagen i varje period."
 
-#: src/tracker/Reports.tsx:527
+#: src/tracker/ReportPlanned.svelte:23
 msgid "no period recorded yet"
 msgstr "ingen period att visa än"
 
-#: src/tracker/Planning.tsx:102
+#: src/tracker/Planning.svelte:42
 msgid "no plan recorded at the start yet"
 msgstr "ingen plan är sparad för periodens start"
 
-#: src/tracker/Settings.tsx:1018
-msgid "No project {projectKey}."
-msgstr "Det finns inget projekt {projectKey}."
+#: src/tracker/ProjectSettings.svelte:39
+msgid "No project {key}."
+msgstr "Det finns inget projekt {key}."
 
-#: src/tracker/Week.tsx:152
+#: src/tracker/Week.svelte:61
 msgid "No project logs time. A project's lead turns it on in the project's settings."
 msgstr "Inget projekt använder tidrapportering. En projektadmin slår på det i projektets inställningar."
 
-#: src/tracker/bits.tsx:79
+#: src/tracker/NoProjects.svelte:14
 msgid "No projects yet"
 msgstr "Inga projekt än"
 
-#: src/tracker/Settings.tsx:213
+#: src/tracker/SettingsProjects.svelte:57
 msgid "No projects yet."
 msgstr "Inga projekt än."
 
-#: src/tracker/Board.tsx:20
+#: src/tracker/BoardPage.svelte:131
 msgid "No rows"
 msgstr "Ingen gruppering"
 
-#: src/tracker/Home.tsx:102
+#: src/tracker/HomeMine.svelte:39
 msgid "No tasks are given to you."
 msgstr "Du har inga uppgifter just nu."
 
-#: src/tracker/TaskList.tsx:342
+#: src/tracker/TaskList.svelte:178
 msgid "No tasks match these filters."
 msgstr "Inga uppgifter matchar filtret."
 
-#: src/tracker/Reports.tsx:682
+#: src/tracker/ReportWorklogs.svelte:61
 msgid "No time logged in this range."
 msgstr "Ingen tid är rapporterad under perioden."
 
-#: src/tracker/PersonPicker.tsx:12
-#: src/tracker/Picker.tsx:129
-#: src/tracker/TaskDetail.tsx:255
+#: src/tracker/choices.ts:20
+#: src/tracker/Face.svelte:14
 msgid "Nobody"
 msgstr "Ingen"
 
-#: src/tracker/TaskDetail.tsx:186
-msgid "none"
-msgstr "inga"
-
-#: src/tracker/Boards.tsx:11
-#: src/tracker/Boards.tsx:138
-#: src/tracker/CreateTask.tsx:139
-#: src/tracker/Planning.tsx:526
-#: src/tracker/Planning.tsx:537
-#: src/tracker/Settings.tsx:1309
-#: src/tracker/TaskDetail.tsx:402
-#: src/tracker/TaskDetail.tsx:407
-#: src/tracker/TaskDetail.tsx:429
-#: src/tracker/TaskDetail.tsx:434
+#: src/tracker/Boards.svelte:25
+#: src/tracker/FieldFact.svelte:23
+#: src/tracker/FieldFact.svelte:24
+#: src/tracker/FieldFact.svelte:33
+#: src/tracker/NewTask.svelte:87
+#: src/tracker/NewTask.svelte:95
+#: src/tracker/ProjectFields.svelte:82
+#: src/tracker/ProjectFields.svelte:100
+#: src/tracker/TaskFacts.svelte:49
+#: src/tracker/TaskFacts.svelte:62
+#: src/tracker/TaskFacts.svelte:67
+#: src/tracker/TaskFacts.svelte:75
 msgid "None"
 msgstr "Ingen"
 
-#: src/tracker/Planning.tsx:551
-#: src/tracker/Planning.tsx:565
+#: src/tracker/TaskFacts.svelte:53
 msgctxt "a date"
 msgid "None"
 msgstr "Inget"
 
-#: src/tracker/Settings.tsx:1418
-msgid "None (everyone)"
-msgstr "Ingen (syns för alla)"
-
-#: src/tracker/Settings.tsx:823
+#: src/tracker/AppInstall.svelte:44
 msgid "None picked: every project, private ones too"
 msgstr "Väljer du inget gäller det alla projekt, även privata"
 
-#: src/tracker/Settings.tsx:1397
+#: src/tracker/ProjectFields.svelte:99
 msgid "None picked: every type"
 msgstr "Väljer du ingen gäller det alla typer"
 
-#: src/tracker/api.ts:182
+#: src/tracker/words.ts:23
 msgid "Not started"
 msgstr "Ej påbörjad"
 
-#: src/tracker/Settings.tsx:951
+#: src/tracker/Deliveries.svelte:22
 msgctxt "a delivery"
 msgid "Note"
 msgstr "Kommentar"
 
-#: src/tracker/Reports.tsx:482
+#: src/tracker/ReportAging.svelte:36
 msgid "Nothing in progress."
 msgstr "Inget pågår."
 
-#: src/tracker/Planning.tsx:174
+#: src/tracker/PlanBody.svelte:58
 msgid "Nothing is planned for this period yet. Add tasks from the backlog."
 msgstr "Inget är planerat för perioden än. Lägg till uppgifter från backloggen."
 
-#: src/tracker/Picker.tsx:116
+#: src/tracker/PickerList.svelte:72
 msgid "Nothing matches"
 msgstr "Ingen träff"
 
-#: src/tracker/Settings.tsx:976
+#: src/tracker/Deliveries.svelte:36
 msgid "Nothing sent yet."
 msgstr "Inget har skickats än."
 
-#: src/tracker/Planning.tsx:203
-msgid "nothing to compare with"
-msgstr "inget att jämföra med"
+#: src/tracker/Roadmap.svelte:67
+msgid "Nothing to show yet."
+msgstr "Inget att visa än."
 
-#: src/tracker/Roadmap.tsx:210
-msgid "Nothing to show yet. The roadmap has tasks of the types {planning}."
-msgstr "Inget att visa än. I roadmapen visas uppgifter av typerna {planning}."
-
-#: src/tracker/Week.tsx:328
+#: src/tracker/TaskFacts.svelte:84
 msgid "Nothing yet"
 msgstr "Inget än"
 
-#: src/tracker/Settings.tsx:489
+#: src/tracker/words.ts:38
 msgctxt "a kind of field"
 msgid "Number"
 msgstr "Tal"
 
-#: src/tracker/Reports.tsx:299
+#: src/tracker/ReportFlow.svelte:37
 msgid "of {all} in all"
 msgstr "av totalt {all}"
 
-#: src/tracker/Planning.tsx:198
-msgid "of about {usual}"
-msgstr "av cirka {usual}"
-
-#: src/tracker/Reports.tsx:454
+#: src/tracker/ReportAging.svelte:25
 msgid "Oldest"
 msgstr "Äldst"
 
-#: src/tracker/CreateTask.tsx:250
+#: src/tracker/Keys.svelte:37
 msgid "On tasks"
 msgstr "För uppgifter"
 
-#: src/tracker/Settings.tsx:490
+#: src/tracker/words.ts:39
 msgid "One of several"
 msgstr "Ett val"
 
-#: src/tracker/Settings.tsx:1387
+#: src/tracker/ProjectFields.svelte:97
 msgid "One per line"
 msgstr "Ett per rad"
 
-#: src/tracker/Roadmap.tsx:187
+#: src/tracker/Roadmap.svelte:71
 msgid "Only a target period"
 msgstr "Bara en målperiod"
 
-#: src/tracker/TaskList.tsx:632
+#: src/tracker/SaveView.svelte:35
 msgid "Only me"
 msgstr "Bara jag"
 
-#: src/tracker/Settings.tsx:604
+#: src/tracker/FieldGroupAccess.svelte:30
 msgid "Only owners see these fields."
 msgstr "Bara ägare ser fälten."
 
-#: src/tracker/Settings.tsx:150
+#: src/tracker/SettingsProjects.svelte:63
 msgid "Only people you add see it"
 msgstr "Syns bara för dem du lägger till"
 
-#: src/tracker/Board.tsx:188
+#: src/tracker/BoardPage.svelte:114
 msgid "only the first 2,000 are shown"
 msgstr "bara de första 2 000 visas"
 
-#: src/tracker/Settings.tsx:514
+#: src/tracker/SettingsFieldGroups.svelte:43
 msgid "Only those you choose see the fields of a restricted group. Everyone who sees a task sees its other fields."
 msgstr "Fälten i en begränsad fältgrupp syns bara för dem du väljer. Övriga fält syns för alla som kan se uppgiften."
 
-#: src/tracker/Side.tsx:93
+#: src/tracker/Side.svelte:51
 msgid "Only you"
 msgstr "Bara du"
 
-#: src/tracker/Page.tsx:92
-#: src/tracker/Page.tsx:92
+#: src/tracker/Peek.svelte:13
 msgid "Open as full page"
 msgstr "Öppna på egen sida"
 
-#: src/tracker/Home.tsx:95
+#: src/tracker/HomeMine.svelte:38
 msgid "Open as list"
 msgstr "Visa som lista"
 
-#: src/tracker/CreateTask.tsx:244
+#: src/tracker/Keys.svelte:29
 msgid "Open task"
 msgstr "Öppna uppgiften"
 
-#: src/tracker/Reports.tsx:469
+#: src/tracker/ReportAging.svelte:30
 msgid "Open work by how long ago it was started, the oldest first. Old work is often stuck: ask what it needs."
 msgstr "Pågående uppgifter efter hur länge sedan de påbörjades, äldst först. Gamla uppgifter har ofta kört fast, så fråga vad som behövs för att komma vidare."
 
-#: src/tracker/Settings.tsx:1283
-#: src/tracker/Settings.tsx:1385
+#: src/tracker/ProjectFields.svelte:74
+#: src/tracker/ProjectFields.svelte:97
 msgid "Options"
 msgstr "Alternativ"
 
-#. placeholder {0}: f.name
-#: src/tracker/Settings.tsx:1318
-msgid "Options of {0}"
-msgstr "Alternativ för {0}"
-
-#: src/tracker/Settings.tsx:1319
-msgid "Options, separated by commas"
-msgstr "Alternativ, avgränsade med kommatecken"
-
-#: src/tracker/TaskLinks.tsx:119
+#: src/tracker/TaskLinks.svelte:56
 msgid "Other task"
 msgstr "Annan uppgift"
 
-#: src/tracker/CreateTask.tsx:131
+#: src/tracker/NewTask.svelte:85
+#: src/tracker/NewTask.svelte:86
 msgid "Parent"
 msgstr "Ligger under"
 
-#: src/tracker/TaskDetail.tsx:184
+#: src/tracker/Parts.svelte:44
+#: src/tracker/Parts.svelte:46
 msgid "Parts"
 msgstr "Underliggande uppgifter"
 
-#: src/tracker/Settings.tsx:668
+#: src/tracker/SettingsApps.svelte:36
 msgid "Paused"
 msgstr "Pausad"
 
-#: src/tracker/MarkdownInput.tsx:98
-#: src/tracker/Reports.tsx:624
+#: src/tracker/MarkdownInput.svelte:85
+#: src/tracker/ReportWorklogs.svelte:43
 msgid "People"
 msgstr "Personer"
 
-#: src/tracker/TaskDetail.tsx:291
+#: src/tracker/TaskFacts.svelte:107
 msgid "People and time"
 msgstr "Personer och tid"
 
-#: src/tracker/Planning.tsx:520
-#: src/tracker/Reports.tsx:567
+#: src/tracker/ReportPlanned.svelte:30
+#: src/tracker/TaskFacts.svelte:75
 msgid "Period"
 msgstr "Period"
 
-#: src/tracker/Planning.tsx:463
+#: src/tracker/AddPeriod.svelte:25
 msgid "Period name"
 msgstr "Periodens namn"
 
-#: src/tracker/index.ts:64
+#: src/tracker/index.ts:68
 msgid "Periods"
 msgstr "Perioder"
 
-#: src/tracker/Settings.tsx:435
-msgid "Periods follow each other without gaps. Add one after the last or before the first. Only the first or the last can be deleted, when nothing is planned for it."
-msgstr "Perioderna följer direkt på varandra. Du kan lägga till en ny period sist eller först. Bara den första eller sista perioden kan tas bort, och bara om inget är planerat i den."
+#: src/tracker/SettingsPeriods.svelte:27
+msgid "Periods follow each other without gaps, and a new one comes after the last. Only the first or the last can be deleted, when nothing is planned for it."
+msgstr "Perioderna följer direkt på varandra, och en ny läggs till sist. Bara den första eller sista perioden kan tas bort, och bara om inget är planerat i den."
 
-#: src/tracker/Settings.tsx:493
+#: src/tracker/words.ts:42
 msgctxt "a kind of field"
 msgid "Person"
 msgstr "Person"
 
-#: src/tracker/Settings.tsx:1218
+#: src/tracker/ProjectAccess.svelte:50
 msgid "Pick a person"
 msgstr "Välj en person"
 
-#: src/tracker/Reports.tsx:603
+#: src/tracker/ReportWorklogs.svelte:38
 msgid "Pick a project above: a project's leads see everyone's time there."
 msgstr "Välj ett projekt ovan. Den som är projektadmin ser allas tid där."
 
-#: src/tracker/Planning.tsx:99
+#: src/tracker/Planning.svelte:39
 msgid "plan recorded {started}, for “planned and delivered”"
 msgstr "planen sparades {started} och används i ”Planerat och levererat”"
 
-#: src/tracker/Reports.tsx:542
-#: src/tracker/Reports.tsx:556
-#: src/tracker/Reports.tsx:567
+#: src/tracker/ReportPlanned.svelte:30
 msgid "Planned"
 msgstr "Planerat"
 
-#: src/tracker/Reports.tsx:562
+#: src/tracker/ReportPlanned.svelte:37
 msgid "Planned against delivered per period"
 msgstr "Planerat och levererat per period"
 
-#: src/tracker/Planning.tsx:166
+#: src/tracker/PlanBody.svelte:39
 msgid "Planned against what usually gets done"
 msgstr "Planerat jämfört med vad ni brukar hinna"
 
-#: src/tracker/Reports.tsx:20
-#: src/tracker/Reports.tsx:537
+#: src/tracker/ReportPlanned.svelte:27
+#: src/tracker/Reports.svelte:24
 msgid "Planned and delivered"
 msgstr "Planerat och levererat"
 
-#: src/tracker/Reports.tsx:567
+#: src/tracker/PlanBody.svelte:71
+msgid "Planned for {name}"
+msgstr "Planerat för {name}"
+
+#: src/tracker/ReportPlanned.svelte:30
 msgid "Planned points"
 msgstr "Planerade poäng"
 
-#: src/tracker/Reports.tsx:567
+#: src/tracker/ReportPlanned.svelte:30
 msgid "Planned points, done"
 msgstr "Planerade poäng, klara"
 
-#: src/tracker/Planning.tsx:547
+#: src/tracker/TaskFacts.svelte:79
 msgid "Planned start"
 msgstr "Planerad start"
 
-#: src/tracker/TaskDetail.tsx:1008
+#: src/tracker/words.ts:115
 msgid "planned this for {now}"
 msgstr "planerade in uppgiften i {now}"
 
-#: src/tracker/Reports.tsx:525
+#: src/tracker/ReportPlanned.svelte:23
 msgid "Planned work delivered"
 msgstr "Levererat av det planerade"
 
-#: src/tracker/Reports.tsx:543
-#: src/tracker/Reports.tsx:557
-#: src/tracker/Reports.tsx:567
+#: src/tracker/ReportPlanned.svelte:30
+#: src/tracker/ReportPlanned.svelte:38
 msgid "Planned, done"
 msgstr "Planerat, klart"
 
-#: src/tracker/CreateTask.tsx:234
-#: src/tracker/index.ts:33
-#: src/tracker/Planning.tsx:57
+#: src/tracker/ReportPlanned.svelte:38
+msgid "Planned, not done"
+msgstr "Planerat, inte klart"
+
+#: src/tracker/index.ts:40
+#: src/tracker/Keys.svelte:19
+#: src/tracker/Planning.svelte:28
+#: src/tracker/Planning.svelte:71
 msgid "Planning"
 msgstr "Planering"
 
-#: src/tracker/Settings.tsx:434
+#: src/tracker/SettingsPeriods.svelte:27
+#: src/tracker/SettingsPeriods.svelte:31
 msgid "Planning periods"
 msgstr "Planeringsperioder"
 
-#: src/tracker/Reports.tsx:374
-#: src/tracker/Settings.tsx:202
-#: src/tracker/Settings.tsx:368
-#: src/tracker/Settings.tsx:413
-#: src/tracker/Settings.tsx:413
-#: src/tracker/Settings.tsx:990
+#: src/tracker/ReportThroughput.svelte:35
+#: src/tracker/SettingsSizes.svelte:31
+#: src/tracker/SettingsSizes.svelte:45
+#: src/tracker/words.ts:31
 msgid "Points"
 msgstr "Poäng"
 
-#: src/tracker/Planning.tsx:86
+#: src/tracker/Planning.svelte:62
 msgid "Previous period"
 msgstr "Föregående period"
 
-#: src/tracker/Week.tsx:133
-msgid "Previous week"
-msgstr "Föregående vecka"
-
-#: src/tracker/Settings.tsx:1026
+#: src/tracker/ProjectSettings.svelte:31
 msgid "private"
 msgstr "privat"
 
-#: src/tracker/Settings.tsx:148
-#: src/tracker/Settings.tsx:193
+#: src/tracker/SettingsProjects.svelte:48
 msgid "Private"
 msgstr "Privat"
 
-#: src/tracker/Settings.tsx:154
+#: src/tracker/SettingsProjects.svelte:63
 msgid "Private project"
 msgstr "Privat projekt"
 
-#: src/tracker/TaskList.tsx:25
+#: src/tracker/TaskList.svelte:44
 msgid "Progress"
 msgstr "Framdrift"
 
-#: src/tracker/Settings.tsx:992
+#: src/tracker/words.ts:33
 msgid "Progress counts the tasks"
 msgstr "Framdriften räknas i antal uppgifter"
 
-#: src/tracker/Boards.tsx:73
-#: src/tracker/Boards.tsx:106
-#: src/tracker/CreateTask.tsx:109
-#: src/tracker/Reports.tsx:80
-#: src/tracker/Roadmap.tsx:168
-#: src/tracker/Settings.tsx:177
-#: src/tracker/TaskDetail.tsx:279
-#: src/tracker/TaskList.tsx:27
-#: src/tracker/TaskList.tsx:292
+#: src/tracker/Boards.svelte:46
+#: src/tracker/Boards.svelte:62
+#: src/tracker/NewTask.svelte:82
+#: src/tracker/Reports.svelte:45
+#: src/tracker/Roadmap.svelte:63
+#: src/tracker/SettingsProjects.svelte:39
+#: src/tracker/TaskFacts.svelte:91
+#: src/tracker/TaskList.svelte:44
+#: src/tracker/TaskList.svelte:166
 msgid "Project"
 msgstr "Projekt"
 
-#: src/tracker/BoardSettings.tsx:146
-#: src/tracker/index.ts:60
-#: src/tracker/index.ts:69
-#: src/tracker/Settings.tsx:117
-#: src/tracker/Settings.tsx:821
-#: src/tracker/Settings.tsx:1014
-#: src/tracker/Side.tsx:56
+#: src/tracker/AppInstall.svelte:43
+#: src/tracker/BoardSettings.svelte:77
+#: src/tracker/index.ts:64
+#: src/tracker/index.ts:73
+#: src/tracker/ProjectSettings.svelte:31
+#: src/tracker/SettingsProjects.svelte:34
+#: src/tracker/SettingsProjects.svelte:38
+#: src/tracker/Side.svelte:38
+#: src/tracker/Side.svelte:40
 msgid "Projects"
 msgstr "Projekt"
 
-#: src/tracker/TaskDetail.tsx:229
-msgid "Properties"
-msgstr "Egenskaper"
-
-#: src/tracker/Roadmap.tsx:27
+#: src/tracker/Roadmap.svelte:62
 msgid "Quarter"
 msgstr "Kvartal"
 
-#: src/tracker/Planning.tsx:121
+#: src/tracker/Planning.svelte:65
 msgid "Record plan now"
 msgstr "Spara planen nu"
 
-#: src/tracker/Planning.tsx:113
+#: src/tracker/Planning.svelte:65
 msgid "Record what is planned for the period now, for “planned and delivered”"
 msgstr "Spara det som är planerat just nu, för rapporten ”Planerat och levererat”"
 
-#: src/tracker/Settings.tsx:968
+#: src/tracker/Deliveries.svelte:22
+#: src/tracker/Deliveries.svelte:31
 msgid "Redeliver"
 msgstr "Skicka igen"
 
-#: src/tracker/Settings.tsx:930
+#: src/tracker/Deliveries.svelte:37
 msgid "Refresh"
 msgstr "Uppdatera"
 
-#: src/tracker/TaskLinks.tsx:13
+#: src/tracker/words.ts:58
 msgid "relates to"
 msgstr "hör ihop med"
 
-#: src/tracker/Planning.tsx:260
-#: src/tracker/Settings.tsx:1199
+#: src/tracker/PlanBody.svelte:72
+#: src/tracker/ProjectAccess.svelte:36
 msgid "Remove"
 msgstr "Ta bort"
 
-#. placeholder {0}: a.subject
-#. placeholder {0}: l.title
-#: src/tracker/Settings.tsx:597
-#: src/tracker/TaskLinks.tsx:190
-msgid "Remove {0}"
-msgstr "Ta bort {0}"
+#: src/tracker/ProjectAccess.svelte:43
+#: src/tracker/RemoteLinks.svelte:41
+msgid "Remove {name}"
+msgstr "Ta bort {name}"
 
-#: src/tracker/TaskDetail.tsx:471
-msgid "Remove {l}"
-msgstr "Ta bort {l}"
+#: src/tracker/BoardSettings.svelte:89
+msgid "Remove column {name}"
+msgstr "Ta bort kolumnen {name}"
 
-#: src/tracker/BoardSettings.tsx:190
-msgid "Remove column"
-msgstr "Ta bort kolumnen"
+#: src/tracker/TaskLinks.svelte:48
+msgid "Remove link to {key}"
+msgstr "Ta bort länken till {key}"
 
-#. placeholder {0}: c.name
-#: src/tracker/BoardSettings.tsx:189
-msgid "Remove column {0}"
-msgstr "Ta bort kolumnen {0}"
-
-#. placeholder {0}: l.task.key
-#: src/tracker/TaskLinks.tsx:90
-msgid "Remove link to {0}"
-msgstr "Ta bort länken till {0}"
-
-#: src/tracker/TaskDetail.tsx:1004
+#: src/tracker/words.ts:111
 msgid "removed {old}"
 msgstr "tog bort {old}"
 
-#: src/tracker/TaskDetail.tsx:991
+#: src/tracker/words.ts:98
 msgid "removed a link ({link})"
 msgstr "tog bort en länk ({link})"
 
-#: src/tracker/TaskDetail.tsx:1006
+#: src/tracker/words.ts:113
 msgid "removed the labels"
 msgstr "tog bort etiketterna"
 
-#: src/tracker/TaskDetail.tsx:930
-#: src/tracker/TaskDetail.tsx:948
+#: src/tracker/CommentItem.svelte:49
+msgid "Replies"
+msgstr "Svar"
+
+#: src/tracker/CommentItem.svelte:52
+#: src/tracker/CommentItem.svelte:53
 msgid "Reply"
 msgstr "Svara"
 
-#: src/tracker/TaskDetail.tsx:942
+#: src/tracker/CommentItem.svelte:52
 msgid "Reply…"
 msgstr "Svara…"
 
-#: src/tracker/TaskDetail.tsx:294
+#: src/tracker/TaskFacts.svelte:109
 msgid "Reporter"
 msgstr "Skapad av"
 
-#: src/tracker/Reports.tsx:112
+#: src/tracker/Reports.svelte:49
 msgid "Reports"
 msgstr "Rapporter"
 
-#: src/tracker/Settings.tsx:945
+#: src/tracker/Deliveries.svelte:22
 msgid "Response"
 msgstr "Svar"
 
-#: src/tracker/TaskDetail.tsx:341
-#: src/tracker/TaskList.tsx:474
+#: src/tracker/TaskDetail.svelte:108
+#: src/tracker/TaskList.svelte:228
 msgid "Restore"
 msgstr "Återställ"
 
-#: src/tracker/Settings.tsx:1104
+#: src/tracker/ProjectGeneral.svelte:62
 msgid "Restore project"
 msgstr "Återställ projektet"
 
-#: src/tracker/TaskList.tsx:215
+#: src/tracker/TaskList.svelte:120
 msgid "Restored"
 msgstr "Återställda"
 
-#: src/tracker/TaskDetail.tsx:998
+#: src/tracker/words.ts:105
 msgid "restored this"
 msgstr "återställde uppgiften"
 
-#: src/tracker/Settings.tsx:1423
-msgid "restricted"
-msgstr "begränsad"
-
-#: src/tracker/Settings.tsx:523
-#: src/tracker/Settings.tsx:535
-#: src/tracker/Settings.tsx:565
+#: src/tracker/ProjectFields.svelte:82
+#: src/tracker/SettingsFieldGroups.svelte:49
+#: src/tracker/SettingsFieldGroups.svelte:53
+#: src/tracker/SettingsFieldGroups.svelte:64
 msgid "Restricted"
 msgstr "Begränsad"
 
-#: src/tracker/Settings.tsx:1413
-msgid "Restricted groups hide the field"
-msgstr "Begränsade grupper döljer fältet"
-
-#: src/tracker/Planning.tsx:121
+#: src/tracker/Planning.svelte:65
 msgid "Retake start record"
 msgstr "Spara planen på nytt"
 
-#: src/tracker/CreateTask.tsx:235
-#: src/tracker/Home.tsx:198
-#: src/tracker/index.ts:34
-#: src/tracker/Roadmap.tsx:147
+#: src/tracker/HomeTop.svelte:22
+#: src/tracker/index.ts:41
+#: src/tracker/Keys.svelte:20
+#: src/tracker/Roadmap.svelte:25
+#: src/tracker/Roadmap.svelte:58
+#: src/tracker/Roadmap.svelte:75
 msgid "Roadmap"
 msgstr "Roadmap"
 
-#: src/tracker/Settings.tsx:806
+#: src/tracker/AppInstall.svelte:42
+#: src/tracker/ProjectAccess.svelte:36
 msgid "Role"
 msgstr "Roll"
 
-#. placeholder {0}: who(a.subject)
-#: src/tracker/Settings.tsx:1188
-msgid "Role of {0}"
-msgstr "Roll för {0}"
+#: src/tracker/ProjectAccess.svelte:42
+msgid "Role of {who}"
+msgstr "Roll för {who}"
 
-#: src/tracker/Settings.tsx:1211
+#: src/tracker/ProjectAccess.svelte:49
 msgid "Role to give"
 msgstr "Roll"
 
-#: src/tracker/Board.tsx:194
-#: src/tracker/Boards.tsx:112
-#: src/tracker/BoardSettings.tsx:259
+#: src/tracker/BoardPage.svelte:131
+#: src/tracker/Boards.svelte:46
+#: src/tracker/BoardSettings.svelte:122
 msgid "Rows"
 msgstr "Gruppering"
 
-#: src/tracker/Settings.tsx:1065
-#: src/tracker/TaskDetail.tsx:632
-#: src/tracker/TaskDetail.tsx:878
-#: src/tracker/TaskList.tsx:650
+#: src/tracker/Keys.svelte:60
+msgid "S and A act on the task you are at, or on every selected one."
+msgstr "S och A gäller den markerade uppgiften, eller alla valda."
+
+#: src/tracker/CommentItem.svelte:43
+#: src/tracker/Description.svelte:17
+#: src/tracker/ProjectGeneral.svelte:52
 msgid "Save"
 msgstr "Spara"
 
-#: src/tracker/BoardSettings.tsx:289
+#: src/tracker/BoardSettings.svelte:75
 msgid "Save board"
 msgstr "Spara boarden"
 
-#: src/tracker/TaskList.tsx:596
+#: src/tracker/SaveView.svelte:28
+#: src/tracker/SaveView.svelte:29
 msgid "Save view"
 msgstr "Spara vy"
 
-#: src/tracker/index.ts:70
-#: src/tracker/Side.tsx:88
+#: src/tracker/Planning.svelte:48
+#: src/tracker/ProjectGeneral.svelte:41
+#: src/tracker/SaveView.svelte:24
+msgid "Saved"
+msgstr "Sparat"
+
+#: src/tracker/index.ts:74
+#: src/tracker/Side.svelte:48
 msgid "Saved views"
 msgstr "Sparade vyer"
 
-#: src/tracker/Reports.tsx:313
-#: src/tracker/Reports.tsx:321
-#: src/tracker/Reports.tsx:324
-#: src/tracker/Reports.tsx:330
-msgid "Scope"
-msgstr "Scope"
-
-#: src/tracker/Reports.tsx:301
+#: src/tracker/ReportFlow.svelte:38
 msgid "Scope added"
 msgstr "Tillkommet scope"
 
-#: src/tracker/CreateTask.tsx:230
+#: src/tracker/Keys.svelte:15
 msgid "Search"
 msgstr "Sök"
 
-#: src/tracker/PersonPicker.tsx:18
-msgid "Search people"
-msgstr "Sök personer"
-
-#: src/tracker/CreateTask.tsx:245
-#: src/tracker/TaskList.tsx:349
+#: src/tracker/Keys.svelte:30
 msgid "Select"
 msgstr "Välj"
 
-#. placeholder {0}: x.key
-#: src/tracker/TaskList.tsx:365
-msgid "Select {0}"
-msgstr "Välj {0}"
+#: src/tracker/TaskList.svelte:191
+msgid "Select {key}"
+msgstr "Välj {key}"
 
-#: src/tracker/CreateTask.tsx:255
+#: src/tracker/TaskList.svelte:183
+msgid "Select all"
+msgstr "Markera alla"
+
+#: src/tracker/Keys.svelte:40
 msgid "Send a comment"
 msgstr "Skicka en kommentar"
 
-#: src/tracker/TaskDetail.tsx:1014
+#: src/tracker/NewTask.svelte:96
+msgid "Separated by spaces"
+msgstr "Separerade med mellanslag"
+
+#: src/tracker/words.ts:119
 msgid "set {what} to {now}"
 msgstr "angav {now} som {what}"
 
-#: src/tracker/TaskList.tsx:436
+#: src/tracker/TaskList.svelte:225
 msgid "Set status"
 msgstr "Ändra status"
 
-#: src/tracker/Settings.tsx:40
-#: src/tracker/Settings.tsx:205
+#: src/tracker/ProjectSettings.svelte:32
 msgid "Settings"
 msgstr "Inställningar"
 
-#: src/tracker/Settings.tsx:491
+#: src/tracker/words.ts:40
 msgid "Several"
 msgstr "Flera val"
 
-#: src/tracker/Side.tsx:93
+#: src/tracker/Side.svelte:51
 msgid "Shared with everyone"
 msgstr "Delas med alla"
 
-#: src/tracker/TaskDetail.tsx:781
+#: src/tracker/Activity.svelte:39
 msgid "Show"
 msgstr "Visa"
 
-#: src/tracker/Settings.tsx:882
+#: src/tracker/ReportTime.svelte:45
+msgid "Show as a table"
+msgstr "Visa som tabell"
+
+#: src/tracker/SettingsApps.svelte:84
 msgid "Shown only once for app:{app}"
 msgstr "Visas bara en gång, för app:{app}"
 
-#: src/tracker/Reports.tsx:501
+#: src/tracker/ReportAging.svelte:32
 msgid "Since"
 msgstr "Påbörjad"
 
-#: src/tracker/Reports.tsx:303
+#: src/tracker/ReportFlow.svelte:38
 msgid "since {since}"
 msgstr "sedan {since}"
 
-#: src/tracker/Reports.tsx:463
+#: src/tracker/ReportAging.svelte:26
 msgid "since work on it started"
 msgstr "sedan de påbörjades"
 
-#: src/tracker/CreateTask.tsx:276
-msgid "Single keys act on the focused task, or on every selected one"
-msgstr "Kortkommandona gäller den markerade uppgiften, eller alla valda"
-
-#: src/tracker/CreateTask.tsx:189
-#: src/tracker/CreateTask.tsx:191
-#: src/tracker/Settings.tsx:365
-#: src/tracker/Settings.tsx:412
-#: src/tracker/TaskDetail.tsx:398
+#: src/tracker/NewTask.svelte:95
+#: src/tracker/SettingsSizes.svelte:31
+#: src/tracker/SettingsSizes.svelte:44
+#: src/tracker/TaskFacts.svelte:62
 msgid "Size"
 msgstr "Storlek"
 
-#: src/tracker/Settings.tsx:357
-#: src/tracker/Settings.tsx:991
+#: src/tracker/SettingsSizes.svelte:28
+#: src/tracker/SettingsSizes.svelte:30
+#: src/tracker/words.ts:32
 msgid "Sizes"
 msgstr "Storlekar"
 
-#: src/tracker/TaskDetail.tsx:985
+#: src/tracker/words.ts:93
 msgid "somebody"
 msgstr "någon"
 
-#: src/tracker/Planning.tsx:252
-#: src/tracker/Planning.tsx:543
+#: src/tracker/PlanBody.svelte:72
+#: src/tracker/TaskFacts.svelte:79
 msgid "Start"
 msgstr "Start"
 
-#. placeholder {0}: x.key
-#: src/tracker/Planning.tsx:307
-msgid "Start of {0}"
-msgstr "Start för {0}"
+#: src/tracker/PlanBody.svelte:83
+msgid "Start of {key}"
+msgstr "Start för {key}"
 
-#: src/tracker/Roadmap.tsx:183
+#: src/tracker/Roadmap.svelte:70
 msgid "Start to due date; the fill is progress"
 msgstr "Stapeln går från start till klar senast. Den fyllda delen visar framdriften"
 
-#: src/tracker/TaskList.tsx:312
+#: src/tracker/TaskList.svelte:168
 msgid "State"
 msgstr "Status"
 
-#: src/tracker/CreateTask.tsx:253
-#: src/tracker/Planning.tsx:258
-#: src/tracker/Reports.tsx:501
-#: src/tracker/Settings.tsx:269
-#: src/tracker/TaskDetail.tsx:232
-#: src/tracker/TaskList.tsx:22
-#: src/tracker/TaskList.tsx:430
+#: src/tracker/Keys.svelte:31
+#: src/tracker/NewTask.svelte:83
+#: src/tracker/PlanBody.svelte:72
+#: src/tracker/ReportAging.svelte:32
+#: src/tracker/SettingsStatuses.svelte:49
+#: src/tracker/TaskFacts.svelte:59
+#: src/tracker/TaskList.svelte:44
+#: src/tracker/TaskList.svelte:223
 msgid "Status"
 msgstr "Status"
 
-#: src/tracker/BoardSettings.tsx:210
+#: src/tracker/BoardSettings.svelte:95
 msgid "Status for the column"
 msgstr "Status för kolumnen"
 
-#: src/tracker/Settings.tsx:256
+#: src/tracker/SettingsStatuses.svelte:62
 msgid "Status name"
 msgstr "Statusens namn"
 
-#: src/tracker/Settings.tsx:236
+#: src/tracker/SettingsStatuses.svelte:46
+#: src/tracker/SettingsStatuses.svelte:48
 msgid "Statuses"
 msgstr "Statusar"
 
-#: src/tracker/TaskDetail.tsx:311
+#: src/tracker/TaskFacts.svelte:113
 msgid "Stop following"
 msgstr "Sluta följa"
 
-#: src/tracker/Settings.tsx:563
+#: src/tracker/SettingsFieldGroups.svelte:63
 msgid "Such as Economy"
 msgstr "Till exempel Ekonomi"
 
-#: src/tracker/TaskDetail.tsx:760
+#: src/tracker/Actor.svelte:8
 msgid "System"
 msgstr "Systemet"
 
-#: src/tracker/Reports.tsx:187
-msgid "Table"
-msgstr "Tabell"
+#: src/tracker/PlanBody.svelte:89
+msgid "Take {key} out of {period}"
+msgstr "Ta bort {key} från {period}"
 
-#. placeholder {0}: x.key
-#. placeholder {1}: period.name
-#: src/tracker/Planning.tsx:324
-msgid "Take {0} out of {1}"
-msgstr "Ta bort {0} från {1}"
-
-#. placeholder {0}: s.name
-#: src/tracker/BoardSettings.tsx:203
-msgid "Take {0} out of the column"
-msgstr "Ta bort {0} från kolumnen"
-
-#: src/tracker/Reports.tsx:567
+#: src/tracker/ReportPlanned.svelte:30
 msgid "Taken out"
 msgstr "Borttagna ur planen"
 
-#: src/tracker/Planning.tsx:524
-msgid "Target period"
-msgstr "Målperiod"
+#: src/tracker/RoadmapTime.svelte:104
+msgid "Target: {name}"
+msgstr "Målperiod: {name}"
 
-#. placeholder {0}: p.name
-#: src/tracker/Roadmap.tsx:41
-msgid "Target: {0}"
-msgstr "Målperiod: {0}"
-
-#: src/tracker/Planning.tsx:243
-#: src/tracker/Reports.tsx:431
-#: src/tracker/Reports.tsx:501
-#: src/tracker/Roadmap.tsx:220
-#: src/tracker/TaskList.tsx:351
+#: src/tracker/PlanBody.svelte:72
+#: src/tracker/ReportAging.svelte:32
+#: src/tracker/ReportTime.svelte:38
+#: src/tracker/ReportTime.svelte:47
+#: src/tracker/TaskList.svelte:184
 msgid "Task"
 msgstr "Uppgift"
 
-#: src/tracker/Page.tsx:88
-msgid "Task {taskKey}"
-msgstr "Uppgift {taskKey}"
+#: src/tracker/Peek.svelte:12
+msgid "Task {key}"
+msgstr "Uppgift {key}"
 
-#: src/tracker/index.ts:72
+#: src/tracker/index.ts:76
 msgid "Task given to you"
 msgstr "Du har tilldelats en uppgift"
 
-#: src/tracker/index.ts:35
-#: src/tracker/Reports.tsx:73
+#: src/tracker/index.ts:42
+#: src/tracker/Reports.svelte:28
+#: src/tracker/Reports.svelte:44
 msgid "Task reports"
 msgstr "Uppgiftsrapporter"
 
-#: src/tracker/index.ts:62
+#: src/tracker/index.ts:66
 msgid "Task sizes"
 msgstr "Uppgiftsstorlekar"
 
-#: src/tracker/index.ts:61
+#: src/tracker/index.ts:65
 msgid "Task statuses"
 msgstr "Uppgiftsstatusar"
 
-#: src/tracker/CreateTask.tsx:232
-#: src/tracker/index.ts:31
-#: src/tracker/index.ts:68
-#: src/tracker/Reports.tsx:368
-#: src/tracker/Reports.tsx:374
-#: src/tracker/TaskList.tsx:257
+#: src/tracker/index.ts:38
+#: src/tracker/index.ts:72
+#: src/tracker/Keys.svelte:17
+#: src/tracker/ReportThroughput.svelte:35
+#: src/tracker/ReportThroughput.svelte:39
+#: src/tracker/TaskList.svelte:52
+#: src/tracker/TaskList.svelte:152
+#: src/tracker/TaskList.svelte:180
 msgid "Tasks"
 msgstr "Uppgifter"
 
-#: src/tracker/Board.tsx:408
+#: src/tracker/BoardCard.svelte:18
 msgid "Tasks blocking this one aren't done"
 msgstr "Uppgifter som blockerar den här är inte klara"
 
-#: src/tracker/Reports.tsx:365
+#: src/tracker/ReportThroughput.svelte:33
 msgid "Tasks finished for the first time each week. Even bars make it possible to tell when something will be done; high ones usually mean that many were closed at once."
 msgstr "Antal uppgifter som blev klara varje vecka. Är staplarna ungefär lika höga går det att förutse när något blir klart. Enstaka höga staplar beror oftast på att många uppgifter stängdes samtidigt."
 
-#: src/tracker/Boards.tsx:35
+#: src/tracker/Boards.svelte:40
 msgid "Tasks in columns by their status"
 msgstr "Uppgifter i kolumner efter status"
 
-#: src/tracker/Board.tsx:229
-msgid "Tasks in statuses with no column of their own"
-msgstr "Uppgifter med statusar som inte finns i någon kolumn"
-
-#: src/tracker/Settings.tsx:488
-#: src/tracker/Settings.tsx:1300
-#: src/tracker/TaskList.tsx:291
+#: src/tracker/words.ts:37
 msgid "Text"
 msgstr "Text"
 
-#: src/tracker/TaskDetail.tsx:811
-msgid "The automation <0>{automation}</0>"
-msgstr "Automatiseringen <0>{automation}</0>"
+#: src/tracker/Actor.svelte:13
+msgid "The automation {automation}"
+msgstr "Automatiseringen {automation}"
 
-#: src/tracker/Home.tsx:194
+#: src/tracker/HomeTop.svelte:21
 msgid "The big picture"
 msgstr "Översikt"
 
-#: src/tracker/TaskDetail.tsx:970
+#: src/tracker/AddPeriod.svelte:27
+msgid "The day after the last period"
+msgstr "Dagen efter den sista perioden"
+
+#: src/tracker/words.ts:76
 msgid "the due date"
 msgstr "slutdatumet"
 
-#: src/tracker/TaskDetail.tsx:965
+#: src/tracker/words.ts:71
 msgid "the estimate"
 msgstr "estimatet"
 
-#: src/tracker/TaskList.tsx:258
+#: src/tracker/TaskList.svelte:152
 msgid "The first 500 tasks"
 msgstr "De första 500 uppgifterna"
 
-#: src/tracker/TaskDetail.tsx:113
+#: src/tracker/TaskDetail.svelte:87
 msgid "The key may be wrong, or you aren't allowed to see the task."
 msgstr "Nyckeln kan vara fel, eller så har du inte behörighet att se uppgiften."
 
-#: src/tracker/Settings.tsx:1050
+#: src/tracker/ProjectGeneral.svelte:45
 msgid "The key starts the key of every task. If you change it, the old keys still lead to the tasks."
 msgstr "Projektets nyckel ingår i varje uppgifts nyckel. Byter du den fungerar länkar med den gamla nyckeln fortfarande."
 
-#: src/tracker/TaskDetail.tsx:693
+#: src/tracker/Parts.svelte:59
 msgid "The part's title"
 msgstr "Titel på den underliggande uppgiften"
 
-#: src/tracker/TaskDetail.tsx:686
+#: src/tracker/Parts.svelte:58
 msgid "The part's type"
 msgstr "Typ av underliggande uppgift"
 
-#: src/tracker/Planning.tsx:101
+#: src/tracker/Planning.svelte:41
 msgid "the plan is recorded when the period starts"
 msgstr "planen sparas när perioden börjar"
 
-#: src/tracker/TaskDetail.tsx:967
+#: src/tracker/words.ts:73
 msgid "the project"
 msgstr "projektet"
 
-#: src/tracker/Roadmap.tsx:212
+#: src/tracker/Roadmap.svelte:67
 msgid "The roadmap has tasks of planning types, and there are no such types."
 msgstr "I roadmapen visas uppgifter av planeringstyper, till exempel epics, men det finns inga sådana typer."
 
-#: src/tracker/api.ts:79
-msgid "The server didn't answer"
-msgstr "Servern svarar inte"
+#: src/tracker/Roadmap.svelte:67
+msgid "The roadmap has tasks of the types {planning}."
+msgstr "I roadmapen visas uppgifter av typerna {planning}."
 
-#: src/tracker/TaskDetail.tsx:966
+#: src/tracker/PickerList.svelte:72
+msgid "The search didn't work"
+msgstr "Sökningen fungerade inte"
+
+#: src/tracker/words.ts:72
 msgid "the size"
 msgstr "storleken"
 
-#: src/tracker/TaskDetail.tsx:969
+#: src/tracker/words.ts:75
 msgid "the start"
 msgstr "startdatumet"
 
-#: src/tracker/TaskDetail.tsx:963
+#: src/tracker/words.ts:69
 msgid "the status"
 msgstr "statusen"
 
-#: src/tracker/TaskDetail.tsx:962
+#: src/tracker/words.ts:68
 msgid "the title"
 msgstr "titeln"
 
-#: src/tracker/TaskDetail.tsx:964
+#: src/tracker/words.ts:70
 msgid "the type"
 msgstr "typen"
 
-#: src/tracker/Board.tsx:329
+#: src/tracker/api.ts:139
+msgid "The upload failed."
+msgstr "Uppladdningen misslyckades."
+
+#: src/tracker/BoardPage.svelte:134
 msgid "These projects have no custom fields."
 msgstr "Projekten har inga egna fält."
 
-#: src/tracker/BoardSettings.tsx:159
+#: src/tracker/BoardSettings.svelte:78
 msgid "This board has a custom filter, set through the API."
 msgstr "Boarden har ett eget filter som har lagts in via API:et."
 
-#: src/tracker/TaskDetail.tsx:836
+#: src/tracker/CommentItem.svelte:41
 msgid "This comment was deleted."
 msgstr "Kommentaren togs bort."
 
-#: src/tracker/CreateTask.tsx:237
+#: src/tracker/Keys.svelte:22
 msgid "This list"
 msgstr "Den här listan"
 
-#: src/tracker/Week.tsx:137
-msgid "This week"
-msgstr "Den här veckan"
-
-#: src/tracker/Reports.tsx:19
-#: src/tracker/Reports.tsx:364
+#: src/tracker/Reports.svelte:24
+#: src/tracker/ReportThroughput.svelte:32
 msgid "Throughput"
 msgstr "Throughput"
 
-#: src/tracker/Reports.tsx:371
+#: src/tracker/ReportThroughput.svelte:39
 msgid "Throughput per week"
 msgstr "Throughput per vecka"
 
-#: src/tracker/Reports.tsx:21
-#: src/tracker/Settings.tsx:939
+#: src/tracker/Deliveries.svelte:22
+#: src/tracker/Reports.svelte:25
 msgid "Time"
 msgstr "Tid"
 
-#: src/tracker/Week.tsx:264
+#: src/tracker/Week.svelte:91
 msgid "Time is logged per epic. Go to a cell, type 90m, 1.5h or 1h 30m, and press Enter. Empty a cell to take the time away. “No epic” is for tasks outside any epic."
 msgstr "Tid rapporteras per epic. Ställ dig i en ruta, skriv till exempel 90 min, 1,5 h eller 1 h 30 min och tryck Enter. Töm rutan för att ta bort tiden. ”Ingen epic” är för uppgifter som inte hör till någon epic."
 
-#: src/tracker/Settings.tsx:1149
-msgid "Time logging"
-msgstr "Tidrapportering"
-
-#: src/tracker/Settings.tsx:1144
+#: src/tracker/ProjectGeneral.svelte:58
 msgid "Time per person, epic and day. Everyone logs their own in My week, and those who lead the project see all of it in the reports."
 msgstr "Tid per person, epic och dag. Alla rapporterar sin egen tid i Min vecka, och projektadmin ser allas tid i rapporterna."
 
-#: src/tracker/CreateTask.tsx:151
-#: src/tracker/CreateTask.tsx:151
-#: src/tracker/Reports.tsx:431
-#: src/tracker/Reports.tsx:501
-#: src/tracker/TaskDetail.tsx:591
+#: src/tracker/NewTask.svelte:79
+#: src/tracker/ReportAging.svelte:32
+#: src/tracker/ReportTime.svelte:38
+#: src/tracker/TaskDetail.svelte:104
 msgid "Title"
 msgstr "Titel"
 
-#: src/tracker/TaskLinks.tsx:207
+#: src/tracker/RemoteLinks.svelte:52
 msgid "Title, such as Design"
 msgstr "Titel, till exempel Design"
 
-#: src/tracker/Settings.tsx:448
+#: src/tracker/SettingsPeriods.svelte:32
 msgid "To"
 msgstr "Till"
 
-#: src/tracker/Home.tsx:81
-#: src/tracker/Reports.tsx:31
+#: src/tracker/HomeMine.svelte:23
+#: src/tracker/ReportFlow.svelte:26
 msgid "To do"
 msgstr "Att göra"
 
-#: src/tracker/Roadmap.tsx:156
-#: src/tracker/Roadmap.tsx:191
-#: src/tracker/Roadmap.tsx:392
+#: src/tracker/Roadmap.svelte:60
+#: src/tracker/RoadmapTime.svelte:108
 msgid "Today"
 msgstr "I dag"
 
-#: src/tracker/Settings.tsx:948
+#: src/tracker/Deliveries.svelte:22
 msgid "Took"
 msgstr "Svarstid"
 
-#: src/tracker/TaskDetail.tsx:986
+#: src/tracker/words.ts:94
 msgid "took this from {who}"
 msgstr "tog bort {who} som ansvarig"
 
-#: src/tracker/TaskDetail.tsx:1008
+#: src/tracker/words.ts:115
 msgid "took this out of {old}"
 msgstr "tog bort uppgiften från {old}"
 
-#: src/tracker/TaskDetail.tsx:518
-#: src/tracker/TaskDetail.tsx:534
+#: src/tracker/TaskFacts.svelte:88
+#: src/tracker/TaskFacts.svelte:89
 msgid "Top level"
 msgstr "Ligger inte under något"
 
-#: src/tracker/TaskList.tsx:327
+#: src/tracker/TaskList.svelte:173
 msgid "Top level only"
 msgstr "Bara översta nivån"
 
-#: src/tracker/Reports.tsx:661
-#: src/tracker/Week.tsx:169
-#: src/tracker/Week.tsx:227
+#: src/tracker/ReportWorklogs.svelte:49
+#: src/tracker/Week.svelte:66
+#: src/tracker/Week.svelte:86
 msgid "Total"
 msgstr "Summa"
 
-#: src/tracker/index.ts:29
-#: src/tracker/Week.tsx:48
+#: src/tracker/index.ts:35
 msgid "Tracker"
 msgstr "Uppgifter"
 
-#: src/tracker/TaskList.tsx:265
+#: src/tracker/TaskList.svelte:155
 msgid "Tree"
 msgstr "Träd"
 
-#: src/tracker/Settings.tsx:703
+#: src/tracker/SettingsApps.svelte:64
 msgid "Turn webhook on"
 msgstr "Slå på webhooken"
 
-#: src/tracker/Settings.tsx:667
+#: src/tracker/SettingsApps.svelte:36
 msgid "Turned off, because it failed"
 msgstr "Avstängd eftersom mottagaren inte svarade"
 
-#: src/tracker/CreateTask.tsx:120
-#: src/tracker/TaskDetail.tsx:268
-#: src/tracker/TaskList.tsx:26
-#: src/tracker/TaskList.tsx:302
+#: src/tracker/NewTask.svelte:78
+#: src/tracker/TaskFacts.svelte:87
+#: src/tracker/TaskList.svelte:44
+#: src/tracker/TaskList.svelte:167
 msgid "Type"
 msgstr "Typ"
 
-#: src/tracker/Settings.tsx:1277
-#: src/tracker/Settings.tsx:1395
+#: src/tracker/ProjectFields.svelte:74
+#: src/tracker/ProjectFields.svelte:98
 msgid "Types"
 msgstr "Typer"
 
-#: src/tracker/bits.tsx:27
-#: src/tracker/bits.tsx:27
-#: src/tracker/Board.tsx:122
-#: src/tracker/Reports.tsx:491
-#: src/tracker/TaskList.tsx:461
+#: src/tracker/BoardPage.svelte:58
+#: src/tracker/Face.svelte:16
+#: src/tracker/Face.svelte:16
+#: src/tracker/ReportAging.svelte:20
+#: src/tracker/TaskList.svelte:226
 msgid "Unassigned"
 msgstr "Ingen ansvarig"
 
-#: src/tracker/api.ts:183
+#: src/tracker/words.ts:24
 msgid "Under way"
 msgstr "Pågående"
 
-#: src/tracker/TaskList.tsx:488
+#: src/tracker/TaskList.svelte:111
 msgid "Undo"
 msgstr "Ångra"
 
-#: src/tracker/Settings.tsx:725
+#: src/tracker/SettingsApps.svelte:44
+#: src/tracker/SettingsApps.svelte:67
 msgid "Uninstall"
 msgstr "Avinstallera"
 
-#. placeholder {0}: a.name
-#: src/tracker/Settings.tsx:717
-msgid "Uninstall {0}"
-msgstr "Avinstallera {0}"
+#: src/tracker/SettingsApps.svelte:44
+msgid "Uninstall {name}?"
+msgstr "Avinstallera {name}?"
 
-#: src/tracker/TaskList.tsx:28
+#: src/tracker/TaskList.svelte:44
 msgid "Updated"
 msgstr "Uppdaterad"
 
-#: src/tracker/Attachments.tsx:64
-msgid "Uploading…"
-msgstr "Laddar upp…"
-
-#: src/tracker/Reports.tsx:182
-msgid "View"
-msgstr "Visning"
-
-#: src/tracker/Settings.tsx:494
+#: src/tracker/words.ts:43
 msgid "Web address"
 msgstr "Webbadress"
 
-#: src/tracker/Settings.tsx:887
+#: src/tracker/SettingsApps.svelte:73
+msgid "Webhook"
+msgstr "Webhook"
+
+#: src/tracker/SettingsApps.svelte:86
 msgid "Webhook secret"
 msgstr "Webhook-hemlighet"
 
-#: src/tracker/Settings.tsx:837
+#: src/tracker/AppInstall.svelte:45
 msgid "Webhook URL"
 msgstr "Webhook-URL"
 
-#. placeholder {0}: app.name
-#: src/tracker/Settings.tsx:925
-msgid "Webhook: {0}"
-msgstr "Webhook: {0}"
+#: src/tracker/Deliveries.svelte:21
+msgid "Webhook: {name}"
+msgstr "Webhook: {name}"
 
-#: src/tracker/Week.tsx:132
-msgid "Week"
-msgstr "Vecka"
-
-#: src/tracker/Planning.tsx:97
+#: src/tracker/Planning.svelte:43
 msgid "week {week} of {weeks}"
 msgstr "vecka {week} av {weeks}"
 
-#: src/tracker/Reports.tsx:374
+#: src/tracker/ReportThroughput.svelte:35
 msgid "Week from"
 msgstr "Vecka från"
 
-#. placeholder {0}: s.name
-#: src/tracker/Settings.tsx:293
-msgid "What {0} counts as"
-msgstr "Kategori för {0}"
+#: src/tracker/SettingsStatuses.svelte:54
+msgid "What {name} counts as"
+msgstr "Kategori för {name}"
 
-#: src/tracker/Settings.tsx:358
+#: src/tracker/SettingsSizes.svelte:28
 msgid "What each size is worth in points, so that projects with sizes and projects with points can be added up. A change counts for every task of that size from now on."
 msgstr "Ange vad varje storlek motsvarar i poäng, så att projekt som använder storlekar kan räknas ihop med projekt som använder poäng. En ändring gäller direkt för alla uppgifter med storleken."
 
-#: src/tracker/Settings.tsx:808
+#: src/tracker/ReportFlow.svelte:48
+msgid "What is done, with what is left on top of it. When the whole grows, work was added. Tasks that moved count where they are today."
+msgstr "Det som är klart, med det som återstår ovanpå. När hela stapeln växer har det tillkommit arbete. Uppgifter som har flyttats räknas där de ligger i dag."
+
+#: src/tracker/AppInstall.svelte:42
 msgid "What it may do"
 msgstr "Vad appen får göra"
 
-#: src/tracker/Reports.tsx:538
+#: src/tracker/SettingsApps.svelte:77
+msgid "What it was sent"
+msgstr "Vad den har fått"
+
+#: src/tracker/ReportPlanned.svelte:28
 msgid "What was planned when each period started, how much of it was done when it ended, and what was added later and got done. A period under way shows how it stands now."
 msgstr "Vad som var planerat när perioden började, hur mycket av det som blev klart och vad som tillkom under tiden. För en pågående period visas läget just nu."
 
-#: src/tracker/Settings.tsx:1179
+#: src/tracker/ProjectAccess.svelte:36
+msgctxt "has access"
+msgid "Who"
+msgstr "Vem"
+
+#: src/tracker/ProjectAccess.svelte:32
 msgid "Who can see the tasks, work with them, or lead the project and change these settings. Everyone in the company can work in a public project."
 msgstr "Vilka som får läsa, redigera eller administrera projektet. I ett öppet projekt kan alla i företaget redigera."
 
-#: src/tracker/TaskDetail.tsx:968
+#: src/tracker/words.ts:74
 msgid "who reported it"
 msgstr "vem som skapade den"
 
-#: src/tracker/Settings.tsx:539
+#: src/tracker/SettingsFieldGroups.svelte:66
+msgid "Who sees {name}"
+msgstr "Vilka som ser {name}"
+
+#: src/tracker/SaveView.svelte:32
+#: src/tracker/SettingsFieldGroups.svelte:51
 msgid "Who sees it"
 msgstr "Behörighet"
 
-#: src/tracker/Reports.tsx:107
+#: src/tracker/Reports.svelte:47
 msgid "Without planning types"
 msgstr "Utan planeringstyper"
 
-#: src/tracker/Reports.tsx:76
+#: src/tracker/Reports.svelte:40
 msgid "without planning types such as epics"
 msgstr "utan planeringstyper som epics"
 
-#: src/tracker/Reports.tsx:275
+#: src/tracker/ReportFlow.svelte:41
 msgid "Work in progress, now"
 msgstr "Pågår just nu"
 
-#: src/tracker/TaskDetail.tsx:904
-#: src/tracker/TaskDetail.tsx:916
+#: src/tracker/Activity.svelte:55
+#: src/tracker/Activity.svelte:56
 msgid "Write a comment…"
 msgstr "Skriv en kommentar…"
 
-#: src/tracker/Settings.tsx:991
+#: src/tracker/words.ts:32
 msgid "XS to XL, each worth a number of points"
 msgstr "XS till XL, där varje storlek motsvarar ett antal poäng"
 
-#: src/tracker/Roadmap.tsx:27
+#: src/tracker/Roadmap.svelte:62
 msgid "Year"
 msgstr "År"
 
-#: src/tracker/Home.tsx:165
+#: src/tracker/HomeBreakdown.svelte:23
 msgid "Yours, with no tasks yet"
 msgstr "Epics och initiativ du ansvarar för som saknar uppgifter"
 
-#: src/tracker/Roadmap.tsx:161
+#: src/tracker/Roadmap.svelte:62
 msgid "Zoom"
 msgstr "Zoom"
