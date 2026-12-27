@@ -15,7 +15,7 @@ require (
 	github.com/iszla/tegel/modules/db/postgres v0.2.5
 	github.com/iszla/tegel/modules/db/sqlite v0.5.0
 	github.com/iszla/tegel/modules/files v0.2.4
-	github.com/iszla/tegel/modules/i18n v0.1.1
+	github.com/iszla/tegel/modules/i18n v0.2.0
 	github.com/iszla/tegel/modules/inbox v0.5.0
 	github.com/iszla/tegel/modules/jobs v0.4.4
 	github.com/iszla/tegel/modules/keyring v0.2.4
@@ -28,7 +28,7 @@ require (
 	github.com/iszla/tegel/modules/spa v0.2.4
 	github.com/iszla/tegel/modules/storage v0.2.4
 	github.com/iszla/tegel/modules/tenant v0.3.1
-	github.com/iszla/tegel/modules/ui v0.1.0
+	github.com/iszla/tegel/modules/ui v0.2.0
 	github.com/iszla/tegel/modules/webhooks v0.3.0
 	github.com/iszla/tegel/tegeltest v0.2.4
 	github.com/iszla/tegel/tegeltest/containers v0.3.0

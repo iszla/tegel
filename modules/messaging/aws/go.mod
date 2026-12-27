@@ -11,7 +11,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/sns v1.39.17
 	github.com/aws/aws-sdk-go-v2/service/sqs v1.42.27
 	github.com/iszla/tegel/core v0.5.0
-	github.com/iszla/tegel/modules/messaging v0.3.2
+	github.com/iszla/tegel/modules/messaging v0.3.3
 	github.com/iszla/tegel/tegeltest v0.2.4
 	github.com/iszla/tegel/tegeltest/containers v0.3.0
 )
