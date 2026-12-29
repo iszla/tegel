@@ -1,7 +1,7 @@
 {
-  "train": "v0.13.0",
+  "train": "v0.14.0",
   "modules": {
-    "github.com/iszla/tegel/cmd/tegel": "v0.13.0",
+    "github.com/iszla/tegel/cmd/tegel": "v0.14.0",
     "github.com/iszla/tegel/core": "v0.5.0",
     "github.com/iszla/tegel/modules/audit": "v0.5.0",
     "github.com/iszla/tegel/modules/auth": "v0.9.0",
@@ -43,7 +43,7 @@
     "github.com/iszla/tegel/modules/storage": "v0.2.4",
     "github.com/iszla/tegel/modules/telemetry": "v0.3.2",
     "github.com/iszla/tegel/modules/tenant": "v0.3.1",
-    "github.com/iszla/tegel/modules/ui": "v0.2.0",
+    "github.com/iszla/tegel/modules/ui": "v0.3.0",
     "github.com/iszla/tegel/modules/webhooks": "v0.3.0",
     "github.com/iszla/tegel/modules/webhooks/signature": "v0.1.0",
     "github.com/iszla/tegel/tegeltest": "v0.2.4",
