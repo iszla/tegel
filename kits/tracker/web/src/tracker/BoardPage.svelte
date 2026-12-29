@@ -124,7 +124,7 @@
   {#if rows === "assignee"}<Face id={key} />{:else if rows === "type"}<TypeIcon id={key} />{:else}{const parent = $derived(parentOf(key))}{#if parent}<TypeIcon id={parent.typeId} />{/if}{/if}
 {/snippet}
 
-<div class="ui-stack">
+<div class="ui-stack" data-full-width>
   <Failure text={load.error} onretry={load.reload} />
   {#if board}
     <PageHead title={board.name} {sub}>

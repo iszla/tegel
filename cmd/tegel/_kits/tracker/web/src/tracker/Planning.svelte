@@ -55,7 +55,7 @@
   {#if all[i]}<Button square aria-label={label} href={link(`tracker/planning/${all[i].id}`)}><Icon name={icon} /></Button>{:else}<Button square aria-label={label} disabled><Icon name={icon} /></Button>{/if}
 {/snippet}
 
-<div class="ui-stack">
+<div class="ui-stack" data-full-width>
   <Failure text={periods.error ?? plan.error} />
   {#if period}
     <PageHead title={period.name} {sub}>

@@ -57,6 +57,16 @@ beforeEach(() => {
   workspace.me = { id: "olle", name: "Olle Berg", email: "", language: "en", chosenLanguage: "", companyLanguage: "", languages: ["en", "sv"], theme: "", assists: false, automates: false, permissions: ["crm.view", "crm.edit", "workspace.admin"], company: { id: "a", name: "A", base: "" }, companies: [] };
 });
 
+test("the board uses all of the window, and the list doesn't", async () => {
+  const board = at("deals", Deals);
+  await screen.findByRole("link", { name: /New windows/ });
+  expect(document.querySelector("[data-full-width]")).toBeTruthy();
+  board.unmount();
+  at("deals?list=1", Deals);
+  await screen.findByRole("heading", { name: "Deals" });
+  expect(document.querySelector("[data-full-width]")).toBeNull();
+});
+
 test("the board keeps its filter in the links to its deals", async () => {
   at("deals?mine=1", Deals);
   const card = await screen.findByRole("link", { name: /New windows/ });

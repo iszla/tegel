@@ -54,7 +54,7 @@
   const step = $derived(Math.max(1, months[zoom] / 2));
 </script>
 
-<div class="ui-stack">
+<div class="ui-stack" data-full-width>
   <PageHead title={t("Roadmap")} {sub}>
     <Button square aria-label={t("Earlier")} onclick={() => { start = addMonths(start, -step); }}><Icon name="left" /></Button>
     <Button onclick={() => { start = addMonths(current?.start ?? today, 0); }}>{t("Today")}</Button>

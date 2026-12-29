@@ -19,7 +19,7 @@
   const add = () => { adding = true; };
 </script>
 
-<div class="ui-stack">
+<div class="ui-stack" data-full-width={!list || undefined}>
   <PageHead title={t("Deals")}>
     <Choice label={t("Whose")} value={mine ? "me" : ""} options={[{ value: "", label: t("Everyone's") }, { value: "me", label: t("Mine") }]} onchange={(v) => setQuery({ mine: v && "1", from: "" })} />
     <Choice label={t("Show as")} value={list ? "list" : ""} options={[{ value: "", label: t(msg("Board", "open deals")) }, { value: "list", label: t("List") }]} onchange={(v) => setQuery({ list: v && "1", from: "", status: "" })} />
