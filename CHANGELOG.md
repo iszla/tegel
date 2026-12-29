@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.14.0 — 2026-12-29
+
+- `modules/ui`: pages in `AppShell` get up to 96rem wide, where they got 76rem, and with the menu at the side they start at the left, in line with the search. Under a menu across the top they are still in the middle. `--ui-page` in `theme.css` sets another width, and `.ui-shell-main { margin-inline: auto; }` in a service's own CSS centres them again.
+- `modules/ui`: `data-full-width` lets a page, or one part of a `ui-stack`, use all of the window.
+- **Kits:** the tracker's boards, roadmap and planning, and the CRM's deal board, use all of the window. Services that already have a kit own their copy: add `data-full-width` to the outermost `ui-stack` of those pages.
+
 ## v0.13.0 — 2026-12-27
 
 - **The kits' screens are Svelte 5** on the components of `modules/ui`, in place of React: workspace, customers, crm, tracker and blog. They look and work alike, follow `theme.css`, and have a dark theme. Posts of the blog have addresses of their own, publishing or previewing one saves it first, and leaving unsaved changes asks. Services that already have a kit own their copy and keep it as it is.
