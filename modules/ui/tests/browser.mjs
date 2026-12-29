@@ -528,6 +528,27 @@ await Promise.all([
     await page.evaluate(() => scrollTo(0, 0))
     await check(page, 'chart as table')
   }),
+  test('the width of a page', async () => {
+    const box = async (page, selector) => { const { x, width } = await page.locator(selector).first().boundingBox(); return { x: Math.round(x), width: Math.round(width) } }
+    for (const [nav, side, gap] of [['side', 248, 32], ['top', 0, 16]]) {
+      const all = { x: side + gap, width: 2560 - side - 2 * gap }
+      // Beside a menu a page starts where the search does; under one it is in the middle.
+      const normal = { x: nav === 'side' ? side + gap : (2560 - 1536) / 2 + gap, width: 1536 - 2 * gap }
+      for (const [full, head, card] of [['', normal, normal], ['page', all, all], ['part', normal, all]]) {
+        const page = await open(`/shell.html?nav=${nav}&full=${full}`, { width: 2560 })
+        // The strip for the scrollbar isn't the page's.
+        const bar = await page.evaluate(() => innerWidth - document.documentElement.clientWidth)
+        const less = (at) => (at === all ? { x: at.x, width: at.width - bar } : { x: nav === 'side' ? at.x : Math.round(at.x - bar / 2), width: at.width })
+        for (const [selector, want] of [['.ui-page-head', head], ['.ui-card', card]]) {
+          const got = await box(page, selector)
+          assert.ok(Math.abs(got.x - less(want).x) <= 1 && Math.abs(got.width - less(want).width) <= 1, `${nav} ${full} ${selector}: ${JSON.stringify(got)}, not ${JSON.stringify(less(want))}`)
+        }
+      }
+      // On a phone there is nothing to centre.
+      const phone = await open(`/shell.html?nav=${nav}&full=part`, { width: 360, touch: true })
+      assert.equal((await box(phone, '.ui-page-head')).x, 16)
+    }
+  }),
   test('a button in a message stays on one line', async () => {
     const page = await open('/messages', { width: 360 })
     const box = await page.locator('.ui-notice').getByRole('button', { name: 'Copy' }).boundingBox()

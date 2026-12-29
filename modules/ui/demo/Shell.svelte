@@ -9,6 +9,8 @@
   import SearchInput from '../browser/ui/SearchInput.svelte'
 
   const nav = new URLSearchParams(location.search).get('nav') === 'side' ? 'side' : 'top'
+  // For the tests: what uses all of the window, the whole page or one thing on it.
+  const full = new URLSearchParams(location.search).get('full')
   let text = $state('')
   const books = $derived(Array.from({ length: 12 }, (_, i) => `Book ${i + 1}`).filter((book) => book.toLowerCase().includes(text.toLowerCase())))
   let path = $state('/books')
@@ -29,6 +31,11 @@
   {#snippet switcher()}<Menu button={down} label="Another library" variant="ghost" small square><MenuItem checked>Home</MenuItem><MenuItem checked={false}>Summer house</MenuItem></Menu>{/snippet}
   {#snippet search()}<SearchInput label="Search books" onsearch={(next) => { text = next }} />{/snippet}
   {#snippet tools()}<Avatar name="Tove Jansson" alone />{/snippet}
-  <PageHead title="Books" sub="41 of them" />
+  {#if full}
+    <div class="ui-stack" data-full-width={full === 'page' || undefined}>
+      <PageHead title="Books" sub="41 of them" />
+      <div data-full-width={full === 'part' || undefined}><Card>A wide table</Card></div>
+    </div>
+  {:else}<PageHead title="Books" sub="41 of them" />{/if}
   {#each books as book (book)}<div style:margin-top="1rem"><Card>{book}</Card></div>{/each}
 </AppShell>

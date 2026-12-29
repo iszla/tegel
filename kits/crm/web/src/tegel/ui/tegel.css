@@ -1,4 +1,4 @@
-/* From tegel modules/ui (local). Don't edit: `tegel sync` updates it. sha256:1d267f166d9905b88e1540c19966f68eead638e42bdff4e92173a4de9ed9b936 */
+/* From tegel modules/ui (local). Don't edit: `tegel sync` updates it. sha256:873ff047822f19af946521f5858c3230517e9642e7253d41a30fc91fb8afa49a */
 /* The look of tegel's components. It has no colours, fonts or corners of its
    own: they are the variables below, and a service changes them in its
    theme.css. Everything is in a layer, so a service's own CSS wins. Every
@@ -70,6 +70,8 @@
 
     /* Space: 1 is normal, less is tighter. */
     --density: 1;
+    /* How wide a page gets, with the space at its sides. */
+    --ui-page: 96rem;
   }
   :root[data-theme="light"] { color-scheme: light; }
   :root[data-theme="dark"] { color-scheme: dark; }
@@ -621,12 +623,15 @@
   .ui-shell-menu .ui-count { position: absolute; top: -0.15rem; inset-inline-end: -0.3rem; }
   .ui-skip { position: absolute; top: 0.5rem; left: 0.5rem; z-index: 50; translate: 0 -200%; }
   .ui-skip:focus { translate: none; }
-  .ui-shell { --ui-above: 3.5rem; min-height: 100dvh; display: flex; flex-direction: column; }
+  .ui-shell { --ui-above: 3.5rem; --ui-side: 1rem; min-height: 100dvh; display: flex; flex-direction: column; }
   .ui-shell-bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 0.75rem; min-height: 3.5rem; padding: 0.4rem 1rem; border-bottom: 1px solid var(--line); background: var(--bg); }
   .ui-shell-search { flex: 1; min-width: 0; max-width: 36rem; }
   .ui-shell-tools { display: flex; align-items: center; gap: 0.5rem; margin-inline-start: auto; }
   .ui-shell-brand { display: inline-flex; align-items: center; gap: 0.5em; font-family: var(--font-heading); font-weight: var(--weight-heading); font-size: calc(var(--text) * 1.15); color: inherit; text-decoration: none; white-space: nowrap; }
-  .ui-shell-main { flex: 1; width: 100%; min-width: 0; max-width: var(--ui-page, 76rem); margin-inline: auto; padding: calc(1.5rem * var(--density)) 1rem 3rem; }
+  .ui-shell-main { flex: 1; width: 100%; min-width: 0; max-width: var(--ui-page); margin-inline: auto; padding: calc(1.5rem * var(--density)) var(--ui-side) 3rem; }
+  /* What is marked uses all of the window. The rest of its ui-stack stays where it is on other pages. */
+  .ui-shell-main:has([data-full-width]) { max-width: none; }
+  .ui-shell-main .ui-stack:has(> [data-full-width]) > :not([data-full-width], dialog) { margin-inline: max(0px, (100% - var(--ui-page)) / 2 + var(--ui-side)); }
   .ui-shell-main:focus { outline: none; }
   .ui-nav { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; align-content: start; }
   .ui-nav-group { display: contents; }
@@ -675,10 +680,12 @@
     .ui-shell-menu, .ui-dock { display: none; }
     .ui-shell-docked, :root:has(.ui-shell-docked) { --ui-below: 0px; }
     .ui-shell-bar > .ui-nav { display: flex; }
-    .ui-shell-with-side { display: grid; grid-template: "side bar" auto "side main" 1fr / 15.5rem minmax(0, 1fr); }
+    .ui-shell-with-side { --ui-side: 2rem; display: grid; grid-template: "side bar" auto "side main" 1fr / 15.5rem minmax(0, 1fr); }
     .ui-shell-with-side > .ui-shell-bar { grid-area: bar; padding-inline: 2rem; }
     .ui-shell-with-side > .ui-shell-bar > :is(.ui-shell-brand, .ui-shell-name) { display: none; }
-    .ui-shell-with-side > .ui-shell-main { grid-area: main; padding-inline: 2rem; }
+    /* In line with the bar above it, so that the heading is in the same place on every page. */
+    .ui-shell-with-side > .ui-shell-main { grid-area: main; margin-inline: 0; }
+    .ui-shell-with-side .ui-stack:has(> [data-full-width]) > :not([data-full-width], dialog) { margin-inline: 0 max(0px, 100% - var(--ui-page) + 2 * var(--ui-side)); }
     .ui-shell-side { grid-area: side; position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; padding: 0.9rem 0.6rem; border-inline-end: 1px solid var(--line); overflow-y: auto; }
     .ui-shell-side .ui-shell-brand { padding: 0.15rem 0.65rem 0.9rem; }
   }

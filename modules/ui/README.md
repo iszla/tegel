@@ -53,6 +53,12 @@ Beside the pages, once:
 
 A few classes are for the service's own markup: `ui-stack` for the parts of a page, `ui-row` for things on a line, `ui-fields` for short fields beside each other, `ui-stats` around several `Stat`, and `ui-prose` around text that was written with headings and lists, such as rendered Markdown.
 
+A page in `AppShell` gets at most `--ui-page` wide, 96rem unless `theme.css` says otherwise. With the menu at the side it starts at the left, with the menu across the top it is in the middle. Mark what needs all of the window with `data-full-width`: a whole page, such as a board, or one part of a `ui-stack`, such as a wide table. The other parts then stay as wide as on other pages.
+
+```svelte
+<div class="ui-stack" data-full-width>…</div>
+```
+
 ## What there is
 
 | Group | Components |
